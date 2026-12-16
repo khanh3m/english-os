@@ -1,4 +1,7 @@
 /* LAC AI Copilot — Side Panel. Bảng màu đồng bộ ENGLISH OS V3.6: xanh dương, trắng, vàng kem, lavender, mint. */
+/* Thuộc tính HTML hidden luôn thắng mọi quy tắc display của component (ví dụ .view { display: grid }). */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #f4f7fc;
   --panel: #ffffff;

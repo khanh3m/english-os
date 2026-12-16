@@ -30,6 +30,15 @@ không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTAN
   service worker kiểm tra epoch BÊN TRONG mutex và bỏ event/outbox cũ (`dropped`, đếm ở chẩn đoán `droppedStaleEpoch`).
   `clearAll` tăng epoch trước, không còn dùng `local.clear()` (settings không "chớp" về mặc định → không phát `PAGE_LEFT` giả).
   Content script nhận epoch mới → bỏ event đang chờ, xoá outbox, bắt đầu instance mới (`navType: after_clear`).
+### Sửa lỗi Side Panel (P1, phát hiện khi kiểm thử v0.1.0 trên Chrome thực tế)
+- **Chuyển tab không ẩn nội dung tab cũ** (`sidepanel.css`, `sidepanel.js`): `.view { display: grid }` ghi đè thuộc tính HTML
+  `hidden`, nên cả 4 section (Hiện tại, Kho kiến thức, Dữ liệu, Cài đặt) cùng hiển thị dù thanh tab đổi trạng thái active.
+  Sửa: thêm `[hidden] { display: none !important; }`. Gom trạng thái tab vào `applyView()` (một nguồn sự thật `S.view`), gọi
+  đồng bộ khi bấm tab và ở MỌI lần `render()`. Nhờ vậy làm mới nền cũng không làm hiện lại tab đã ẩn.
+- **Kho kiến thức rỗng sau khi chuyển tab**: lỗi lộ ra sau khi sửa CSS. Danh sách kiến thức chỉ được tải khi side panel mở sẵn ở tab
+  đó, nên chuyển sang tab này thấy "Kho kiến thức (0)" cho tới lần làm mới 15 giây. Sửa: tải lại danh sách khi chuyển sang tab.
+- Không đổi nội dung, bố cục hay chức năng của từng tab. Bản nháp ghi chú vẫn được giữ khi chuyển tab.
+
 ### UI/UX
 - **Nút điều khiển Floating LAC Mascot — hover riêng từng nút** (`mascotHost.js`, chỉ CSS): nút thu gọn/mở rộng (–) và nút ẩn (×)
   luôn hiển thị với opacity 0.15. Chỉ nút đang được hover trực tiếp hoặc có `:focus-visible` mới lên opacity 1; nút còn lại giữ 0.15.
@@ -43,7 +52,7 @@ không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTAN
   `package-lock.json` + toàn bộ test, fixtures, trình sinh fixture, công cụ). Hướng dẫn: [TESTING.md](TESTING.md).
 - `playwright` 1.63.0 vào devDependencies (khoá phiên bản), `.nvmrc`, script `test:fast`.
 - Test mới: `resultMatching` (11), `importValidation` (12), `timeAndLiveness` (10), `dom/clearData` (5), `e2e/hardening` (4),
-  `e2e/mascotControls` (2). Tổng: 112 unit + 20 mock DOM + 16 E2E.
+  `e2e/mascotControls` (2), `e2e/sidepanelTabs` (10). Tổng: 112 unit + 20 mock DOM + 26 E2E.
 - Phiên bản: extension 0.1.1, schema dữ liệu 1.1.0 (tương thích ngược khi nhập file 1.0.0).
 
 ## [0.1.0] — 2026-12-16

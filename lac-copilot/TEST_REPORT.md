@@ -10,7 +10,7 @@ trên mã nguồn trong gói `lac-copilot-v0.1.1-source.zip`. Có thể chạy l
 |---|---|---:|---|---:|
 | **Unit test** | Node `node:test` + fake-indexeddb + jsdom + Ajv (đối chiếu) | 112 (78 cũ + 33 mới + 1 tách từ test baseline) | **112/112 đạt** | ~2,0 giây |
 | **Mock DOM test** | Content scripts thật trong JSDOM + service worker thật trong `vm` (chrome API giả) + mock fixtures | 20 (15 cũ + 5 mới) | **20/20 đạt** | ~18 giây |
-| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 16 (10 cũ + 6 mới) | **16/16 đạt** | ~72 giây |
+| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 26 (10 cũ + 16 mới) | **26/26 đạt** | ~87 giây |
 | **Kiểm thử trên STUDY4 thật** | — | 0 | **CHƯA THỰC HIỆN** | — |
 
 > ⚠️ **Chưa kiểm thử trên STUDY4 thật.** Mọi trang STUDY4 trong báo cáo này là **mock fixtures** dựng theo cấu trúc DOM ghi trong `STUDY4_DOM_REPORT.md` (Phase 1). Nội dung là giả.
@@ -38,6 +38,7 @@ npm test
 | `tests/dom/clearData.test.js` | Mock DOM | 5 | P2 xoá dữ liệu và outbox: event đang bay, PAGE_ENTERED đang bay, outbox ghi muộn + SW khởi động lại, settings/epoch, quét stale khi mở Side Panel |
 | `tests/e2e/hardening.e2e.test.js` | E2E | 4 | Các bản sửa P1/P2 trong Chrome thật với extension thật |
 | `tests/e2e/mascotControls.e2e.test.js` | E2E | 2 | UI/UX: hover/focus-visible riêng từng nút điều khiển mascot; chức năng nút giữ nguyên |
+| `tests/e2e/sidepanelTabs.e2e.test.js` | E2E | 10 | P1 chuyển tab Side Panel: computed display/visibility thực tế của cả 4 tab, Light + Dark × 320/360/400/600 px, làm mới nền, giữ dữ liệu |
 
 ### 0.2 Đối chứng trước / sau (cùng một bộ test chạy trên mã v0.1.0 và v0.1.1)
 
@@ -123,6 +124,50 @@ Các điểm đã kiểm:
 
 Đối chứng trên CSS cũ: test thứ nhất fail đúng như mong đợi (nút ẩn hẳn, chỉ hiện khi hover nhóm). Test thứ hai cũng fail trên CSS cũ, nhưng chỉ vì nút bị `display:none` nên không lấy được toạ độ. Đây không phải bằng chứng chức năng cũ hỏng.
 Ảnh: `docs/screenshots/mascot-controls-hover.png` (hover nút thu gọn), `mascot-controls-idle.png` (không hover).
+
+**E2E — sidepanelTabs (10/10 đạt, Chromium thật + trang mock)**
+- ✔ chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+- ✔ Side Panel light 320px / 360px / 400px / 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render) — 4 test
+- ✔ Side Panel dark 320px / 360px / 400px / 600px: (như trên) — 4 test
+- ✔ làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+
+Ở mỗi tổ hợp chế độ màu × chiều rộng, test đi qua 9 lần chuyển tab: now → knowledge → data → settings → data → knowledge → now → settings → now.
+Mỗi lần chuyển, test kiểm:
+
+1. **Ngay trong lệnh click**, trước mọi thao tác bất đồng bộ:
+   - thanh tab chỉ có 1 tab active, `aria-selected="true"`;
+   - `getComputedStyle(section).display` = `grid` cho tab active, `none` cho 3 tab còn lại;
+   - thời gian xử lý đồng bộ < 100 ms.
+2. **Sau khi render xong:**
+   - tab active có `display:grid`, `visibility:visible`, kích thước > 0;
+   - 3 tab khác có `display:none`, chiều cao 0;
+   - `innerText` của `<main>` (chỉ gồm chữ được render) chứa dấu hiệu của tab active và **không** chứa dấu hiệu của 3 tab kia
+     (Hiện tại: "Exam Mode", "Tiến độ làm bài"; Kho kiến thức: "Kho kiến thức (", mục thử; Dữ liệu: "Dữ liệu trên máy của bạn",
+     "Xoá dữ liệu"; Cài đặt: "Giao diện", "Chẩn đoán");
+   - `elementFromPoint` ở vùng nội dung trả về phần tử thuộc tab active;
+   - không tràn ngang.
+
+Test làm mới nền:
+- tạo sự kiện thật ở trang làm bài; service worker phát `STATE_CHANGED`, side panel tự tải lại (số sự kiện tăng);
+- tab Dữ liệu vẫn là tab duy nhất hiển thị;
+- Kho kiến thức hiện mục đã lưu ngay khi chuyển tab;
+- bản nháp ghi chú chưa lưu ở tab Hiện tại còn nguyên khi quay lại.
+
+**Đối chứng trên mã cũ** (thay `sidepanel.css`/`sidepanel.js` bằng bản trước khi sửa, chạy cùng test):
+
+| Mã | Kết quả |
+|---|---|
+| CSS cũ + JS cũ | 8/8 tổ hợp fail ngay lúc mở panel: "section knowledge phải display:none (đang ở tab now)", tức computed `display` = `grid`. **Lỗi được tái hiện.** |
+| CSS mới + JS cũ | 8/8 tổ hợp fail: tab Kho kiến thức không hiện mục đã lưu sau khi chuyển tab. **Lỗi phụ được tái hiện.** |
+| CSS mới + JS mới | 10/10 đạt |
+
+Ảnh chụp:
+- `docs/screenshots/tabs/{light,dark}-{320,600}-{now,knowledge,data,settings}.png` (16 ảnh, toàn trang);
+- `docs/screenshots/tabs/before-fix-settings-light.png`: ảnh do E2E chụp **trước khi sửa** (commit `bcdd11b`). Tab Cài đặt đang active
+  nhưng vẫn hiện "Sẵn sàng đồng hành", "Hôm nay", "Dữ liệu trên máy của bạn"…
+
+**Ghi nhận trung thực:** lỗi này đã có trong các ảnh `sidepanel-*-light.png` bàn giao trước đó (ví dụ ảnh Cài đặt cao 4504 px, nay 2698 px;
+ảnh Dữ liệu 2134 px, nay 1800 px). Bộ E2E cũ chỉ kiểm phần tử tồn tại hoặc thuộc tính, không kiểm trạng thái hiển thị thực tế, nên không phát hiện được.
 
 ### 0.4 Regression (test cũ của v0.1.0)
 
@@ -228,7 +273,7 @@ Phase 2 (v0.1.0):
 
 ## 5. Ảnh chụp (E2E trên mock, `docs/screenshots/`)
 
-`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"), `mascot-controls-hover.png`, `mascot-controls-idle.png` (mới: nút điều khiển mascot). Tất cả được E2E chụp lại trên v0.1.1.
+`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"), `mascot-controls-hover.png`, `mascot-controls-idle.png` (mới: nút điều khiển mascot), thư mục `tabs/` (mới: 4 tab × Light/Dark × 320/600 px + ảnh trước khi sửa). Ảnh `sidepanel-data-light.png` và `sidepanel-settings-light.png` nay chỉ chứa nội dung đúng tab (trước đây bị chồng nội dung do lỗi chuyển tab). Tất cả được E2E chụp lại trên v0.1.1.
 
 ## 6. Đề xuất kiểm thử trên STUDY4 thật (người dùng thực hiện)
 

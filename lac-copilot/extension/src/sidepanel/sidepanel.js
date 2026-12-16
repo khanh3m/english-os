@@ -56,15 +56,31 @@
   }
 
   // ------------------------------------------------------------------ tabs
+  // Một nguồn sự thật duy nhất: S.view. applyView() đặt trạng thái active/aria-selected của thanh tab và thuộc tính
+  // hidden của các section. Được gọi khi bấm tab VÀ ở mỗi lần render() (kể cả do làm mới nền), nên tại mọi thời điểm
+  // chỉ đúng một section .view hiển thị. CSS `[hidden] { display: none !important; }` đảm bảo hidden không bị
+  // `.view { display: grid }` ghi đè (lỗi v0.1.0).
+  const VIEWS = ['now', 'knowledge', 'data', 'settings'];
+  function applyView() {
+    if (!VIEWS.includes(S.view)) S.view = 'now';
+    for (const x of document.querySelectorAll('.tab')) {
+      const on = x.dataset.view === S.view;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-selected', String(on));
+    }
+    for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== S.view;
+  }
   for (const b of document.querySelectorAll('.tab')) {
     b.addEventListener('click', () => {
       S.view = b.dataset.view;
-      for (const x of document.querySelectorAll('.tab')) {
-        x.classList.toggle('active', x === b);
-        x.setAttribute('aria-selected', String(x === b));
-      }
-      for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== S.view;
+      applyView(); // phản hồi ngay, đồng bộ, trước mọi thao tác bất đồng bộ
       render();
+      // Kho kiến thức chỉ được tải khi mở tab → tải lại để không hiển thị danh sách rỗng/cũ sau khi chuyển tab.
+      if (S.view === 'knowledge') {
+        loadKnowledge()
+          .then(() => S.view === 'knowledge' && render())
+          .catch(() => {});
+      }
     });
   }
 
@@ -948,6 +964,7 @@
   }
 
   function render() {
+    applyView();
     renderHeader();
     if (S.view === 'now') renderNow();
     else if (S.view === 'knowledge') renderKnowledge();
