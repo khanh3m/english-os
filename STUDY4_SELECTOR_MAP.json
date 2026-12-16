@@ -1,0 +1,735 @@
+{
+  "_meta": {
+    "project": "ENGLISH OS – LAC AI Copilot",
+    "phase": "1 – Technical Discovery",
+    "surveyedAt": "2026-12-16",
+    "sampleTest": {
+      "testId": 6852,
+      "slug": "toeic-lr-collection-1-test-1",
+      "partIds": {
+        "1": 19042,
+        "2": 19043,
+        "3": 19044,
+        "4": 19045,
+        "5": 19046,
+        "6": 19047,
+        "7": 19048
+      }
+    },
+    "statusLegend": {
+      "VERIFIED": "Đã thấy trong DOM thật (layout mặc định, đã đăng nhập)",
+      "CSS_ONLY": "Chỉ thấy trong stylesheet STUDY4; trạng thái chưa xuất hiện trong DOM khi khảo sát — chưa dùng trong code",
+      "UNVERIFIED": "Chưa khảo sát được; selector = null"
+    },
+    "notes": [
+      "{testId}, {partId}, {qid}, {resultId} là placeholder; thay bằng giá trị thật hoặc dùng selector tiền tố [id^=...].",
+      "Chỉ áp dụng cho layout mặc định (layout= rỗng). layout=toeic-v2 dùng CSS Modules có hash, không ổn định.",
+      "Part ID khác nhau theo từng đề; đọc số Part từ text tab (#pills-tab .nav-link)."
+    ],
+    "updatedAt": "2026-12-16 (sau bài nộp thử Practice Part 1, resultId mẫu 39997781)"
+  },
+  "routes": {
+    "home": {
+      "pattern": "^/$",
+      "status": "VERIFIED"
+    },
+    "testList": {
+      "pattern": "^/tests/(?:[a-z0-9-]+/)?$",
+      "query": "page=N, term=",
+      "status": "VERIFIED"
+    },
+    "testInfo": {
+      "pattern": "^/tests/(\\d+)/([^/]+)/$",
+      "testIdGroup": 1,
+      "status": "VERIFIED"
+    },
+    "examPractice": {
+      "pattern": "^/tests/(\\d+)/practice/",
+      "query": "part={partId}(lặp lại), time_limit={phút|rỗng}, layout=",
+      "status": "VERIFIED"
+    },
+    "examFull": {
+      "pattern": "^/tests/(\\d+)/start/",
+      "query": "layout= | layout=toeic-v2",
+      "status": "VERIFIED"
+    },
+    "examSubmit": {
+      "pattern": "^/tests/(\\d+)/finish/",
+      "method": "POST",
+      "status": "VERIFIED",
+      "note": "Chỉ đọc từ form.action; không bao giờ gọi"
+    },
+    "result": {
+      "pattern": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/$",
+      "status": "VERIFIED",
+      "note": "Practice; server redirect tới đây sau khi xác nhận nộp. Title 'Kết quả thi: …'"
+    },
+    "review": {
+      "pattern": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/details/",
+      "status": "VERIFIED",
+      "note": "Title 'Đáp án chi tiết: …'"
+    },
+    "analytics": {
+      "pattern": "^/tests/analytics/(?:u/\\d+/)?",
+      "query": "exam={id}, qdays=all|3D|7D|30D|60D|90D|6T|1N",
+      "status": "VERIFIED"
+    },
+    "account": {
+      "pattern": "^/my-account/",
+      "status": "VERIFIED",
+      "note": "Không cần cho LAC"
+    },
+    "login": {
+      "pattern": "^/login/",
+      "status": "VERIFIED"
+    },
+    "reviewEmbed": {
+      "pattern": "^/tests/(\\d+)/results/(\\d+)/q/(\\d+)/\\?view=embed",
+      "status": "VERIFIED",
+      "note": "Chỉ thấy URL trong data-href; nội dung iframe chưa đọc"
+    },
+    "retake": {
+      "pattern": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/retake/",
+      "status": "VERIFIED",
+      "note": "Chỉ thấy link, không mở"
+    }
+  },
+  "global": {
+    "loggedInIndicator": {
+      "selector": "a[href=\"/logout/\"]",
+      "status": "VERIFIED"
+    },
+    "loggedOutIndicator": {
+      "selector": "a[href^=\"/login/\"]",
+      "status": "VERIFIED"
+    },
+    "topNavFixed": {
+      "selector": ".topnav1.topnav-wrapper",
+      "status": "VERIFIED"
+    },
+    "study4Dictionary": {
+      "selector": ".jqdictionary-wrapper",
+      "status": "VERIFIED"
+    },
+    "scrollTopButton": {
+      "selector": ".site-elevator",
+      "status": "VERIFIED"
+    },
+    "modals": {
+      "selector": "#site-modal-lg, #site-modal-md, #highlight-modal",
+      "status": "VERIFIED"
+    }
+  },
+  "testInfoPage": {
+    "container": {
+      "selector": ".practice-test-wrapper.contentblock",
+      "status": "VERIFIED"
+    },
+    "testTitle": {
+      "selector": ".practice-test-wrapper h1",
+      "status": "VERIFIED"
+    },
+    "testMeta": {
+      "selector": "#test-info",
+      "status": "VERIFIED",
+      "note": "Text: thời gian | số phần | số câu | bình luận"
+    },
+    "practiceForm": {
+      "selector": "#nav-practice form[action$=\"/practice/\"]",
+      "status": "VERIFIED"
+    },
+    "fullTestForm": {
+      "selector": "#nav-taketest form[action$=\"/start/\"]",
+      "status": "VERIFIED"
+    },
+    "partCheckbox": {
+      "selector": "input.form-check-input[type=checkbox][name=part]",
+      "valueIs": "partId",
+      "status": "VERIFIED"
+    },
+    "partLabel": {
+      "selector": "label.form-check-label[for^=\"part-\"]",
+      "status": "VERIFIED"
+    },
+    "partQuestionTags": {
+      "selector": ".checkbox-group-content span.tag",
+      "status": "VERIFIED",
+      "note": "Taxonomy dạng câu hỏi, vd '[Part 2] Câu hỏi WHO'"
+    },
+    "timeLimitSelect": {
+      "selector": "select[name=time_limit]",
+      "status": "VERIFIED"
+    },
+    "layoutSelect": {
+      "selector": "select[name=layout]",
+      "status": "VERIFIED"
+    },
+    "userResultTable": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": "Đề chưa làm thì không có bảng"
+    }
+  },
+  "testListPage": {
+    "testCard": {
+      "selector": ".testitem-wrapper",
+      "status": "VERIFIED"
+    },
+    "testCardTitle": {
+      "selector": ".testitem-wrapper .testitem-title",
+      "status": "VERIFIED"
+    },
+    "testCardLink": {
+      "selector": ".testitem-wrapper a[href^=\"/tests/\"]",
+      "status": "VERIFIED"
+    },
+    "testCardTags": {
+      "selector": ".testitem-tags .tag",
+      "status": "VERIFIED"
+    },
+    "pagination": {
+      "selector": ".pagination .page-link",
+      "status": "VERIFIED"
+    }
+  },
+  "examPage": {
+    "_layout": "default (layout= rỗng)",
+    "testForm": {
+      "selector": "form.test-form",
+      "status": "VERIFIED",
+      "note": "method=post, action=/tests/{id}/finish/?..."
+    },
+    "testWrapper": {
+      "selector": ".test-wrapper",
+      "status": "VERIFIED"
+    },
+    "testContainer": {
+      "selector": "#test-content",
+      "status": "VERIFIED"
+    },
+    "highlightToggle": {
+      "selector": ".highlight-toggle-box",
+      "status": "VERIFIED"
+    },
+    "fullTestAudioContext": {
+      "selector": "#test-content > .context-wrapper",
+      "status": "VERIFIED"
+    },
+    "partNavigation": {
+      "selector": "#pills-tab",
+      "status": "VERIFIED"
+    },
+    "partTab": {
+      "selector": "#pills-tab a.nav-link[id^=\"pills-\"][href^=\"#partcontent-\"]",
+      "status": "VERIFIED"
+    },
+    "activePartTab": {
+      "selector": "#pills-tab a.nav-link.active",
+      "status": "VERIFIED"
+    },
+    "partContent": {
+      "selector": "#pills-tabContent",
+      "status": "VERIFIED"
+    },
+    "partPane": {
+      "selector": "#pills-tabContent > .tab-pane[id^=\"partcontent-\"]",
+      "status": "VERIFIED"
+    },
+    "activePartPane": {
+      "selector": "#pills-tabContent > .tab-pane.active",
+      "status": "VERIFIED"
+    },
+    "nextPartLink": {
+      "selector": "a.nextpart[data-nextpart_id]",
+      "status": "VERIFIED"
+    },
+    "questionsWrapper": {
+      "selector": ".test-questions-wrapper",
+      "status": "VERIFIED"
+    },
+    "questionGroup": {
+      "selector": ".question-group-wrapper",
+      "status": "VERIFIED",
+      "count": 42
+    },
+    "groupQuestionsTwoCols": {
+      "selector": ".questions-wrapper.two-cols",
+      "status": "VERIFIED",
+      "note": "Part 3/4"
+    },
+    "readingTwoCols": {
+      "selector": ".question-twocols",
+      "status": "VERIFIED",
+      "note": "Part 7"
+    },
+    "readingPassage": {
+      "selector": ".question-twocols-left .context-content.text-highlightable",
+      "status": "VERIFIED"
+    },
+    "questionItem": {
+      "selector": ".question-item-wrapper",
+      "status": "VERIFIED",
+      "count": 200
+    },
+    "questionContainer": {
+      "selector": ".question-wrapper[data-qid]",
+      "status": "VERIFIED",
+      "count": 200
+    },
+    "questionId": {
+      "attribute": "data-qid",
+      "on": ".question-wrapper",
+      "status": "VERIFIED"
+    },
+    "questionNumber": {
+      "selector": ".question-number > strong",
+      "status": "VERIFIED"
+    },
+    "questionMarkable": {
+      "selector": ".question-number[data-markable=\"true\"]",
+      "status": "VERIFIED"
+    },
+    "questionContent": {
+      "selector": ".question-content.text-highlightable",
+      "status": "VERIFIED"
+    },
+    "questionText": {
+      "selector": ".question-text",
+      "status": "VERIFIED",
+      "note": "159/200 câu có; Part 1/2 thường rỗng"
+    },
+    "answerList": {
+      "selector": ".question-answers",
+      "status": "VERIFIED"
+    },
+    "answerOption": {
+      "selector": ".question-answers .form-check",
+      "status": "VERIFIED"
+    },
+    "answerRadio": {
+      "selector": "input.form-check-input[type=radio][data-type=\"question-answer\"]",
+      "nameIs": "question-{qid}",
+      "idIs": "question-{qid}-{A|B|C|D}",
+      "status": "VERIFIED",
+      "note": "Part 2 chỉ có A–C"
+    },
+    "answerLabel": {
+      "selector": ".question-answers .form-check-label",
+      "status": "VERIFIED"
+    },
+    "selectedAnswer": {
+      "selector": "input[name=\"question-{qid}\"]:checked",
+      "status": "VERIFIED",
+      "note": "VERIFIED bằng click thật; sự kiện change isTrusted=true"
+    },
+    "questionImage": {
+      "selector": ".context-content.context-image img",
+      "status": "VERIFIED",
+      "note": "lazy: data-src"
+    },
+    "audioPlayer": {
+      "selector": "audio.post-audio-item",
+      "status": "VERIFIED",
+      "note": "Full test: 1 audio; Practice: 1 audio/câu Listening; Plyr wrapper .plyr"
+    },
+    "audioContainer": {
+      "selector": ".context-content.context-audio",
+      "status": "VERIFIED"
+    },
+    "questionNavigation": {
+      "selector": "#test-navigation",
+      "status": "VERIFIED"
+    },
+    "questionNavInner": {
+      "selector": "#test-navigation__inner",
+      "status": "VERIFIED"
+    },
+    "questionNavPart": {
+      "selector": ".test-questions-list-part",
+      "status": "VERIFIED"
+    },
+    "questionNavItem": {
+      "selector": ".test-questions-listitem[data-qid]",
+      "idIs": "test-questions-lisitem-{qid}",
+      "status": "VERIFIED"
+    },
+    "questionNavItemDone": {
+      "selector": ".test-questions-listitem.done",
+      "status": "VERIFIED",
+      "note": "Thêm khi click chọn đáp án"
+    },
+    "questionNavItemMarked": {
+      "selector": ".test-questions-listitem.marked",
+      "status": "VERIFIED"
+    },
+    "questionNumberMarked": {
+      "selector": ".question-number.marked",
+      "status": "VERIFIED",
+      "note": "Click số câu để toggle"
+    },
+    "timer": {
+      "selector": "#timeleft",
+      "status": "VERIFIED",
+      "note": "mm:ss; full = đếm ngược, practice không giới hạn = đếm lên"
+    },
+    "timerWrapper": {
+      "selector": ".timeleft-wrapper",
+      "status": "VERIFIED"
+    },
+    "submitButton": {
+      "selector": "#submit-test",
+      "status": "VERIFIED",
+      "note": "CHỈ quan sát. Click lần đầu phát 'submit' NGAY rồi mở hộp xác nhận — submit event ≠ đã nộp"
+    },
+    "restorePanel": {
+      "selector": "#restoreTest",
+      "status": "VERIFIED",
+      "note": "Tính năng lưu/khôi phục bài của STUDY4 — không đụng tới"
+    },
+    "hiddenStartTime": {
+      "selector": "form.test-form input[name=start_time]",
+      "status": "VERIFIED",
+      "note": "Unix giây"
+    },
+    "hiddenTimeLimit": {
+      "selector": "form.test-form input[name=time_limit]",
+      "status": "VERIFIED",
+      "note": "phút; 0 = không giới hạn"
+    },
+    "hiddenTimeLeft": {
+      "selector": "form.test-form input[name=timeleft_value]",
+      "status": "VERIFIED",
+      "note": "phút, cập nhật liên tục"
+    },
+    "_doNotRead": [
+      "input[name=csrfmiddlewaretoken]",
+      "input[name=uid]",
+      "input[name=extra_data]"
+    ],
+    "submitConfirmDialog": {
+      "selector": "dialog.modal.test-confirmation",
+      "container": "#legacy-test-persistence-root",
+      "status": "VERIFIED",
+      "note": "React; nút Hủy / Nộp bài có class hash — không dùng nút"
+    }
+  },
+  "examPageV2": {
+    "_layout": "toeic-v2",
+    "root": {
+      "selector": "#toeic-test-root",
+      "status": "VERIFIED"
+    },
+    "startButton": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": "Có nút 'Bắt đầu' nhưng class là CSS Module hash; không dùng"
+    },
+    "everythingElse": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    }
+  },
+  "resultPage": {
+    "_scope": "Practice (Full test chưa kiểm chứng)",
+    "container": {
+      "selector": ".result-score-details",
+      "status": "VERIFIED"
+    },
+    "title": {
+      "selector": ".contentblock > h1",
+      "status": "VERIFIED",
+      "note": "'Kết quả luyện tập: {tên đề}' + tên Part"
+    },
+    "statsItem": {
+      "selector": ".result-stats-box .result-stats-item",
+      "status": "VERIFIED",
+      "note": "3 mục, phân biệt bằng icon: .ph-check (Kết quả x/y), .ph-target (Độ chính xác %), .ph-clock (Thời gian h:mm:ss)"
+    },
+    "statsLabel": {
+      "selector": ".result-stats-label",
+      "status": "VERIFIED"
+    },
+    "statsValue": {
+      "selector": ".result-stats-text",
+      "status": "VERIFIED"
+    },
+    "correctCount": {
+      "selector": ".result-score-box:has(.result-score-icontext.text-correct) .result-score-text",
+      "status": "VERIFIED"
+    },
+    "wrongCount": {
+      "selector": ".result-score-box:has(.result-score-icontext.text-wrong) .result-score-text",
+      "status": "VERIFIED"
+    },
+    "skippedCount": {
+      "selector": ".result-score-box:has(.result-score-icontext.text-unanswered) .result-score-text",
+      "status": "VERIFIED"
+    },
+    "accuracy": {
+      "selector": ".result-stats-item:has(.ph-target) .result-stats-text",
+      "status": "VERIFIED"
+    },
+    "duration": {
+      "selector": ".result-stats-item:has(.ph-clock) .result-stats-text",
+      "status": "VERIFIED"
+    },
+    "scoreRatio": {
+      "selector": ".result-stats-item:has(.ph-check) .result-stats-text",
+      "status": "VERIFIED"
+    },
+    "toeicScore": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": "Không hiển thị ở Practice; chỉ Full test"
+    },
+    "listeningScore": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    },
+    "readingScore": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    },
+    "analysisTabs": {
+      "selector": "ul.nav-pills a[href^=\"#nav-partpart-\"], ul.nav-pills a[href=\"#nav-overview\"]",
+      "status": "VERIFIED"
+    },
+    "perTagTable": {
+      "selector": "#nav-tabContent [id^=\"nav-partpart-\"] table.table, #nav-overview table.table",
+      "columns": [
+        "Phân loại câu hỏi",
+        "Số câu đúng",
+        "Số câu sai",
+        "Số câu bỏ qua",
+        "Độ chính xác",
+        "Danh sách câu hỏi"
+      ],
+      "status": "VERIFIED"
+    },
+    "perTagQuestionLink": {
+      "selector": "a.result-question-item",
+      "stateClasses": {
+        "correct": ".correct",
+        "wrong": ".wrong",
+        "unanswered": "(không class)"
+      },
+      "attribute": "data-href",
+      "status": "VERIFIED"
+    },
+    "answersList": {
+      "selector": ".result-answers-list",
+      "status": "VERIFIED"
+    },
+    "answerItem": {
+      "selector": ".result-answers-item",
+      "status": "VERIFIED"
+    },
+    "answerItemNumber": {
+      "selector": ".result-answers-item .question-number strong",
+      "status": "VERIFIED"
+    },
+    "answerKey": {
+      "selector": ".result-answers-item .text-answerkey",
+      "status": "VERIFIED",
+      "note": "Đáp án đúng"
+    },
+    "userAnswer": {
+      "selector": ".result-answers-item i.mr-1",
+      "status": "VERIFIED",
+      "note": "Lựa chọn người dùng hoặc 'chưa trả lời'"
+    },
+    "answerState": {
+      "selector": ".result-answers-item .text-correct, .result-answers-item .text-wrong, .result-answers-item .text-unanswer",
+      "status": "VERIFIED",
+      "note": "Chú ý: .text-unanswer (không 'ed')"
+    },
+    "answerDetailLink": {
+      "selector": "a.result-answer-detail[data-href]",
+      "status": "VERIFIED",
+      "note": "Mở #result-modal (iframe ?view=embed)"
+    },
+    "reviewLink": {
+      "selector": "a[href$=\"/details/\"]",
+      "status": "VERIFIED"
+    },
+    "retakeLink": {
+      "selector": "a[href$=\"/retake/\"]",
+      "status": "VERIFIED"
+    },
+    "resultModal": {
+      "selector": "#result-modal",
+      "status": "VERIFIED"
+    },
+    "_verifiedNote": "Mọi selector VERIFIED trong resultPage đã chạy querySelectorAll thật trên result 39997781 (kể cả các selector :has() ghép)"
+  },
+  "reviewPage": {
+    "_scope": "Practice Part 1 (Part 2–7 chưa kiểm chứng)",
+    "pageIndicator": {
+      "selector": "body:not(:has(form.test-form)) #test-content",
+      "status": "VERIFIED",
+      "note": "form.test-form BỌC #test-content ở trang làm bài, nên phải kiểm tra ở cấp body. Kết hợp URL /details/; không có #timeleft, #submit-test"
+    },
+    "partTab": {
+      "selector": "#pills-tab a.nav-link",
+      "status": "VERIFIED"
+    },
+    "questionContainer": {
+      "selector": ".question-wrapper[data-qid]",
+      "status": "VERIFIED"
+    },
+    "questionNumber": {
+      "selector": ".question-number > strong",
+      "status": "VERIFIED"
+    },
+    "userAnswer": {
+      "selector": "input[type=radio][name=\"question-{qid}\"]:checked",
+      "status": "VERIFIED",
+      "note": "Tất cả radio đều disabled"
+    },
+    "userAnswerCorrect": {
+      "selector": "input[type=radio].correct",
+      "status": "VERIFIED"
+    },
+    "userAnswerWrong": {
+      "selector": "input[type=radio].wrong",
+      "status": "VERIFIED"
+    },
+    "correctAnswer": {
+      "selector": ".question-content .text-success",
+      "status": "VERIFIED",
+      "note": "Text 'Đáp án đúng: X' — CHỈ khi sai/bỏ trống; khi đúng thì đáp án = radio .correct"
+    },
+    "isCorrect": {
+      "selector": ".test-questions-listitem[data-qid=\"{qid}\"]",
+      "stateClasses": {
+        "correct": ".correct",
+        "wrong": ".wrong",
+        "unanswered": ".unanswered"
+      },
+      "status": "VERIFIED"
+    },
+    "listeningTranscript": {
+      "selector": ".context-content.context-transcript [id^=\"transcript-\"]",
+      "status": "VERIFIED",
+      "note": "Thu gọn .collapse nhưng có sẵn trong DOM; toggle a[href^=\"#transcript-\"] 'Hiện Transcript'"
+    },
+    "explanation": {
+      "selector": ".question-explanation-wrapper [id^=\"questionexplanation-\"]",
+      "status": "VERIFIED",
+      "note": "id = questionexplanation-{qid}; toggle 'Giải thích chi tiết đáp án'"
+    },
+    "translationVi": {
+      "selector": ".question-explanation-wrapper [id^=\"questionexplanation-\"]",
+      "status": "PARTIAL",
+      "note": "Part 1: nằm trong explanation sau nhãn <b>Dịch nghĩa:</b>; không có selector riêng"
+    },
+    "questionAudio": {
+      "selector": ".question-item-wrapper audio.post-audio-item",
+      "status": "VERIFIED"
+    },
+    "vocabulary": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": "Không thấy ở Part 1"
+    },
+    "grammar": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": "Không thấy ở Part 1; có thể có trong explanation Part 5/6"
+    },
+    "collocations": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    },
+    "paraphrases": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    },
+    "questionTags": {
+      "selector": null,
+      "status": "UNVERIFIED",
+      "note": ".tag = 0 trên trang chữa đề; tag theo câu có ở bảng trang kết quả"
+    },
+    "tips": {
+      "selector": null,
+      "status": "UNVERIFIED"
+    },
+    "study4HighlightTools": {
+      "selector": ".highlight-action",
+      "status": "VERIFIED",
+      "note": "Note / Flashcard / Tra từ / Delete — tính năng sẵn có của STUDY4"
+    }
+  },
+  "analyticsPage": {
+    "title": {
+      "selector": "h1",
+      "textIs": "Thống kê kết quả luyện thi",
+      "status": "VERIFIED"
+    },
+    "examTypeTabs": {
+      "selector": "ul.nav.nav-tabs a.nav-link[href*=\"/tests/analytics/\"]",
+      "status": "VERIFIED"
+    },
+    "dateRangeFilter": {
+      "selector": "select[name=qdays]",
+      "status": "VERIFIED"
+    },
+    "summaryBoxes": {
+      "selector": ".result-score-box-wrapper .result-score-box",
+      "status": "VERIFIED",
+      "note": "Số đề đã làm / Thời gian luyện thi (phút) / Điểm mục tiêu"
+    },
+    "summaryLabel": {
+      "selector": ".result-score-icontext",
+      "status": "VERIFIED"
+    },
+    "summaryValue": {
+      "selector": ".result-score-text",
+      "status": "VERIFIED"
+    },
+    "skillTabs": {
+      "selector": "a[href=\"#nav-section1\"], a[href=\"#nav-section2\"]",
+      "status": "VERIFIED",
+      "note": "section1=Reading, section2=Listening"
+    },
+    "chart": {
+      "selector": "canvas#analytics-chart1",
+      "status": "VERIFIED"
+    },
+    "historyTable": {
+      "selector": "#nav-tabContent-sections table.table.table-sm.table-striped",
+      "columns": [
+        "Ngày làm",
+        "Đề thi",
+        "Kết quả",
+        "Thời gian làm bài",
+        "link"
+      ],
+      "status": "VERIFIED",
+      "note": "Xuất hiện ở mỗi tab Listening/Reading; lọc theo header"
+    },
+    "historyModeBadge": {
+      "selector": "span.result-badge-practice",
+      "status": "VERIFIED",
+      "note": "CSS còn có .result-badge-full, .result-badge-highlighted (CSS_ONLY)"
+    },
+    "historyResultLink": {
+      "selector": "a[href*=\"/results/\"]",
+      "status": "VERIFIED"
+    },
+    "perPartTabPane": {
+      "selector": "[id^=\"nav-partpart-\"]",
+      "status": "VERIFIED"
+    },
+    "tagAccuracyTable": {
+      "selector": "[id^=\"nav-partpart-\"] table.table",
+      "columns": [
+        "Phân loại câu hỏi",
+        "Số câu đúng",
+        "Số câu sai",
+        "Độ chính xác"
+      ],
+      "status": "VERIFIED"
+    }
+  }
+}
