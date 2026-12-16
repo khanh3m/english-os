@@ -24,7 +24,7 @@ const MARKERS = {
   data: ['Dữ liệu trên máy của bạn', 'Phiên gần đây', 'Xoá dữ liệu'], // lịch sử phiên ở tab Dữ liệu, không ở Hiện tại
   settings: ['Giao diện', 'Chẩn đoán'],
 };
-const WIDTHS = [320, 360, 400, 600];
+const WIDTHS = [280, 320, 360, 400, 480, 600]; // v0.2.0: thêm 280 và 480
 
 let b;
 let tabId;
@@ -79,8 +79,20 @@ async function measure(panel) {
     const hit = document.elementFromPoint(main.left + main.width / 2, Math.min(main.top + 60, innerHeight - 5));
     const hitView = hit && hit.closest('section.view') ? hit.closest('section.view').dataset.view : null;
     const mainText = document.getElementById('main').innerText; // innerText chỉ gồm chữ ĐƯỢC RENDER
-    const overflowX = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
-    return { views, hitView, mainText, overflowX, theme: document.documentElement.dataset.theme, width: innerWidth };
+    const de = document.documentElement;
+    const overflowX = de.scrollWidth > de.clientWidth + 1;
+    // v0.2.0: phần tử ĐANG HIỂN THỊ bị cắt/tràn khỏi mép phải
+    const clipped = [];
+    for (const el of document.querySelectorAll('header *, nav *, #main *')) {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (!el.offsetParent && cs.position !== 'fixed') continue;
+      if (el.closest('details:not([open]) > :not(summary)')) continue;
+      const rr = el.getBoundingClientRect();
+      if (rr.width === 0 || rr.height === 0) continue;
+      if (rr.right > de.clientWidth + 1 || rr.left < -1) clipped.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 30)}@${Math.round(rr.left)}-${Math.round(rr.right)}`);
+    }
+    return { views, hitView, mainText, overflowX, clipped: [...new Set(clipped)].slice(0, 8), theme: de.dataset.theme, width: innerWidth };
   }, VIEWS);
 }
 
@@ -147,9 +159,8 @@ for (const theme of ['light', 'dark']) {
         assertOnlyVisible(m, view, ctx);
         assertContent(m, view, ctx);
         assert.equal(m.overflowX, false, `${ctx}: không tràn ngang`);
-        if (width === 320 || width === 600) {
-          if (order.indexOf(view) === VIEWS.indexOf(view)) await panel.screenshot({ path: path.join(SHOTS, `${theme}-${width}-${view}.png`), fullPage: true });
-        }
+        assert.deepEqual(m.clipped, [], `${ctx}: không phần tử nào bị cắt mép`);
+        if (order.indexOf(view) === VIEWS.indexOf(view)) await panel.screenshot({ path: path.join(SHOTS, `${theme}-${width}-${view}.png`), fullPage: true });
       }
       await panel.close();
     });

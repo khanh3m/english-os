@@ -358,6 +358,13 @@
         "status": "VERIFIED",
         "note": "Câu hỏi/nội dung: mascot chuyển sang trạng thái mờ nếu buộc phải chồng lên."
       },
+      "protect.dropdown": {
+        "selectors": [
+          ".dropdown-menu.show"
+        ],
+        "status": "FALLBACK",
+        "note": "v0.2.0: menu thả xuống Bootstrap đang mở (STUDY4 dùng Bootstrap — STUDY4_DOM_REPORT §1.5). Chưa thấy trên trang làm bài ở Phase 1; chỉ dùng để mascot TRÁNH, không đọc nội dung."
+      },
       "protect.overlay": {
         "selectors": [
           "body.modal-open",

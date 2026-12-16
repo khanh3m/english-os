@@ -280,7 +280,7 @@
       { class: 'card mint' },
       el('h3', { text: 'Trạng thái lưu dữ liệu' }),
       el('p', { class: 'small', text: tab.lastPersistedAt ? `Đã lưu cục bộ lúc ${fmtTime(tab.lastPersistedAt)}` : 'Chưa có sự kiện mới cần lưu' }),
-      el('p', { class: 'muted small', text: `${q.pending || 0} sự kiện đang chờ đồng bộ — v0.1 chỉ lưu trên máy (chưa có máy chủ).` }),
+      el('p', { class: 'muted small', text: `${q.pending || 0} sự kiện chờ đồng bộ — hiện chỉ lưu trên máy (đồng bộ chưa bật, chưa có máy chủ).` }),
       tab.outboxPending ? el('p', { class: 'muted small', text: `${tab.outboxPending} sự kiện đang chờ gửi từ trang (sẽ tự gửi lại).` }) : null
     );
   }
