@@ -1,0 +1,19 @@
+{
+  "note": "Mock fixtures — cấu trúc theo STUDY4_DOM_REPORT.md, nội dung giả. Không phải trang STUDY4 thật.",
+  "testId": 900001,
+  "slug": "mock-toeic-test-a",
+  "title": "Mock TOEIC Test A",
+  "sentinels": [
+    "SECRET_QTEXT_",
+    "SECRET_OPTION_",
+    "SECRET_ANSWERKEY_",
+    "SECRET_USERCHOICE",
+    "SECRET_TRANSCRIPT_",
+    "SECRET_EXPLANATION_",
+    "SECRET_CORRECT_",
+    "SECRET_CSRF_TOKEN",
+    "SECRET_UID",
+    "SECRET_EXTRA_DATA",
+    "SECRET_PROFILE_NAME"
+  ]
+}

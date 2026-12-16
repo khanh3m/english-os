@@ -1,0 +1,486 @@
+{
+  "format": "lac-copilot-export",
+  "schemaVersion": "1.0.0",
+  "extensionVersion": "0.1.0",
+  "selectorVersion": "s4-default-2026.12.16.1",
+  "exportedAt": "2026-12-15T08:04:01.500Z",
+  "exportPurpose": "test_and_backup",
+  "includesTestData": true,
+  "settings": null,
+  "counts": {
+    "sessions": 2,
+    "events": 7,
+    "results": 1,
+    "notes": 0,
+    "reviewItems": 0,
+    "knowledge": 0,
+    "testDataSessions": 0
+  },
+  "data": {
+    "sessions": [
+      {
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "kind": "EXAM",
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "createdAt": 1797321600000,
+        "updatedAt": 1797321841500,
+        "startedAt": 1797321600000,
+        "lastSeenAt": 1797321840000,
+        "endedAt": 1797321841500,
+        "endReason": "submitted",
+        "status": "COMPLETED",
+        "startKind": "NEW",
+        "testId": "900001",
+        "testTitle": "Mock TOEIC Test A",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [
+          "19042"
+        ],
+        "examKey": "900001|PRACTICE|19042|default",
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": true,
+        "instances": {
+          "3f85baa9-a5a3-4622-9486-9f821ed5c9fd": {
+            "instanceId": "3f85baa9-a5a3-4622-9486-9f821ed5c9fd",
+            "tabId": 1,
+            "navType": "navigate",
+            "startedAt": 1797321600000,
+            "lastSeenAt": 1797321840000,
+            "endedAt": null,
+            "time": null
+          }
+        },
+        "tabIds": [
+          1
+        ],
+        "lastTabId": 1,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": 6,
+          "answeredCount": 0,
+          "markedCount": null,
+          "fieldStatus": {
+            "totalQuestions": "verified",
+            "answeredCount": "verified",
+            "markedCount": "missing"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [
+            {
+              "intentId": "i1",
+              "eventId": "f745f727-e48e-4b85-b825-2e15d9df1f06",
+              "at": 1797321840000,
+              "outcome": "confirmed",
+              "answeredCount": null,
+              "updatedAt": 1797321840000
+            }
+          ],
+          "confirmedAt": 1797321841500
+        },
+        "resultId": "39997781",
+        "resultSummary": null,
+        "linkedExamSessionId": null,
+        "reviewPages": [],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 0,
+          "visibleMs": 0,
+          "hiddenMs": 0,
+          "interactionMs": 0,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 0,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 7,
+        "eventCount": 6
+      },
+      {
+        "sessionId": "cf9231a8-dafe-4e74-a6ae-df432b861594",
+        "kind": "REVIEW",
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "createdAt": 1797321841500,
+        "updatedAt": 1797321841500,
+        "startedAt": 1797321841500,
+        "lastSeenAt": 1797321841500,
+        "endedAt": null,
+        "endReason": null,
+        "status": "ACTIVE",
+        "startKind": "NEW",
+        "testId": "900001",
+        "testTitle": "Mock TOEIC Test A",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [],
+        "examKey": null,
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": null,
+        "instances": {
+          "b13ac952-286c-4e70-8507-07d636313861": {
+            "instanceId": "b13ac952-286c-4e70-8507-07d636313861",
+            "tabId": 1,
+            "navType": "navigate",
+            "startedAt": 1797321841500,
+            "lastSeenAt": 1797321841500,
+            "endedAt": null,
+            "time": null
+          }
+        },
+        "tabIds": [
+          1
+        ],
+        "lastTabId": 1,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": null,
+          "answeredCount": null,
+          "markedCount": null,
+          "fieldStatus": {
+            "totalQuestions": "missing",
+            "answeredCount": "missing",
+            "markedCount": "missing"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [],
+          "confirmedAt": null
+        },
+        "resultId": "39997781",
+        "resultSummary": null,
+        "linkedExamSessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "reviewPages": [
+          "RESULT"
+        ],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 0,
+          "visibleMs": 0,
+          "hiddenMs": 0,
+          "interactionMs": 0,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 0,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 2,
+        "eventCount": 1
+      }
+    ],
+    "events": [
+      {
+        "eventId": "cc710709-b152-476a-9d1f-b7a9b774e1dc",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 1,
+        "globalSeq": 1,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-15T08:00:00.000Z",
+        "ts": 1797321600000,
+        "testId": "900001",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "3f85baa9-a5a3-4622-9486-9f821ed5c9fd",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "EXAM_PRACTICE",
+            "mode": "PRACTICE",
+            "partIds": [
+              "19042"
+            ],
+            "layout": "",
+            "testTitle": "Mock TOEIC Test A",
+            "totalQuestions": 6,
+            "answeredCount": 0
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "cc710709-b152-476a-9d1f-b7a9b774e1dc",
+        "createdAt": 1797321600000
+      },
+      {
+        "eventId": "812002ad-55d8-403f-8afd-551c10ea2c67",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 2,
+        "globalSeq": 2,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "SESSION_STARTED",
+        "timestamp": "2026-12-15T08:00:00.000Z",
+        "ts": 1797321600000,
+        "testId": "900001",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "startKind": "NEW",
+          "mode": "PRACTICE",
+          "layout": "",
+          "partIds": [
+            "19042"
+          ],
+          "concurrentWith": [],
+          "linkCandidates": [],
+          "answeredAtLoad": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "812002ad-55d8-403f-8afd-551c10ea2c67",
+        "createdAt": 1797321600000
+      },
+      {
+        "eventId": "f745f727-e48e-4b85-b825-2e15d9df1f06",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 3,
+        "globalSeq": 3,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "SUBMIT_INTENT",
+        "timestamp": "2026-12-15T08:04:00.000Z",
+        "ts": 1797321840000,
+        "testId": "900001",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "3f85baa9-a5a3-4622-9486-9f821ed5c9fd",
+        "localSeq": 2,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "f745f727-e48e-4b85-b825-2e15d9df1f06",
+        "createdAt": 1797321840000
+      },
+      {
+        "eventId": "3f0f1b76-3679-4862-bc6b-15184243763b",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 4,
+        "globalSeq": 4,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "SUBMIT_DIALOG_OPENED",
+        "timestamp": "2026-12-15T08:04:00.000Z",
+        "ts": 1797321840000,
+        "testId": "900001",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "3f85baa9-a5a3-4622-9486-9f821ed5c9fd",
+        "localSeq": 3,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "3f0f1b76-3679-4862-bc6b-15184243763b",
+        "createdAt": 1797321840000
+      },
+      {
+        "eventId": "0f382f55-e4fc-4094-8f79-059fec60af3d",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 5,
+        "globalSeq": 5,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "SUBMIT_NAVIGATION",
+        "timestamp": "2026-12-15T08:04:00.000Z",
+        "ts": 1797321840000,
+        "testId": "900001",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "3f85baa9-a5a3-4622-9486-9f821ed5c9fd",
+        "localSeq": 4,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "0f382f55-e4fc-4094-8f79-059fec60af3d",
+        "createdAt": 1797321840000
+      },
+      {
+        "eventId": "0a2c9d93-b918-4161-a5bf-8e7346782037",
+        "sessionId": "cf9231a8-dafe-4e74-a6ae-df432b861594",
+        "sequence": 1,
+        "globalSeq": 6,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-15T08:04:01.500Z",
+        "ts": 1797321841500,
+        "testId": "900001",
+        "resultId": "39997781",
+        "pageType": "RESULT",
+        "instanceId": "b13ac952-286c-4e70-8507-07d636313861",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "RESULT",
+            "mode": "PRACTICE",
+            "testTitle": "Mock TOEIC Test A"
+          },
+          "referrerFromExam": true
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "0a2c9d93-b918-4161-a5bf-8e7346782037",
+        "createdAt": 1797321841500
+      },
+      {
+        "eventId": "8756400e-79af-43f9-9ac9-3864269941b2",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "sequence": 6,
+        "globalSeq": 7,
+        "schemaVersion": "1.0.0",
+        "selectorVersion": "s4-default-2026.12.16.1",
+        "eventType": "EXAM_SUBMITTED",
+        "timestamp": "2026-12-15T08:04:01.500Z",
+        "ts": 1797321841500,
+        "testId": "900001",
+        "resultId": "39997781",
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "resultId": "39997781",
+          "matchedBy": [
+            "submit_intent:navigated",
+            "same_tab",
+            "referrer_exam_page"
+          ],
+          "confidence": "high",
+          "submitIntentEventId": "f745f727-e48e-4b85-b825-2e15d9df1f06",
+          "intentObserved": true,
+          "reviewSessionId": "cf9231a8-dafe-4e74-a6ae-df432b861594"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "8756400e-79af-43f9-9ac9-3864269941b2",
+        "createdAt": 1797321841500
+      }
+    ],
+    "results": [
+      {
+        "resultId": "39997781",
+        "testId": "900001",
+        "testTitle": "Mock TOEIC Test A",
+        "modeHint": "PRACTICE",
+        "origin": "submitted",
+        "sessionId": "ba1f94f9-3899-4008-afd1-c6b5f866dc3e",
+        "reviewSessionIds": [
+          "cf9231a8-dafe-4e74-a6ae-df432b861594"
+        ],
+        "firstSeenAt": 1797321841500,
+        "createdAt": 1797321841500,
+        "summary": {
+          "fieldStatus": {
+            "totalQuestions": "not_collected",
+            "correctCount": "not_collected",
+            "wrongCount": "not_collected",
+            "skippedCount": "not_collected",
+            "attemptedCount": "not_collected",
+            "study4ReportedAccuracy": "not_collected",
+            "attemptedAccuracy": "not_collected",
+            "overallAccuracy": "not_collected",
+            "completionDurationSec": "not_collected",
+            "scaledScore": "not_collected",
+            "listeningScore": "not_collected",
+            "readingScore": "not_collected"
+          },
+          "totalQuestions": null,
+          "correctCount": null,
+          "wrongCount": null,
+          "skippedCount": null,
+          "attemptedCount": null,
+          "study4ReportedAccuracy": null,
+          "attemptedAccuracy": null,
+          "overallAccuracy": null,
+          "completionDurationSec": null,
+          "scaledScore": null,
+          "listeningScore": null,
+          "readingScore": null,
+          "consistency": {
+            "sumMatchesTotal": null,
+            "correctMatchesRatio": null
+          },
+          "source": "not_collected",
+          "parserVersion": "result-1.0.0"
+        },
+        "summaryStatus": "not_collected",
+        "tagStats": null,
+        "questionStatuses": null,
+        "testData": false,
+        "testDataReason": null,
+        "schemaVersion": "1.0.0",
+        "updatedAt": 1797321841500
+      }
+    ],
+    "notes": [],
+    "reviewItems": [],
+    "knowledge": []
+  },
+  "_note": "Mẫu kiểm thử (mock). resultId 39997781 = dữ liệu khảo sát Phase 1 → khi nhập phải được gắn testData."
+}

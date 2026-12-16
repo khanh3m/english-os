@@ -1,0 +1,909 @@
+/*
+ * LAC AI Copilot — Side Panel app
+ * Views: Hiện tại (Exam Mode / Review Mode / tổng quan) · Kho kiến thức · Dữ liệu · Cài đặt (+ Chẩn đoán)
+ * Side panel chỉ ĐỌC qua service worker và GỬI hành động người dùng; không tự ghi IndexedDB.
+ */
+(function () {
+  'use strict';
+  const LAC = globalThis.LAC;
+  const C = LAC.Constants;
+  const U = LAC.Util;
+  const { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download } = LAC.UI;
+  const M = C.Msg;
+  const MS = C.MascotState;
+
+  const qs = new URLSearchParams(location.search);
+  const S = {
+    tabId: qs.has('tabId') ? Number(qs.get('tabId')) : null,
+    view: 'now',
+    settings: U.deepClone(C.DEFAULT_SETTINGS),
+    tabView: null,
+    overview: null,
+    knowledge: [],
+    kFilter: 'all',
+    kEditing: null,
+    noteDrafts: {},
+    reviewOpen: {},
+    lastRenderKey: null,
+  };
+
+  // ------------------------------------------------------------------ mascot
+  const mascotBox = document.getElementById('mascot');
+  mascotBox.innerHTML = `<style>${LAC.LacArt.css}</style>${LAC.LacArt.svg}`; // nội dung tĩnh của extension
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const anim = new LAC.LacAnimationController(mascotBox.querySelector('svg'), { reducedMotion: reduced });
+
+  // ------------------------------------------------------------------ theme
+  function applyTheme() {
+    const t = S.settings.theme || 'auto';
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  document.getElementById('themeBtn').addEventListener('click', async () => {
+    const cur = document.documentElement.dataset.theme;
+    await updateSettings({ theme: cur === 'dark' ? 'light' : 'dark' });
+  });
+
+  async function updateSettings(patch) {
+    const r = await send({ type: M.UPDATE_SETTINGS, patch });
+    if (r.ok) {
+      S.settings = r.settings;
+      applyTheme();
+      anim.setMotionPref(S.settings.mascot.motion);
+    } else toast('Không lưu được cài đặt');
+    return r;
+  }
+
+  // ------------------------------------------------------------------ tabs
+  for (const b of document.querySelectorAll('.tab')) {
+    b.addEventListener('click', () => {
+      S.view = b.dataset.view;
+      for (const x of document.querySelectorAll('.tab')) {
+        x.classList.toggle('active', x === b);
+        x.setAttribute('aria-selected', String(x === b));
+      }
+      for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== S.view;
+      render();
+    });
+  }
+
+  // ------------------------------------------------------------------ data loading
+  async function resolveTabId() {
+    if (qs.has('tabId')) return S.tabId;
+    try {
+      const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return t ? t.id : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function load() {
+    S.tabId = await resolveTabId();
+    const [tv, ov] = await Promise.all([send({ type: M.GET_TAB_VIEW, tabId: S.tabId }), send({ type: M.GET_OVERVIEW })]);
+    if (tv.ok) S.tabView = tv.view;
+    if (ov.ok) {
+      S.overview = ov.overview;
+      S.settings = ov.overview.settings;
+    }
+    if (S.view === 'knowledge') await loadKnowledge();
+    applyTheme();
+    render();
+  }
+
+  async function loadKnowledge() {
+    const r = await send({ type: M.LIST_KNOWLEDGE });
+    if (r.ok) S.knowledge = r.items;
+  }
+
+  const reload = U.debounce(() => load().catch(() => {}), 250);
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === M.STATE_CHANGED && (msg.tabId == null || msg.tabId === S.tabId)) reload();
+  });
+  if (chrome.tabs && chrome.tabs.onActivated) chrome.tabs.onActivated.addListener(() => !qs.has('tabId') && reload());
+  if (chrome.tabs && chrome.tabs.onUpdated) chrome.tabs.onUpdated.addListener((id, info) => id === S.tabId && info.status === 'complete' && reload());
+  setInterval(() => document.visibilityState === 'visible' && reload(), 15000);
+
+  // ------------------------------------------------------------------ header / consent
+  function renderHeader() {
+    const chip = document.getElementById('statusChip');
+    const s = S.settings;
+    if (!s.consentGiven) {
+      chip.className = 'chip sun';
+      chip.textContent = 'Chưa bật theo dõi';
+    } else if (s.trackingPaused) {
+      chip.className = 'chip paused';
+      chip.textContent = 'Đang tạm dừng';
+    } else {
+      chip.className = 'chip ok';
+      chip.textContent = 'Đang đồng hành · lưu cục bộ';
+    }
+    const consent = document.getElementById('consent');
+    consent.hidden = !!s.consentGiven;
+    if (!s.consentGiven) {
+      consent.replaceChildren(
+        el('div', { class: 'card-head' }, el('h2', { text: 'Chào bạn, mình là LAC 👋' })),
+        el('p', { text: 'LAC đồng hành khi bạn luyện đề trên STUDY4: ghi lại thời gian học, tiến độ và giúp bạn tự tổng kết lỗi sai.' }),
+        el(
+          'ul',
+          {},
+          el('li', { text: 'Chỉ lưu trên máy của bạn. Không gửi dữ liệu ra ngoài.' }),
+          el('li', { text: 'Không đọc cookie, mật khẩu, token hay thông tin tài khoản.' }),
+          el('li', { text: 'Không đọc nội dung câu hỏi, đáp án, lời giải. Không gợi ý đáp án.' }),
+          el('li', { text: 'Không tự bấm, không tự chọn đáp án, không tự nộp bài.' }),
+          el('li', { text: 'Bạn có thể tạm dừng, xem, xuất và xoá dữ liệu bất cứ lúc nào.' })
+        ),
+        el(
+          'div',
+          { class: 'row' },
+          el('button', {
+            class: 'btn primary',
+            text: 'Bắt đầu đồng hành',
+            onclick: async () => {
+              await updateSettings({ consentGiven: true, trackingPaused: false });
+              anim.react(MS.CELEBRATE);
+              toast('Đã bật. Hãy mở (hoặc tải lại) trang đề STUDY4.');
+              load();
+            },
+          }),
+          el('span', { class: 'muted', text: 'Trang đang mở cần tải lại để bắt đầu theo dõi.' })
+        )
+      );
+    }
+  }
+
+  // ------------------------------------------------------------------ NOW view
+  const PAGE_LABEL = {
+    HOME: 'Trang chủ STUDY4',
+    TEST_LIST: 'Danh sách đề',
+    TEST_INFO: 'Thông tin đề',
+    ANALYTICS: 'Thống kê STUDY4',
+    AUTH: 'Trang đăng nhập',
+    ERROR: 'Trang lỗi',
+    UNKNOWN: 'Trang chưa nhận diện',
+    EXAM_RETAKE: 'Làm lại câu sai (chưa hỗ trợ)',
+    REVIEW_EMBED: 'Chi tiết câu hỏi',
+  };
+
+  function liveTime(session) {
+    if (!session || !session.time) return null;
+    const t = { ...session.time };
+    if (session.status === 'ACTIVE' && S.tabView && S.tabView.tab && S.tabView.tab.sessionId === session.sessionId) {
+      const insts = Object.values(session.instances || {}).filter((i) => !i.endedAt && i.time);
+      const latest = insts.sort((a, b) => (b.time.measuredUntil || 0) - (a.time.measuredUntil || 0))[0];
+      if (latest && Date.now() - latest.lastSeenAt < 60000) {
+        const extra = Math.max(0, Math.min(60000, Date.now() - (latest.time.measuredUntil || Date.now())));
+        t.visibleMs += extra;
+        t.wallClockMs += extra;
+      }
+    }
+    return t;
+  }
+
+  function timeCard(session, title) {
+    const t = liveTime(session);
+    if (!t) return null;
+    return el(
+      'div',
+      { class: 'card' },
+      el('div', { class: 'card-head' }, el('h3', { text: title || 'Thời gian học' }), el('span', { class: 'chip blue', text: 'ước tính' })),
+      el(
+        'div',
+        { class: 'grid2' },
+        el('div', { class: 'stat' }, el('b', { 'data-live': 'visible', text: fmtDur(t.visibleMs) }), el('span', { text: 'Thời gian hiển thị trang' })),
+        el(
+          'div',
+          { class: 'stat', title: 'Thời gian trang hiển thị và có tương tác, audio đang phát, hoặc khoảng lặng ngắn (≤ ngưỡng đọc bài). Đây là ước tính, không phải thời gian tập trung tuyệt đối.' },
+          el('b', { text: fmtDur(t.estimatedFocusedMs) }),
+          el('span', { text: 'Ước tính tập trung ⓘ' })
+        )
+      ),
+      el(
+        'details',
+        {},
+        el('summary', { text: 'Chi tiết thời gian' }),
+        el(
+          'dl',
+          { class: 'kv' },
+          el('dt', { text: 'Tổng thời gian mở trang' }),
+          el('dd', { text: fmtDur(t.wallClockMs) }),
+          el('dt', { text: 'Có tương tác' }),
+          el('dd', { text: fmtDur(t.interactionMs) }),
+          el('dt', { text: 'Audio đang phát' }),
+          el('dd', { text: fmtDur(t.audioMs) }),
+          el('dt', { text: 'Khoảng lặng dài (idle)' }),
+          el('dd', { text: fmtDur(t.idleMs) }),
+          el('dt', { text: 'Tab bị ẩn' }),
+          el('dd', { text: fmtDur(t.hiddenMs) })
+        ),
+        el('p', { class: 'muted small', text: `Khoảng lặng ngắn hơn ${Math.round((S.settings.time.quietGraceSec || 300) / 60)} phút vẫn được tính là đang học (ví dụ đọc đoạn văn dài).` })
+      )
+    );
+  }
+
+  function noteEditor(sessionId, existing, label) {
+    const key = sessionId;
+    const status = el('span', { class: 'muted small', text: existing ? `Đã lưu lúc ${fmtTime(existing.updatedAt)}` : 'Chưa có ghi chú' });
+    const ta = el('textarea', { 'aria-label': label || 'Ghi chú cá nhân', placeholder: 'Ghi chú riêng của bạn (chỉ lưu trên máy)…', value: S.noteDrafts[key] != null ? S.noteDrafts[key] : existing ? existing.text : '' });
+    let noteId = existing ? existing.noteId : null;
+    const save = U.debounce(async () => {
+      status.textContent = 'Đang lưu…';
+      const r = await send({ type: M.SAVE_NOTE, tabId: S.tabId, note: { noteId, sessionId, scope: 'session', text: ta.value } });
+      if (r.ok) {
+        noteId = r.noteId;
+        delete S.noteDrafts[key];
+        status.textContent = `Đã lưu lúc ${fmtTime(Date.now())}`;
+      } else status.textContent = 'Chưa lưu được — sẽ thử lại khi bạn gõ tiếp';
+    }, 900);
+    ta.addEventListener('input', () => {
+      S.noteDrafts[key] = ta.value;
+      status.textContent = 'Đang soạn…';
+      save();
+    });
+    return el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h3', { text: label || 'Ghi chú cá nhân' }), status), ta);
+  }
+
+  function saveStatusCard(tv) {
+    const q = tv.queueStats || {};
+    const tab = tv.tab || {};
+    return el(
+      'div',
+      { class: 'card mint' },
+      el('h3', { text: 'Trạng thái lưu dữ liệu' }),
+      el('p', { class: 'small', text: tab.lastPersistedAt ? `Đã lưu cục bộ lúc ${fmtTime(tab.lastPersistedAt)}` : 'Chưa có sự kiện mới cần lưu' }),
+      el('p', { class: 'muted small', text: `${q.pending || 0} sự kiện đang chờ đồng bộ — v0.1 chỉ lưu trên máy (chưa có máy chủ).` }),
+      tab.outboxPending ? el('p', { class: 'muted small', text: `${tab.outboxPending} sự kiện đang chờ gửi từ trang (sẽ tự gửi lại).` }) : null
+    );
+  }
+
+  function examView(tv) {
+    const s = tv.session;
+    const p = s.progress || {};
+    const pct = p.totalQuestions && p.answeredCount != null ? Math.round((p.answeredCount / p.totalQuestions) * 100) : null;
+    const startLabel = { RELOAD: 'Tải lại trang', BACK_FORWARD: 'Quay lại trang', BFCACHE: 'Quay lại trang', RESTORED_STATE: 'Bài được khôi phục', NEW: 'Phiên mới' }[s.startKind] || s.startKind;
+    const marked = Object.values(s.markedQuestions || {}).sort((a, b) => (a.questionNumber || 0) - (b.questionNumber || 0));
+    const note = (tv.notes || [])[0];
+    return [
+      el(
+        'div',
+        { class: 'card soft' },
+        el('div', { class: 'row' }, el('span', { class: 'chip blue', text: 'Exam Mode' }), el('span', { class: 'chip sun', text: s.mode === 'FULL' ? 'Full Test' : s.mode === 'PRACTICE' ? 'Practice' : 'Chưa rõ chế độ' }), el('span', { class: 'chip', text: startLabel }), s.testData ? el('span', { class: 'chip warn', text: 'Dữ liệu thử nghiệm' }) : null),
+        el('h2', { style: 'margin-top:8px', text: s.testTitle || `Đề #${s.testId}` }),
+        el('p', { class: 'muted', text: `Part đang hiển thị: ${s.currentPart || 'Chưa xác định'}` }),
+        s.concurrentWith && s.concurrentWith.length ? el('p', { class: 'small', text: '⚠️ Đề này cũng đang mở ở tab khác. LAC ghi mỗi tab thành một phiên riêng.' }) : null,
+        s.linkCandidates && s.linkCandidates.length ? el('p', { class: 'muted small', text: `Có ${s.linkCandidates.length} phiên trước đó có thể liên quan (không tự gộp).` }) : null,
+        el('p', { class: 'muted small', text: 'LAC không gợi ý đáp án và không đọc nội dung câu hỏi trong lúc làm bài.' })
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('div', { class: 'card-head' }, el('h3', { text: 'Tiến độ làm bài' }), el('span', { class: 'muted small', text: pct != null ? `${pct}%` : '' })),
+        el('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': pct != null ? String(pct) : null }, el('i', { style: `width:${pct || 0}%` })),
+        el('p', { class: 'small', style: 'margin-top:6px', text: p.totalQuestions != null ? `${fmtNum(p.answeredCount)} / ${p.totalQuestions} câu đã chọn đáp án` : 'Chưa xác định được tổng số câu (selector chưa khớp)' }),
+        el('p', { class: 'small', text: `Câu đã đánh dấu: ${p.markedCount != null ? p.markedCount : 'Chưa xác định'}` }),
+        marked.length ? el('div', { class: 'chips' }, marked.map((m) => el('span', { class: 'tag marked', text: `Câu ${m.questionNumber != null ? m.questionNumber : '?'}` }))) : null
+      ),
+      timeCard(s),
+      noteEditor(s.sessionId, note),
+      saveStatusCard(tv),
+    ];
+  }
+
+  function summaryTable(summary, statusLabel) {
+    const fs = summary.fieldStatus || {};
+    const mark = (k) => (fs[k] === 'derived' ? ' (tính)' : fs[k] === 'manual' ? ' (tự nhập)' : '');
+    const v = (k, f = fmtNum) => (summary[k] == null ? (fs[k] === 'not_collected' ? 'Chưa thu thập' : fs[k] === 'undefined' ? 'Không xác định' : 'Thiếu dữ liệu') : f(summary[k]) + mark(k));
+    return el(
+      'dl',
+      { class: 'kv' },
+      el('dt', { text: 'Tổng số câu' }),
+      el('dd', { text: v('totalQuestions') }),
+      el('dt', { text: 'Đúng' }),
+      el('dd', { text: v('correctCount') }),
+      el('dt', { text: 'Sai' }),
+      el('dd', { text: v('wrongCount') }),
+      el('dt', { text: 'Bỏ trống' }),
+      el('dd', { text: v('skippedCount') }),
+      el('dt', { text: 'Đã làm' }),
+      el('dd', { text: v('attemptedCount') }),
+      el('dt', { text: 'Độ chính xác (STUDY4 báo)' }),
+      el('dd', { text: v('study4ReportedAccuracy', fmtPct) }),
+      el('dt', { text: 'Trên số câu đã làm' }),
+      el('dd', { text: v('attemptedAccuracy', fmtPct) }),
+      el('dt', { text: 'Trên tổng số câu' }),
+      el('dd', { text: v('overallAccuracy', fmtPct) }),
+      el('dt', { text: 'Thời gian hoàn thành' }),
+      el('dd', { text: v('completionDurationSec', (x) => fmtDur(x * 1000)) }),
+      el('dt', { text: 'Điểm TOEIC quy đổi' }),
+      el('dd', { text: 'Không tự quy đổi (chưa xác minh)' }),
+      statusLabel ? el('dt', { text: 'Nguồn' }) : null,
+      statusLabel ? el('dd', { text: statusLabel }) : null
+    );
+  }
+
+  function manualForm(tv) {
+    const s = tv.session;
+    const r = tv.result;
+    const f = {};
+    const field = (k, label) => {
+      f[k] = el('input', { type: 'number', min: '0', step: '1', inputmode: 'numeric' });
+      return el('label', { class: 'field' }, label, f[k]);
+    };
+    return el(
+      'details',
+      {},
+      el('summary', { text: 'Tự nhập kết quả của bạn' }),
+      el('div', { class: 'grid2', style: 'margin-top:6px' }, field('totalQuestions', 'Tổng số câu'), field('correctCount', 'Số câu đúng'), field('wrongCount', 'Số câu sai'), field('skippedCount', 'Bỏ trống'), field('completionDurationSec', 'Thời gian (giây)')),
+      el('button', {
+        class: 'btn soft small',
+        style: 'margin-top:6px',
+        text: 'Lưu kết quả tự nhập',
+        onclick: async () => {
+          const values = {};
+          for (const [k, i] of Object.entries(f)) values[k] = i.value;
+          const res = await send({ type: M.SAVE_MANUAL_RESULT, tabId: S.tabId, data: { sessionId: s.sessionId, resultId: r ? r.resultId : s.resultId, values } });
+          toast(res.ok ? 'Đã lưu kết quả tự nhập' : 'Không lưu được');
+          load();
+        },
+      })
+    );
+  }
+
+  function tagStatsCard(tagStats) {
+    if (!tagStats || !tagStats.groups || !tagStats.groups.length) return null;
+    const g = tagStats.groups.find((x) => x.scope === 'overview') || tagStats.groups[0];
+    return el(
+      'div',
+      { class: 'card' },
+      el('h3', { text: 'Thống kê theo dạng câu hỏi (STUDY4)' }),
+      el(
+        'table',
+        { class: 't' },
+        el('thead', {}, el('tr', {}, el('th', { text: 'Dạng' }), el('th', { text: 'Đ' }), el('th', { text: 'S' }), el('th', { text: 'BT' }), el('th', { text: '%' }))),
+        el(
+          'tbody',
+          {},
+          g.rows.map((r) => el('tr', {}, el('td', { text: r.tagLabel }), el('td', { class: 'n', text: fmtNum(r.correctCount, '—') }), el('td', { class: 'n', text: fmtNum(r.wrongCount, '—') }), el('td', { class: 'n', text: fmtNum(r.skippedCount, '—') }), el('td', { class: 'n', text: fmtPct(r.study4ReportedAccuracy) })))
+        )
+      )
+    );
+  }
+
+  function reviewItemView(tv, item) {
+    const s = tv.session;
+    const r = tv.result;
+    const srcLabel = { marked: 'đã đánh dấu', wrong: 'sai', unanswered: 'bỏ trống', manual: 'tự thêm', saved: 'đã lưu' };
+    const cat = el('select', { 'aria-label': 'Phân loại lỗi' }, el('option', { value: '', text: '— Phân loại lỗi —' }), C.ErrorCategory.map((c) => el('option', { value: c.id, text: c.label, selected: item.errorCategory === c.id })));
+    const note = el('textarea', { placeholder: 'Vì sao mình sai / cần nhớ gì?', value: item.note || '', style: 'min-height:52px' });
+    const done = el('input', { type: 'checkbox', checked: item.status === 'done' });
+    const save = async (silent) => {
+      const res = await send({
+        type: M.SAVE_REVIEW_ITEM,
+        tabId: S.tabId,
+        item: {
+          reviewItemId: item.reviewItemId,
+          sessionId: s.sessionId,
+          resultId: r ? r.resultId : s.resultId,
+          qid: item.qid,
+          questionNumber: item.questionNumber,
+          partLabel: item.partLabel,
+          sources: item.sources,
+          errorCategory: cat.value || null,
+          note: note.value,
+          status: done.checked ? 'done' : 'todo',
+        },
+      });
+      if (!silent) toast(res.ok ? 'Đã lưu' : 'Không lưu được');
+      if (res.ok) item.reviewItemId = res.reviewItemId;
+    };
+    const saveDeb = U.debounce(() => save(true), 900);
+    cat.addEventListener('change', () => save());
+    done.addEventListener('change', () => save());
+    note.addEventListener('input', saveDeb);
+    return el(
+      'div',
+      { class: 'qitem' + (item.status === 'done' ? ' done' : '') },
+      el('div', { class: 'row' }, el('span', { class: 'qnum', text: `Câu ${item.questionNumber != null ? item.questionNumber : '?'}` }), item.partLabel ? el('span', { class: 'muted small', text: item.partLabel }) : null, item.sources.map((x) => el('span', { class: `tag ${x}`, text: srcLabel[x] || x }))),
+      el('div', { class: 'grid2', style: 'margin-top:6px' }, cat, el('label', { class: 'switch small' }, done, 'Đã ôn xong')),
+      note,
+      el('div', { class: 'row', style: 'margin-top:4px' }, el('button', { class: 'btn small soft', text: 'Lưu vào kho kiến thức', onclick: () => openKnowledgeForm({ source: { sessionId: s.sessionId, testId: s.testId, resultId: r ? r.resultId : s.resultId, qid: item.qid, questionNumber: item.questionNumber, partLabel: item.partLabel }, errorCategory: cat.value || null }) }))
+    );
+  }
+
+  function reviewView(tv) {
+    const s = tv.session;
+    const r = tv.result;
+    const es = tv.examSession;
+    const summary = r && r.summary;
+    const collected = r && (r.summaryStatus === 'collected' || r.summaryStatus === 'manual');
+    const isTD = s.testData || (r && r.testData);
+    const list = tv.reviewList || [];
+    const addInput = el('input', { type: 'number', min: '1', placeholder: 'Số câu', style: 'width:90px' });
+    const f = S.settings.features;
+    return [
+      el(
+        'div',
+        { class: 'card lav' },
+        el('div', { class: 'row' }, el('span', { class: 'chip blue', text: 'Review Mode' }), r && r.origin === 'submitted' ? el('span', { class: 'chip ok', text: 'Bài vừa nộp' }) : el('span', { class: 'chip', text: 'Xem lại kết quả' }), isTD ? el('span', { class: 'chip warn', text: 'Dữ liệu thử nghiệm — không tính vào phân tích' }) : null),
+        el('h2', { style: 'margin-top:8px', text: s.testTitle || (r && r.testTitle) || `Đề #${s.testId}` }),
+        el('p', { class: 'muted small', text: `Mã kết quả: ${s.resultId || '—'}` })
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h3', { text: 'Kết quả luyện đề' }),
+        collected
+          ? summaryTable(summary, r.summaryStatus === 'manual' ? 'Bạn tự nhập' : 'Trang kết quả STUDY4')
+          : el(
+              'div',
+              {},
+              el('p', { class: 'small', text: f.collectResultSummary ? 'Chưa đọc được số liệu ở trang kết quả (mở trang kết quả để LAC ghi nhận).' : 'Tự động đọc kết quả đang TẮT (chưa xác nhận quyền theo điều khoản STUDY4).' }),
+              el('p', { class: 'muted small', text: 'Bạn có thể tự nhập, hoặc bật thử nghiệm trong Cài đặt.' })
+            ),
+        manualForm(tv)
+      ),
+      es ? timeCard(es, 'Thời gian làm bài (phiên đã ghép)') : el('div', { class: 'card' }, el('p', { class: 'muted small', text: 'Không có phiên làm bài khớp với kết quả này (kết quả cũ, mở lại, hoặc làm khi LAC chưa bật). LAC không tự suy đoán.' })),
+      tagStatsCard(r && r.tagStats),
+      el(
+        'div',
+        { class: 'card' },
+        el('div', { class: 'card-head' }, el('h3', { text: `Câu cần ôn (${list.length})` })),
+        !f.collectReviewStatus ? el('p', { class: 'muted small', text: 'Danh sách gồm câu bạn đã đánh dấu khi làm bài và câu bạn tự thêm. (Tự đọc câu sai/bỏ trống đang tắt.)' }) : null,
+        list.length ? el('div', { class: 'qlist' }, list.map((it) => reviewItemView(tv, it))) : el('p', { class: 'empty', text: 'Chưa có câu nào. Thêm số câu bạn muốn ôn bên dưới.' }),
+        el(
+          'div',
+          { class: 'row', style: 'margin-top:8px' },
+          addInput,
+          el('button', {
+            class: 'btn small',
+            text: 'Thêm câu cần ôn',
+            onclick: async () => {
+              const n = U.parseIntSafe(addInput.value);
+              if (n == null) return toast('Nhập số thứ tự câu');
+              const res = await send({ type: M.SAVE_REVIEW_ITEM, tabId: S.tabId, item: { sessionId: s.sessionId, resultId: r ? r.resultId : s.resultId, questionNumber: n, sources: ['manual'] } });
+              toast(res.ok ? `Đã thêm câu ${n}` : 'Không thêm được');
+              load();
+            },
+          })
+        )
+      ),
+      noteEditor(s.sessionId, (tv.notes || []).find((n) => n.sessionId === s.sessionId && n.scope === 'session'), 'Ghi chú ôn tập'),
+      saveStatusCard(tv),
+    ];
+  }
+
+  function todayCard() {
+    const o = S.overview;
+    if (!o) return null;
+    const t = o.today;
+    return el(
+      'div',
+      { class: 'card sun' },
+      el('h3', { text: 'Hôm nay' }),
+      t.sessions
+        ? el('p', { text: `Bạn đã dành ${fmtDur(t.visibleMs)} cho tiếng Anh trên STUDY4 · ${t.examSessions} lượt luyện đề.` })
+        : el('p', { text: 'Chưa có phiên học nào hôm nay. Khi bạn sẵn sàng, LAC ở đây cùng bạn.' }),
+      o.testDataSessions ? el('p', { class: 'muted small', text: `${o.testDataSessions} phiên dữ liệu thử nghiệm không được tính.` }) : null
+    );
+  }
+
+  function recentCard() {
+    const o = S.overview;
+    if (!o || !o.recent.length) return null;
+    const kind = { EXAM: 'Làm bài', REVIEW: 'Xem lại', VISIT: 'Mở trang' };
+    const st = { ACTIVE: 'đang học', SUBMIT_PENDING: 'chờ xác nhận nộp', COMPLETED: 'đã nộp', INTERRUPTED: 'tạm ngưng', ENDED: 'kết thúc' };
+    return el(
+      'div',
+      { class: 'card' },
+      el('h3', { text: 'Phiên gần đây' }),
+      el(
+        'table',
+        { class: 't' },
+        el(
+          'tbody',
+          {},
+          o.recent.slice(0, 8).map((s) => el('tr', {}, el('td', {}, el('div', { text: s.testTitle || `Đề #${s.testId}` }), el('div', { class: 'muted small', text: `${kind[s.kind] || s.kind} · ${st[s.status] || s.status}${s.testData ? ' · thử nghiệm' : ''}` })), el('td', { class: 'n small', text: fmtDateTime(s.lastSeenAt) })))
+        )
+      )
+    );
+  }
+
+  function renderNow() {
+    const root = document.getElementById('view-now');
+    const tv = S.tabView;
+    const parts = [];
+    if (!tv || !tv.tab) {
+      parts.push(el('div', { class: 'card soft' }, el('h2', { text: 'Sẵn sàng đồng hành' }), el('p', { class: 'muted', text: 'Mở một đề trên study4.com/tests/… để LAC hiển thị Exam Mode hoặc Review Mode.' })));
+      anim.setBase(S.settings.consentGiven ? MS.IDLE : MS.RELAX);
+    } else if (tv.mode === 'exam' && tv.session) {
+      parts.push(...examView(tv));
+      anim.setExamMode(true);
+      anim.setBase(MS.FOCUS);
+    } else if (tv.mode === 'review' && tv.session) {
+      anim.setExamMode(false);
+      parts.push(...reviewView(tv));
+      const justDone = tv.result && tv.result.origin === 'submitted' && Date.now() - (tv.result.firstSeenAt || 0) < 60000;
+      if (justDone && S.lastCelebrated !== tv.result.resultId) {
+        S.lastCelebrated = tv.result.resultId;
+        anim.react(MS.CELEBRATE);
+      }
+      anim.setBase(MS.TEACHER);
+    } else if (tv.mode === 'visit' && tv.session) {
+      anim.setExamMode(true);
+      parts.push(el('div', { class: 'card soft' }, el('span', { class: 'chip sun', text: 'Layout TOEIC v2' }), el('h2', { style: 'margin-top:8px', text: tv.session.testTitle || `Đề #${tv.session.testId}` }), el('p', { class: 'small', text: 'Giao diện TOEIC v2 chưa được hỗ trợ đầy đủ: LAC chỉ ghi thời gian mở trang, không xác định đã bắt đầu thi hay chưa.' })), timeCard(tv.session, 'Thời gian mở trang'));
+      anim.setBase(MS.FOCUS);
+    } else {
+      anim.setExamMode(false);
+      const pt = tv.tab.pageType;
+      const learning = ['EXAM_PRACTICE', 'EXAM_FULL', 'EXAM_V2', 'RESULT', 'REVIEW'].includes(pt);
+      parts.push(
+        el(
+          'div',
+          { class: 'card soft' },
+          el('h2', { text: PAGE_LABEL[pt] || (learning ? 'Trang học STUDY4' : 'STUDY4') }),
+          learning && (!S.settings.consentGiven || S.settings.trackingPaused)
+            ? el('p', { class: 'small', text: S.settings.trackingPaused ? 'Theo dõi đang tạm dừng — LAC không ghi trang này.' : 'Bật đồng hành ở phía trên rồi tải lại trang để LAC ghi phiên học.' })
+            : learning
+              ? el('p', { class: 'muted small', text: 'Đang chờ trang gửi dữ liệu… (nếu vừa cài/cập nhật extension, hãy tải lại trang).' })
+              : el('p', { class: 'muted small', text: 'LAC chỉ theo dõi trang làm bài, trang kết quả và trang chữa đề.' })
+        )
+      );
+      anim.setBase(MS.IDLE);
+    }
+    parts.push(todayCard(), recentCard());
+    root.replaceChildren(...parts.filter(Boolean));
+  }
+
+  // ------------------------------------------------------------------ KNOWLEDGE view
+  const K_FIELDS = {
+    vocabulary: [['term', 'Từ / cụm từ'], ['partOfSpeech', 'Từ loại'], ['meaningVi', 'Nghĩa tiếng Việt'], ['example', 'Ví dụ do bạn tự viết']],
+    grammar: [['point', 'Chủ điểm ngữ pháp'], ['rule', 'Quy tắc (theo cách bạn hiểu)'], ['example', 'Ví dụ do bạn tự viết']],
+    collocation: [['phrase', 'Collocation'], ['meaningVi', 'Nghĩa'], ['example', 'Ví dụ do bạn tự viết']],
+    paraphrase: [['original', 'Cách nói A'], ['paraphrase', 'Cách nói B (paraphrase)'], ['context', 'Ngữ cảnh']],
+    tip: [['content', 'Mẹo'], ['appliesToPart', 'Áp dụng cho Part']],
+    errorPattern: [['category', 'Loại lỗi'], ['description', 'Mô tả lỗi'], ['remedy', 'Cách khắc phục']],
+  };
+
+  function openKnowledgeForm(prefill) {
+    S.kEditing = { type: 'vocabulary', fields: {}, masteryLevel: 0, note: '', ...(prefill || {}) };
+    document.querySelector('.tab[data-view="knowledge"]').click();
+  }
+
+  function knowledgeForm() {
+    const k = S.kEditing;
+    const type = el('select', { 'aria-label': 'Loại kiến thức' }, C.KnowledgeType.map((t) => el('option', { value: t.id, text: t.label, selected: t.id === k.type })));
+    const box = el('div', { class: 'view' });
+    const inputs = {};
+    const drawFields = () => {
+      for (const f of Object.keys(inputs)) delete inputs[f];
+      box.replaceChildren(
+        ...K_FIELDS[type.value].map(([f, label]) => {
+          inputs[f] = el(f === 'example' || f === 'rule' || f === 'description' ? 'textarea' : 'input', { type: 'text', value: (k.fields || {})[f] || '', style: 'min-height:48px' });
+          return el('label', { class: 'field' }, label, inputs[f]);
+        })
+      );
+    };
+    type.addEventListener('change', drawFields);
+    drawFields();
+    const lvlLabel = el('span', { class: 'small' });
+    const lvl = el('input', { type: 'range', min: '0', max: '5', step: '1', value: String(k.masteryLevel || (k.mastery && k.mastery.level) || 0), 'aria-label': 'Mức độ nắm vững' });
+    const setLvl = () => (lvlLabel.textContent = (C.MasteryLevel.find((m) => m.level === Number(lvl.value)) || {}).label);
+    lvl.addEventListener('input', setLvl);
+    setLvl();
+    const note = el('textarea', { placeholder: 'Ghi chú thêm', value: k.note || '' });
+    const src = k.source && (k.source.questionNumber != null || k.source.testId) ? el('p', { class: 'muted small', text: `Nguồn: đề #${k.source.testId || '?'}${k.source.questionNumber != null ? ' · câu ' + k.source.questionNumber : ''}` }) : null;
+    return el(
+      'div',
+      { class: 'card' },
+      el('div', { class: 'card-head' }, el('h2', { text: k.knowledgeId ? 'Sửa kiến thức' : 'Thêm kiến thức' }), el('button', { class: 'btn small', text: 'Đóng', onclick: () => ((S.kEditing = null), render()) })),
+      el('p', { class: 'muted small', text: 'Hãy viết bằng lời của bạn. LAC không sao chép lời giải, transcript hay đáp án của STUDY4.' }),
+      el('label', { class: 'field' }, 'Loại', type),
+      box,
+      el('label', { class: 'field' }, 'Mức độ nắm vững (chỉ để bạn tự theo dõi)', el('div', { class: 'row' }, lvl, lvlLabel)),
+      note,
+      src,
+      el('div', { class: 'row', style: 'margin-top:6px' }, el('button', {
+        class: 'btn primary',
+        text: 'Lưu',
+        onclick: async () => {
+          const fields = {};
+          for (const [f, i] of Object.entries(inputs)) fields[f] = i.value;
+          const res = await send({ type: M.SAVE_KNOWLEDGE, item: { knowledgeId: k.knowledgeId, type: type.value, fields, masteryLevel: Number(lvl.value), note: note.value, errorCategory: k.errorCategory || null, source: k.source || null } });
+          if (res.ok) {
+            toast('Đã lưu vào kho kiến thức');
+            anim.react(MS.CELEBRATE);
+            S.kEditing = null;
+            await loadKnowledge();
+            render();
+          } else toast('Không lưu được');
+        },
+      }))
+    );
+  }
+
+  function renderKnowledge() {
+    const root = document.getElementById('view-knowledge');
+    const items = S.knowledge.filter((k) => S.kFilter === 'all' || k.type === S.kFilter);
+    const filter = el('select', { 'aria-label': 'Lọc theo loại', onchange: (e) => ((S.kFilter = e.target.value), render()) }, el('option', { value: 'all', text: 'Tất cả' }), C.KnowledgeType.map((t) => el('option', { value: t.id, text: t.label, selected: S.kFilter === t.id })));
+    const typeLabel = Object.fromEntries(C.KnowledgeType.map((t) => [t.id, t.label]));
+    root.replaceChildren(
+      ...[
+        S.kEditing ? knowledgeForm() : null,
+        el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), filter),
+        items.length
+          ? el(
+              'div',
+              { class: 'qlist' },
+              items.map((k) =>
+                el(
+                  'div',
+                  { class: 'qitem' },
+                  el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
+                  ...Object.entries(k.fields || {})
+                    .filter(([, v]) => v)
+                    .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: ((K_FIELDS[k.type] || []).find((x) => x[0] === f) || [f, f])[1] + ': ' }), v)),
+                  k.note ? el('p', { class: 'muted small', text: k.note }) : null,
+                  el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', {
+                    class: 'btn small danger',
+                    text: 'Xoá',
+                    onclick: async () => {
+                      if (!confirm('Xoá mục kiến thức này?')) return;
+                      await send({ type: M.DELETE_KNOWLEDGE, knowledgeId: k.knowledgeId });
+                      await loadKnowledge();
+                      render();
+                    },
+                  }))
+                )
+              )
+            )
+          : el('p', { class: 'empty', text: 'Kho còn trống. Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
+      ].filter(Boolean)
+    );
+  }
+
+  // ------------------------------------------------------------------ DATA view
+  function renderData() {
+    const root = document.getElementById('view-data');
+    const o = S.overview || { recent: [], queueStats: {} };
+    const q = o.queueStats || {};
+    const incTD = el('input', { type: 'checkbox', checked: true });
+    const pre = el('pre', { class: 'json', hidden: true });
+    const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      try {
+        const bundle = JSON.parse(await f.text());
+        const r = await send({ type: M.IMPORT, bundle });
+        toast(r.ok ? `Đã nhập: ${r.counts.sessions} phiên, ${r.counts.events} sự kiện (bỏ qua ${r.counts.skipped} mục trùng)` : `Không nhập được: ${r.error}`, 4000);
+        load();
+      } catch (e) {
+        toast('File JSON không hợp lệ');
+      }
+      file.value = '';
+    });
+    root.replaceChildren(
+      el(
+        'div',
+        { class: 'card' },
+        el('h2', { text: 'Dữ liệu trên máy của bạn' }),
+        el('div', { class: 'grid2', style: 'margin:8px 0' }, el('div', { class: 'stat' }, el('b', { text: String(q.total || 0) }), el('span', { text: 'sự kiện đã lưu' })), el('div', { class: 'stat' }, el('b', { text: String(q.pending || 0) }), el('span', { text: 'chờ đồng bộ (chưa có máy chủ)' }))),
+        el('p', { class: 'muted small', text: 'v0.1 không gửi dữ liệu đi đâu. File xuất JSON dùng để kiểm thử và sao lưu; đồng bộ tự động với ENGLISH OS sẽ có ở giai đoạn có máy chủ.' }),
+        el('label', { class: 'switch small' }, incTD, 'Kèm dữ liệu thử nghiệm (được đánh dấu testData)'),
+        el(
+          'div',
+          { class: 'row' },
+          el('button', {
+            class: 'btn primary',
+            text: 'Xuất JSON',
+            onclick: async () => {
+              const r = await send({ type: M.EXPORT, includeTestData: incTD.checked });
+              if (!r.ok) return toast('Không xuất được');
+              const d = new Date();
+              const name = `lac-export-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+              download(name, JSON.stringify(r.bundle, null, 2));
+              toast('Đã tạo file ' + name);
+            },
+          }),
+          el('button', {
+            class: 'btn',
+            text: 'Xem dữ liệu',
+            onclick: async () => {
+              if (!pre.hidden) return (pre.hidden = true);
+              const r = await send({ type: M.EXPORT, includeTestData: true });
+              pre.textContent = r.ok ? JSON.stringify(r.bundle, null, 2) : 'Không đọc được';
+              pre.hidden = false;
+            },
+          }),
+          el('button', { class: 'btn', text: 'Nhập JSON', onclick: () => file.click() }),
+          file
+        ),
+        pre
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h3', { text: 'Phiên học & dữ liệu thử nghiệm' }),
+        o.recent.length
+          ? el(
+              'table',
+              { class: 't' },
+              el(
+                'tbody',
+                {},
+                o.recent.map((s) =>
+                  el(
+                    'tr',
+                    {},
+                    el('td', {}, el('div', { text: s.testTitle || `Đề #${s.testId}` }), el('div', { class: 'muted small', text: `${s.kind} · ${s.status} · ${fmtDateTime(s.startedAt)}` })),
+                    el('td', {}, el('label', { class: 'switch small', title: 'Đánh dấu là dữ liệu thử nghiệm (không tính vào phân tích)' }, el('input', {
+                      type: 'checkbox',
+                      checked: s.testData,
+                      onchange: async (e) => {
+                        await send({ type: M.FLAG_TEST_DATA, data: { sessionId: s.sessionId, testData: e.target.checked } });
+                        load();
+                      },
+                    }), 'thử nghiệm'))
+                  )
+                )
+              )
+            )
+          : el('p', { class: 'empty', text: 'Chưa có phiên nào.' })
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h3', { text: 'Xoá dữ liệu' }),
+        el('p', { class: 'muted small', text: 'Xoá toàn bộ phiên học, sự kiện, ghi chú và kho kiến thức trên máy này. Cài đặt được giữ lại.' }),
+        el('button', {
+          class: 'btn danger',
+          text: 'Xoá toàn bộ dữ liệu cục bộ',
+          onclick: async () => {
+            const ans = prompt('Gõ XOA để xác nhận xoá toàn bộ dữ liệu LAC trên máy này:');
+            if (ans !== 'XOA') return toast('Đã huỷ');
+            const r = await send({ type: M.CLEAR_ALL, keepSettings: true });
+            toast(r.ok ? 'Đã xoá dữ liệu cục bộ' : 'Không xoá được');
+            load();
+          },
+        })
+      )
+    );
+  }
+
+  // ------------------------------------------------------------------ SETTINGS view
+  function renderSettings() {
+    const root = document.getElementById('view-settings');
+    const s = S.settings;
+    const f = s.features;
+    const sw = (checked, label, desc, onchange, disabled) =>
+      el('label', { class: 'switch' }, el('input', { type: 'checkbox', checked, disabled, onchange }), el('span', {}, el('div', { text: label }), desc ? el('div', { class: 'muted small', text: desc }) : null));
+    const sel = (value, options, onchange, aria) => el('select', { onchange, 'aria-label': aria }, options.map(([v, l]) => el('option', { value: v, text: l, selected: String(value) === String(v) })));
+    const ack = el('input', { type: 'checkbox' });
+    const experimental = (key, label, desc) =>
+      sw(!!f[key], label, desc, async (e) => {
+        if (e.target.checked && !ack.checked) {
+          e.target.checked = false;
+          return toast('Hãy tick xác nhận phía trên trước khi bật', 3000);
+        }
+        await updateSettings({ features: { [key]: e.target.checked } });
+        render();
+      });
+    const diagPre = el('pre', { class: 'json', hidden: true });
+    const healthBox = el('div');
+    root.replaceChildren(
+      el(
+        'div',
+        { class: 'card' },
+        el('h2', { text: 'Theo dõi' }),
+        sw(s.consentGiven && !s.trackingPaused, 'Đồng hành khi luyện đề', 'Tắt = tạm dừng: LAC ngừng ghi mọi sự kiện cho tới khi bạn bật lại.', async (e) => {
+          await updateSettings(e.target.checked ? { consentGiven: true, trackingPaused: false } : { trackingPaused: true });
+          render();
+        }),
+        s.consentGiven ? el('button', { class: 'btn small', text: 'Rút lại đồng ý', onclick: async () => (await updateSettings({ consentGiven: false }), render()) }) : null
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h2', { text: 'Giao diện' }),
+        el('label', { class: 'field' }, 'Chế độ màu', sel(s.theme, [['auto', 'Theo hệ thống'], ['light', 'Sáng'], ['dark', 'Tối']], (e) => updateSettings({ theme: e.target.value }), 'Chế độ màu')),
+        sw(s.mascot.enabled, 'Hiện mascot LAC trên trang STUDY4', null, (e) => updateSettings({ mascot: { enabled: e.target.checked } })),
+        el('label', { class: 'field' }, 'Mascot trong lúc làm bài', sel(s.mascot.examBehavior, [['collapsed', 'Thu gọn (khuyên dùng)'], ['hidden', 'Ẩn hoàn toàn'], ['normal', 'Bình thường']], (e) => updateSettings({ mascot: { examBehavior: e.target.value } }), 'Mascot trong lúc làm bài')),
+        el('label', { class: 'field' }, 'Chuyển động', sel(s.mascot.motion, [['auto', 'Tự động (tôn trọng cài đặt giảm chuyển động)'], ['on', 'Bật'], ['off', 'Tắt']], (e) => updateSettings({ mascot: { motion: e.target.value } }), 'Chuyển động')),
+        el('div', { class: 'row', style: 'margin-top:6px' }, el('button', { class: 'btn small', text: 'Đặt lại vị trí mascot', onclick: () => updateSettings({ mascot: { position: null, collapsed: false } }).then(() => toast('Đã đặt lại vị trí')) }), el('button', {
+          class: 'btn small',
+          text: 'Hiện lại mascot ở tab này',
+          onclick: async () => {
+            try {
+              await chrome.tabs.sendMessage(S.tabId, { type: M.MASCOT_COMMAND, command: 'show' });
+              toast('Đã hiện lại mascot');
+            } catch (_) {
+              toast('Tab hiện tại không phải trang STUDY4');
+            }
+          },
+        })),
+        el('p', { class: 'muted small', text: 'LAC không bao giờ phát âm thanh.' })
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h2', { text: 'Thời gian học' }),
+        el('label', { class: 'field' }, 'Khoảng lặng vẫn tính là đang học (đọc bài, suy nghĩ)', sel(s.time.quietGraceSec, [[120, '2 phút'], [300, '5 phút'], [600, '10 phút'], [900, '15 phút']], (e) => updateSettings({ time: { quietGraceSec: Number(e.target.value) } }), 'Ngưỡng khoảng lặng')),
+        el('p', { class: 'muted small', text: 'Áp dụng cho trang mở sau khi đổi. "Ước tính tập trung" luôn là ước tính.' })
+      ),
+      el(
+        'div',
+        { class: 'card warn-box' },
+        el('h2', { text: 'Thu thập dữ liệu kết quả (thử nghiệm)' }),
+        el('p', { class: 'small', text: 'Điều khoản STUDY4 (mục 4, 13.2(h)) hạn chế việc dùng công cụ sao chép/khai thác dữ liệu. Phạm vi cho phép với số liệu kết quả của chính bạn CHƯA được xác nhận, nên các tính năng dưới đây TẮT mặc định.' }),
+        el('p', { class: 'muted small', text: 'Kể cả khi bật, LAC chỉ đọc số liệu tổng hợp/trạng thái đúng-sai theo mã câu — không đọc đáp án đúng, transcript, lời giải hay nội dung câu hỏi.' }),
+        el('label', { class: 'switch' }, ack, el('span', { class: 'small', text: 'Tôi đã đọc điều khoản STUDY4 và chỉ dùng cho mục đích học tập cá nhân.' })),
+        experimental('collectResultSummary', 'Đọc số liệu tổng ở trang kết quả', 'Đúng/sai/bỏ trống, độ chính xác, thời gian hoàn thành.'),
+        experimental('collectTagStats', 'Đọc bảng thống kê theo dạng câu hỏi', 'Nhãn dạng câu + số đúng/sai/bỏ qua.'),
+        experimental('collectReviewStatus', 'Đọc trạng thái đúng/sai/bỏ trống ở trang chữa đề', 'Để tự lập danh sách câu cần ôn.'),
+        sw(false, 'Giải thích lỗi sai bằng AI', 'Chưa có trong v0.1 (không gọi AI API).', null, true)
+      ),
+      el(
+        'div',
+        { class: 'card' },
+        el('h2', { text: 'Chẩn đoán' }),
+        el('div', { class: 'row' }, el('button', {
+          class: 'btn small',
+          text: 'Kiểm tra selector trang hiện tại',
+          onclick: async () => {
+            const r = await send({ type: M.RUN_HEALTH_CHECK, tabId: S.tabId });
+            if (!r.ok) return healthBox.replaceChildren(el('p', { class: 'muted small', text: 'Không kết nối được trang (không phải STUDY4 /tests/ hoặc cần tải lại trang).' }));
+            const h = r.health;
+            healthBox.replaceChildren(
+              el('p', { class: 'small', text: `Loại trang: ${r.detection.pageType} (độ tin cậy ${r.detection.confidence}) · selector ${h.selectorVersion} · ${h.healthy ? 'đủ selector bắt buộc' : 'THIẾU: ' + h.missingRequired.join(', ')}` }),
+              el('table', { class: 't' }, el('tbody', {}, Object.entries(h.keys).map(([k, v]) => el('tr', {}, el('td', { class: 'small', text: k }), el('td', { class: 'small', text: v.status }), el('td', { class: 'n small', text: v.found ? `✓ ${v.count}${v.usedFallback ? ' (dự phòng)' : ''}` : v.status === 'UNVERIFIED' ? '— chưa xác minh' : '✗' })))))
+            );
+          },
+        }), el('button', {
+          class: 'btn small',
+          text: 'Báo cáo chẩn đoán',
+          onclick: async () => {
+            const r = await send({ type: M.GET_DIAGNOSTICS, tabId: S.tabId });
+            diagPre.textContent = JSON.stringify(r.ok ? r.report : r, null, 2);
+            diagPre.hidden = false;
+          },
+        })),
+        healthBox,
+        diagPre,
+        el('p', { class: 'muted small', text: `LAC AI Copilot ${C.EXTENSION_VERSION} · schema ${C.SCHEMA_VERSION} · selector ${LAC.SelectorConfig.selectorVersion}` })
+      )
+    );
+  }
+
+  function render() {
+    renderHeader();
+    if (S.view === 'now') renderNow();
+    else if (S.view === 'knowledge') renderKnowledge();
+    else if (S.view === 'data') renderData();
+    else renderSettings();
+  }
+
+  // Đồng hồ trực tiếp: chỉ cập nhật con số, không vẽ lại toàn bộ (giữ nguyên nội dung đang gõ).
+  setInterval(() => {
+    if (S.view !== 'now' || !S.tabView || !S.tabView.session) return;
+    const t = liveTime(S.tabView.session);
+    const b = document.querySelector('[data-live="visible"]');
+    if (t && b) b.textContent = fmtDur(t.visibleMs);
+  }, 1000);
+
+  // Chỉ vẽ lại "Hiện tại" khi không đang gõ để không mất con trỏ.
+  const origReload = load;
+  load = async function guardedLoad() {
+    const a = document.activeElement;
+    const typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox') || a.tagName === 'SELECT');
+    if (typing && S.view !== 'data') {
+      S.tabId = await resolveTabId();
+      const tv = await send({ type: M.GET_TAB_VIEW, tabId: S.tabId });
+      if (tv.ok) S.tabView = tv.view;
+      return;
+    }
+    return origReload();
+  };
+
+  load().then(() => document.body.setAttribute('data-ready', '1'));
+})();

@@ -1,0 +1,259 @@
+/*
+ * LAC AI Copilot — content.js (bootstrap)
+ * Chạy ở https://study4.com/tests/* (document_idle, chỉ frame trên cùng).
+ * 1. PageDetector nhận diện trang (URL + DOM markers).
+ * 2. HELLO → service worker (lấy tabId + settings).
+ * 3. Mascot (Shadow DOM) cho mọi trang /tests/*.
+ * 4. Trang học (exam / result / review / toeic-v2) + đã đồng ý + không tạm dừng → PageMonitor.
+ * Mọi lỗi bị chặn tại đây: LAC hỏng thì im lặng, KHÔNG làm hỏng trang STUDY4.
+ */
+(function () {
+  'use strict';
+  const LAC = globalThis.LAC;
+  if (!LAC || window.top !== window) return;
+  if (window.__LAC_COPILOT_CONTENT__) return; // tránh chạy hai lần trong cùng isolated world
+  window.__LAC_COPILOT_CONTENT__ = true;
+
+  const C = LAC.Constants;
+  const U = LAC.Util;
+  const ET = C.EventType;
+  const PT = C.PageType;
+  const MS = C.MascotState;
+
+  const state = {
+    registry: null,
+    detection: null,
+    instanceId: U.uuid(),
+    settings: U.deepClone(C.DEFAULT_SETTINGS),
+    messenger: null,
+    monitor: null,
+    mascot: null,
+    navType: 'unknown',
+    pausedOnce: false,
+  };
+
+  function safe(fn, where) {
+    try {
+      return fn();
+    } catch (e) {
+      try {
+        console.debug('[LAC] lỗi bị chặn tại', where, e && e.message);
+      } catch (_) {
+        /* ignore */
+      }
+      return undefined;
+    }
+  }
+
+  function trackingAllowed() {
+    return !!(state.settings.consentGiven && !state.settings.trackingPaused);
+  }
+
+  function examModeFor(pt) {
+    return pt === PT.EXAM_PRACTICE || pt === PT.EXAM_FULL || pt === PT.EXAM_V2;
+  }
+
+  function baseMood() {
+    const pt = state.detection.pageType;
+    if (!trackingAllowed()) return MS.RELAX;
+    if (examModeFor(pt)) return MS.FOCUS;
+    if (pt === PT.RESULT || pt === PT.REVIEW) return MS.TEACHER;
+    return MS.IDLE;
+  }
+
+  function publicDetection(d) {
+    // Chỉ gửi metadata nhận diện, không gửi URL đầy đủ.
+    return {
+      pageType: d.pageType,
+      confidence: d.confidence,
+      evidence: d.evidence,
+      route: d.route,
+      testId: d.testId,
+      resultId: d.resultId,
+      mode: d.mode,
+      layout: d.layout,
+      partIds: d.partIds,
+      examStarted: d.examStarted,
+      degraded: d.degraded,
+      pathPattern: d.pathPattern,
+      testTitle: U.cleanTestTitle(document.title),
+    };
+  }
+
+  function healthPrefixes(pt) {
+    if (pt === PT.EXAM_FULL || pt === PT.EXAM_PRACTICE) return ['exam.', 'global.'];
+    if (pt === PT.EXAM_V2) return ['examV2.', 'global.'];
+    if (pt === PT.RESULT) return ['result.', 'global.'];
+    if (pt === PT.REVIEW) return ['review.', 'global.'];
+    if (pt === PT.TEST_INFO) return ['testInfo.', 'global.'];
+    return ['global.'];
+  }
+
+  function sendTabState(patch, broadcast) {
+    if (!state.messenger) return;
+    state.messenger.send({ type: C.Msg.TAB_STATE, patch, broadcast }).catch(() => {});
+  }
+
+  function onResponse(res) {
+    if (!res || !state.mascot) return;
+    for (const d of res.derived || []) {
+      if (d.eventType === ET.EXAM_SUBMITTED) {
+        state.mascot.setExamMode(false);
+        state.mascot.react(MS.CELEBRATE);
+        state.mascot.say('Hoàn thành bài rồi! LAC đã lưu phiên học của bạn.', 4000);
+      }
+    }
+    sendTabState({ outboxPending: state.messenger.pendingCount() }, false);
+  }
+
+  function onLocalEvent(ev) {
+    const m = state.mascot;
+    if (!m) return;
+    if (ev.eventType === ET.PART_CHANGED) m.react(MS.FOCUS);
+    if (ev.eventType === ET.QUESTION_REVIEWED) m.react(MS.THINKING);
+  }
+
+  function startMonitor() {
+    if (state.monitor || !trackingAllowed()) return;
+    const pt = state.detection.pageType;
+    if (!LAC.PageDetector.isLearningPage(pt)) return;
+    state.monitor = new LAC.PageMonitor({
+      registry: state.registry,
+      detection: state.detection,
+      messenger: state.messenger,
+      settings: state.settings,
+      onEvent: onLocalEvent,
+    });
+    state.monitor.start(state.pausedOnce ? 'resume_after_pause' : state.navType);
+  }
+
+  function stopMonitor(reason) {
+    if (!state.monitor) return;
+    safe(() => state.monitor.stop(reason), 'stopMonitor');
+    state.monitor = null;
+    // Sau khi tạm dừng, lần bật lại là một "instance" mới để không trộn dữ liệu trước/sau.
+    state.instanceId = U.uuid();
+    state.messenger.instanceId = state.instanceId;
+    state.messenger.key = 'outbox:' + state.instanceId;
+    state.messenger.localSeq = 0;
+    state.pausedOnce = true;
+  }
+
+  function applySettings(next) {
+    const wasAllowed = trackingAllowed();
+    state.settings = next;
+    if (state.mascot) {
+      safe(() => state.mascot.applySettings(next), 'mascot.applySettings');
+      safe(() => state.mascot.setBase(baseMood()), 'mascot.setBase');
+    }
+    const allowed = trackingAllowed();
+    if (wasAllowed && !allowed) stopMonitor(next.trackingPaused ? 'tracking_paused' : 'consent_withdrawn');
+    if (!wasAllowed && allowed) startMonitor();
+  }
+
+  function saveMascotPatch(patch) {
+    // Lưu trực tiếp vào chrome.storage.local (chỉ phần mascot) — side panel và các tab khác nhận qua onChanged.
+    chrome.storage.local
+      .get('settings')
+      .then(({ settings }) => {
+        const merged = U.deepMerge(U.deepMerge(U.deepClone(C.DEFAULT_SETTINGS), settings || {}), { mascot: patch });
+        return chrome.storage.local.set({ settings: merged });
+      })
+      .catch(() => {});
+  }
+
+  async function openPanel() {
+    let res = null;
+    try {
+      res = await state.messenger.send({ type: C.Msg.OPEN_SIDE_PANEL });
+    } catch (_) {
+      res = null;
+    }
+    if (!res || !res.ok) {
+      state.mascot && state.mascot.say('Bấm biểu tượng LAC trên thanh công cụ Chrome để mở bảng điều khiển.', 5000, true);
+    }
+  }
+
+  function listen() {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes.settings) return;
+      const next = U.deepMerge(U.deepClone(C.DEFAULT_SETTINGS), changes.settings.newValue || {});
+      safe(() => applySettings(next), 'applySettings');
+    });
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || sender.id !== chrome.runtime.id) return false;
+      if (msg.type === C.Msg.RUN_HEALTH_CHECK) {
+        const health = safe(() => state.registry.healthCheck(healthPrefixes(state.detection.pageType), document), 'health');
+        sendResponse({ ok: true, health, detection: publicDetection(state.detection), live: state.monitor ? state.monitor.liveState() : null });
+        return false;
+      }
+      if (msg.type === C.Msg.MASCOT_COMMAND) {
+        if (msg.command === 'show' && state.mascot) state.mascot.show();
+        if (msg.command === 'react' && state.mascot && Object.values(MS).includes(msg.state)) state.mascot.react(msg.state);
+        sendResponse({ ok: true });
+        return false;
+      }
+      if (msg.type === C.Msg.PING) {
+        sendResponse({ ok: true, live: state.monitor ? state.monitor.liveState() : null, instanceId: state.instanceId });
+        return false;
+      }
+      return false;
+    });
+  }
+
+  async function main() {
+    state.registry = new LAC.SelectorRegistry(LAC.SelectorConfig);
+    state.detection = LAC.PageDetector.detect({
+      hostname: location.hostname,
+      pathname: location.pathname,
+      search: location.search,
+      doc: document,
+      registry: state.registry,
+    });
+    state.navType = LAC.PageDetector.navigationType(window);
+    state.messenger = new LAC.Messenger({
+      instanceId: state.instanceId,
+      onResponse,
+      onContextInvalidated: () => {
+        // Extension vừa được cập nhật/tải lại: content script cũ mất kết nối → dừng êm, không làm phiền trang.
+        safe(() => state.monitor && state.monitor._teardown(), 'teardown');
+        safe(() => state.mascot && state.mascot.unmount(), 'unmount');
+      },
+    });
+
+    try {
+      const hello = await state.messenger.send({
+        type: C.Msg.HELLO,
+        instanceId: state.instanceId,
+        detection: publicDetection(state.detection),
+        contentVersion: C.EXTENSION_VERSION,
+      });
+      if (hello && hello.ok) {
+        state.messenger.tabId = hello.tabId;
+        state.settings = hello.settings;
+      }
+    } catch (_) {
+      // service worker chưa phản hồi: vẫn tiếp tục với settings mặc định (chưa đồng ý → không theo dõi)
+    }
+
+    listen();
+    const pt = state.detection.pageType;
+    state.mascot = new LAC.MascotHost({
+      registry: state.registry,
+      settings: state.settings,
+      examMode: examModeFor(pt),
+      onOpenPanel: openPanel,
+      onSavePosition: saveMascotPatch,
+      onHide: () => sendTabState({ mascot: { hiddenOnPage: true } }),
+    });
+    safe(() => state.mascot.mount(), 'mascot.mount');
+    safe(() => state.mascot.setBase(baseMood()), 'mascot.setBase');
+
+    safe(() => startMonitor(), 'startMonitor');
+    const health = safe(() => state.registry.healthCheck(healthPrefixes(pt), document), 'health');
+    sendTabState({ health, pageType: pt, detection: publicDetection(state.detection), instanceId: state.instanceId });
+    if (pt === PT.RESULT || pt === PT.REVIEW) safe(() => state.mascot.setBase(MS.TEACHER), 'teacher');
+  }
+
+  main().catch((e) => safe(() => console.debug('[LAC] khởi động thất bại', e && e.message), 'main'));
+})();

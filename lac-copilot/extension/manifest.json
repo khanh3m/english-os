@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "LAC AI Copilot",
+  "short_name": "LAC Copilot",
+  "version": "0.1.0",
+  "version_name": "0.1.0 (Phase 2)",
+  "description": "Trợ lý học TOEIC của ENGLISH OS – Learn with LAC trên STUDY4. Lưu cục bộ, không gửi dữ liệu ra ngoài.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "permissions": ["storage", "sidePanel"],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://study4.com/tests/*", "https://www.study4.com/tests/*"],
+      "js": [
+        "src/shared/constants.js",
+        "src/shared/util.js",
+        "src/shared/selectorConfig.js",
+        "src/shared/selectorRegistry.js",
+        "src/shared/pageDetector.js",
+        "src/shared/resultParser.js",
+        "src/shared/reviewDetector.js",
+        "src/shared/timeAccumulator.js",
+        "src/shared/lacArt.js",
+        "src/shared/lacAnimationController.js",
+        "src/content/messenger.js",
+        "src/content/domObserver.js",
+        "src/content/eventCollector.js",
+        "src/content/submitWatcher.js",
+        "src/content/pageMonitor.js",
+        "src/content/mascotHost.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
+  },
+  "action": {
+    "default_title": "LAC AI Copilot",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'"
+  }
+}
