@@ -1,10 +1,98 @@
-# LAC AI Copilot v0.1.1 — Báo cáo kiểm thử
+# LAC AI Copilot v0.2.0 — Báo cáo kiểm thử
+
+Ngày chạy: 16/12/2026 · Node v22.23.5 · Playwright 1.63.0 · Chromium 158.0.8127.88 headless (bản cài sẵn) · Linux, 4 vCPU.
+Phạm vi: Phase 3 — tích hợp & QA. Số liệu là **kết quả chạy thật** của `npm test` trên nhánh `feature/phase3-integration`.
+
+## Kết luận ngắn
+
+| Mức | Loại kiểm thử | Môi trường | Số test | Đạt | Lỗi | Bỏ qua | Thời gian |
+|---|---|---|---:|---:|---:|---:|---:|
+| A | **Unit** | Node `node:test` + fake-indexeddb + jsdom + Ajv | 143 (112 cũ + 31 mới) | **143** | 0 | 0 | ~2,0 s |
+| A | **Mock DOM** | Content scripts thật trong JSDOM + service worker thật trong `vm` + mock fixtures | 27 (20 cũ + 7 mới) | **27** | 0 | 0 | ~17,8 s |
+| B | **E2E** | Chromium thật + extension thật (Load unpacked) + trang STUDY4 **giả lập** (`ctx.route`) | 36 (26 cũ + 10 mới) | **36** | 0 | 0 | ~176 s |
+| C | **STUDY4 thật** | Chrome người dùng, tài khoản thật | 0 | — | — | — | **CHƯA THỰC HIỆN** |
+| | **Tổng tự động** | | **206** | **206** | **0** | **0** | |
+
+> ⚠️ **Mức A và B không phải là kiểm thử trên STUDY4 thật.** Trong E2E, Chromium chạy với `--host-resolver-rules=MAP * ~NOTFOUND`
+> và `--proxy-server=direct://`; study4.com không truy cập được (mạng môi trường phát triển cũng chặn). Không tạo lượt luyện đề nào
+> trên tài khoản thật. Mức C: `REAL_WORLD_TEST_CHECKLIST.md` (người dùng thực hiện).
+
+Không có test nào bị xoá, tắt hay đánh dấu bỏ qua. Test `baseline ENGLISH OS V3.6 không bị chỉnh sửa` **đã chạy và đạt**
+(SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89`, kiểm trước và sau Phase 3).
+
+Chạy lại:
+
+```bash
+npm ci
+```
+
+```bash
+npm test
+```
+
+## 1. Test mới của Phase 3
+
+| File | Mức | Số test | Nội dung |
+|---|---|---:|---|
+| `tests/unit/compatibility.test.js` | A | 13 | Đủ trường đầu ra; ánh xạ pageState; TOEIC mặc định SUPPORTED; nhãn loại đề; IELTS UNVERIFIED không áp cấu trúc/điểm TOEIC; đề không rõ loại LIMITED; loại khác / tiêu đề mơ hồ → UNKNOWN; toeic-v2 chỉ URL → UNKNOWN; DOM chưa có → UNKNOWN; selector đổi tên → tắt đúng khả năng (graceful degradation); route lạ; `summary()`/`can()`; phân loại phiên cũ |
+| `tests/unit/migrations.test.js` | A | 7 | v0.1.0 → v0.2.0 chỉ bổ sung; v0.1.1 → v0.2.0 + idempotent; **bị ngắt giữa chừng → chạy tiếp từ con trỏ**; lỗi giữa lô → all-or-nothing + `lastError`; **IndexedDB không mở được → không ném, không xoá**; summary không chứa dữ liệu người dùng; `Db.write` nguyên tử |
+| `tests/unit/phase3Regression.test.js` | A | 11 | Nhiều bài cùng testId ở 2 tab; kết quả ở tab khác; **trình duyệt ngắt khi đang nộp**; reload trang kết quả; chỉ bấm nộp → SUBMIT_PENDING; testData chỉ 39997781; không suy ra điểm quy đổi; Kho kiến thức: 5 danh mục, chống trùng, tiêu đề, lưu bền / xoá thật |
+| `tests/dom/compatibilityPipeline.test.js` | A | 7 | TOEIC lưu compat; IELTS chỉ đo thời gian; IELTS kết quả không đọc số liệu; DOM đến muộn → nhận diện lại; DOM không bao giờ có → dừng sau 5 lần; điều hướng mềm; router chỉ cho tab gửi 5 lệnh + giới hạn 64 KB + `VALIDATE_DATA` |
+| `tests/e2e/mascotPlacement.e2e.test.js` | B | 4 | Mascot không đè vùng cứng/mềm ở 4 loại trang × 6 độ rộng (thiếu chỗ → thu nhỏ / nép mép / tạm ẩn); né dropdown; `prefers-reduced-motion`; **bấm mascot mở Side Panel gốc** (Chromium headless) + lỗi mở → bong bóng hướng dẫn |
+| `tests/e2e/sidepanelTabs.e2e.test.js` | B | +4 | Mở rộng từ 4 lên **6 độ rộng** (280/320/360/400/480/600) × sáng/tối; thêm kiểm tra cắt chữ / tràn ngang |
+| `tests/e2e/updateCompat.e2e.test.js` | B | 2 | Cài **bản v0.1.0 / v0.1.1 thật** (dựng từ lịch sử git), tạo dữ liệu, đóng Chrome, **chép đè bản v0.2.0 vào cùng thư mục**, mô phỏng "Tải lại" → cùng ID, dữ liệu còn đủ, migration chạy, dữ liệu hợp lệ theo lược đồ |
+
+## 2. Đối chiếu yêu cầu Phase 3 §10 (toàn vẹn dữ liệu)
+
+| Kịch bản | Bằng chứng | Mức |
+|---|---|---|
+| Đóng trình duyệt / SW bị dừng | `timeAndLiveness` (Chrome đóng đột ngột), `extension.e2e` (SW dừng giữa chừng), `phase3Regression` (ngắt khi nộp) | A, B |
+| Khởi động lại / tải lại extension | `updateCompat.e2e` (đóng Chrome + xoá cache SW), `sessionTracker` (SW khởi động lại) | A, B |
+| Cập nhật v0.1.0 → v0.1.1 | Phụ lục §0 (Phase 2.1, `importValidation` + legacy export) | A |
+| Cập nhật v0.1.0/v0.1.1 → v0.2.0 | `updateCompat.e2e` ×2, `migrations` | A, B |
+| Lỗi khởi tạo storage | `migrations` (IndexedDB không mở được) | A |
+| Trùng lặp / lệch thứ tự / payload hỏng | `sessionTracker`, `importValidation`, `queueSyncExport` | A |
+| Giao dịch dở dang | `migrations` (lỗi giữa lô), `Db.write` nguyên tử, `importValidation` (nhập nguyên tử) | A |
+| Nhiều content script đồng thời | `sessionTracker` (nhiều tab), `hardening.e2e` (hai tab), `phase3Regression` (cùng testId 2 tab) | A, B |
+| Xoá khi đang có event chờ | `clearData` (5 test), `hardening.e2e` | A, B |
+| Migration thành công / bị ngắt / phục hồi | `migrations` (7) | A |
+
+Không có kịch bản nào được giải quyết bằng cách xoá hay reset dữ liệu người dùng.
+
+## 3. Lỗi phát hiện trong Phase 3
+
+| Mức | Lỗi | Trạng thái |
+|---|---|---|
+| P1 | Content script gọi được lệnh dành cho side panel (xuất, xoá, tổng quan…) | Đã sửa + test router |
+| P1 | `Db.write` không nguyên tử khi thao tác lỗi nằm giữa danh sách | Đã sửa + test |
+| P1 (tài liệu) | INSTALL_GUIDE hướng dẫn "Load unpacked thư mục mới" khi cập nhật → ID mới, dữ liệu trông như mất | Đã sửa INSTALL_GUIDE + checklist |
+| P2 | Mascot "ghost" mờ vẫn đè nội dung ở màn hình hẹp; đè vùng mềm ở trang chữa đề ≤ 966 px | Đã sửa (thu nhỏ → tạm ẩn) + test |
+| P2 | Trang IELTS / layout lạ bị xử lý như TOEIC (đếm câu, đọc kết quả) | Đã sửa (Compatibility Engine) + test |
+| P3 | Lần đo hiệu năng đầu dùng phiên CDP mới mỗi lần → thời gian script ≈ 0 (sai cách đo) | Đã sửa công cụ, đo lại |
+| P3 | Listener tăng ngay sau tạm dừng theo dõi (đo không ép GC) | Mở — chưa phân tích (`PERFORMANCE_REPORT.md` §2) |
+
+## 4. Giới hạn của bộ kiểm thử
+
+- Trang STUDY4 là mock dựng từ khảo sát Phase 1; biến thể IELTS là **mock suy luận** (chưa có DOM IELTS thật).
+- "Tải lại extension" được mô phỏng bằng cách xoá bộ nhớ đệm service worker của hồ sơ, vì `chrome.runtime.reload()` /
+  `developerPrivate.reload` trong Chromium kiểm thử làm extension bị tắt (`unsupportedDeveloperExtension`).
+- Side Panel ở các độ rộng được kiểm bằng `sidepanel.html` mở trong tab có kích thước tương ứng, không phải khung Side Panel thật.
+- Chạy từ gói source (không có `.git`), 2 test `updateCompat.e2e` **bị bỏ qua** — bỏ qua không tính là đạt.
+- Hiệu năng: một lần đo, mock, headless (`PERFORMANCE_REPORT.md`).
+
+## 5. Ảnh chụp
+
+`docs/screenshots/` — **mock, mức B** (xem `docs/screenshots/README.md`): 48 ảnh 4 tab × 6 độ rộng × sáng/tối, cùng ảnh mascot / màn hình chính.
+
+---
+
+# Phụ lục — Báo cáo kiểm thử v0.1.1 (Phase 2.1, giữ nguyên để đối chiếu)
 
 Ngày chạy: 16/12/2026 · Node v22.23.5 · Playwright 1.63.0 · Chromium (bản cài sẵn `/opt/pw-browsers/chromium-1243`, headless) · Linux.
 Phạm vi: Phase 2.1 — hardening & regression. Toàn bộ số liệu dưới đây là **kết quả chạy thật** của các lệnh ghi trong `TESTING.md`
 trên mã nguồn trong gói `lac-copilot-v0.1.1-source.zip`. Có thể chạy lại để đối chiếu.
 
-## Kết luận ngắn
+### Kết luận ngắn
 
 | Loại kiểm thử | Môi trường | Số test | Kết quả | Thời gian |
 |---|---|---:|---|---:|
@@ -26,9 +114,9 @@ npm ci
 npm test
 ```
 
-## 0. Kiểm thử mới của Phase 2.1
+### 0. Kiểm thử mới của Phase 2.1
 
-### 0.1 File test
+#### 0.1 File test
 
 | File | Loại | Số test | Nội dung |
 |---|---|---:|---|
@@ -40,7 +128,7 @@ npm test
 | `tests/e2e/mascotControls.e2e.test.js` | E2E | 2 | UI/UX: hover/focus-visible riêng từng nút điều khiển mascot; chức năng nút giữ nguyên |
 | `tests/e2e/sidepanelTabs.e2e.test.js` | E2E | 10 | P1 chuyển tab Side Panel: computed display/visibility thực tế của cả 4 tab, Light + Dark × 320/360/400/600 px, làm mới nền, giữ dữ liệu |
 
-### 0.2 Đối chứng trước / sau (cùng một bộ test chạy trên mã v0.1.0 và v0.1.1)
+#### 0.2 Đối chứng trước / sau (cùng một bộ test chạy trên mã v0.1.0 và v0.1.1)
 
 Mã v0.1.0 lấy từ commit `b14868e`. Test mới được chép sang bản v0.1.0 và chạy nguyên trạng.
 
@@ -53,7 +141,7 @@ Mã v0.1.0 lấy từ commit `b14868e`. Test mới được chép sang bản v0.
 
 Script tái hiện độc lập (không qua bộ test) cũng cho cùng kết luận: trên v0.1.0, `matchResult` với intent đã huỷ trả confidence `medium` và phiên thành COMPLETED; `validateBundle({sessions:"x"})` = true; hai tab chồng 30 phút cộng thành 2 giờ; phiên vẫn ACTIVE sau 3 giờ không tín hiệu.
 
-### 0.3 Kết quả từng test mới (lần chạy cuối)
+#### 0.3 Kết quả từng test mới (lần chạy cuối)
 
 **Unit — resultMatching (11/11 đạt)**
 - ✔ P1 tái hiện: phiên ACTIVE + intent CANCELED + resultId cũ chưa biết, cùng tab/testId, navigate → KHÔNG COMPLETED
@@ -170,7 +258,7 @@ Test làm mới nền:
 **Ghi nhận trung thực:** lỗi này đã có trong các ảnh `sidepanel-*-light.png` bàn giao trước đó (ví dụ ảnh Cài đặt cao 4504 px, nay 2698 px;
 ảnh Dữ liệu 2134 px, nay 1800 px). Bộ E2E cũ chỉ kiểm phần tử tồn tại hoặc thuộc tính, không kiểm trạng thái hiển thị thực tế, nên không phát hiện được.
 
-### 0.4 Regression (test cũ của v0.1.0)
+#### 0.4 Regression (test cũ của v0.1.0)
 
 Toàn bộ 78 unit + 15 mock DOM + 10 E2E của v0.1.0 vẫn đạt trên v0.1.1. Thay đổi duy nhất trong test cũ là cập nhật theo giao diện mới, không nới lỏng kiểm tra:
 
@@ -182,7 +270,7 @@ Toàn bộ 78 unit + 15 mock DOM + 10 E2E của v0.1.0 vẫn đạt trên v0.1.1
 | `queueSyncExport` (testData) | Gỡ cờ bằng `testData:false` thay vì xoá trường | Lược đồ strict yêu cầu trường `testData` |
 | `securityStatic` (baseline V3.6) | Tách làm 2: (a) `lacArt.js` ghi đúng SHA-256 baseline — luôn chạy; (b) SHA-256 của file baseline — đọc từ thư mục cha hoặc `LAC_BASELINE_FILE`, **skipped** kèm lý do nếu không có file | Gói source không chứa file baseline (nằm ngoài `lac-copilot/`); trước đây test này fail với ENOENT khi chạy từ gói. Phát hiện khi kiểm tra gói source trong thư mục trống |
 
-## 1. Mock fixtures (`tests/fixtures/`)
+### 1. Mock fixtures (`tests/fixtures/`)
 
 Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Mock TOEIC Test A".
 
@@ -201,7 +289,7 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 
 **Chuỗi canh gác:** câu hỏi, lựa chọn, đáp án, lựa chọn của người dùng, transcript, lời giải, đáp án đúng, csrf token, uid, extra_data và tên hồ sơ đều chứa chuỗi `SECRET_*`. Các test bảo mật khẳng định chuỗi này **không bao giờ** xuất hiện trong IndexedDB, `chrome.storage`, file xuất, chẩn đoán hay kết quả probe.
 
-## 2. Đối chiếu yêu cầu kiểm thử của brief
+### 2. Đối chiếu yêu cầu kiểm thử của brief
 
 | Yêu cầu | Unit | Mock DOM | E2E (mock) | Ghi chú |
 |---|:-:|:-:|:-:|---|
@@ -242,7 +330,7 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 | DOM Probe V1.1 không rò rỉ | ✅ | | | 5 loại trang × (mặc định, textSamples) |
 | Sync interface (retry/backoff/idempotency/dead-letter/inflight recovery) | ✅ | | | Dùng adapter giả. v0.1.1 thực tế là `local-only` |
 
-## 3. Lỗi phát hiện và đã sửa trong quá trình kiểm thử
+### 3. Lỗi phát hiện và đã sửa trong quá trình kiểm thử
 
 Phase 2.1 (chi tiết trong `ACCEPTANCE_FIX_REPORT.md`):
 
@@ -261,7 +349,7 @@ Phase 2 (v0.1.0):
 | 4 | Test tĩnh | Mascot đọc `e.key` để hỗ trợ bàn phím | Dùng `click` có `detail === 0` của `<button>`, không đọc phím |
 | 5 | E2E | Ở màn hình ≤ 1024 px, mascot mờ nhưng vẫn đè lên vùng câu hỏi | Thêm vị trí "nép mép" cạnh trái trước khi phải dùng dạng mờ |
 
-## 4. Giới hạn của chính bộ kiểm thử
+### 4. Giới hạn của chính bộ kiểm thử
 
 - Fixture được dựng **theo mô tả** cấu trúc DOM của Phase 1, không phải bản sao trang thật. STUDY4 thật có thể khác ở chi tiết: script của STUDY4, thời điểm render, modal, iframe, layout trên các kích thước màn hình khác.
 - Chưa kiểm thử: tự nộp bài khi hết giờ, trang kết quả Full Test, layout toeic-v2 sau khi bấm bắt đầu, trang "Làm lại câu sai", màn hình cảm ứng.
@@ -272,11 +360,11 @@ Phase 2 (v0.1.0):
 - Thẻ "Hôm nay" trong E2E đo vài giây; trường hợp nhiều giờ, quá 200 khoảng và qua nửa đêm chỉ được kiểm bằng unit test với đồng hồ giả.
 - Chưa kiểm thử: tự nộp bài khi hết giờ trên STUDY4 thật, giả định resultId tăng dần, tab bị Chrome đóng băng lâu.
 
-## 5. Ảnh chụp (E2E trên mock, `docs/screenshots/`)
+### 5. Ảnh chụp (E2E trên mock, `docs/screenshots/`)
 
 `sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"), `mascot-controls-hover.png`, `mascot-controls-idle.png` (mới: nút điều khiển mascot), thư mục `tabs/` (mới: 4 tab × Light/Dark × 320/600 px + ảnh trước khi sửa). Ảnh `sidepanel-data-light.png` và `sidepanel-settings-light.png` nay chỉ chứa nội dung đúng tab (trước đây bị chồng nội dung do lỗi chuyển tab). Tất cả được E2E chụp lại trên v0.1.1.
 
-## 6. Đề xuất kiểm thử trên STUDY4 thật (người dùng thực hiện)
+### 6. Đề xuất kiểm thử trên STUDY4 thật (người dùng thực hiện)
 
 1. Đọc lại điều khoản STUDY4 (§4, §13.2(h) trong `STUDY4_FEASIBILITY_REPORT.md`) trước khi bật bất kỳ tính năng thu thập nào.
 2. Cài extension, bấm **Bắt đầu đồng hành**, mở một đề luyện tập ngắn mà bạn **vốn định làm**. Không tạo lượt làm bài chỉ để thử.

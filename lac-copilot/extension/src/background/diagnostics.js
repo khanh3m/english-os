@@ -17,8 +17,9 @@
   }
 
   class Diagnostics {
-    constructor({ storage, queue, sync, selectorVersion, now } = {}) {
+    constructor({ storage, queue, sync, selectorVersion, now, migrations } = {}) {
       this.storage = storage;
+      this.migrations = migrations || null;
       this.queue = queue;
       this.sync = sync;
       this.selectorVersion = selectorVersion || null;
@@ -96,6 +97,7 @@
           rejected: d.rejected || 0,
         },
         queue: this.queue ? await this.queue.stats() : null,
+        migrations: this.migrations ? await this.migrations.summary().catch(() => null) : null,
         sync: this.sync ? { adapter: this.sync.adapter.id, lastRun: this.sync.lastRun } : null,
         tab: tab
           ? {
@@ -104,6 +106,7 @@
               evidence: tab.detection ? tab.detection.evidence : null,
               pathPattern: tab.detection ? tab.detection.pathPattern : null,
               degraded: tab.detection ? tab.detection.degraded : null,
+              compat: tab.detection && tab.detection.compat ? tab.detection.compat : null,
               health: tab.health || null,
               outboxPending: tab.outboxPending != null ? tab.outboxPending : null,
               contentVersion: tab.contentVersion || null,

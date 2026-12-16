@@ -194,9 +194,9 @@ class Browser {
   // ---------------------------------------------------------------- tabs / content scripts
   /**
    * Mở một trang fixture trong JSDOM ở tabId (mới hoặc có sẵn) và chạy content scripts.
-   * @param {object} o {url, fixture, resultId, tabId, navType, referrer, visibility}
+   * @param {object} o {url, fixture, resultId, tabId, navType, referrer, visibility, transform(html)→html: biến thể mock (vd đổi tiêu đề IELTS)}
    */
-  async open({ url, fixture, resultId, tabId, navType = 'navigate', referrer = '', hidden = false } = {}) {
+  async open({ url, fixture, resultId, tabId, navType = 'navigate', referrer = '', hidden = false, transform } = {}) {
     const id = tabId || this.nextTabId++;
     const prev = this.tabs.get(id);
     if (prev) this._closeWindow(prev, false);
@@ -204,7 +204,8 @@ class Browser {
     vc.on('jsdomError', (e) => {
       if (!/Not implemented/.test(String(e && e.message))) this.lastPageError = e;
     });
-    const dom = new JSDOM(html(fixture, { resultId }), { url, referrer: referrer || undefined, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
+    const markup = typeof transform === 'function' ? transform(html(fixture, { resultId })) : html(fixture, { resultId });
+    const dom = new JSDOM(markup, { url, referrer: referrer || undefined, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
     const win = dom.window;
     const contentOnMessage = makeEvent();
     const browser = this;

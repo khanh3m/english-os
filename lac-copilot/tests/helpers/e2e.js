@@ -32,15 +32,19 @@ function routeFor(u, state) {
   return { status: 404, body: 'not found' };
 }
 
-async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFactor = 1 } = {}) {
-  const ctx = await chromium.launchPersistentContext('', {
+/**
+ * @param {object} o viewport, deviceScaleFactor; v0.2.0: extPath (thư mục extension khác, vd bản cũ để thử cập nhật),
+ *                  userDataDir (profile Chrome giữ lại giữa các lần mở — mô phỏng cập nhật không gỡ cài đặt).
+ */
+async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFactor = 1, extPath = EXT, userDataDir = '' } = {}) {
+  const ctx = await chromium.launchPersistentContext(userDataDir, {
     channel: 'chromium',
     headless: true,
     viewport,
     deviceScaleFactor,
     args: [
-      `--disable-extensions-except=${EXT}`,
-      `--load-extension=${EXT}`,
+      `--disable-extensions-except=${extPath}`,
+      `--load-extension=${extPath}`,
       // Chặn mạng thật: mọi tên miền không phân giải được, không proxy, không prefetch.
       // Trang study4.com chỉ được phục vụ bằng mock fixture qua ctx.route.
       '--host-resolver-rules=MAP * ~NOTFOUND',

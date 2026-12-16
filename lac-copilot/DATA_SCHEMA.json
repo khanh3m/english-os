@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://english-os.local/schemas/lac-copilot/1.1.0/DATA_SCHEMA.json",
-  "title": "LAC AI Copilot — Data Schema v1.1.0",
+  "$id": "https://english-os.local/schemas/lac-copilot/1.2.0/DATA_SCHEMA.json",
+  "title": "LAC AI Copilot — Data Schema v1.2.0",
   "description": "Lược đồ dữ liệu cục bộ của LAC AI Copilot (IndexedDB \"lac-copilot\") và định dạng JSON Export \"lac-copilot-export\". Quy ước: dữ liệu chưa biết = null kèm fieldStatus (missing/unverified/not_collected), KHÔNG dùng 0. Không có trường nào chứa nội dung câu hỏi, lựa chọn, đáp án, transcript, lời giải, cookie, token hay userId STUDY4. Schema 1.1.0 (v0.1.1): strict — thuộc tính ngoài lược đồ bị từ chối khi nhập; tương thích ngược với export 1.0.0. File này được sinh bởi tools/build-schema.js từ extension/src/shared/constants.js.",
   "type": "object",
   "$ref": "#/definitions/ExportBundle",
@@ -1063,6 +1063,71 @@
           ],
           "maxLength": 60
         },
+        "compat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "examFamily",
+            "layoutFamily",
+            "supportLevel",
+            "source"
+          ],
+          "properties": {
+            "examFamily": {
+              "type": "string",
+              "enum": [
+                "TOEIC",
+                "IELTS",
+                "OTHER",
+                "UNKNOWN"
+              ]
+            },
+            "section": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "LISTENING",
+                "READING",
+                "WRITING",
+                "SPEAKING",
+                null
+              ]
+            },
+            "layoutFamily": {
+              "type": "string",
+              "enum": [
+                "TOEIC_DEFAULT",
+                "TOEIC_V2",
+                "IELTS_LISTENING",
+                "IELTS_READING",
+                "IELTS_WRITING",
+                "IELTS_OTHER",
+                "DEFAULT_UNKNOWN_EXAM",
+                "OTHER",
+                "NONE"
+              ]
+            },
+            "supportLevel": {
+              "type": "string",
+              "enum": [
+                "SUPPORTED",
+                "LIMITED_SUPPORT",
+                "UNVERIFIED",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "detection",
+                "migration"
+              ]
+            }
+          },
+          "description": "v0.2.0 (schema 1.2.0, tuỳ chọn): phân loại tương thích. source=migration: suy ra từ dữ liệu v0.1.x khi nâng cấp."
+        },
         "time": {
           "$ref": "#/definitions/TimeStats"
         },
@@ -1858,7 +1923,8 @@
             "collocation",
             "paraphrase",
             "tip",
-            "errorPattern"
+            "errorPattern",
+            "personalNote"
           ]
         },
         "title": {

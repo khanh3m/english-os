@@ -21,6 +21,7 @@
     overview: null,
     knowledge: [],
     kFilter: 'all',
+    kQuery: '',
     kEditing: null,
     noteDrafts: {},
     reviewOpen: {},
@@ -197,43 +198,54 @@
     return t;
   }
 
+  /**
+   * v0.2.0: tách rõ số ĐO TRỰC TIẾP (đồng hồ + trạng thái hiển thị của trang) và số ƯỚC TÍNH (suy từ tương tác/audio).
+   * Tổng không trùng lặp theo ngày nằm ở thẻ "Hôm nay".
+   */
   function timeCard(session, title) {
     const t = liveTime(session);
     if (!t) return null;
+    const quietMin = Math.round((S.settings.time.quietGraceSec || 300) / 60);
+    const row = (label, ms, hint) => [el('dt', { text: label, title: hint || '' }), el('dd', { text: fmtDur(ms || 0) })];
     return el(
       'div',
-      { class: 'card' },
-      el('div', { class: 'card-head' }, el('h3', { text: title || 'Thời gian học' }), el('span', { class: 'chip blue', text: 'ước tính' })),
+      { class: 'card time-card' },
+      el('div', { class: 'card-head' }, el('h3', { text: title || 'Thời gian học' }), el('span', { class: 'chip', text: 'đo + ước tính' })),
       el(
         'div',
         { class: 'grid2' },
-        el('div', { class: 'stat' }, el('b', { 'data-live': 'visible', text: fmtDur(t.visibleMs) }), el('span', { text: 'Thời gian hiển thị trang' })),
+        el('div', { class: 'stat' }, el('b', { 'data-live': 'visible', text: fmtDur(t.visibleMs) }), el('span', { text: 'Thời gian hiển thị trang' }), el('em', { class: 'measure', text: 'đo trực tiếp' })),
         el(
           'div',
           { class: 'stat', title: 'Thời gian trang hiển thị và có tương tác, audio đang phát, hoặc khoảng lặng ngắn (≤ ngưỡng đọc bài). Đây là ước tính, không phải thời gian tập trung tuyệt đối.' },
           el('b', { text: fmtDur(t.estimatedFocusedMs) }),
-          el('span', { text: 'Ước tính tập trung ⓘ' })
+          el('span', { text: 'Ước tính tập trung ⓘ' }),
+          el('em', { class: 'measure est', text: 'ước tính' })
         )
       ),
       el(
         'details',
         {},
         el('summary', { text: 'Chi tiết thời gian' }),
+        el('h4', { class: 'kv-head', text: 'Đo trực tiếp' }),
         el(
           'dl',
           { class: 'kv' },
-          el('dt', { text: 'Tổng thời gian mở trang' }),
-          el('dd', { text: fmtDur(t.wallClockMs) }),
-          el('dt', { text: 'Có tương tác' }),
-          el('dd', { text: fmtDur(t.interactionMs) }),
-          el('dt', { text: 'Audio đang phát' }),
-          el('dd', { text: fmtDur(t.audioMs) }),
-          el('dt', { text: 'Khoảng lặng dài (idle)' }),
-          el('dd', { text: fmtDur(t.idleMs) }),
-          el('dt', { text: 'Tab bị ẩn' }),
-          el('dd', { text: fmtDur(t.hiddenMs) })
+          ...row('Thời gian phiên (từ lúc mở trang)', t.wallClockMs, 'Đồng hồ thực từ khi trang được mở tới lần đo gần nhất'),
+          ...row('Trang đang hiển thị', t.visibleMs),
+          ...row('Tab bị ẩn / thu nhỏ', t.hiddenMs),
+          ...row('Audio đang phát', t.audioMs),
+          ...row('Máy ngủ / tạm ngưng (không tính)', t.suspendedMs, 'Khoảng trống bất thường giữa hai lần đo, ví dụ máy tính ngủ')
         ),
-        el('p', { class: 'muted small', text: `Khoảng lặng ngắn hơn ${Math.round((S.settings.time.quietGraceSec || 300) / 60)} phút vẫn được tính là đang học (ví dụ đọc đoạn văn dài).` })
+        el('h4', { class: 'kv-head', text: 'Ước tính (suy từ tương tác)' }),
+        el(
+          'dl',
+          { class: 'kv' },
+          ...row('Có tương tác', t.interactionMs),
+          ...row('Không hoạt động (idle)', t.idleMs, `Trang hiển thị nhưng không có tương tác/audio lâu hơn ${quietMin} phút`),
+          ...row('Tập trung ước tính', t.estimatedFocusedMs)
+        ),
+        el('p', { class: 'muted small', text: `Khoảng lặng ngắn hơn ${quietMin} phút vẫn được tính là đang học (ví dụ đọc đoạn văn dài). Thời gian "Hôm nay" là tổng không trùng lặp giữa các tab.` })
       )
     );
   }
@@ -268,7 +280,7 @@
       { class: 'card mint' },
       el('h3', { text: 'Trạng thái lưu dữ liệu' }),
       el('p', { class: 'small', text: tab.lastPersistedAt ? `Đã lưu cục bộ lúc ${fmtTime(tab.lastPersistedAt)}` : 'Chưa có sự kiện mới cần lưu' }),
-      el('p', { class: 'muted small', text: `${q.pending || 0} sự kiện đang chờ đồng bộ — v0.1 chỉ lưu trên máy (chưa có máy chủ).` }),
+      el('p', { class: 'muted small', text: `${q.pending || 0} sự kiện chờ đồng bộ — hiện chỉ lưu trên máy (đồng bộ chưa bật, chưa có máy chủ).` }),
       tab.outboxPending ? el('p', { class: 'muted small', text: `${tab.outboxPending} sự kiện đang chờ gửi từ trang (sẽ tự gửi lại).` }) : null
     );
   }
@@ -339,8 +351,8 @@
       el('dd', { text: v('overallAccuracy', fmtPct) }),
       el('dt', { text: 'Thời gian hoàn thành' }),
       el('dd', { text: v('completionDurationSec', (x) => fmtDur(x * 1000)) }),
-      el('dt', { text: 'Điểm TOEIC quy đổi' }),
-      el('dd', { text: 'Không tự quy đổi (chưa xác minh)' }),
+      el('dt', { text: 'Điểm quy đổi (TOEIC/IELTS)' }),
+      el('dd', { class: 'unverified', text: 'Chưa xác minh', title: 'LAC không tự quy đổi điểm; STUDY4 chưa được khảo sát phần điểm quy đổi.' }),
       statusLabel ? el('dt', { text: 'Nguồn' }) : null,
       statusLabel ? el('dd', { text: statusLabel }) : null
     );
@@ -579,6 +591,39 @@
     );
   }
 
+  /**
+   * v0.2.0 — mức tương thích của trang đang mở (nhỏ gọn; chi tiết khả năng nằm trong phần thu gọn).
+   * Không hiển thị gì với trang không áp dụng (danh sách đề, thống kê…).
+   */
+  function compatCard(tv) {
+    const c = tv && tv.tab && tv.tab.detection && tv.tab.detection.compat;
+    const Cp = LAC.Compatibility;
+    if (!c || !Cp || c.supportLevel === 'NOT_APPLICABLE') return null;
+    const L = Cp.LABELS;
+    const off = Object.entries(c.capabilities || {}).filter(([, v]) => !v.available);
+    const tone = { SUPPORTED: 'blue', LIMITED_SUPPORT: 'sun', UNVERIFIED: 'warn' }[c.supportLevel] || '';
+    return el(
+      'div',
+      { class: 'card compat', id: 'compat-card', 'data-support': c.supportLevel },
+      el(
+        'div',
+        { class: 'row' },
+        el('span', { class: 'chip ' + tone, text: L.supportLevel[c.supportLevel] || c.supportLevel }),
+        el('span', { class: 'chip', text: L.examFamily[c.examFamily] || c.examFamily }),
+        c.section ? el('span', { class: 'chip', text: c.section }) : null
+      ),
+      L.supportHint[c.supportLevel] ? el('p', { class: 'muted small', text: L.supportHint[c.supportLevel] }) : null,
+      off.length
+        ? el(
+            'details',
+            {},
+            el('summary', { text: `${off.length} chức năng đang tắt trên trang này` }),
+            el('ul', { class: 'small caps-off' }, off.map(([k, v]) => el('li', {}, el('b', { text: ((Cp.CAPABILITIES[k] || {}).label || k) + ': ' }), v.reason || '')))
+          )
+        : null
+    );
+  }
+
   function renderNow() {
     const root = document.getElementById('view-now');
     const tv = S.tabView;
@@ -621,6 +666,7 @@
       );
       anim.setBase(MS.IDLE);
     }
+    parts.push(compatCard(tv));
     // "Phiên gần đây" (lịch sử) nằm ở tab Dữ liệu; tab Hiện tại chỉ giữ thông tin phiên hiện tại + "Hôm nay".
     parts.push(todayCard());
     root.replaceChildren(...parts.filter(Boolean));
@@ -634,7 +680,20 @@
     paraphrase: [['original', 'Cách nói A'], ['paraphrase', 'Cách nói B (paraphrase)'], ['context', 'Ngữ cảnh']],
     tip: [['content', 'Mẹo'], ['appliesToPart', 'Áp dụng cho Part']],
     errorPattern: [['category', 'Loại lỗi'], ['description', 'Mô tả lỗi'], ['remedy', 'Cách khắc phục']],
+    personalNote: [['content', 'Nội dung ghi chú']],
   };
+  const K_LONG = ['example', 'rule', 'description', 'content', 'remedy'];
+
+  /** v0.2.0: tìm kiếm trong kho (tiêu đề, các trường, ghi chú) — không phân biệt hoa thường. */
+  function knowledgeMatches(k, q) {
+    if (!q) return true;
+    const hay = [k.title, k.note, ...Object.values(k.fields || {})].join(' ').toLocaleLowerCase('vi');
+    return q
+      .toLocaleLowerCase('vi')
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((w) => hay.includes(w));
+  }
 
   function openKnowledgeForm(prefill) {
     S.kEditing = { type: 'vocabulary', fields: {}, masteryLevel: 0, note: '', ...(prefill || {}) };
@@ -650,7 +709,7 @@
       for (const f of Object.keys(inputs)) delete inputs[f];
       box.replaceChildren(
         ...K_FIELDS[type.value].map(([f, label]) => {
-          inputs[f] = el(f === 'example' || f === 'rule' || f === 'description' ? 'textarea' : 'input', { type: 'text', value: (k.fields || {})[f] || '', style: 'min-height:48px' });
+          inputs[f] = el(K_LONG.includes(f) ? 'textarea' : 'input', { type: 'text', value: (k.fields || {})[f] || '', style: 'min-height:48px' });
           return el('label', { class: 'field' }, label, inputs[f]);
         })
       );
@@ -687,7 +746,8 @@
             S.kEditing = null;
             await loadKnowledge();
             render();
-          } else toast('Không lưu được');
+          } else if (res.error === 'duplicate_knowledge') toast('Mục này đã có trong kho — hãy sửa mục cũ thay vì thêm mới');
+          else toast('Không lưu được');
         },
       }))
     );
@@ -695,13 +755,37 @@
 
   function renderKnowledge() {
     const root = document.getElementById('view-knowledge');
-    const items = S.knowledge.filter((k) => S.kFilter === 'all' || k.type === S.kFilter);
-    const filter = el('select', { 'aria-label': 'Lọc theo loại', onchange: (e) => ((S.kFilter = e.target.value), render()) }, el('option', { value: 'all', text: 'Tất cả' }), C.KnowledgeType.map((t) => el('option', { value: t.id, text: t.label, selected: S.kFilter === t.id })));
+    const q = S.kQuery || '';
+    const byType = S.knowledge.filter((k) => S.kFilter === 'all' || k.type === S.kFilter);
+    const items = byType.filter((k) => knowledgeMatches(k, q));
+    const counts = {};
+    for (const k of S.knowledge) counts[k.type] = (counts[k.type] || 0) + 1;
+    const filter = el(
+      'select',
+      { 'aria-label': 'Lọc theo loại', onchange: (e) => ((S.kFilter = e.target.value), render()) },
+      el('option', { value: 'all', text: `Tất cả (${S.knowledge.length})` }),
+      C.KnowledgeType.map((t) => el('option', { value: t.id, text: `${t.label} (${counts[t.id] || 0})`, selected: S.kFilter === t.id }))
+    );
+    const search = el('input', { type: 'search', id: 'k-search', placeholder: 'Tìm trong kho…', 'aria-label': 'Tìm trong kho kiến thức', value: q });
+    // Tìm khi gõ nhưng không vẽ lại cả ô nhập (giữ con trỏ): chỉ vẽ lại sau 250ms ngừng gõ.
+    let tmr = null;
+    search.addEventListener('input', () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(() => {
+        S.kQuery = search.value;
+        render();
+        const again = document.getElementById('k-search');
+        if (again) {
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
+        }
+      }, 250);
+    });
     const typeLabel = Object.fromEntries(C.KnowledgeType.map((t) => [t.id, t.label]));
     root.replaceChildren(
       ...[
           S.kEditing ? knowledgeForm() : null,
-          el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), filter),
+          el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), el('div', { class: 'kfilters' }, filter, search), q || S.kFilter !== 'all' ? el('p', { class: 'muted small', id: 'k-count', text: `Hiển thị ${items.length}/${S.knowledge.length} mục` }) : null),
           items.length
             ? el(
                 'div',
@@ -728,7 +812,7 @@
                   )
                 )
               )
-            : el('p', { class: 'empty', text: 'Kho còn trống. Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
+            : el('p', { class: 'empty', text: S.knowledge.length ? 'Không có mục nào khớp bộ lọc / từ khoá.' : 'Kho còn trống. Bấm "+ Thêm" để tự ghi từ vựng, ngữ pháp, paraphrase, lỗi sai cần ôn tập hoặc ghi chú cá nhân — hoặc từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
       ].filter(Boolean)
     );
   }
@@ -779,7 +863,14 @@
         { class: 'card' },
         el('h2', { text: 'Dữ liệu trên máy của bạn' }),
         el('div', { class: 'grid2', style: 'margin:8px 0' }, el('div', { class: 'stat' }, el('b', { text: String(q.total || 0) }), el('span', { text: 'sự kiện đã lưu' })), el('div', { class: 'stat' }, el('b', { text: String(q.pending || 0) }), el('span', { text: 'chờ đồng bộ (chưa có máy chủ)' }))),
-        el('p', { class: 'muted small', text: 'v0.1 không gửi dữ liệu đi đâu. File xuất JSON dùng để kiểm thử và sao lưu; đồng bộ tự động với ENGLISH OS sẽ có ở giai đoạn có máy chủ.' }),
+        el('p', { class: 'muted small', text: 'LAC không gửi dữ liệu đi đâu: mọi thứ nằm trong trình duyệt này. Đồng bộ với ENGLISH OS chỉ có ở giai đoạn có máy chủ (chưa bật).' }),
+        validateBox()
+      ),
+      el(
+        'div',
+        { class: 'card', id: 'backup-card' },
+        el('h3', { text: 'Sao lưu & khôi phục' }),
+        el('p', { class: 'muted small', text: 'Nên xuất JSON trước khi cập nhật extension. Nhập JSON chỉ THÊM mục chưa có (không ghi đè, không xoá); file sai định dạng bị từ chối toàn bộ và dữ liệu hiện có giữ nguyên.' }),
         el('label', { class: 'switch small' }, incTD, 'Kèm dữ liệu thử nghiệm (được đánh dấu testData)'),
         el(
           'div',
@@ -863,6 +954,32 @@
     );
   }
 
+  /** v0.2.0 — trạng thái kiểm tra dữ liệu cục bộ (chỉ đọc). */
+  function validateBox() {
+    const out = el('p', { class: 'small', id: 'validate-status', text: S.lastValidation ? validationText(S.lastValidation) : 'Chưa kiểm tra trong lần mở này.' });
+    return el(
+      'div',
+      { class: 'validate' },
+      el('button', {
+        class: 'btn small',
+        text: 'Kiểm tra tính hợp lệ của dữ liệu',
+        onclick: async () => {
+          out.textContent = 'Đang kiểm tra…';
+          const r = await send({ type: M.VALIDATE_DATA });
+          S.lastValidation = r.ok ? r : null;
+          out.textContent = r.ok ? validationText(r) : 'Không kiểm tra được.';
+        },
+      }),
+      out
+    );
+  }
+  function validationText(r) {
+    const c = r.counts || {};
+    const base = `${c.sessions || 0} phiên · ${c.events || 0} sự kiện · ${c.knowledge || 0} mục kiến thức · schema ${r.schemaVersion}`;
+    const mig = r.migrations && r.migrations.pending && r.migrations.pending.length ? ` · còn ${r.migrations.pending.length} bước chuyển đổi dữ liệu chưa xong` : '';
+    return r.valid ? `✓ Hợp lệ — ${base}${mig}` : `✗ Có dữ liệu không đúng lược đồ (${r.error}${r.details && r.details[0] ? ': ' + r.details[0].path : ''}) — ${base}. LAC không tự sửa/xoá; hãy xuất JSON và báo lỗi.`;
+  }
+
   // ------------------------------------------------------------------ SETTINGS view
   function renderSettings() {
     const root = document.getElementById('view-settings');
@@ -887,12 +1004,25 @@
       el(
         'div',
         { class: 'card' },
-        el('h2', { text: 'Theo dõi' }),
+        el('h2', { text: 'Theo dõi & quyền riêng tư' }),
         sw(s.consentGiven && !s.trackingPaused, 'Đồng hành khi luyện đề', 'Tắt = tạm dừng: LAC ngừng ghi mọi sự kiện cho tới khi bạn bật lại.', async (e) => {
           await updateSettings(e.target.checked ? { consentGiven: true, trackingPaused: false } : { trackingPaused: true });
           render();
         }),
-        s.consentGiven ? el('button', { class: 'btn small', text: 'Rút lại đồng ý', onclick: async () => (await updateSettings({ consentGiven: false }), render()) }) : null
+        s.consentGiven ? el('button', { class: 'btn small', text: 'Rút lại đồng ý', onclick: async () => (await updateSettings({ consentGiven: false }), render()) }) : null,
+        el(
+          'details',
+          { class: 'privacy' },
+          el('summary', { text: 'LAC thu thập gì?' }),
+          el(
+            'ul',
+            { class: 'small' },
+            el('li', { text: 'Có: thời gian học, loại trang, mã đề/kết quả, số câu đã chọn (không phải đáp án bạn chọn), câu đã đánh dấu, ghi chú bạn tự viết.' }),
+            el('li', { text: 'Không: cookie, token, mật khẩu, thông tin tài khoản, nội dung câu hỏi, đáp án, transcript, lời giải, phím bạn gõ.' }),
+            el('li', { text: 'Không gửi gì ra ngoài: không máy chủ, không AI API, không đồng bộ tự động.' }),
+            el('li', { text: 'Bạn có thể tạm dừng, rút lại đồng ý, xuất hoặc xoá dữ liệu bất cứ lúc nào (tab Dữ liệu).' })
+          )
+        )
       ),
       el(
         'div',
@@ -933,12 +1063,30 @@
         experimental('collectResultSummary', 'Đọc số liệu tổng ở trang kết quả', 'Đúng/sai/bỏ trống, độ chính xác, thời gian hoàn thành.'),
         experimental('collectTagStats', 'Đọc bảng thống kê theo dạng câu hỏi', 'Nhãn dạng câu + số đúng/sai/bỏ qua.'),
         experimental('collectReviewStatus', 'Đọc trạng thái đúng/sai/bỏ trống ở trang chữa đề', 'Để tự lập danh sách câu cần ôn.'),
-        sw(false, 'Giải thích lỗi sai bằng AI', 'Chưa có trong v0.1 (không gọi AI API).', null, true)
+        sw(false, 'Giải thích lỗi sai bằng AI', 'Chưa có (LAC không gọi AI API).', null, true)
       ),
       el(
         'div',
-        { class: 'card' },
-        el('h2', { text: 'Chẩn đoán' }),
+        { class: 'card', id: 'ext-info' },
+        el('h2', { text: 'Thông tin extension' }),
+        el(
+          'dl',
+          { class: 'kv' },
+          el('dt', { text: 'Phiên bản' }),
+          el('dd', { text: C.EXTENSION_VERSION }),
+          el('dt', { text: 'Lược đồ dữ liệu' }),
+          el('dd', { text: C.SCHEMA_VERSION }),
+          el('dt', { text: 'Bộ selector STUDY4' }),
+          el('dd', { text: LAC.SelectorConfig.selectorVersion }),
+          el('dt', { text: 'Đồng bộ' }),
+          el('dd', { text: 'Tắt (chỉ lưu trên máy)' })
+        )
+      ),
+      el(
+        'details',
+        { class: 'card diag', id: 'diag-section' },
+        el('summary', { text: 'Chẩn đoán kỹ thuật (dành cho báo lỗi)' }),
+        el('p', { class: 'muted small', text: 'Báo cáo chỉ chứa thông tin kỹ thuật (loại trang, selector, số đếm, lỗi) — không chứa nội dung trang hay dữ liệu tài khoản.' }),
         el('div', { class: 'row' }, el('button', {
           class: 'btn small',
           text: 'Kiểm tra selector trang hiện tại',
@@ -948,6 +1096,9 @@
             const h = r.health;
             healthBox.replaceChildren(
               el('p', { class: 'small', text: `Loại trang: ${r.detection.pageType} (độ tin cậy ${r.detection.confidence}) · selector ${h.selectorVersion} · ${h.healthy ? 'đủ selector bắt buộc' : 'THIẾU: ' + h.missingRequired.join(', ')}` }),
+              r.detection.compat
+                ? el('p', { class: 'small', id: 'health-compat', text: `Trạng thái: ${r.detection.compat.pageState} · ${r.detection.compat.examFamily} · ${r.detection.compat.layoutFamily} · hỗ trợ ${r.detection.compat.supportLevel} · xác minh ${r.detection.compat.verificationStatus}` })
+                : null,
               el('table', { class: 't' }, el('tbody', {}, Object.entries(h.keys).map(([k, v]) => el('tr', {}, el('td', { class: 'small', text: k }), el('td', { class: 'small', text: v.status }), el('td', { class: 'n small', text: v.found ? `✓ ${v.count}${v.usedFallback ? ' (dự phòng)' : ''}` : v.status === 'UNVERIFIED' ? '— chưa xác minh' : '✗' })))))
             );
           },
@@ -961,8 +1112,7 @@
           },
         })),
         healthBox,
-        diagPre,
-        el('p', { class: 'muted small', text: `LAC AI Copilot ${C.EXTENSION_VERSION} · schema ${C.SCHEMA_VERSION} · selector ${LAC.SelectorConfig.selectorVersion}` })
+        diagPre
       )
     );
   }

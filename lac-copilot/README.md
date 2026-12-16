@@ -1,11 +1,11 @@
-# LAC AI Copilot v0.1.1
+# LAC AI Copilot v0.2.0
 
 Tiện ích Chrome (Manifest V3) đồng hành cùng **ENGLISH OS – Learn with LAC** khi bạn luyện đề TOEIC trên STUDY4.
-Phiên bản 0.1 **chỉ lưu dữ liệu trên máy**. Không có máy chủ, không gọi AI API, không gửi dữ liệu ra ngoài.
+Phiên bản 0.2.0 **chỉ lưu dữ liệu trên máy**. Không có máy chủ, không gọi AI API, không gửi dữ liệu ra ngoài.
 
-> **v0.1.1 (Phase 2.1):** bản sửa lỗi sau nghiệm thu độc lập — xem [CHANGELOG.md](CHANGELOG.md) và [ACCEPTANCE_FIX_REPORT.md](ACCEPTANCE_FIX_REPORT.md).
+> **v0.2.0 (Phase 3):** Compatibility Engine (TOEIC / IELTS / layout), nâng cấp dữ liệu có phiên bản, kiểm thử tích hợp & QA — xem [CHANGELOG.md](CHANGELOG.md) và [PHASE3_ACCEPTANCE_REPORT.md](PHASE3_ACCEPTANCE_REPORT.md).
 >
-> **Trạng thái kiểm thử:** v0.1.1 mới được kiểm thử bằng **mock fixtures** (unit test, mock DOM test và E2E trên Chromium thật với trang STUDY4 giả lập).
+> **Trạng thái kiểm thử:** v0.2.0 mới được kiểm thử bằng **mock fixtures** (unit test, mock DOM test và E2E trên Chromium thật với trang STUDY4 giả lập).
 > **Chưa kiểm thử trên STUDY4 thật.** Xem [TEST_REPORT.md](TEST_REPORT.md) và [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## LAC làm gì
@@ -37,7 +37,7 @@ lac-copilot/
 │   └── src/{shared,content,background,sidepanel}
 ├── tests/{unit,dom,e2e,fixtures,helpers}
 ├── tools/                   (build-config, extract-lac-art, make-icons, build-schema, package)
-├── release/lac-copilot-v0.1.1-install.zip · lac-copilot-v0.1.1-source.zip
+├── release/lac-copilot-v0.2.0-install.zip · lac-copilot-v0.2.0-source.zip
 ├── docs/screenshots/        (ảnh chụp từ E2E trên mock)
 ├── README.md · INSTALL_GUIDE.md · TESTING.md · TEST_REPORT.md · ACCEPTANCE_FIX_REPORT.md · ARCHITECTURE.md
 ├── DATA_SCHEMA.json · CHANGELOG.md · KNOWN_LIMITATIONS.md
@@ -48,8 +48,8 @@ lac-copilot/
 
 Xem chi tiết từng bước trong [INSTALL_GUIDE.md](INSTALL_GUIDE.md).
 
-1. Giải nén `lac-copilot-v0.1.1-install.zip`.
-2. Mở `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục `lac-copilot-v0.1.1/extension`.
+1. Giải nén `lac-copilot-v0.2.0-install.zip`.
+2. Mở `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục `lac-copilot-v0.2.0/extension`.
 3. Bấm biểu tượng LAC trên thanh công cụ → **Bắt đầu đồng hành**.
 
 ## Dành cho nhà phát triển
@@ -73,7 +73,7 @@ npm test             # unit + mock DOM + E2E (E2E cần Chromium của Playwrigh
 ```
 
 ```bash
-npm run package      # sinh DATA_SCHEMA.json + dataSchema.js, rồi release/lac-copilot-v0.1.1-{install,source}.zip
+npm run package      # sinh DATA_SCHEMA.json + dataSchema.js, rồi release/lac-copilot-v0.2.0-{install,source}.zip
 ```
 
 Khi STUDY4 đổi giao diện: chạy `STUDY4_DOM_PROBE_V1.1.js` trên trang thật, sửa `extension/config/selectors.json`, tăng `selectorVersion`, rồi chạy `npm run build`.
@@ -81,9 +81,13 @@ Khi STUDY4 đổi giao diện: chạy `STUDY4_DOM_PROBE_V1.1.js` trên trang th�
 ## Tài liệu
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): kiến trúc, luồng dữ liệu, quy tắc phiên, cách chuẩn bị cho đồng bộ.
-- [DATA_SCHEMA.json](DATA_SCHEMA.json): JSON Schema (1.1.0, strict) của mọi bản ghi và file xuất; bản nhúng `extension/src/shared/dataSchema.js` dùng để kiểm tra file nhập.
+- [DATA_SCHEMA.json](DATA_SCHEMA.json): JSON Schema (1.2.0, strict) của mọi bản ghi và file xuất; bản nhúng `extension/src/shared/dataSchema.js` dùng để kiểm tra file nhập.
 - [TESTING.md](TESTING.md): cài dependencies và chạy lại toàn bộ test.
 - [ACCEPTANCE_FIX_REPORT.md](ACCEPTANCE_FIX_REPORT.md): báo cáo sửa lỗi nghiệm thu Phase 2.1.
 - [TEST_REPORT.md](TEST_REPORT.md): kết quả kiểm thử thật, phân loại unit / mock DOM / E2E.
 - [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md): những gì chưa làm được hoặc chưa xác minh.
+- [STUDY4_COMPATIBILITY_MATRIX.md](STUDY4_COMPATIBILITY_MATRIX.md): mức hỗ trợ theo loại đề / layout, cách giảm chức năng.
+- [REAL_WORLD_TEST_CHECKLIST.md](REAL_WORLD_TEST_CHECKLIST.md): checklist 18 bước kiểm thử trên STUDY4 thật (người dùng thực hiện).
+- [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) · [SECURITY_PRIVACY_REPORT.md](SECURITY_PRIVACY_REPORT.md) · [BACKEND_INTEGRATION_CONTRACT.md](BACKEND_INTEGRATION_CONTRACT.md)
+- [PHASE3_PREFLIGHT_REPORT.md](PHASE3_PREFLIGHT_REPORT.md) · [PHASE3_ACCEPTANCE_REPORT.md](PHASE3_ACCEPTANCE_REPORT.md)
 - [CHANGELOG.md](CHANGELOG.md)

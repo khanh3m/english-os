@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const C = require('../extension/src/shared/constants.js');
+const Compat = require('../extension/src/shared/compatibility.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'DATA_SCHEMA.json');
@@ -242,6 +243,17 @@ const schema = {
         reviewPages: arr({ type: 'string', enum: ['RESULT', 'REVIEW'] }, 2),
         testData: { type: 'boolean', description: 'true = dữ liệu kiểm thử, không đưa vào phân tích năng lực mặc định (§4.7)' },
         testDataReason: nStr(60),
+        compat: obj(
+          {
+            examFamily: { type: 'string', enum: vals(Compat.ExamFamily) },
+            section: { type: ['string', 'null'], enum: ['LISTENING', 'READING', 'WRITING', 'SPEAKING', null] },
+            layoutFamily: { type: 'string', enum: vals(Compat.LayoutFamily) },
+            supportLevel: { type: 'string', enum: vals(Compat.SupportLevel) },
+            source: { type: 'string', enum: ['detection', 'migration'] },
+          },
+          ['examFamily', 'layoutFamily', 'supportLevel', 'source'],
+          { description: 'v0.2.0 (schema 1.2.0, tuỳ chọn): phân loại tương thích. source=migration: suy ra từ dữ liệu v0.1.x khi nâng cấp.' }
+        ),
         time: { $ref: '#/definitions/TimeStats' },
         nextSequence: int(1, 1e9),
         eventCount: int(0, 1e9),

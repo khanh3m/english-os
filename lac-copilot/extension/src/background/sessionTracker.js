@@ -22,6 +22,7 @@
   const U = LAC.Util || require('../shared/util.js');
   const TimeAccumulator = LAC.TimeAccumulator || require('../shared/timeAccumulator.js');
   const ResultParser = LAC.ResultParser || require('../shared/resultParser.js');
+  const Compatibility = LAC.Compatibility || require('../shared/compatibility.js');
 
   const ET = C.EventType;
   const PT = C.PageType;
@@ -283,6 +284,12 @@
         if (!s.tabIds.includes(tabId)) s.tabIds.push(tabId);
         s.lastTabId = tabId;
       }
+      // v0.2.0: phân loại tương thích (loại đề / layout / mức hỗ trợ) do content script gửi kèm PAGE_ENTERED.
+      const comp = raw.payload && raw.payload.detection && raw.payload.detection.compat;
+      if (comp) {
+        const c = SessionTracker.cleanCompat(comp);
+        if (c) s.compat = c;
+      }
       s.lastSeenAt = Math.max(s.lastSeenAt || 0, raw.ts);
       b.touch(s);
     }
@@ -384,6 +391,35 @@
     }
 
     /** Chuẩn hoá snapshot thời gian từ content script: chỉ giữ số hữu hạn ≥ 0 và khoảng hợp lệ (tối đa 400 khoảng). */
+    /** Tiêu đề mục kiến thức: trường chính theo loại (v0.2.0 thêm paraphrase / lỗi sai / ghi chú cá nhân). */
+    static knowledgeTitle(item, fields) {
+      const f = fields || {};
+      const firstLine = (v) => String(v || '').split('\n')[0].trim().slice(0, 80);
+      return String(item.title || f.term || f.phrase || f.point || f.original || f.category || firstLine(f.content) || firstLine(f.description) || '')
+        .trim()
+        .slice(0, 200);
+    }
+
+    static knowledgeKey(type, title) {
+      const t = String(title || '')
+        .toLocaleLowerCase('vi')
+        .normalize('NFC')
+        .replace(/\s+/g, ' ')
+        .replace(/[\s.,;:!?…]+$/u, '')
+        .trim();
+      return t ? type + '|' + t : null;
+    }
+
+    /** Chỉ nhận giá trị thuộc enum đã biết; sai/thiếu → null (không lưu). */
+    static cleanCompat(c) {
+      const Cp = Compatibility;
+      if (!Cp || !c || typeof c !== 'object') return null;
+      const inEnum = (v, E) => Object.values(E).includes(v);
+      if (!inEnum(c.examFamily, Cp.ExamFamily) || !inEnum(c.layoutFamily, Cp.LayoutFamily) || !inEnum(c.supportLevel, Cp.SupportLevel)) return null;
+      const section = ['LISTENING', 'READING', 'WRITING', 'SPEAKING'].includes(c.section) ? c.section : null;
+      return { examFamily: c.examFamily, section, layoutFamily: c.layoutFamily, supportLevel: c.supportLevel, source: 'detection' };
+    }
+
     static cleanTime(t) {
       const out = {};
       for (const [k, v] of Object.entries(t)) {
@@ -1182,17 +1218,24 @@
       if (!types.includes(item.type)) return Promise.reject(new TrackerError('invalid_knowledge_type'));
       const id = item.knowledgeId || U.uuid();
       const level = U.clamp(Number(item.masteryLevel) || 0, 0, 5);
+      const fields = {};
+      for (const [k, v] of Object.entries(item.fields || {})) fields[k] = String(v == null ? '' : v).slice(0, 1000);
+      const title = SessionTracker.knowledgeTitle(item, fields);
       return this._userEvent(item.source && item.source.sessionId, ET.KNOWLEDGE_SAVED, { knowledgeId: id, type: item.type, masteryLevel: level }, async (b, s) => {
         const prev = await this.db.get('knowledge', id);
-        const fields = {};
-        for (const [k, v] of Object.entries(item.fields || {})) fields[k] = String(v == null ? '' : v).slice(0, 1000);
+        // v0.2.0: chống trùng — cùng loại + cùng tiêu đề (không phân biệt hoa thường/khoảng trắng/dấu câu cuối).
+        const key = SessionTracker.knowledgeKey(item.type, title);
+        if (key) {
+          const dup = (await this.db.getAllByIndex('knowledge', 'byType', item.type)).find((x) => x.knowledgeId !== id && SessionTracker.knowledgeKey(x.type, x.title) === key);
+          if (dup) throw new TrackerError('duplicate_knowledge', 'Mục này đã có trong kho: ' + dup.knowledgeId);
+        }
         b.extraOps.push({
           store: 'knowledge',
           type: 'put',
           value: {
             knowledgeId: id,
             type: item.type,
-            title: String(item.title || fields.term || fields.phrase || fields.point || '').slice(0, 200),
+            title,
             fields,
             note: String(item.note || '').slice(0, 3000),
             tags: (item.tags || []).map((t) => String(t).slice(0, 40)).slice(0, 10),

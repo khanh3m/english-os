@@ -3,7 +3,7 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
   const SelectorConfig = {
-    "selectorVersion": "s4-default-2026.12.16.1",
+    "selectorVersion": "s4-default-2026.12.16.2",
     "source": "STUDY4_SELECTOR_MAP.json — Phase 1 Technical Discovery (2026-12-16), layout mặc định",
     "statusLegend": {
       "VERIFIED": "Đã thấy trong DOM thật ở Phase 1",
@@ -311,6 +311,13 @@
         ],
         "status": "VERIFIED"
       },
+      "testInfo.examTag": {
+        "selectors": [
+          ".practice-test-wrapper.contentblock > div > span.tag.gray"
+        ],
+        "status": "VERIFIED",
+        "note": "Nhãn loại đề (vd \"TOEIC\") — STUDY4_DOM_REPORT §2; chỉ dùng để phân loại TOEIC/IELTS"
+      },
       "testList.card": {
         "selectors": [
           ".testitem-wrapper"
@@ -350,6 +357,13 @@
         ],
         "status": "VERIFIED",
         "note": "Câu hỏi/nội dung: mascot chuyển sang trạng thái mờ nếu buộc phải chồng lên."
+      },
+      "protect.dropdown": {
+        "selectors": [
+          ".dropdown-menu.show"
+        ],
+        "status": "FALLBACK",
+        "note": "v0.2.0: menu thả xuống Bootstrap đang mở (STUDY4 dùng Bootstrap — STUDY4_DOM_REPORT §1.5). Chưa thấy trên trang làm bài ở Phase 1; chỉ dùng để mascot TRÁNH, không đọc nội dung."
       },
       "protect.overlay": {
         "selectors": [

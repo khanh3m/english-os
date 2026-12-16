@@ -12,12 +12,14 @@ importScripts(
   '../shared/selectorConfig.js',
   '../shared/timeAccumulator.js',
   '../shared/resultParser.js',
+  '../shared/compatibility.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',
   './storageService.js',
   './eventQueue.js',
   './sessionTracker.js',
+  './migrations.js',
   './syncEngine.js',
   './jsonExport.js',
   './diagnostics.js',
@@ -37,7 +39,8 @@ importScripts(
   const queue = new LAC.EventQueue({ db });
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
   const sync = new LAC.SyncEngine({ queue });
-  const diag = new LAC.Diagnostics({ storage, queue, sync, selectorVersion });
+  const migrations = new LAC.Migrations({ db });
+  const diag = new LAC.Diagnostics({ storage, queue, sync, selectorVersion, migrations });
   const exclusive = U.createMutex();
   const manifest = chrome.runtime.getManifest();
   const STUDY4_ORIGINS = ['https://study4.com/', 'https://www.study4.com/'];
@@ -118,6 +121,9 @@ importScripts(
   function boot(reason) {
     return exclusive(async () => {
       await diag.recordSwStart();
+      // v0.2.0: chuyển đổi dữ liệu có phiên bản, chạy tiếp được nếu bị gián đoạn. Lỗi → giữ nguyên dữ liệu, thử lại lần sau.
+      const mig = await migrations.run();
+      if (mig.error) diag.recordError('migration', new Error(mig.error));
       sweepState.lastAt = Date.now();
       sweepState.count++;
       await tracker.sweep();
@@ -142,12 +148,28 @@ importScripts(
   });
 
   // ------------------------------------------------------------------ message router
+  /** v0.2.0 — least privilege: content script CHỈ được gửi các lệnh này; mọi lệnh đọc/ghi dữ liệu khác chỉ dành cho trang extension. */
+  const TAB_ALLOWED = new Set([M.PING, M.HELLO, M.EVENTS, M.TAB_STATE, M.OPEN_SIDE_PANEL]);
+  const MAX_TAB_PATCH_BYTES = 64 * 1024;
+  /** Giới hạn kích thước + chỉ nhận object/giá trị JSON thuần cho tab state (lưu ở storage.session). */
+  function cleanTabValue(v) {
+    if (v === undefined) return undefined;
+    try {
+      const json = JSON.stringify(v);
+      if (json === undefined || json.length > MAX_TAB_PATCH_BYTES) return undefined;
+      return JSON.parse(json);
+    } catch (_) {
+      return undefined;
+    }
+  }
+
   async function handle(msg, sender) {
-    if (!msg || typeof msg.type !== 'string') return { ok: false, error: 'bad_message' };
+    if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return { ok: false, error: 'bad_message' };
     const fromTab = fromStudy4Tab(sender);
     const fromExt = fromExtensionPage(sender);
     if (!fromTab && !fromExt) return { ok: false, error: 'forbidden_sender' };
-    const tabId = fromTab ? sender.tab.id : msg.tabId;
+    if (fromTab && !fromExt && !TAB_ALLOWED.has(msg.type)) return { ok: false, error: 'extension_only' };
+    const tabId = fromTab ? sender.tab.id : Number.isInteger(msg.tabId) ? msg.tabId : null;
 
     switch (msg.type) {
       case M.PING:
@@ -157,12 +179,13 @@ importScripts(
       case M.HELLO: {
         if (!fromTab) return { ok: false, error: 'tab_only' };
         const settings = await storage.getSettings();
+        const detection = cleanTabValue(msg.detection) || null;
         await storage.setTabState(tabId, {
-          instanceId: msg.instanceId,
-          pageType: msg.detection && msg.detection.pageType,
-          detection: msg.detection || null,
+          instanceId: typeof msg.instanceId === 'string' ? msg.instanceId.slice(0, 64) : null,
+          pageType: detection && typeof detection.pageType === 'string' ? detection.pageType.slice(0, 40) : null,
+          detection,
           sessionId: null,
-          contentVersion: msg.contentVersion || null,
+          contentVersion: typeof msg.contentVersion === 'string' ? msg.contentVersion.slice(0, 20) : null,
         }, { replace: true });
         broadcast(tabId);
         return { ok: true, tabId, settings, dataEpoch: await storage.getEpoch() };
@@ -194,7 +217,11 @@ importScripts(
         if (!fromTab) return { ok: false, error: 'tab_only' };
         const allowed = ['health', 'mood', 'outboxPending', 'live', 'mascot', 'detection', 'pageType', 'instanceId'];
         const patch = {};
-        for (const k of allowed) if (msg.patch && msg.patch[k] !== undefined) patch[k] = msg.patch[k];
+        for (const k of allowed) {
+          if (!msg.patch || typeof msg.patch !== 'object' || msg.patch[k] === undefined) continue;
+          const v = cleanTabValue(msg.patch[k]);
+          if (v !== undefined) patch[k] = v;
+        }
         await storage.setTabState(tabId, patch);
         if (msg.broadcast !== false) broadcast(tabId);
         return { ok: true };
@@ -276,6 +303,22 @@ importScripts(
       }
       case M.GET_DIAGNOSTICS:
         return { ok: true, report: await diag.report({ tabId, manifest }) };
+      case M.VALIDATE_DATA: {
+        // Chỉ đọc: dựng bản xuất trong bộ nhớ và kiểm tra theo DATA_SCHEMA — không sửa, không xoá gì.
+        const settings = await storage.getSettings();
+        const bundle = await exclusive(() => LAC.JsonExport.buildBundle({ db, settings, selectorVersion, includeTestData: true }));
+        let valid = true;
+        let error = null;
+        let details = [];
+        try {
+          LAC.JsonExport.validateBundle(bundle);
+        } catch (e) {
+          valid = false;
+          error = (e && e.code) || 'invalid';
+          details = ((e && e.details) || []).slice(0, 10);
+        }
+        return { ok: true, valid, error, details, counts: bundle.counts, schemaVersion: C.SCHEMA_VERSION, migrations: await migrations.summary().catch(() => null), checkedAt: Date.now() };
+      }
       case M.RUN_HEALTH_CHECK: {
         if (tabId == null) return { ok: false, error: 'no_tab' };
         try {

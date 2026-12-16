@@ -40,6 +40,14 @@ const INSTALL_DOCS = [
   'CHANGELOG.md',
   'KNOWN_LIMITATIONS.md',
   'STUDY4_DOM_PROBE_V1.1.js',
+  // Phase 3 (v0.2.0)
+  'PHASE3_PREFLIGHT_REPORT.md',
+  'PHASE3_ACCEPTANCE_REPORT.md',
+  'REAL_WORLD_TEST_CHECKLIST.md',
+  'STUDY4_COMPATIBILITY_MATRIX.md',
+  'PERFORMANCE_REPORT.md',
+  'SECURITY_PRIVACY_REPORT.md',
+  'BACKEND_INTEGRATION_CONTRACT.md',
 ];
 // Thành phần BẮT BUỘC của gói source (để chạy lại test) — thiếu là dừng.
 const SOURCE_REQUIRED = [

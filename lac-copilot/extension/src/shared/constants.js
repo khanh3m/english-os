@@ -7,9 +7,9 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.1.1';
+  const EXTENSION_VERSION = '0.2.0';
   /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích. */
-  const SCHEMA_VERSION = '1.1.0';
+  const SCHEMA_VERSION = '1.2.0';
 
   const PageType = Object.freeze({
     HOME: 'HOME',
@@ -147,7 +147,8 @@
     { id: 'collocation', label: 'Collocation' },
     { id: 'paraphrase', label: 'Paraphrase' },
     { id: 'tip', label: 'Mẹo' },
-    { id: 'errorPattern', label: 'Mẫu lỗi' },
+    { id: 'errorPattern', label: 'Lỗi sai cần ôn tập' },
+    { id: 'personalNote', label: 'Ghi chú cá nhân' }, // v0.2.0
   ]);
 
   const MasteryLevel = Object.freeze([
@@ -197,6 +198,7 @@
     PING: 'LAC_PING',
     GET_SETTINGS: 'LAC_GET_SETTINGS',
     UPDATE_SETTINGS: 'LAC_UPDATE_SETTINGS',
+    VALIDATE_DATA: 'LAC_VALIDATE_DATA', // v0.2.0: kiểm tra dữ liệu cục bộ theo DATA_SCHEMA (chỉ đọc)
   });
 
   const DEFAULT_SETTINGS = Object.freeze({

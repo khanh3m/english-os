@@ -1,0 +1,30 @@
+{
+  "note": "MOCK FIXTURE, Chromium headless (Playwright) — đo sau khi ép GC",
+  "seconds": 120,
+  "at": "2026-12-16T13:56:01.901Z",
+  "exam": {
+    "start": {
+      "Nodes": 753,
+      "JSEventListeners": 52,
+      "JSHeapUsedSize": 2036776
+    },
+    "end": {
+      "Nodes": 753,
+      "JSEventListeners": 52,
+      "JSHeapUsedSize": 2111520
+    }
+  },
+  "panel": {
+    "start": {
+      "Nodes": 290,
+      "JSEventListeners": 33,
+      "JSHeapUsedSize": 2096180
+    },
+    "end": {
+      "Nodes": 290,
+      "JSEventListeners": 33,
+      "JSHeapUsedSize": 2186828
+    }
+  },
+  "externalRequests": []
+}
