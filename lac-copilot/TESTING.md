@@ -1,6 +1,6 @@
-# LAC AI Copilot v0.1.1 — Hướng dẫn chạy lại toàn bộ bộ kiểm thử
+# LAC AI Copilot v0.2.0 — Hướng dẫn chạy lại toàn bộ bộ kiểm thử
 
-Tài liệu này đi kèm gói **`lac-copilot-v0.1.1-source.zip`**. Gói có đủ mã nguồn, bộ test, mock fixtures,
+Tài liệu này đi kèm gói **`lac-copilot-v0.2.0-source.zip`**. Gói có đủ mã nguồn, bộ test, mock fixtures,
 trình sinh fixture, cấu hình và `package-lock.json` để bạn tự chạy lại mọi bài test và tự kiểm chứng kết quả
 ghi trong `TEST_REPORT.md` (không cần tin vào báo cáo pass/fail).
 
@@ -23,11 +23,11 @@ trong số này khi chạy — chúng chỉ phục vụ kiểm thử.
 ## 2. Cài đặt
 
 ```bash
-unzip lac-copilot-v0.1.1-source.zip
+unzip lac-copilot-v0.2.0-source.zip
 ```
 
 ```bash
-cd lac-copilot-v0.1.1-source
+cd lac-copilot-v0.2.0-source
 ```
 
 ```bash
@@ -68,7 +68,7 @@ node --test --test-name-pattern="P1 tái hiện" "tests/unit/*.test.js"
 ### Kiểm tra baseline ENGLISH OS V3.6
 
 Test `baseline ENGLISH OS V3.6 không bị chỉnh sửa` đọc file `english-os-v3.6-animated-lac.html` ở **thư mục cha** của `lac-copilot`
-(đúng vị trí trong repo). Gói `lac-copilot-v0.1.1-source.zip` **không chứa** file baseline. Khi chạy từ gói source, chỉ định file bằng:
+(đúng vị trí trong repo). Gói `lac-copilot-v0.2.0-source.zip` **không chứa** file baseline. Khi chạy từ gói source, chỉ định file bằng:
 
 ```bash
 LAC_BASELINE_FILE=/duong/dan/english-os-v3.6-animated-lac.html npm run test:unit
@@ -96,15 +96,19 @@ tương thích ngược của trình nhập JSON.
 ```
 tests/
   helpers/   env.js (nạp module + đồng hồ giả), fixtures.js, harness.js (trình duyệt giả cho mock DOM), e2e.js (Playwright)
-  unit/      sessionTracker, resultMatching, timeAndLiveness, importValidation, queueSyncExport, shared, probe, securityStatic
-  dom/       contentPipeline, clearData
-  e2e/       extension.e2e, hardening.e2e, mascotControls.e2e, sidepanelTabs.e2e
+  unit/      sessionTracker, resultMatching, timeAndLiveness, importValidation, queueSyncExport, shared, probe, securityStatic,
+             compatibility, migrations, phase3Regression (v0.2.0)
+  dom/       contentPipeline, clearData, compatibilityPipeline (v0.2.0)
+  e2e/       extension.e2e, hardening.e2e, mascotControls.e2e, sidepanelTabs.e2e, mascotPlacement.e2e, updateCompat.e2e (v0.2.0)
   fixtures/  generate.js, generate-sample-import.js, *.html, fixtures.json, sample-import-39997781.json, legacy-v0.1.0-export.json
 ```
 
 ## 6. Lưu ý
 
 - Test E2E ghi ảnh chụp vào `docs/screenshots/` (ghi đè ảnh cũ).
+- `updateCompat.e2e` dựng bản v0.1.0 và v0.1.1 từ lịch sử git (`git archive`). Chạy từ gói source (không có `.git`) thì test này
+  **bị bỏ qua (skipped)** — bỏ qua không phải là đạt.
+- Đo hiệu năng (không thuộc `npm test`): `node tools/perf-measure.js --idle=30` và `node tools/perf-measure.js --leak=120`.
 - Nếu Playwright không tìm thấy trình duyệt: chạy lại `npx playwright install chromium`, hoặc đặt biến
   `PLAYWRIGHT_BROWSERS_PATH` trỏ tới thư mục trình duyệt đã cài.
 - Không chạy E2E song song (`--test-concurrency=1` đã đặt sẵn) vì mỗi file mở một Chromium có extension.

@@ -24,7 +24,7 @@
 
 ## Kỹ thuật
 
-1. **Bấm mascot để mở Side Panel** gọi `chrome.sidePanel.open()` qua service worker. Chrome yêu cầu thao tác này xuất phát từ hành động của người dùng, nhưng việc giữ được "user gesture" khi chuyển qua tin nhắn **chưa được xác minh** trên Chrome thật. Nếu không mở được, mascot hiện lời nhắc bấm biểu tượng LAC trên thanh công cụ (cách này luôn hoạt động).
+1. **Bấm mascot để mở Side Panel** gọi `chrome.sidePanel.open()` qua service worker. Chrome yêu cầu thao tác này xuất phát từ hành động của người dùng, nhưng việc giữ được "user gesture" khi chuyển qua tin nhắn **chưa được xác minh** trên Chrome thật (v0.2.0: đã hoạt động trong Chromium headless — mục 25). Nếu không mở được, mascot hiện lời nhắc bấm biểu tượng LAC trên thanh công cụ (cách này luôn hoạt động).
 2. **Phát hiện phiên mất tín hiệu** chạy khi service worker khởi động, khi mở Side Panel và khi có event mới (tối đa 1 lần/60 giây).
    Không xin quyền `alarms`, nên nếu không có hoạt động nào của LAC thì trạng thái trong DB chỉ được cập nhật ở lần kế tiếp;
    tuy vậy side panel luôn tính trạng thái tín hiệu tại thời điểm mở (`STALE` sau 5 phút không có tín hiệu) và phiên mất tín hiệu
@@ -84,5 +84,7 @@
     Hai mục cùng nội dung nhưng khác tiêu đề vẫn được lưu.
 24. **Hiệu năng** chỉ đo trên trang giả lập trong Chromium headless (`PERFORMANCE_REPORT.md`). Chưa đo trên STUDY4 thật, máy yếu,
     hay Chrome có nhiều tiện ích khác.
-25. **Side Panel gốc của Chrome** (`chrome.sidePanel`) được mở bằng trang `sidepanel.html` trong tab thường khi kiểm thử tự động;
-    hành vi khung Side Panel thật (độ rộng do người dùng kéo, mở bằng bấm mascot) **chưa kiểm thử trên Chrome thật**.
+25. **Side Panel gốc của Chrome**: bấm mascot bằng chuột thật đã mở được Side Panel gốc trong **Chromium headless (Playwright)**
+    (`chrome.runtime.getContexts` thấy ngữ cảnh `SIDE_PANEL`), tức là "user gesture" được giữ qua tin nhắn ở môi trường đó.
+    **Chưa kiểm thử trên Chrome bản phát hành** (giao diện khung Side Panel, độ rộng do người dùng kéo). Kiểm thử bố cục 280–600 px
+    mở `sidepanel.html` trong tab thường với kích thước tương ứng.

@@ -1,6 +1,6 @@
-# LAC AI Copilot v0.1.1 — Kiến trúc
+# LAC AI Copilot v0.2.0 — Kiến trúc
 
-Tài liệu này mô tả kiến trúc đã được **hiện thực** trong v0.1.1. Kiến trúc này tuân theo `LAC_COPILOT_ARCHITECTURE.md` (Phase 1), đã áp dụng các điểm sửa §4.1–4.7 của Architecture Review và các bản vá Phase 2.1 (xem `ACCEPTANCE_FIX_REPORT.md`). v0.1.1 không đổi kiến trúc: không thêm module chạy nền, không thêm quyền.
+Tài liệu này mô tả kiến trúc đã được **hiện thực** trong v0.2.0 (Phase 3). Kiến trúc này tuân theo `LAC_COPILOT_ARCHITECTURE.md` (Phase 1), đã áp dụng các điểm sửa §4.1–4.7 của Architecture Review và các bản vá Phase 2.1 (xem `ACCEPTANCE_FIX_REPORT.md`). v0.2.0 thêm **Compatibility Engine** (`shared/compatibility.js`) và **khung nâng cấp dữ liệu** (`background/migrations.js`); không thêm quyền, không thêm kết nối mạng. Xem §14.
 
 ## 1. Tổng quan
 
@@ -32,6 +32,8 @@ Mọi file trong `src/shared` và `src/background` dùng pattern UMD: đăng ký
 | Module | File | Vai trò |
 |---|---|---|
 | PageDetector | `shared/pageDetector.js` | URL + DOM markers → `pageType`, `confidence`, `evidence`, `degraded`. |
+| Compatibility | `shared/compatibility.js` | (v0.2.0) Từ kết quả PageDetector + DOM → `pageState`, `examFamily`, `layoutFamily`, `supportLevel`, `verificationStatus`, danh sách chức năng bật/tắt (`capabilities`), selector bắt buộc còn thiếu. |
+| Migrations | `background/migrations.js` | (v0.2.0) Các bước nâng cấp dữ liệu có id, chạy theo lô, tiếp tục được khi bị ngắt, không xoá. |
 | SelectorRegistry | `shared/selectorRegistry.js` | Selector chính → dự phòng; bắt selector hỏng; key `UNVERIFIED` luôn trả null; `healthCheck`. |
 | DOMObserver | `content/domObserver.js` | MutationObserver: tab Part, lớp `done`/`marked` của bảng câu, hộp xác nhận nộp bài, overlay. |
 | EventCollector | `content/eventCollector.js` | Listener *passive*: tương tác (chỉ thời điểm), visibility, pagehide/pageshow, audio, change radio, click đánh dấu/khôi phục, submit. |
@@ -194,9 +196,47 @@ Khi có backend, chỉ cần viết adapter mới (ví dụ HTTPS + token) và t
 - `protect.overlay` (modal, hộp xác nhận nộp bài, popup chi tiết) → mascot tự ẩn.
 - Không còn chỗ nào hợp lệ → mascot ẩn. Vị trí được lưu theo phần trăm. Exam Mode mặc định thu gọn (42 px).
 
-## 13. Mở rộng sau v0.1.1
+## 13. Mở rộng sau v0.1.1 (một phần đã làm ở v0.2.0 — xem §14)
 
 1. Đối chiếu điều khoản STUDY4 → quyết định bật hay giữ tắt các tính năng thu thập.
 2. Kiểm thử trên STUDY4 thật bằng `STUDY4_DOM_PROBE_V1.1.js` → cập nhật `selectors.json` (tăng `selectorVersion`).
 3. Backend + adapter đồng bộ (idempotency theo `eventId`). ENGLISH OS đọc dữ liệu từ backend hoặc nhập từ `lac-copilot-export`.
 4. Hỗ trợ layout toeic-v2 sau khi khảo sát DOM.
+
+## 14. Bổ sung v0.2.0 (Phase 3)
+
+### 14.1 Compatibility Engine
+`content.js` gọi `PageDetector.detect()` rồi `Compatibility.assess(det, {doc, registry, testTitle})`:
+
+| Đầu ra | Ý nghĩa |
+|---|---|
+| `pageState` | `TEST_LIST, TEST_INFO, PRACTICE_EXAM, FULL_EXAM, RESULT, REVIEW, ANALYTICS, LOGIN_REQUIRED, ERROR, UNKNOWN` — **không bao giờ** suy ra đang làm bài chỉ từ URL: cần DOM marker (`dom:toeic-test-root` cho v2). |
+| `examFamily` / `section` | `TOEIC`, `IELTS` (Listening / Reading / Writing), `OTHER`, `UNKNOWN` — từ tiêu đề đề và nhãn `span.tag.gray`. |
+| `layoutFamily` | `TOEIC_DEFAULT`, `TOEIC_V2`, `IELTS_*`, `DEFAULT_UNKNOWN_EXAM`, `OTHER`, `NONE`. |
+| `supportLevel` | `SUPPORTED` (chỉ TOEIC mặc định), `LIMITED_SUPPORT` (v2, đề chưa rõ loại), `UNVERIFIED` (IELTS, khác), `NOT_APPLICABLE`. |
+| `capabilities` | `timeTracking, partNavigation, progressCount, markedQuestions, submitDetection, resultSummary, tagStats, reviewStatuses, scaledScore` — mỗi mục `{available, reason, missing[]}`. `scaledScore` luôn tắt. |
+
+`PageMonitor.can(cap)` chặn từng nhánh xử lý (đếm tiến độ, đọc kết quả…) theo `capabilities`, nên trang chưa xác minh **giảm chức năng**
+thay vì đọc sai. Nhận diện lại khi DOM đến muộn (0,5 → 10 s) và khi điều hướng mềm (`popstate`, Navigation API).
+Phiên lưu `compat` (đã kiểm tra enum) để thống kê sau này không trộn TOEIC với IELTS. Chi tiết: `STUDY4_COMPATIBILITY_MATRIX.md`.
+
+### 14.2 Nâng cấp dữ liệu
+`service-worker.js` khi khởi động: `migrations.run()` sau khi ghi `swStart`. Mỗi bước: đọc lô ≤ 200 bản ghi theo khoá, biến đổi, ghi
+bản ghi **và** con trỏ trong một `Db.write` (nguyên tử). Trạng thái ở `meta.migrations` (`applied`, `running`, `lastError`, `history`),
+hiển thị ở Chẩn đoán. Bước hiện có: `0001-session-compat-backfill` (thêm `compat` với `source: "migration"`).
+`Db.write` kiểm tra mọi thao tác trước khi mở transaction và `abort` nếu lỗi giữa chừng.
+
+### 14.3 Ranh giới tin nhắn
+Tin từ tab STUDY4 chỉ được dùng `PING, HELLO, EVENTS, TAB_STATE, OPEN_SIDE_PANEL`; mọi lệnh đọc/ghi dữ liệu khác chỉ dành cho trang
+của extension (side panel). Dữ liệu trạng thái tab ≤ 64 KB. Thêm `LAC_VALIDATE_DATA` (kiểm tra toàn bộ dữ liệu theo lược đồ, không sửa gì).
+
+### 14.4 Mascot
+Quy tắc đặt vị trí (đầu `mascotHost.js`): vị trí hiện tại → các góc/cạnh không chạm vùng cấm (cứng: câu hỏi, đáp án, audio, đồng hồ,
+nút nộp, điều hướng, dialog, dropdown) và vùng mềm → nép mép → **tự thu nhỏ 42 px** và thử lại → **tạm ẩn** (`hidden-no-space`).
+Tôn trọng `prefers-reduced-motion`.
+
+### 14.5 Side Panel
+Bốn tab độc lập (`[hidden]{display:none!important}`). Hiện tại: thẻ mức hỗ trợ, thời gian tách "đo trực tiếp" / "ước tính".
+Kho kiến thức: 5 loại (Từ vựng, Ngữ pháp, Paraphrase, Lỗi sai cần ôn tập, Ghi chú cá nhân), đếm theo loại, tìm kiếm, chống trùng.
+Dữ liệu: lịch sử, thống kê, xuất/nhập, kiểm tra hợp lệ, sao lưu & khôi phục, xoá. Cài đặt: giao diện, mascot, theo dõi & quyền riêng tư,
+thông tin extension, chẩn đoán (thu gọn mặc định). Bố cục kiểm thử ở 280–600 px.

@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.2.0] — 2026-12-16 · Phase 3 (Real-world Integration Testing & QA)
+
+Kiểm thử mức A (unit / mock DOM) và mức B (Chromium + trang STUDY4 giả lập). **Chưa kiểm thử trên STUDY4 thật (mức C)** —
+xem `REAL_WORLD_TEST_CHECKLIST.md`. Không thêm quyền, không thêm kết nối mạng, không AI, không backend.
+Báo cáo: `PHASE3_PREFLIGHT_REPORT.md`, `PHASE3_ACCEPTANCE_REPORT.md`.
+
+### Thêm
+- **Compatibility Engine** (`shared/compatibility.js`): trạng thái trang, họ đề (TOEIC / IELTS L-R-W / khác), layout, mức hỗ trợ
+  (Hỗ trợ đầy đủ / một phần / Chưa xác minh / Không áp dụng), danh sách chức năng bật/tắt kèm lý do và selector thiếu.
+  Trang chưa xác minh chỉ ghi thời gian; IELTS không dùng cấu trúc hay thang điểm TOEIC. Không suy ra "đang thi" chỉ từ URL.
+- Nhận diện lại khi DOM đến muộn và khi điều hướng mềm (SPA). Phiên lưu `compat`.
+- **Nâng cấp dữ liệu có phiên bản** (`background/migrations.js`): theo lô, nguyên tử, tiếp tục khi bị ngắt, không xoá/reset.
+  Bước `0001-session-compat-backfill`. Lược đồ dữ liệu **1.2.0**.
+- Side panel: thẻ mức hỗ trợ; thời gian tách "đo trực tiếp" và "ước tính"; điểm quy đổi hiện "Chưa xác minh";
+  Kho kiến thức thêm loại **Ghi chú cá nhân**, đổi tên "Lỗi sai cần ôn tập", đếm theo loại, tìm kiếm, chống trùng tiêu đề;
+  tab Dữ liệu thêm **Kiểm tra tính hợp lệ của dữ liệu** và thẻ **Sao lưu & khôi phục**; Cài đặt thêm "Theo dõi & quyền riêng tư"
+  (mục "LAC thu thập gì?"), "Thông tin extension", chẩn đoán thu gọn mặc định.
+- Selector: `testInfo.examTag` (VERIFIED), `protect.dropdown` (FALLBACK, chỉ dùng để né). `selectorVersion s4-default-2026.12.16.2`.
+- Công cụ đo hiệu năng `tools/perf-measure.js`; báo cáo `PERFORMANCE_REPORT.md`, `SECURITY_PRIVACY_REPORT.md`,
+  `STUDY4_COMPATIBILITY_MATRIX.md`, `BACKEND_INTEGRATION_CONTRACT.md`, `REAL_WORLD_TEST_CHECKLIST.md`.
+
+### Sửa lỗi
+- **P1 — Đặc quyền tin nhắn**: content script không còn gọi được lệnh dành cho side panel (xuất/xoá/đọc tổng quan…). Giới hạn 64 KB cho trạng thái tab.
+- **P1 — `Db.write` không nguyên tử** khi một thao tác không hợp lệ nằm giữa danh sách → kiểm tra trước + `abort`.
+- **P2 — Mascot** ở màn hình hẹp: thay dạng "ghost" mờ đè nội dung bằng thu nhỏ → tạm ẩn; né thêm dropdown; tôn trọng
+  `prefers-reduced-motion`. Trang chữa đề ở độ rộng ≤ 966 px không còn chồng lên vùng mềm.
+- **Tài liệu** — INSTALL_GUIDE cũ hướng dẫn "đặt ở thư mục mới rồi Load unpacked lại": sai, vì thư mục mới = ID tiện ích mới = dữ liệu
+  trống. Nay hướng dẫn chép đè vào đúng thư mục cũ rồi bấm Tải lại, kèm kiểm tra ID.
+
+### Kiểm thử
+- Thêm `compatibility`, `migrations`, `phase3Regression` (unit), `compatibilityPipeline` (DOM), `mascotPlacement`, `updateCompat` (E2E);
+  `sidepanelTabs` mở rộng 280/320/360/400/480/600 px sáng/tối. Số liệu: `TEST_REPORT.md`.
+
 ## [0.1.1] — 2026-12-16 · Phase 2.1 (Independent Acceptance Review & Hardening)
 
 Bản sửa lỗi sau đợt nghiệm thu độc lập (kết luận CONDITIONAL PASS). Không đổi kiến trúc, không bỏ tính năng,
