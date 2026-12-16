@@ -1,0 +1,223 @@
+/*
+ * LAC AI Copilot — JSON Export / Import
+ * Định dạng trao đổi "lac-copilot-export" có schemaVersion để ENGLISH OS nhập ở giai đoạn sau.
+ * JSON Export là cơ chế KIỂM THỬ và DỰ PHÒNG, không phải kiến trúc đồng bộ cuối cùng (xem SyncEngine).
+ * Export không chứa: cookie, token, userId STUDY4, nội dung câu hỏi/đáp án/lời giải.
+ */
+(function (root) {
+  'use strict';
+  const LAC = (root.LAC = root.LAC || {});
+  const C = LAC.Constants || require('../shared/constants.js');
+  const U = LAC.Util || require('../shared/util.js');
+
+  const FORMAT = 'lac-copilot-export';
+
+  async function buildBundle({ db, settings, selectorVersion, includeTestData = true, now = Date.now() }) {
+    const [sessions, events, results, notes, reviewItems, knowledge] = await Promise.all(
+      ['sessions', 'events', 'results', 'notes', 'reviewItems', 'knowledge'].map((s) => db.getAll(s))
+    );
+    const keep = (x) => includeTestData || !x.testData;
+    const evs = events.filter(keep).sort((a, b) => a.globalSeq - b.globalSeq);
+    const ss = sessions.filter(keep);
+    return {
+      format: FORMAT,
+      schemaVersion: C.SCHEMA_VERSION,
+      extensionVersion: C.EXTENSION_VERSION,
+      selectorVersion: selectorVersion || null,
+      exportedAt: new Date(now).toISOString(),
+      exportPurpose: 'test_and_backup', // không phải kênh đồng bộ chính thức
+      includesTestData: !!includeTestData,
+      settings: settings
+        ? {
+            theme: settings.theme,
+            features: settings.features,
+            time: settings.time,
+          }
+        : null,
+      counts: {
+        sessions: ss.length,
+        events: evs.length,
+        results: results.filter(keep).length,
+        notes: notes.filter(keep).length,
+        reviewItems: reviewItems.filter(keep).length,
+        knowledge: knowledge.filter(keep).length,
+        testDataSessions: sessions.filter((s) => s.testData).length,
+      },
+      data: {
+        sessions: ss,
+        events: evs,
+        results: results.filter(keep),
+        notes: notes.filter(keep),
+        reviewItems: reviewItems.filter(keep),
+        knowledge: knowledge.filter(keep),
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------ import (v0.1.1: kiểm tra đầy đủ, nguyên tử)
+  const MAX_IMPORT_BYTES = 10 * 1024 * 1024; // 10 MB
+  const STORES = [
+    ['sessions', 'sessionId'],
+    ['results', 'resultId'],
+    ['notes', 'noteId'],
+    ['reviewItems', 'reviewItemId'],
+    ['knowledge', 'knowledgeId'],
+    ['events', 'eventId'],
+  ];
+
+  class ImportError extends Error {
+    constructor(code, message, details) {
+      super(message || code);
+      this.code = code;
+      this.details = details || [];
+    }
+  }
+
+  /** Số byte UTF-8 của chuỗi (không phụ thuộc TextEncoder/Buffer). */
+  function byteLength(text) {
+    let n = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (c < 0x80) n += 1;
+      else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c < 0xdc00 && i + 1 < text.length) {
+        n += 4;
+        i++;
+      } else n += 3;
+    }
+    return n;
+  }
+
+  /** Đọc chuỗi JSON người dùng chọn. Giới hạn dung lượng TRƯỚC khi parse. */
+  function parseImportText(text, { maxBytes = MAX_IMPORT_BYTES } = {}) {
+    if (typeof text !== 'string') throw new ImportError('invalid_input', 'Dữ liệu nhập phải là nội dung file JSON (chuỗi)');
+    if (text.length > maxBytes || byteLength(text) > maxBytes) throw new ImportError('file_too_large', `File vượt quá ${Math.round(maxBytes / 1048576)} MB`);
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new ImportError('malformed_json', 'File không phải JSON hợp lệ');
+    }
+  }
+
+  let _validator = null;
+  function validator() {
+    if (!_validator) {
+      const Schema = LAC.DataSchema || require('../shared/dataSchema.js');
+      const V = LAC.SchemaValidator || require('../shared/schemaValidator.js');
+      _validator = new V(Schema, { maxErrors: 20, maxDepth: 12 });
+    }
+    return _validator;
+  }
+
+  /**
+   * Kiểm tra TOÀN BỘ bundle theo DATA_SCHEMA (strict) + ràng buộc ngữ nghĩa (khoá trùng trong bundle).
+   * Ném ImportError nếu không hợp lệ; KHÔNG chạm vào DB.
+   */
+  function validateBundle(bundle) {
+    if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle) || bundle.format !== FORMAT)
+      throw new ImportError('wrong_format', 'File không phải định dạng lac-copilot-export');
+    const major = String(bundle.schemaVersion || '').split('.')[0];
+    if (major !== C.SCHEMA_VERSION.split('.')[0]) throw new ImportError('incompatible_version', `schemaVersion ${String(bundle.schemaVersion).slice(0, 20)} không tương thích`);
+    const r = validator().validate(bundle);
+    if (!r.valid) throw new ImportError('schema_invalid', 'Dữ liệu không đúng lược đồ DATA_SCHEMA', r.errors);
+    const dup = [];
+    for (const [store, key] of STORES) {
+      const seen = new Set();
+      for (const x of bundle.data[store]) {
+        if (seen.has(x[key])) dup.push({ path: `/data/${store}`, keyword: 'duplicate_id', message: `${key} trùng trong file: ${String(x[key]).slice(0, 60)}` });
+        seen.add(x[key]);
+      }
+    }
+    if (dup.length) throw new ImportError('duplicate_id', 'File có khoá trùng lặp', dup.slice(0, 20));
+    return true;
+  }
+
+  /**
+   * Nhập bundle — NGUYÊN TỬ: kiểm tra toàn bộ trước, rồi ghi tất cả trong MỘT transaction IndexedDB
+   * (lỗi giữa chừng → transaction bị huỷ, DB giữ nguyên).
+   * Không ghi đè dữ liệu đã có (chống trùng theo id → nhập lại nhiều lần không nhân bản).
+   * Kết quả thuộc danh sách testData được gắn cờ. Settings trong file KHÔNG được nhập.
+   */
+  async function importBundle({ db, bundle, knownTestDataResultIds = C.KNOWN_TEST_DATA_RESULT_IDS }) {
+    validateBundle(bundle);
+    const known = new Set(knownTestDataResultIds.map(String));
+    const d = bundle.data;
+
+    // event phải thuộc một phiên có trong file hoặc đã có trong DB
+    const sessionIds = new Set(d.sessions.map((s) => s.sessionId));
+    const orphan = [];
+    for (const e of d.events) {
+      if (sessionIds.has(e.sessionId)) continue;
+      if (await db.get('sessions', e.sessionId)) {
+        sessionIds.add(e.sessionId);
+        continue;
+      }
+      orphan.push({ path: '/data/events', keyword: 'orphan_event', message: `event ${e.eventId} tham chiếu phiên không tồn tại` });
+      if (orphan.length >= 20) break;
+    }
+    if (orphan.length) throw new ImportError('orphan_event', 'Có event không thuộc phiên nào', orphan);
+
+    const counts = { sessions: 0, events: 0, results: 0, notes: 0, reviewItems: 0, knowledge: 0, skipped: 0, flaggedTestData: 0 };
+    const ops = [];
+    const meta = (await db.get('meta', 'tracker')) || { key: 'tracker', globalSeq: 0, instanceMap: {}, personalSessionId: null };
+
+    const testDataSessions = new Set();
+    for (const r of d.results) {
+      if (known.has(String(r.resultId))) {
+        if (r.sessionId) testDataSessions.add(r.sessionId);
+        for (const id of r.reviewSessionIds || []) testDataSessions.add(id);
+      }
+    }
+    const flag = (x, isTd) => {
+      if (isTd && !x.testData) {
+        x.testData = true;
+        x.testDataReason = x.testDataReason || 'phase1_survey_result';
+        counts.flaggedTestData++;
+      }
+      return x;
+    };
+
+    const simple = [
+      ['sessions', 'sessionId', (s) => flag(s, testDataSessions.has(s.sessionId) || known.has(String(s.resultId)))],
+      ['results', 'resultId', (r) => flag(r, known.has(String(r.resultId)))],
+      ['notes', 'noteId', (n) => flag(n, testDataSessions.has(n.sessionId))],
+      ['reviewItems', 'reviewItemId', (n) => flag(n, testDataSessions.has(n.sessionId) || known.has(String(n.resultId)))],
+      ['knowledge', 'knowledgeId', (k) => k],
+    ];
+    for (const [store, key, prep] of simple) {
+      for (const item of d[store]) {
+        if (await db.get(store, item[key])) {
+          counts.skipped++;
+          continue;
+        }
+        ops.push({ store, type: 'put', value: prep(U.deepClone(item)) });
+        counts[store]++;
+      }
+    }
+    const evs = d.events.slice().sort((a, b) => a.globalSeq - b.globalSeq);
+    for (const e of evs) {
+      if (await db.get('events', e.eventId)) {
+        counts.skipped++;
+        continue;
+      }
+      const copy = flag(U.deepClone(e), testDataSessions.has(e.sessionId) || known.has(String(e.resultId)));
+      copy.importedGlobalSeq = e.globalSeq;
+      copy.globalSeq = ++meta.globalSeq; // giữ unique index globalSeq
+      ops.push({ store: 'events', type: 'add', value: copy });
+      counts.events++;
+    }
+    ops.push({ store: 'meta', type: 'put', value: meta });
+    await db.write(ops);
+    return counts;
+  }
+
+  /** Nhập từ nội dung file (chuỗi): giới hạn dung lượng → parse → kiểm tra → ghi nguyên tử. */
+  async function importText({ db, text, maxBytes = MAX_IMPORT_BYTES, knownTestDataResultIds }) {
+    const bundle = parseImportText(text, { maxBytes });
+    return importBundle({ db, bundle, knownTestDataResultIds });
+  }
+
+  const JsonExport = { FORMAT, MAX_IMPORT_BYTES, ImportError, buildBundle, parseImportText, validateBundle, importBundle, importText };
+  LAC.JsonExport = JsonExport;
+  if (typeof module !== 'undefined' && module.exports) module.exports = JsonExport;
+})(typeof globalThis !== 'undefined' ? globalThis : self);
