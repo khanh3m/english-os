@@ -33,6 +33,17 @@ def check(name, command, skip=False, timeout=240):
                 row['tests'] = int(match[1])
                 if not row['tests']:
                     row['status']='FAIL'
+        elif name in ('stress','privacy','dom-diff','performance') and (not proc.returncode or name=='stress' and proc.stdout):
+            detail=json.loads(proc.stdout)
+            if name=='stress' and proc.returncode==2:
+                row['status']='BLOCKED'
+            if name=='dom-diff':
+                detail={'changes':len(detail['changes']), 'missing':sorted({c['key'] for c in detail['changes'] if c['type']=='missing-required'})}
+                if 'exam.questionWrapper' not in detail['missing']:
+                    row['status']='FAIL'
+            if name=='privacy' and detail['status']=='REVIEW':
+                row['status']='FAIL'
+            row['detail']=detail
         elif name=='benchmark' and not proc.returncode:
             row['metrics']=json.loads(proc.stdout)
         if row['status'] in ('FAIL','BLOCKED'):
@@ -50,7 +61,7 @@ def suite(folder, pattern):
         str(p.relative_to(ROOT)) for p in (ROOT/'tests'/folder).glob(pattern))]
 
 
-def run(skip_benchmark=False):
+def run(skip_benchmark=False, advanced=False):
     start=time.monotonic()
     try:
         sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -69,6 +80,11 @@ def run(skip_benchmark=False):
         ('python',py+['-m','unittest','discover','-s','tests/codex','-p','test_*.py']),
         ('security',suite('unit','securityStatic.test.js')),
         ('benchmark',['node','qa/benchmark.js'])]
+    if advanced:
+        jobs.extend([('stress',['node','qa/stress.js']),('privacy',['node','qa/privacy.js']),
+                     ('dom-diff',['node','qa/dom.js'])])
+        if not skip_benchmark:
+            jobs.append(('performance',py+['qa/perf.py']))
     results=[]
     for name,command in jobs:
         if command[-1]=='--test-reporter=tap':
@@ -83,7 +99,9 @@ def run(skip_benchmark=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--skip-benchmark',action='store_true')
-    report=run(parser.parse_args().skip_benchmark)
+    parser.add_argument('--advanced',action='store_true')
+    args=parser.parse_args()
+    report=run(args.skip_benchmark,args.advanced)
     print(json.dumps(report,indent=2))
     statuses={r['status'] for r in report['results']}
     sys.exit(1 if 'FAIL' in statuses else 2 if 'BLOCKED' in statuses else 0)

@@ -20,6 +20,11 @@ class RunnerTests(unittest.TestCase):
         row=run.check('timeout',[sys.executable,'-c','import time; time.sleep(5)'],timeout=.02)
         self.assertEqual(row['status'],'BLOCKED')
 
+    def test_advanced(self):
+        with patch.object(run,'check',side_effect=lambda name,*a:dict(name=name)):
+            names=[r['name'] for r in run.run(advanced=True)['results']]
+        self.assertTrue({'privacy','stress','performance','dom-diff'}.issubset(names))
+
     def test_plan(self):
         with patch.object(run,'check',side_effect=lambda name,*a:dict(name=name)):
             result=run.run()

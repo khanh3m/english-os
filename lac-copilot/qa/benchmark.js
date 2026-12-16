@@ -37,4 +37,4 @@ for (const n of [7, 700]) {
   }));
 }
 console.log(JSON.stringify({ node: process.version, platform: process.platform, arch: process.arch,
-  warmup:10, samples:60, results }, null, 2));
+  peakRSSMiB:process.resourceUsage().maxRSS/1024, warmup:10, samples:60, results }, null, 2));
