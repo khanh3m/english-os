@@ -104,6 +104,13 @@
      */
     async write(ops) {
       if (!ops || !ops.length) return;
+      // v0.2.0: kiểm tra TRƯỚC khi mở transaction — trước đây op không hợp lệ ở giữa danh sách làm Promise reject
+      // nhưng các thao tác đã gửi trước đó vẫn được commit (không nguyên tử).
+      for (const op of ops) {
+        if (!op || !STORES[op.store] || !['put', 'add', 'delete', 'clear'].includes(op.type)) {
+          throw new Error('Db.write: op không hợp lệ ' + (op && op.type) + '@' + (op && op.store));
+        }
+      }
       const db = await this.open();
       const stores = [...new Set(ops.map((o) => o.store))];
       return new Promise((resolve, reject) => {
@@ -117,13 +124,22 @@
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
-        for (const op of ops) {
-          const st = tx.objectStore(op.store);
-          if (op.type === 'put') st.put(op.value);
-          else if (op.type === 'add') st.add(op.value);
-          else if (op.type === 'delete') st.delete(op.key);
-          else if (op.type === 'clear') st.clear();
-          else throw new Error('Db.write: op không hợp lệ ' + op.type);
+        try {
+          for (const op of ops) {
+            const st = tx.objectStore(op.store);
+            if (op.type === 'put') st.put(op.value);
+            else if (op.type === 'add') st.add(op.value);
+            else if (op.type === 'delete') st.delete(op.key);
+            else st.clear();
+          }
+        } catch (e) {
+          // vd DataCloneError / thiếu keyPath: huỷ CẢ transaction để không ghi dở.
+          try {
+            tx.abort();
+          } catch (_) {
+            /* đã kết thúc */
+          }
+          reject(e);
         }
       });
     }

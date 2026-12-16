@@ -23,6 +23,7 @@
   const state = {
     registry: null,
     detection: null,
+    compat: null,
     instanceId: U.uuid(),
     settings: U.deepClone(C.DEFAULT_SETTINGS),
     messenger: null,
@@ -77,7 +78,95 @@
       degraded: d.degraded,
       pathPattern: d.pathPattern,
       testTitle: U.cleanTestTitle(document.title),
+      compat: state.compat, // v0.2.0: trạng thái trang, loại đề, mức hỗ trợ, khả năng bật/tắt (không chứa văn bản trang)
     };
+  }
+
+  /** Nhận diện (lại) trang hiện tại + đánh giá tương thích. */
+  function detectNow() {
+    const det = LAC.PageDetector.detect({
+      hostname: location.hostname,
+      pathname: location.pathname,
+      search: location.search,
+      doc: document,
+      registry: state.registry,
+    });
+    const compat = safe(() => LAC.Compatibility.assess(det, { doc: document, registry: state.registry, testTitle: U.cleanTestTitle(document.title) }), 'compat') || null;
+    return { det, compat };
+  }
+
+  /**
+   * v0.2.0 — DOM hiển thị chậm: trang ở route học (exam/result/review) nhưng chưa thấy dấu hiệu DOM lúc document_idle
+   * → thử nhận diện lại sau 0.5 / 1.5 / 3 / 6 / 10 giây (tối đa 5 lần), không dùng MutationObserver toàn trang.
+   * Chỉ nâng cấp từ UNKNOWN sang trang học khi DOM xác nhận; KHÔNG bao giờ coi là đang làm bài chỉ vì URL.
+   */
+  const REDETECT_DELAYS = [500, 1500, 3000, 6000, 10000];
+  const LEARNING_ROUTES = ['examPractice', 'examFull', 'result', 'review'];
+  function needsRedetect(det) {
+    if (!det || !LEARNING_ROUTES.includes(det.route)) return false;
+    return det.pageType === PT.UNKNOWN || (det.degraded && det.pageType !== PT.EXAM_V2);
+  }
+  function scheduleRedetect(attempt = 0) {
+    if (attempt >= REDETECT_DELAYS.length || !needsRedetect(state.detection)) return;
+    state.redetectTimer = setTimeout(() => {
+      state.redetectTimer = null;
+      safe(() => {
+        const { det, compat } = detectNow();
+        const before = state.detection;
+        const improved = det.pageType !== before.pageType || det.degraded !== before.degraded || det.confidence !== before.confidence;
+        if (improved) {
+          det.evidence.push('redetect:' + (attempt + 1));
+          applyDetection(det, compat, 'redetect');
+        }
+        scheduleRedetect(attempt + 1);
+      }, 'redetect');
+    }, REDETECT_DELAYS[attempt]);
+  }
+
+  /** Áp dụng kết quả nhận diện mới (chuyển trang mềm / DOM hiển thị chậm). */
+  function applyDetection(det, compat, why) {
+    const prevType = state.detection ? state.detection.pageType : null;
+    if (state.monitor && (det.pageType !== prevType || why === 'soft_navigation')) {
+      // Trang đổi loại → kết thúc instance cũ trước khi bắt đầu instance mới.
+      stopMonitor(why === 'soft_navigation' ? 'soft_navigation' : 'redetected');
+      state.pausedOnce = false;
+    }
+    state.detection = det;
+    state.compat = compat;
+    // DOM hiện chậm: giữ navType gốc (reload/back_forward…) để tracker vẫn nối đúng phiên cũ.
+    if (why === 'soft_navigation') state.navType = 'soft_navigation';
+    if (state.monitor) safe(() => state.monitor.setCompat(compat), 'monitor.setCompat');
+    const pt = det.pageType;
+    if (state.mascot) {
+      safe(() => state.mascot.setExamMode(examModeFor(pt)), 'mascot.examMode');
+      safe(() => state.mascot.setBase(baseMood()), 'mascot.setBase');
+      if (pt === PT.RESULT || pt === PT.REVIEW) safe(() => state.mascot.setBase(MS.TEACHER), 'teacher');
+    }
+    safe(() => startMonitor(), 'startMonitor');
+    const health = safe(() => state.registry.healthCheck(healthPrefixes(pt), document), 'health');
+    sendTabState({ health, pageType: pt, detection: publicDetection(det), instanceId: state.instanceId });
+  }
+
+  /**
+   * v0.2.0 — chuyển trang không tải lại (History API). Phase 1 chưa thấy STUDY4 làm vậy, nhưng nếu có thì không được
+   * tiếp tục ghi dữ liệu vào phiên của trang cũ. Chỉ phản ứng khi pathname/search đổi (bỏ qua #hash của tab Part).
+   */
+  function watchSoftNavigation() {
+    let last = location.pathname + location.search;
+    const check = () =>
+      safe(() => {
+        const cur = location.pathname + location.search;
+        if (cur === last) return;
+        last = cur;
+        if (state.redetectTimer) clearTimeout(state.redetectTimer);
+        const { det, compat } = detectNow();
+        det.evidence.push('soft_navigation');
+        applyDetection(det, compat, 'soft_navigation');
+        scheduleRedetect(0);
+      }, 'softnav');
+    window.addEventListener('popstate', check);
+    const nav = window.navigation;
+    if (nav && typeof nav.addEventListener === 'function') nav.addEventListener('navigatesuccess', check);
   }
 
   function healthPrefixes(pt) {
@@ -120,6 +209,7 @@
     state.monitor = new LAC.PageMonitor({
       registry: state.registry,
       detection: state.detection,
+      compat: state.compat,
       messenger: state.messenger,
       settings: state.settings,
       onEvent: onLocalEvent,
@@ -225,13 +315,9 @@
 
   async function main() {
     state.registry = new LAC.SelectorRegistry(LAC.SelectorConfig);
-    state.detection = LAC.PageDetector.detect({
-      hostname: location.hostname,
-      pathname: location.pathname,
-      search: location.search,
-      doc: document,
-      registry: state.registry,
-    });
+    const first = detectNow();
+    state.detection = first.det;
+    state.compat = first.compat;
     state.navType = LAC.PageDetector.navigationType(window);
     state.messenger = new LAC.Messenger({
       instanceId: state.instanceId,
@@ -277,6 +363,8 @@
     const health = safe(() => state.registry.healthCheck(healthPrefixes(pt), document), 'health');
     sendTabState({ health, pageType: pt, detection: publicDetection(state.detection), instanceId: state.instanceId });
     if (pt === PT.RESULT || pt === PT.REVIEW) safe(() => state.mascot.setBase(MS.TEACHER), 'teacher');
+    safe(() => scheduleRedetect(0), 'scheduleRedetect');
+    safe(() => watchSoftNavigation(), 'watchSoftNavigation');
   }
 
   main().catch((e) => safe(() => console.debug('[LAC] khởi động thất bại', e && e.message), 'main'));

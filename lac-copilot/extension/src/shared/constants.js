@@ -7,9 +7,9 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.1.1';
+  const EXTENSION_VERSION = '0.2.0';
   /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích. */
-  const SCHEMA_VERSION = '1.1.0';
+  const SCHEMA_VERSION = '1.2.0';
 
   const PageType = Object.freeze({
     HOME: 'HOME',

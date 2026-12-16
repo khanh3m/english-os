@@ -14,9 +14,10 @@
   const PT = C.PageType;
 
   class PageMonitor {
-    constructor({ registry, detection, messenger, settings, doc, win, onEvent, onDerived } = {}) {
+    constructor({ registry, detection, compat, messenger, settings, doc, win, onEvent, onDerived } = {}) {
       this.reg = registry;
       this.det = detection;
+      this.compat = compat || null; // v0.2.0: khả năng bật/tắt theo layout + selector (null = hành vi v0.1.x)
       this.msg = messenger;
       this.settings = settings;
       this.doc = doc || root.document;
@@ -34,6 +35,15 @@
     }
 
     // ------------------------------------------------------------------ helpers
+    /** v0.2.0: khả năng có dùng được trên trang này không (graceful degradation từng phần). */
+    can(cap) {
+      return LAC.Compatibility ? LAC.Compatibility.can(this.compat, cap) : true;
+    }
+
+    setCompat(compat) {
+      this.compat = compat || null;
+    }
+
     raw(eventType, payload, extra) {
       return {
         eventId: U.uuid(),
@@ -85,12 +95,16 @@
         const qid = el.getAttribute('data-qid');
         if (qid) marked.set(qid, U.parseIntSafe(el.textContent));
       }
+      // Khả năng bị tắt (layout chưa xác minh, vd IELTS) → "không biết" (null), không đoán theo cấu trúc TOEIC.
+      const progressOk = this.can('progressCount');
+      const markedOk = this.can('markedQuestions');
+      if (!progressOk) this.totalQuestions = null;
       return {
-        totalQuestions: this.totalQuestions,
-        answeredCount: radios.length ? answered.size : null,
-        answeredSet: answered,
-        markedCount: this.reg.exists('exam.navItem', this.doc) ? marked.size : null,
-        markedMap: marked,
+        totalQuestions: progressOk ? this.totalQuestions : null,
+        answeredCount: progressOk && radios.length ? answered.size : null,
+        answeredSet: progressOk ? answered : new Set(),
+        markedCount: markedOk && this.reg.exists('exam.navItem', this.doc) ? marked.size : null,
+        markedMap: markedOk ? marked : new Map(),
       };
     }
 
@@ -175,6 +189,7 @@
         degraded: d.degraded,
         testTitle: U.cleanTestTitle(this.doc.title),
       };
+      if (this.compat && LAC.Compatibility) detection.compat = LAC.Compatibility.summary(this.compat);
       const payload = { navType, detection, time: this.snapshot() };
       if (this.isExam) {
         const p = this.countProgress();
@@ -192,14 +207,14 @@
       if (d.pageType === PT.RESULT) {
         payload.referrerFromExam = this.referrerFromExam();
         const f = this.settings.features || {};
-        if (f.collectResultSummary) {
+        if (f.collectResultSummary && this.can('resultSummary')) {
           const r = LAC.ResultParser.parseSummary(this.doc, this.reg);
           payload.resultSummary = r.summary;
           if (r.meta.modeHint) detection.mode = r.meta.modeHint;
         }
-        if (f.collectTagStats) payload.tagStats = LAC.ResultParser.parseTagStats(this.doc, this.reg);
+        if (f.collectTagStats && this.can('tagStats')) payload.tagStats = LAC.ResultParser.parseTagStats(this.doc, this.reg);
       }
-      if (d.pageType === PT.REVIEW && (this.settings.features || {}).collectReviewStatus) {
+      if (d.pageType === PT.REVIEW && (this.settings.features || {}).collectReviewStatus && this.can('reviewStatuses')) {
         payload.questionStatuses = LAC.ReviewDetector.parseQuestionStatuses(this.doc, this.reg);
       }
       this.emit(ET.PAGE_ENTERED, payload);
@@ -285,6 +300,7 @@
     onAnswer(el) {
       const qid = el.getAttribute('data-qid') || (el.name || '').replace(/^question-/, '');
       if (!/^\d+$/.test(qid)) return;
+      if (!this.can('progressCount')) return; // layout chưa xác minh: không ghi từng câu
       const isChange = this.answered.has(qid);
       this.answered.add(qid);
       const p = this.countProgress();

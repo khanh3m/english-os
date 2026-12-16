@@ -22,6 +22,7 @@
   const U = LAC.Util || require('../shared/util.js');
   const TimeAccumulator = LAC.TimeAccumulator || require('../shared/timeAccumulator.js');
   const ResultParser = LAC.ResultParser || require('../shared/resultParser.js');
+  const Compatibility = LAC.Compatibility || require('../shared/compatibility.js');
 
   const ET = C.EventType;
   const PT = C.PageType;
@@ -283,6 +284,12 @@
         if (!s.tabIds.includes(tabId)) s.tabIds.push(tabId);
         s.lastTabId = tabId;
       }
+      // v0.2.0: phân loại tương thích (loại đề / layout / mức hỗ trợ) do content script gửi kèm PAGE_ENTERED.
+      const comp = raw.payload && raw.payload.detection && raw.payload.detection.compat;
+      if (comp) {
+        const c = SessionTracker.cleanCompat(comp);
+        if (c) s.compat = c;
+      }
       s.lastSeenAt = Math.max(s.lastSeenAt || 0, raw.ts);
       b.touch(s);
     }
@@ -384,6 +391,16 @@
     }
 
     /** Chuẩn hoá snapshot thời gian từ content script: chỉ giữ số hữu hạn ≥ 0 và khoảng hợp lệ (tối đa 400 khoảng). */
+    /** Chỉ nhận giá trị thuộc enum đã biết; sai/thiếu → null (không lưu). */
+    static cleanCompat(c) {
+      const Cp = Compatibility;
+      if (!Cp || !c || typeof c !== 'object') return null;
+      const inEnum = (v, E) => Object.values(E).includes(v);
+      if (!inEnum(c.examFamily, Cp.ExamFamily) || !inEnum(c.layoutFamily, Cp.LayoutFamily) || !inEnum(c.supportLevel, Cp.SupportLevel)) return null;
+      const section = ['LISTENING', 'READING', 'WRITING', 'SPEAKING'].includes(c.section) ? c.section : null;
+      return { examFamily: c.examFamily, section, layoutFamily: c.layoutFamily, supportLevel: c.supportLevel, source: 'detection' };
+    }
+
     static cleanTime(t) {
       const out = {};
       for (const [k, v] of Object.entries(t)) {

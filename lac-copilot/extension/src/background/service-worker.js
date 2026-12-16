@@ -12,12 +12,14 @@ importScripts(
   '../shared/selectorConfig.js',
   '../shared/timeAccumulator.js',
   '../shared/resultParser.js',
+  '../shared/compatibility.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',
   './storageService.js',
   './eventQueue.js',
   './sessionTracker.js',
+  './migrations.js',
   './syncEngine.js',
   './jsonExport.js',
   './diagnostics.js',
@@ -37,7 +39,8 @@ importScripts(
   const queue = new LAC.EventQueue({ db });
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
   const sync = new LAC.SyncEngine({ queue });
-  const diag = new LAC.Diagnostics({ storage, queue, sync, selectorVersion });
+  const migrations = new LAC.Migrations({ db });
+  const diag = new LAC.Diagnostics({ storage, queue, sync, selectorVersion, migrations });
   const exclusive = U.createMutex();
   const manifest = chrome.runtime.getManifest();
   const STUDY4_ORIGINS = ['https://study4.com/', 'https://www.study4.com/'];
@@ -118,6 +121,9 @@ importScripts(
   function boot(reason) {
     return exclusive(async () => {
       await diag.recordSwStart();
+      // v0.2.0: chuyển đổi dữ liệu có phiên bản, chạy tiếp được nếu bị gián đoạn. Lỗi → giữ nguyên dữ liệu, thử lại lần sau.
+      const mig = await migrations.run();
+      if (mig.error) diag.recordError('migration', new Error(mig.error));
       sweepState.lastAt = Date.now();
       sweepState.count++;
       await tracker.sweep();
