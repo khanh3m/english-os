@@ -1,0 +1,174 @@
+{
+  "note": "MOCK FIXTURE, Chromium headless (Playwright) — không phải STUDY4 thật",
+  "env": {
+    "node": "v22.23.5",
+    "platform": "linux 6.18.44-fc-v2641",
+    "cpus": 4,
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "idleSec": 30,
+    "at": "2026-12-16T13:51:29.757Z",
+    "chromium": "158.0.8127.88"
+  },
+  "baseline": {
+    "afterLoad": {
+      "Documents": 4,
+      "Frames": 4,
+      "JSEventListeners": 12,
+      "Nodes": 701,
+      "LayoutCount": 0,
+      "RecalcStyleCount": 0,
+      "ScriptDuration": 0,
+      "TaskDuration": 0.00003,
+      "JSHeapUsedSize": 1455172
+    },
+    "activity": {
+      "JSEventListeners": 26,
+      "Nodes": 30,
+      "JSHeapUsedSize": 1890628,
+      "LayoutCount": 2,
+      "RecalcStyleCount": 13,
+      "ScriptDuration": 0.0025,
+      "TaskDuration": 0.0547,
+      "Documents": 0,
+      "Frames": 0
+    },
+    "idle": {
+      "seconds": 30,
+      "delta": {
+        "JSEventListeners": 0,
+        "Nodes": -21,
+        "JSHeapUsedSize": -1002808,
+        "LayoutCount": 30,
+        "RecalcStyleCount": 30,
+        "ScriptDuration": 0.0028,
+        "TaskDuration": 0.0493,
+        "Documents": -3,
+        "Frames": -3
+      }
+    },
+    "longTasksTotal": {
+      "count": 0,
+      "totalMs": 0,
+      "maxMs": 0
+    }
+  },
+  "lac": {
+    "afterLoad": {
+      "Documents": 4,
+      "Frames": 4,
+      "JSEventListeners": 52,
+      "Nodes": 779,
+      "LayoutCount": 0,
+      "RecalcStyleCount": 0,
+      "ScriptDuration": 0,
+      "TaskDuration": 0.000016,
+      "JSHeapUsedSize": 2933008
+    },
+    "activity": {
+      "JSEventListeners": 13,
+      "Nodes": 30,
+      "JSHeapUsedSize": 916152,
+      "LayoutCount": 2,
+      "RecalcStyleCount": 13,
+      "ScriptDuration": 0.0046,
+      "TaskDuration": 0.0477,
+      "Documents": 0,
+      "Frames": 0
+    },
+    "idle": {
+      "seconds": 30,
+      "delta": {
+        "JSEventListeners": 0,
+        "Nodes": 30,
+        "JSHeapUsedSize": -207284,
+        "LayoutCount": 30,
+        "RecalcStyleCount": 30,
+        "ScriptDuration": 0.012,
+        "TaskDuration": 0.0525,
+        "Documents": 0,
+        "Frames": 0
+      }
+    },
+    "longTasksTotal": {
+      "count": 0,
+      "totalMs": 0,
+      "maxMs": 0
+    },
+    "storedEvents": 6,
+    "eventTypes": {
+      "QUESTION_ANSWERED": 3,
+      "SESSION_STARTED": 1,
+      "PAGE_ENTERED": 1,
+      "PART_CHANGED": 1
+    },
+    "swDiagnostics": {
+      "ingestCount": 6,
+      "swStarts": 0
+    },
+    "afterPause": {
+      "JSEventListeners": 16,
+      "Nodes": 2,
+      "JSHeapUsedSize": 54756,
+      "LayoutCount": 9,
+      "RecalcStyleCount": 9,
+      "ScriptDuration": 0.0017,
+      "TaskDuration": 0.0099,
+      "Documents": 0,
+      "Frames": 0
+    },
+    "afterMascotDisabled": {
+      "JSEventListeners": 18,
+      "Nodes": 1,
+      "JSHeapUsedSize": 47524,
+      "LayoutCount": 2,
+      "RecalcStyleCount": 2,
+      "ScriptDuration": 0.0009,
+      "TaskDuration": 0.0038,
+      "Documents": 0,
+      "Frames": 0
+    }
+  },
+  "panel": {
+    "idle": {
+      "seconds": 30,
+      "delta": {
+        "JSEventListeners": 2,
+        "Nodes": 330,
+        "JSHeapUsedSize": 168388,
+        "LayoutCount": 32,
+        "RecalcStyleCount": 32,
+        "ScriptDuration": 0.0046,
+        "TaskDuration": 0.0478,
+        "Documents": 0,
+        "Frames": 0
+      },
+      "mainMutationRecords": 32
+    },
+    "tabSwitch20": {
+      "wallMs": 648,
+      "delta": {
+        "JSEventListeners": 147,
+        "Nodes": 3257,
+        "JSHeapUsedSize": 449296,
+        "LayoutCount": 26,
+        "RecalcStyleCount": 85,
+        "ScriptDuration": 0.0202,
+        "TaskDuration": 0.1516,
+        "Documents": -1,
+        "Frames": -1
+      }
+    },
+    "afterOpen": {
+      "Documents": 2,
+      "Frames": 2,
+      "JSEventListeners": 33,
+      "Nodes": 299,
+      "LayoutCount": 0,
+      "RecalcStyleCount": 0,
+      "ScriptDuration": 0,
+      "TaskDuration": 0.000014,
+      "JSHeapUsedSize": 2644740
+    }
+  },
+  "externalRequests": []
+}
