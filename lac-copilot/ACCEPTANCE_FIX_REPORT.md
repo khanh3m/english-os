@@ -17,7 +17,7 @@ Không xây lại, không đổi kiến trúc, không bỏ tính năng, **không
 | Phát hiện phiên mất tín hiệu | P2 | **Đã tái hiện → đã sửa** | unit + mock DOM |
 | An toàn khi xoá dữ liệu và outbox | P2 | **Đã tái hiện → đã sửa** | 5 mock DOM + 1 E2E; 2 race tái hiện được trên v0.1.0 |
 | Bàn giao source chạy lại được test | — | **Đã làm** | `lac-copilot-v0.1.1-source.zip`, `TESTING.md`; đã giải nén ra thư mục trống, `npm ci`, chạy test (mục 6) |
-| Regression | — | **Đạt** | 111/111 unit · 20/20 mock DOM · 14/14 E2E |
+| Regression | — | **Đạt** | 112/112 unit · 20/20 mock DOM · 14/14 E2E |
 | Baseline ENGLISH OS V3.6 | — | **Không đổi** | SHA-256 khớp trước và sau (mục 4) |
 
 ## 2. Chi tiết từng lỗi
@@ -148,7 +148,7 @@ Ngoài ra test `securityStatic` (unit) tự kiểm SHA-256 này mỗi lần ch�
 
 | Bộ | Lệnh | Kết quả | Thời gian |
 |---|---|---|---:|
-| Unit | `npm run test:unit` | **111/111 đạt** (78 cũ + 33 mới) | ~2,0 giây |
+| Unit | `npm run test:unit` | **112/112 đạt** (78 cũ + 33 mới + 1 test tách ra từ test baseline cũ) | ~2,0 giây |
 | Mock DOM | `npm run test:dom` | **20/20 đạt** (15 cũ + 5 mới) | ~18 giây |
 | E2E (Chromium thật, trang mock) | `npm run test:e2e` | **14/14 đạt** (10 cũ + 4 mới) | ~61 giây |
 | STUDY4 thật | — | **Chưa thực hiện** | — |
@@ -162,7 +162,7 @@ Ngoài ra test `securityStatic` (unit) tự kiểm SHA-256 này mỗi lần ch�
 | `timeAndLiveness` (10) | 1 đạt / 9 fail | 10/10 |
 | `clearData` (5) | 0 đạt / 5 fail (2 do hành vi, 3 do thiếu API mới) | 5/5 |
 
-Danh sách kết quả **từng test** (tên test và trạng thái) nằm trong `TEST_REPORT.md` mục 0.3 và mục 2. Toàn bộ test cũ vẫn đạt. 4 test cũ được cập nhật theo giao diện mới, không nới lỏng kiểm tra (`TEST_REPORT.md` mục 0.4).
+Danh sách kết quả **từng test** (tên test và trạng thái) nằm trong `TEST_REPORT.md` mục 0.3 và mục 2. Toàn bộ test cũ vẫn đạt. 5 test cũ được cập nhật theo giao diện mới, không nới lỏng kiểm tra (`TEST_REPORT.md` mục 0.4).
 
 ## 6. Bàn giao để chạy lại test
 
@@ -175,7 +175,8 @@ Danh sách kết quả **từng test** (tên test và trạng thái) nằm trong
 
 Không có `node_modules`. Dependencies cài từ npm registry bằng `npm ci`, không tải thư viện từ CDN lúc chạy.
 
-**Kiểm tra gói:** đã giải nén `source.zip` vào một thư mục trống, chạy `npm ci` rồi chạy test. Kết quả ghi ở mục 9.
+**Kiểm tra gói:** đã giải nén `source.zip` vào một thư mục trống, chạy `npm ci` rồi `npm test`. Kết quả ghi ở mục 9.
+File baseline `english-os-v3.6-animated-lac.html` không nằm trong gói (nằm ở gốc repo). Để chạy test SHA-256 baseline từ gói, đặt `LAC_BASELINE_FILE`.
 
 ## 7. Danh sách file thay đổi (so với v0.1.0, commit `b14868e`)
 
@@ -233,7 +234,20 @@ Chi tiết trong `KNOWN_LIMITATIONS.md`. Các điểm chính:
 
 - Nhánh: `claude/zen-darwin-ww7sa7`.
 - PR: khanh3m/english-os#1, **không tự merge vào `main`**.
-- Commit mã nguồn v0.1.1: `__SOURCE_COMMIT__`.
+- Commit 1 — mã nguồn + tài liệu v0.1.1: `26461949eeeb060aa1ef2c60960ce93fd992e8ae` (`2646194`).
+- Commit 2 — commit cuối của nhánh (hash xem `git log` hoặc tin nhắn bàn giao): tách test baseline để chạy được từ gói source,
+  thêm hướng dẫn `LAC_BASELINE_FILE` vào `TESTING.md`, điền kết quả kiểm tra gói vào báo cáo này, thêm 2 gói zip vào `release/`.
 - Gói phát hành (`release/`): `lac-copilot-v0.1.1-install.zip`, `lac-copilot-v0.1.1-source.zip`.
 
-__PACKAGE_CHECK__
+**Kiểm tra gói (đã chạy thật, 16/12/2026):**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Giải nén `source.zip` vào thư mục trống, không có `node_modules` | ✅ 118 file |
+| `npm ci` (theo `package-lock.json`, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, dùng Chromium đã cài sẵn) | ✅ 0 lỗ hổng được báo |
+| `npm test` trong thư mục giải nén, có `LAC_BASELINE_FILE` | ✅ unit 112/112 · mock DOM 20/20 · E2E 14/14 (~1 phút 19 giây) |
+| Lần kiểm tra đầu tiên (trước khi tách test) | ❌ 110/111 unit: test baseline fail `ENOENT` vì gói không chứa file V3.6 → đã sửa (xem `TEST_REPORT.md` mục 0.4) |
+| Không có `LAC_BASELINE_FILE` | Test SHA-256 file baseline báo **skipped** kèm lý do; các test khác đạt |
+| `install.zip`: `manifest.json` | ✅ `version` 0.1.1, `permissions` chỉ `storage`, `sidePanel` |
+
+Tải trình duyệt cho E2E trên máy khác: `npx playwright install chromium` (xem `TESTING.md`).

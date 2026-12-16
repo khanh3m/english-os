@@ -65,6 +65,17 @@ node --test tests/unit/resultMatching.test.js
 node --test --test-name-pattern="P1 tái hiện" "tests/unit/*.test.js"
 ```
 
+### Kiểm tra baseline ENGLISH OS V3.6
+
+Test `baseline ENGLISH OS V3.6 không bị chỉnh sửa` đọc file `english-os-v3.6-animated-lac.html` ở **thư mục cha** của `lac-copilot`
+(đúng vị trí trong repo). Gói `lac-copilot-v0.1.1-source.zip` **không chứa** file baseline. Khi chạy từ gói source, chỉ định file bằng:
+
+```bash
+LAC_BASELINE_FILE=/duong/dan/english-os-v3.6-animated-lac.html npm run test:unit
+```
+
+Nếu không tìm thấy file, test này được báo là **skipped** (bỏ qua, kèm lý do), không phải "đạt". Khi chạy trong repo, test chạy bình thường.
+
 E2E chạy Chromium **headless** với DNS bị chặn (`--host-resolver-rules=MAP * ~NOTFOUND`): mọi request tới study4.com bị
 `ctx.route` chặn và trả về mock fixture; test cũng khẳng định extension không gửi request nào ra ngoài.
 

@@ -8,7 +8,7 @@ trên mã nguồn trong gói `lac-copilot-v0.1.1-source.zip`. Có thể chạy l
 
 | Loại kiểm thử | Môi trường | Số test | Kết quả | Thời gian |
 |---|---|---:|---|---:|
-| **Unit test** | Node `node:test` + fake-indexeddb + jsdom + Ajv (đối chiếu) | 111 (78 cũ + 33 mới) | **111/111 đạt** | ~2,0 giây |
+| **Unit test** | Node `node:test` + fake-indexeddb + jsdom + Ajv (đối chiếu) | 112 (78 cũ + 33 mới + 1 tách từ test baseline) | **112/112 đạt** | ~2,0 giây |
 | **Mock DOM test** | Content scripts thật trong JSDOM + service worker thật trong `vm` (chrome API giả) + mock fixtures | 20 (15 cũ + 5 mới) | **20/20 đạt** | ~18 giây |
 | **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 14 (10 cũ + 4 mới) | **14/14 đạt** | ~61 giây |
 | **Kiểm thử trên STUDY4 thật** | — | 0 | **CHƯA THỰC HIỆN** | — |
@@ -116,6 +116,7 @@ Toàn bộ 78 unit + 15 mock DOM + 10 E2E của v0.1.0 vẫn đạt trên v0.1.1
 | `extension.e2e` (cài đặt) | Kiểm tra `0.1.1` | Nâng phiên bản |
 | `contentPipeline` (xuất/nhập) | IMPORT gửi `text` (chuỗi JSON) thay vì object | SW tự parse để kiểm tra kích thước + lược đồ |
 | `queueSyncExport` (testData) | Gỡ cờ bằng `testData:false` thay vì xoá trường | Lược đồ strict yêu cầu trường `testData` |
+| `securityStatic` (baseline V3.6) | Tách làm 2: (a) `lacArt.js` ghi đúng SHA-256 baseline — luôn chạy; (b) SHA-256 của file baseline — đọc từ thư mục cha hoặc `LAC_BASELINE_FILE`, **skipped** kèm lý do nếu không có file | Gói source không chứa file baseline (nằm ngoài `lac-copilot/`); trước đây test này fail với ENOENT khi chạy từ gói. Phát hiện khi kiểm tra gói source trong thư mục trống |
 
 ## 1. Mock fixtures (`tests/fixtures/`)
 

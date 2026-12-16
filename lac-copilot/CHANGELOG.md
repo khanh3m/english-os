@@ -37,7 +37,7 @@ không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTAN
   `package-lock.json` + toàn bộ test, fixtures, trình sinh fixture, công cụ). Hướng dẫn: [TESTING.md](TESTING.md).
 - `playwright` 1.63.0 vào devDependencies (khoá phiên bản), `.nvmrc`, script `test:fast`.
 - Test mới: `resultMatching` (11), `importValidation` (12), `timeAndLiveness` (10), `dom/clearData` (5), `e2e/hardening` (4).
-  Tổng: 111 unit + 20 mock DOM + 14 E2E.
+  Tổng: 112 unit + 20 mock DOM + 14 E2E.
 - Phiên bản: extension 0.1.1, schema dữ liệu 1.1.0 (tương thích ngược khi nhập file 1.0.0).
 
 ## [0.1.0] — 2026-12-16

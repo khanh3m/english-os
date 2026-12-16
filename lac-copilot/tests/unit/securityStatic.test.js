@@ -86,12 +86,24 @@ test('side panel: chỉ dựng DOM bằng textContent (không innerHTML với d�
   }
 });
 
-test('baseline ENGLISH OS V3.6 không bị chỉnh sửa (sha256 khớp)', () => {
-  const file = path.join(ROOT, '..', 'english-os-v3.6-animated-lac.html');
-  const h = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-  assert.equal(h, '6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89');
+const BASELINE_SHA256 = '6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89';
+
+test('ảnh LAC trong extension được trích từ đúng baseline V3.6 (sha256 ghi trong lacArt.js)', () => {
   const art = require('../../extension/src/shared/lacArt.js');
-  assert.equal(art.baselineSha256, h);
+  assert.equal(art.baselineSha256, BASELINE_SHA256);
+});
+
+// File baseline nằm ngoài thư mục lac-copilot (gốc repo) nên KHÔNG có trong gói source.
+// Khi chạy từ gói source: đặt LAC_BASELINE_FILE=<đường dẫn tới english-os-v3.6-animated-lac.html>
+// hoặc chép file đó vào thư mục cha. Không tìm thấy file → test bị BỎ QUA (skipped), không tính là đạt.
+const baselineFile = process.env.LAC_BASELINE_FILE || path.join(ROOT, '..', 'english-os-v3.6-animated-lac.html');
+const baselineSkip = fs.existsSync(baselineFile)
+  ? false
+  : `không tìm thấy ${path.basename(baselineFile)} — đặt LAC_BASELINE_FILE để kiểm tra (xem TESTING.md)`;
+
+test('baseline ENGLISH OS V3.6 không bị chỉnh sửa (sha256 khớp)', { skip: baselineSkip }, () => {
+  const h = crypto.createHash('sha256').update(fs.readFileSync(baselineFile)).digest('hex');
+  assert.equal(h, BASELINE_SHA256);
 });
 
 test('không có tài nguyên âm thanh trong extension', () => {
