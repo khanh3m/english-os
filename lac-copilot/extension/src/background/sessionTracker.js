@@ -35,10 +35,24 @@
     reviewContinueWindowMs: 10 * 60000,
     liveInstanceMs: 120000, // instance còn "sống" nếu có tín hiệu trong 2 phút
     staleActiveMs: 5 * 60000,
+    heartbeatFreshMs: 90000, // content gửi HEARTBEAT ~30 giây/lần khi đang theo dõi
     submitPendingTimeoutMs: 15 * 60000,
-    resultMatchWindowMs: 30 * 60000,
+    resultMatchWindowMs: 30 * 60000, // phiên phải có tín hiệu trong 30 phút trước trang kết quả
+    intentMatchWindowMs: 10 * 60000, // ý định nộp (lần cập nhật cuối) phải trong 10 phút trước trang kết quả
+    lateConfirmWindowMs: 10 * 60000, // SUBMIT_NAVIGATION đến muộn hơn trang kết quả tối đa 10 phút
     instanceMapTtlMs: 3 * 24 * H,
   });
+
+  /** Mức bằng chứng tối thiểu theo kết quả của ý định nộp gần nhất (v0.1.1, sửa lỗi P1 ghép nhầm kết quả). */
+  const INTENT_EVIDENCE = Object.freeze({
+    [SO.NAVIGATED]: 'tab_or_referrer', // trang đề đã bắt đầu điều hướng sau khi bấm nộp
+    [SO.DIALOG_OPEN]: 'tab_and_referrer', // đã thấy hộp xác nhận nhưng chưa thấy điều hướng
+    [SO.PENDING]: 'tab_and_referrer', // chỉ thấy lần bấm đầu tiên
+    // CANCELED / UNRESOLVED / CONFIRMED: KHÔNG bao giờ là bằng chứng hoàn thành
+  });
+
+  const TIME_NUMERIC_KEYS = ['wallClockMs', 'visibleMs', 'hiddenMs', 'interactionMs', 'audioMs', 'idleMs', 'estimatedFocusedMs', 'suspendedMs', 'measuredFrom', 'measuredUntil'];
+  const numericId = (v) => (/^\d{1,15}$/.test(String(v)) ? Number(v) : null);
 
   class TrackerError extends Error {
     constructor(code, msg) {
@@ -91,6 +105,25 @@
       }
       return this.results.get(id);
     }
+    /** resultId dạng số lớn nhất LAC đã biết (dùng làm rào chắn "kết quả cũ"; chỉ là heuristic, chưa xác minh với STUDY4). */
+    async maxKnownResultNum(exceptId) {
+      if (this._maxNum === undefined) {
+        let m = null;
+        for (const r of await this.t.db.getAll('results')) {
+          const n = numericId(r.resultId);
+          if (n != null && (m == null || n > m)) m = n;
+        }
+        this._maxNum = m;
+      }
+      let m = this._maxNum;
+      for (const r of this.results.values()) {
+        if (!r || r.resultId === exceptId) continue;
+        const n = numericId(r.resultId);
+        if (n != null && (m == null || n > m)) m = n;
+      }
+      return m;
+    }
+
     putResult(r) {
       r.updatedAt = this.t.now();
       this.results.set(r.resultId, r);
@@ -138,6 +171,10 @@
     }
 
     _append(b, s, raw, source) {
+      if (raw.payload && raw.payload.time && typeof raw.payload.time === 'object') {
+        // Khoảng thời gian chi tiết chỉ lưu ở instance của phiên, không nhân bản vào từng event.
+        raw = { ...raw, payload: { ...raw.payload, time: TimeAccumulator.withoutIntervals(raw.payload.time) } };
+      }
       const rec = this.queue.build(raw, {
         sessionId: s.sessionId,
         sequence: s.nextSequence++,
@@ -240,7 +277,7 @@
         });
         if (tabId != null) inst.tabId = tabId;
         inst.lastSeenAt = Math.max(inst.lastSeenAt || 0, raw.ts);
-        if (raw.payload && raw.payload.time) inst.time = raw.payload.time;
+        if (raw.payload && raw.payload.time && typeof raw.payload.time === 'object') inst.time = SessionTracker.cleanTime(raw.payload.time);
       }
       if (tabId != null) {
         if (!s.tabIds.includes(tabId)) s.tabIds.push(tabId);
@@ -265,6 +302,8 @@
     }
 
     _interrupt(b, s, reason, ts) {
+      // Mất tín hiệu: thời điểm kết thúc là tín hiệu CUỐI CÙNG, không phải lúc phát hiện (không cộng thêm thời gian ảo).
+      if (reason === 'stale' || reason === 'submit_unconfirmed') ts = Math.min(ts, s.lastSeenAt || ts);
       if (s.kind === SK.EXAM && (s.status === ST.ACTIVE || s.status === ST.SUBMIT_PENDING)) {
         for (const it of s.submit.intents) {
           if ([SO.PENDING, SO.DIALOG_OPEN, SO.NAVIGATED].includes(it.outcome)) it.outcome = SO.UNRESOLVED;
@@ -342,6 +381,53 @@
       const out = [];
       for (const g of groups.values()) out.push(...g.sort((a, b) => (a.localSeq || 0) - (b.localSeq || 0)));
       return out;
+    }
+
+    /** Chuẩn hoá snapshot thời gian từ content script: chỉ giữ số hữu hạn ≥ 0 và khoảng hợp lệ (tối đa 400 khoảng). */
+    static cleanTime(t) {
+      const out = {};
+      for (const [k, v] of Object.entries(t)) {
+        if (k === 'focusIntervals' || k === 'visibleIntervals') {
+          out[k] = (Array.isArray(v) ? v : [])
+            .filter((iv) => Array.isArray(iv) && iv.length === 2 && Number.isFinite(iv[0]) && Number.isFinite(iv[1]) && iv[1] >= iv[0] && iv[0] >= 0)
+            .slice(-400)
+            .map((iv) => [Math.round(iv[0]), Math.round(iv[1])]);
+        } else if (k === 'perPartVisibleMs') {
+          out[k] = {};
+          if (v && typeof v === 'object') for (const [pk, pv] of Object.entries(v).slice(0, 20)) if (Number.isFinite(pv) && pv >= 0) out[k][String(pk).slice(0, 40)] = Math.round(pv);
+        } else if (k === 'params') {
+          out[k] = {};
+          if (v && typeof v === 'object') for (const pk of ['interactionWindowMs', 'quietGraceMs', 'maxGapMs']) if (Number.isFinite(v[pk])) out[k][pk] = v[pk];
+        } else if (k === 'isEstimate' || k === 'intervalsApproximate') {
+          out[k] = v === true;
+        } else if (TIME_NUMERIC_KEYS.includes(k) && Number.isFinite(v) && v >= 0) {
+          out[k] = Math.round(v);
+        }
+      }
+      return out;
+    }
+
+    /**
+     * Trạng thái tín hiệu của phiên (v0.1.1) — tính khi đọc, không lưu:
+     * ACTIVE (tín hiệu ≤ 90 giây) · UNKNOWN (tín hiệu chậm, chưa đủ để kết luận) · STALE (mất tín hiệu) ·
+     * PAUSED (người dùng tạm dừng theo dõi) · INTERRUPTED (rời trang/đóng tab/gián đoạn) · COMPLETED (đã nộp).
+     */
+    static liveness(s, now, { trackingPaused = false } = {}) {
+      if (!s || s.kind === SK.PERSONAL) return null;
+      if (s.status === ST.COMPLETED) return 'COMPLETED';
+      if (s.status === ST.INTERRUPTED || s.status === ST.ENDED) {
+        if (s.endReason === 'stale' || s.endReason === 'submit_unconfirmed') return 'STALE';
+        if (s.endReason === 'tracking_paused') return 'PAUSED';
+        return 'INTERRUPTED';
+      }
+      if (s.status === ST.ACTIVE || s.status === ST.SUBMIT_PENDING) {
+        if (trackingPaused) return 'PAUSED';
+        const age = now - (s.lastSeenAt || 0);
+        if (age <= RULES.heartbeatFreshMs) return 'ACTIVE';
+        if (age <= (s.status === ST.SUBMIT_PENDING ? RULES.submitPendingTimeoutMs : RULES.staleActiveMs)) return 'UNKNOWN';
+        return 'STALE';
+      }
+      return 'UNKNOWN';
     }
 
     static validateRaw(raw) {
@@ -426,6 +512,11 @@
             it.outcome = raw.eventType === ET.SUBMIT_DIALOG_OPENED ? SO.DIALOG_OPEN : raw.eventType === ET.SUBMIT_CANCELED ? SO.CANCELED : SO.NAVIGATED;
             it.updatedAt = raw.ts;
             if (raw.eventType === ET.SUBMIT_CANCELED && s.status === ST.SUBMIT_PENDING) s.status = ST.ACTIVE;
+            if (raw.eventType !== ET.SUBMIT_CANCELED && (s.resultCandidates || []).length) {
+              this._append(b, s, raw, ctx.source || 'content');
+              await this._lateReconcile(b, s, it, raw.ts);
+              return;
+            }
           }
           break;
         }
@@ -433,12 +524,13 @@
           const inst = s.instances[raw.instanceId];
           if (inst) inst.endedAt = raw.ts;
           if (!this._hasOtherLiveInstance(s, raw.instanceId, raw.ts)) {
+            const why = p.reason === 'tracking_paused' || p.reason === 'consent_withdrawn' ? 'tracking_paused' : p.persisted ? 'page_left_bfcache' : 'page_left';
             if (s.kind === SK.EXAM && s.status === ST.ACTIVE) {
               this._append(b, s, raw, ctx.source || 'content');
-              this._interrupt(b, s, p.persisted ? 'page_left_bfcache' : 'page_left', raw.ts);
+              this._interrupt(b, s, why, raw.ts);
               return;
             }
-            if (s.kind !== SK.EXAM && s.status === ST.ACTIVE) this._interrupt(b, s, 'page_left', raw.ts);
+            if (s.kind !== SK.EXAM && s.status === ST.ACTIVE) this._interrupt(b, s, why === 'page_left_bfcache' ? 'page_left' : why, raw.ts);
           }
           break;
         }
@@ -677,10 +769,21 @@
       return { s, resumed: false };
     }
 
-    /** Ghép trang kết quả với phiên làm bài. Trả về null nếu không đủ bằng chứng. */
-    matchResult(entry, examSessions, tabId) {
+    /**
+     * Ghép trang kết quả với phiên làm bài (v0.1.1).
+     * Trả về:
+     *   null                                   → không có phiên nào liên quan
+     *   { decision: 'confirm', ... }           → đủ bằng chứng: EXAM_SUBMITTED + COMPLETED
+     *   { decision: 'candidate', reason, ... } → MƠ HỒ: chỉ ghi ứng viên, KHÔNG đổi trạng thái phiên
+     * Bằng chứng hoàn thành bắt buộc gồm: ý định nộp còn hiệu lực (navigated/dialog_open/pending, KHÔNG phải
+     * canceled/unresolved) trong intentMatchWindowMs + tín hiệu điều hướng (cùng tab / referrer là trang đề).
+     * Cùng tab + cùng testId KHÔNG đủ. Mọi kết quả có resultId nhỏ hơn resultId lớn nhất đã biết bị coi là kết quả cũ.
+     */
+    matchResult(entry, examSessions, tabId, { maxKnownResultNum = null } = {}) {
       const navType = entry.navType;
       if (navType && navType !== 'navigate' && navType !== 'unknown') return null; // reload/back-forward không phải bằng chứng nộp mới
+      const num = numericId(entry.resultId);
+      const olderThanKnown = num != null && maxKnownResultNum != null && num < maxKnownResultNum;
       let best = null;
       for (const s of examSessions) {
         if (s.kind !== SK.EXAM || s.status === ST.COMPLETED || s.resultId) continue;
@@ -691,20 +794,112 @@
         const referrer = entry.referrerFromExam === true;
         if (!sameTab && !referrer) continue;
         const it = this._latestIntent(s);
-        const recentIntent = it && entry.ts - it.at < this.rules.resultMatchWindowMs && entry.ts >= it.at ? it : null;
-        let score = (sameTab ? 2 : 0) + (referrer ? 1 : 0);
+        const itAt = it ? Math.max(it.at || 0, it.updatedAt || 0) : null;
+        const recentIntent = it && entry.ts >= it.at && entry.ts - itAt <= this.rules.intentMatchWindowMs ? it : null;
         const matchedBy = [];
-        if (recentIntent) {
-          score += { [SO.NAVIGATED]: 4, [SO.DIALOG_OPEN]: 3, [SO.PENDING]: 3, [SO.UNRESOLVED]: 2, [SO.CANCELED]: 1 }[recentIntent.outcome] || 0;
-          matchedBy.push('submit_intent:' + recentIntent.outcome);
-        }
+        if (recentIntent) matchedBy.push('submit_intent:' + recentIntent.outcome);
         if (sameTab) matchedBy.push('same_tab');
         if (referrer) matchedBy.push('referrer_exam_page');
-        const strongIntent = recentIntent && [SO.NAVIGATED, SO.DIALOG_OPEN, SO.PENDING].includes(recentIntent.outcome);
-        const cand = { session: s, intent: recentIntent, score, matchedBy, confidence: strongIntent ? 'high' : 'medium', tieBreak: s.lastSeenAt };
+
+        const need = recentIntent ? INTENT_EVIDENCE[recentIntent.outcome] : null;
+        const evidenceOk = need === 'tab_or_referrer' ? sameTab || referrer : need === 'tab_and_referrer' ? sameTab && referrer : false;
+        let decision = 'candidate';
+        let reason = null;
+        if (olderThanKnown) {
+          decision = null;
+          reason = 'result_id_older_than_known';
+        } else if (evidenceOk) {
+          decision = 'confirm';
+        } else if (!recentIntent) {
+          reason = it ? 'submit_intent_expired' : this._mayBeTimeoutSubmit(s, entry.ts) ? 'possible_timeout_autosubmit' : 'no_submit_intent';
+        } else if (recentIntent.outcome === SO.CANCELED) {
+          reason = 'submit_intent_canceled';
+        } else if (recentIntent.outcome === SO.UNRESOLVED) {
+          reason = 'submit_intent_unresolved';
+        } else {
+          reason = 'weak_navigation_evidence';
+        }
+        if (!decision) continue;
+        const score = (decision === 'confirm' ? 100 : 0) + (recentIntent && recentIntent.outcome === SO.NAVIGATED ? 4 : 0) + (sameTab ? 2 : 0) + (referrer ? 1 : 0);
+        const confidence = decision === 'confirm' ? (recentIntent.outcome === SO.NAVIGATED || (sameTab && referrer) ? 'high' : 'medium') : 'low';
+        const cand = { decision, session: s, intent: recentIntent, score, matchedBy, confidence, reason, tieBreak: s.lastSeenAt };
         if (!best || cand.score > best.score || (cand.score === best.score && cand.tieBreak > best.tieBreak)) best = cand;
       }
+      if (!best && olderThanKnown) return { decision: null, reason: 'result_id_older_than_known' };
       return best;
+    }
+
+    /** Có thể STUDY4 tự nộp khi hết giờ (CHƯA xác minh hành vi thật) → chỉ dùng làm lý do ứng viên, không bao giờ tự xác nhận. */
+    _mayBeTimeoutSubmit(s, ts) {
+      if (!Number.isFinite(s.timeLimitMin) || s.timeLimitMin <= 0) return false;
+      return ts - s.startedAt >= s.timeLimitMin * 60000 - 60000;
+    }
+
+    /** Xác nhận phiên làm bài đã nộp và gắn với kết quả. Dùng chung cho tự động, xác nhận muộn và người dùng xác nhận. */
+    _confirmSubmission(b, es, result, { ts, intent, matchedBy, confidence, reviewSessionId, origin, source }) {
+      const resultId = result.resultId;
+      es.endedAt = es.endedAt || ts; // giữ thời điểm rời trang đề nếu đã có
+      es.status = ST.COMPLETED;
+      es.resultId = resultId;
+      es.endReason = origin === 'user_linked' ? 'user_confirmed_submission' : 'submitted';
+      es.submit.confirmedAt = ts;
+      es.resultCandidates = (es.resultCandidates || []).filter((c) => c.resultId !== resultId);
+      if (intent) intent.outcome = SO.CONFIRMED;
+      if (result.summary && result.summaryStatus === 'collected') es.resultSummary = result.summary;
+      result.sessionId = es.sessionId;
+      result.origin = origin;
+      result.candidateSessionIds = [];
+      result.linkedAt = this.now();
+      if (result.testData) {
+        es.testData = true;
+        es.testDataReason = es.testDataReason || result.testDataReason || 'phase1_survey_result';
+      }
+      b.touch(es);
+      b.putResult(result);
+      const payload = {
+        resultId,
+        matchedBy,
+        confidence,
+        submitIntentEventId: intent ? intent.eventId : null,
+        intentObserved: !!intent,
+        reviewSessionId: reviewSessionId || null,
+        linkSource: source,
+      };
+      if (source === 'user') return payload;
+      this._derive(b, es, ET.EXAM_SUBMITTED, payload, { ts, resultId });
+      return payload;
+    }
+
+    /** SUBMIT_NAVIGATION/DIALOG đến SAU trang kết quả (race giữa hai trang) → đối soát ứng viên đã ghi. */
+    async _lateReconcile(b, s, it, ts) {
+      if (s.kind !== SK.EXAM || s.status === ST.COMPLETED || s.resultId || !it) return;
+      const need = INTENT_EVIDENCE[it.outcome];
+      if (!need) return;
+      for (const c of (s.resultCandidates || []).slice().reverse()) {
+        if (c.at < it.at || c.at - it.at > this.rules.lateConfirmWindowMs + this.rules.intentMatchWindowMs) continue;
+        if (Math.abs(ts - c.at) > this.rules.lateConfirmWindowMs) continue;
+        const ok = need === 'tab_or_referrer' ? c.sameTab || c.referrer : c.sameTab && c.referrer;
+        if (!ok) continue;
+        const result = await b.result(c.resultId);
+        if (!result || result.sessionId) continue;
+        this._confirmSubmission(b, s, result, {
+          ts: c.at,
+          intent: it,
+          matchedBy: ['submit_intent:' + it.outcome + ':late', ...(c.sameTab ? ['same_tab'] : []), ...(c.referrer ? ['referrer_exam_page'] : [])],
+          confidence: 'medium',
+          reviewSessionId: c.reviewSessionId,
+          origin: 'submitted',
+          source: 'late_reconcile',
+        });
+        for (const rsId of result.reviewSessionIds || []) {
+          const rs = await b.session(rsId);
+          if (rs) {
+            rs.linkedExamSessionId = s.sessionId;
+            b.touch(rs);
+          }
+        }
+        return;
+      }
     }
 
     async _enterResultOrReview(b, raw, ctx, page) {
@@ -724,37 +919,45 @@
           this._derive(b, rs, ET.RESULT_VIEWED, { resultId, origin: result.origin, firstSeenAt: result.firstSeenAt }, { ts: raw.ts, resultId });
         } else {
           const examSessions = (await b.sessionsByTestId(testId)).filter((s) => s.kind === SK.EXAM);
-          const match = this.matchResult({ testId, ts: raw.ts, navType: p.navType, referrerFromExam: p.referrerFromExam, modeHint: d.mode || null }, examSessions, tabId);
-          result = this._newResult(resultId, testId, d, raw.ts, match ? 'submitted' : 'observed', match ? match.session.sessionId : null);
-          if (match) {
+          const maxKnownResultNum = await b.maxKnownResultNum(resultId);
+          const entry = { testId, resultId, ts: raw.ts, navType: p.navType, referrerFromExam: p.referrerFromExam, modeHint: d.mode || null };
+          const match = this.matchResult(entry, examSessions, tabId, { maxKnownResultNum });
+          result = this._newResult(resultId, testId, d, raw.ts, 'observed', null);
+          if (match && match.decision === 'confirm') {
+            this._confirmSubmission(b, match.session, result, {
+              ts: raw.ts,
+              intent: match.intent,
+              matchedBy: match.matchedBy,
+              confidence: match.confidence,
+              reviewSessionId: rs.sessionId,
+              origin: 'submitted',
+              source: 'auto',
+            });
+          } else if (match && match.decision === 'candidate') {
+            // MƠ HỒ: chỉ ghi ứng viên để người dùng xác nhận hoặc để đối soát muộn; KHÔNG đổi trạng thái phiên.
             const es = match.session;
-            es.status = ST.COMPLETED;
-            es.resultId = resultId;
-            es.endedAt = raw.ts;
-            es.endReason = 'submitted';
-            es.submit.confirmedAt = raw.ts;
-            if (match.intent) match.intent.outcome = SO.CONFIRMED;
-            if (isTestData) {
-              es.testData = true;
-              es.testDataReason = 'phase1_survey_result';
-            }
+            result.candidateSessionIds = [es.sessionId];
+            es.resultCandidates = (es.resultCandidates || []).filter((c) => c.resultId !== resultId);
+            es.resultCandidates.push({
+              resultId,
+              at: raw.ts,
+              reason: match.reason,
+              matchedBy: match.matchedBy,
+              sameTab: match.matchedBy.includes('same_tab'),
+              referrer: match.matchedBy.includes('referrer_exam_page'),
+              reviewSessionId: rs.sessionId,
+            });
+            if (es.resultCandidates.length > 5) es.resultCandidates.shift();
             b.touch(es);
             this._derive(
               b,
-              es,
-              ET.EXAM_SUBMITTED,
-              {
-                resultId,
-                matchedBy: match.matchedBy,
-                confidence: match.confidence,
-                submitIntentEventId: match.intent ? match.intent.eventId : null,
-                intentObserved: !!match.intent,
-                reviewSessionId: rs.sessionId,
-              },
+              rs,
+              ET.RESULT_OBSERVED,
+              { resultId, reason: match.reason, candidateSessionId: es.sessionId, matchedBy: match.matchedBy, needsUserConfirmation: true },
               { ts: raw.ts, resultId }
             );
           } else {
-            this._derive(b, rs, ET.RESULT_OBSERVED, { resultId, reason: this._observeReason(p, tabId) }, { ts: raw.ts, resultId });
+            this._derive(b, rs, ET.RESULT_OBSERVED, { resultId, reason: (match && match.reason) || this._observeReason(p, tabId) }, { ts: raw.ts, resultId });
           }
         }
       } else {
@@ -806,8 +1009,9 @@
         testId,
         testTitle: d.testTitle || null,
         modeHint: d.mode || null,
-        origin, // submitted | observed | observed_review | imported
+        origin, // submitted | observed | observed_review | user_linked | imported
         sessionId,
+        candidateSessionIds: [],
         reviewSessionIds: [],
         firstSeenAt: ts,
         createdAt: this.now(),
@@ -1040,6 +1244,51 @@
         b.touch(s);
         return { resultId: resultId ? String(resultId) : undefined };
       });
+    }
+
+    /**
+     * Người dùng xác nhận "kết quả này là bài tôi vừa nộp trong phiên X" (dùng cho trường hợp mơ hồ, ví dụ
+     * STUDY4 tự nộp khi hết giờ). Chỉ cho phép khi: phiên EXAM cùng testId, chưa COMPLETED, chưa có resultId,
+     * và kết quả chưa gắn với phiên nào.
+     */
+    async confirmResultLink({ resultId, sessionId }) {
+      if (resultId == null || !sessionId) throw new TrackerError('invalid_request');
+      const b = await this._begin();
+      const es = await b.session(String(sessionId));
+      const result = await b.result(String(resultId));
+      if (!es || es.kind !== SK.EXAM) throw new TrackerError('not_exam_session');
+      if (!result) throw new TrackerError('unknown_result');
+      if (es.status === ST.COMPLETED || es.resultId) throw new TrackerError('session_already_completed');
+      if (result.sessionId) throw new TrackerError('result_already_linked');
+      if (String(es.testId) !== String(result.testId)) throw new TrackerError('test_mismatch');
+      const ts = this.now();
+      const intent = this._latestIntent(es);
+      const payload = this._confirmSubmission(b, es, result, {
+        ts: result.firstSeenAt || ts,
+        intent: intent && intent.outcome !== SO.CONFIRMED ? intent : null,
+        matchedBy: ['user_confirmed'],
+        confidence: 'user_confirmed',
+        reviewSessionId: (result.reviewSessionIds || [])[0] || null,
+        origin: 'user_linked',
+        source: 'user',
+      });
+      es.submit.confirmedAt = ts;
+      for (const rsId of result.reviewSessionIds || []) {
+        const rs = await b.session(rsId);
+        if (rs) {
+          rs.linkedExamSessionId = es.sessionId;
+          b.touch(rs);
+        }
+      }
+      const rec = this._append(
+        b,
+        es,
+        { eventId: U.uuid(), eventType: ET.EXAM_SUBMITTED, ts, testId: es.testId, resultId: result.resultId, payload },
+        'sidepanel'
+      );
+      b.derived.push({ eventType: ET.EXAM_SUBMITTED, sessionId: es.sessionId, eventId: rec.eventId });
+      await this._commit(b);
+      return { eventId: rec.eventId, sessionId: es.sessionId, resultId: result.resultId };
     }
 
     flagTestData({ sessionId, testData }) {

@@ -30,7 +30,7 @@ test.after(async () => {
 test('cài đặt: service worker khởi động, manifest đúng, không có quyền thừa', async () => {
   const m = await b.swEval(() => chrome.runtime.getManifest());
   assert.equal(m.name, 'LAC AI Copilot');
-  assert.equal(m.version, '0.1.0');
+  assert.equal(m.version, '0.1.1');
   assert.deepEqual(m.permissions.sort(), ['sidePanel', 'storage']);
   const s = await b.swEval(() => self.__LAC_SW__.storage.getSettings());
   assert.equal(s.consentGiven, false, 'mặc định chưa đồng ý');

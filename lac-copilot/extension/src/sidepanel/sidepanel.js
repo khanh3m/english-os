@@ -257,6 +257,13 @@
     );
   }
 
+  const LIVENESS_NOTE = {
+    UNKNOWN: 'Tín hiệu từ trang đang chậm (tab có thể đang ẩn). LAC chưa kết luận gì.',
+    STALE: 'Phiên này đã mất tín hiệu — LAC dừng tính giờ ở tín hiệu cuối cùng. Nếu bạn vẫn đang làm bài, LAC sẽ tự nối lại khi trang gửi tín hiệu.',
+    PAUSED: 'Đang tạm dừng theo dõi — LAC không ghi thêm dữ liệu.',
+    INTERRUPTED: 'Phiên đã gián đoạn (rời trang hoặc đóng tab).',
+  };
+
   function examView(tv) {
     const s = tv.session;
     const p = s.progress || {};
@@ -271,6 +278,7 @@
         el('div', { class: 'row' }, el('span', { class: 'chip blue', text: 'Exam Mode' }), el('span', { class: 'chip sun', text: s.mode === 'FULL' ? 'Full Test' : s.mode === 'PRACTICE' ? 'Practice' : 'Chưa rõ chế độ' }), el('span', { class: 'chip', text: startLabel }), s.testData ? el('span', { class: 'chip warn', text: 'Dữ liệu thử nghiệm' }) : null),
         el('h2', { style: 'margin-top:8px', text: s.testTitle || `Đề #${s.testId}` }),
         el('p', { class: 'muted', text: `Part đang hiển thị: ${s.currentPart || 'Chưa xác định'}` }),
+        LIVENESS_NOTE[tv.liveness] ? el('p', { class: 'small', id: 'liveness-note', 'data-liveness': tv.liveness, text: LIVENESS_NOTE[tv.liveness] }) : null,
         s.concurrentWith && s.concurrentWith.length ? el('p', { class: 'small', text: '⚠️ Đề này cũng đang mở ở tab khác. LAC ghi mỗi tab thành một phiên riêng.' }) : null,
         s.linkCandidates && s.linkCandidates.length ? el('p', { class: 'muted small', text: `Có ${s.linkCandidates.length} phiên trước đó có thể liên quan (không tự gộp).` }) : null,
         el('p', { class: 'muted small', text: 'LAC không gợi ý đáp án và không đọc nội dung câu hỏi trong lúc làm bài.' })
@@ -411,6 +419,44 @@
     );
   }
 
+  const LINK_REASON = {
+    possible_timeout_autosubmit: 'Có thể STUDY4 tự nộp khi hết giờ (chưa xác minh)',
+    no_submit_intent: 'LAC không thấy bạn bấm nộp bài',
+    submit_intent_canceled: 'Lần bấm nộp gần nhất đã bị hủy',
+    submit_intent_unresolved: 'Không rõ lần bấm nộp gần nhất có thành công không',
+    submit_intent_expired: 'Lần bấm nộp đã quá lâu',
+    weak_navigation_evidence: 'Thiếu bằng chứng điều hướng từ trang làm bài',
+  };
+
+  /** v0.1.1: kết quả chưa ghép → người dùng tự xác nhận (LAC không tự chuyển phiên sang "đã nộp" khi mơ hồ). */
+  function linkCard(tv) {
+    const pl = tv.pendingLink;
+    if (!pl || !pl.candidates.length) return null;
+    return el(
+      'div',
+      { class: 'card', id: 'link-card' },
+      el('h3', { text: 'Đây có phải bài bạn vừa nộp?' }),
+      el('p', { class: 'muted small', text: 'LAC chưa đủ bằng chứng để tự ghép kết quả này với một phiên làm bài. Chỉ xác nhận nếu đúng là bạn vừa nộp bài trong phiên dưới đây.' }),
+      pl.candidates.map((c) =>
+        el(
+          'div',
+          { class: 'row', style: 'margin-top:6px' },
+          el('div', { style: 'flex:1' }, el('div', { class: 'small', text: `Bắt đầu ${fmtDateTime(c.startedAt)} · tín hiệu cuối ${fmtTime(c.lastSeenAt)}` }), el('div', { class: 'muted small', text: [c.suggested ? 'LAC gợi ý' : null, c.reason ? LINK_REASON[c.reason] || c.reason : null, c.answeredCount != null ? `${c.answeredCount} câu đã làm` : null].filter(Boolean).join(' · ') || 'Phiên cùng đề' })),
+          el('button', {
+            class: 'btn small',
+            'data-session-id': c.sessionId,
+            text: 'Đúng, ghép vào phiên này',
+            onclick: async () => {
+              const res = await send({ type: M.CONFIRM_RESULT_LINK, tabId: S.tabId, data: { resultId: pl.resultId, sessionId: c.sessionId } });
+              toast(res.ok ? 'Đã ghép kết quả với phiên làm bài' : 'Không ghép được: ' + (res.error || ''));
+              load();
+            },
+          })
+        )
+      )
+    );
+  }
+
   function reviewView(tv) {
     const s = tv.session;
     const r = tv.result;
@@ -425,7 +471,7 @@
       el(
         'div',
         { class: 'card lav' },
-        el('div', { class: 'row' }, el('span', { class: 'chip blue', text: 'Review Mode' }), r && r.origin === 'submitted' ? el('span', { class: 'chip ok', text: 'Bài vừa nộp' }) : el('span', { class: 'chip', text: 'Xem lại kết quả' }), isTD ? el('span', { class: 'chip warn', text: 'Dữ liệu thử nghiệm — không tính vào phân tích' }) : null),
+        el('div', { class: 'row' }, el('span', { class: 'chip blue', text: 'Review Mode' }), r && (r.origin === 'submitted' || r.origin === 'user_linked') ? el('span', { class: 'chip ok', text: r.origin === 'user_linked' ? 'Bài đã nộp (bạn xác nhận)' : 'Bài vừa nộp' }) : el('span', { class: 'chip', text: 'Xem lại kết quả' }), isTD ? el('span', { class: 'chip warn', text: 'Dữ liệu thử nghiệm — không tính vào phân tích' }) : null),
         el('h2', { style: 'margin-top:8px', text: s.testTitle || (r && r.testTitle) || `Đề #${s.testId}` }),
         el('p', { class: 'muted small', text: `Mã kết quả: ${s.resultId || '—'}` })
       ),
@@ -444,6 +490,7 @@
         manualForm(tv)
       ),
       es ? timeCard(es, 'Thời gian làm bài (phiên đã ghép)') : el('div', { class: 'card' }, el('p', { class: 'muted small', text: 'Không có phiên làm bài khớp với kết quả này (kết quả cũ, mở lại, hoặc làm khi LAC chưa bật). LAC không tự suy đoán.' })),
+      !es ? linkCard(tv) : null,
       tagStatsCard(r && r.tagStats),
       el(
         'div',
@@ -482,8 +529,15 @@
       { class: 'card sun' },
       el('h3', { text: 'Hôm nay' }),
       t.sessions
-        ? el('p', { text: `Bạn đã dành ${fmtDur(t.visibleMs)} cho tiếng Anh trên STUDY4 · ${t.examSessions} lượt luyện đề.` })
+        ? el('p', { id: 'today-unique', text: `Bạn đã dành ${fmtDur(t.uniqueVisibleMs)} cho tiếng Anh trên STUDY4 · ${t.examSessions} lượt luyện đề.` })
         : el('p', { text: 'Chưa có phiên học nào hôm nay. Khi bạn sẵn sàng, LAC ở đây cùng bạn.' }),
+      t.sessions ? el('p', { class: 'muted small', text: `Ước tính tập trung (không trùng lặp): ${fmtDur(t.uniqueFocusedMs)}${t.intervalsApproximate ? ' (gần đúng)' : ''}.` }) : null,
+      t.overlapVisibleMs > 0
+        ? el('p', { class: 'muted small', id: 'today-overlap', text: `${fmtDur(t.overlapVisibleMs)} học song song ở nhiều tab/cửa sổ chỉ được tính một lần (tổng theo từng phiên: ${fmtDur(t.sessionSumVisibleMs)}).` })
+        : null,
+      t.unverifiedLegacyVisibleMs > 0
+        ? el('p', { class: 'muted small', text: `${fmtDur(t.unverifiedLegacyVisibleMs)} từ dữ liệu phiên bản cũ chưa có mốc thời gian chi tiết — chưa tính vào tổng, không suy đoán trùng lặp.` })
+        : null,
       o.testDataSessions ? el('p', { class: 'muted small', text: `${o.testDataSessions} phiên dữ liệu thử nghiệm không được tính.` }) : null
     );
   }
@@ -492,7 +546,7 @@
     const o = S.overview;
     if (!o || !o.recent.length) return null;
     const kind = { EXAM: 'Làm bài', REVIEW: 'Xem lại', VISIT: 'Mở trang' };
-    const st = { ACTIVE: 'đang học', SUBMIT_PENDING: 'chờ xác nhận nộp', COMPLETED: 'đã nộp', INTERRUPTED: 'tạm ngưng', ENDED: 'kết thúc' };
+    const st = { ACTIVE: 'đang học', UNKNOWN: 'tín hiệu chậm', STALE: 'mất tín hiệu', PAUSED: 'tạm dừng theo dõi', COMPLETED: 'đã nộp', INTERRUPTED: 'đã rời trang' };
     return el(
       'div',
       { class: 'card' },
@@ -503,7 +557,7 @@
         el(
           'tbody',
           {},
-          o.recent.slice(0, 8).map((s) => el('tr', {}, el('td', {}, el('div', { text: s.testTitle || `Đề #${s.testId}` }), el('div', { class: 'muted small', text: `${kind[s.kind] || s.kind} · ${st[s.status] || s.status}${s.testData ? ' · thử nghiệm' : ''}` })), el('td', { class: 'n small', text: fmtDateTime(s.lastSeenAt) })))
+          o.recent.slice(0, 8).map((s) => el('tr', {}, el('td', {}, el('div', { text: s.testTitle || `Đề #${s.testId}` }), el('div', { class: 'muted small', 'data-liveness': s.liveness || '', text: `${kind[s.kind] || s.kind} · ${st[s.liveness] || s.status}${s.testData ? ' · thử nghiệm' : ''}` })), el('td', { class: 'n small', text: fmtDateTime(s.lastSeenAt) })))
         )
       )
     );
@@ -673,13 +727,31 @@
     file.addEventListener('change', async () => {
       const f = file.files && file.files[0];
       if (!f) return;
+      const MAX = 10 * 1024 * 1024;
+      const IMPORT_ERR = {
+        file_too_large: 'File lớn hơn 10 MB',
+        malformed_json: 'File không phải JSON hợp lệ',
+        wrong_format: 'File không phải bản xuất của LAC',
+        incompatible_version: 'Phiên bản dữ liệu không tương thích',
+        schema_invalid: 'Dữ liệu không đúng lược đồ',
+        duplicate_id: 'File có mã trùng lặp',
+        orphan_event: 'File có sự kiện không thuộc phiên nào',
+      };
       try {
-        const bundle = JSON.parse(await f.text());
-        const r = await send({ type: M.IMPORT, bundle });
-        toast(r.ok ? `Đã nhập: ${r.counts.sessions} phiên, ${r.counts.events} sự kiện (bỏ qua ${r.counts.skipped} mục trùng)` : `Không nhập được: ${r.error}`, 4000);
+        if (f.size > MAX) {
+          toast('Không nhập: file lớn hơn 10 MB. Dữ liệu hiện có không thay đổi.', 4000);
+        } else {
+          // Gửi NGUYÊN VĂN nội dung file; service worker tự giới hạn dung lượng, parse và kiểm tra theo DATA_SCHEMA.
+          const r = await send({ type: M.IMPORT, text: await f.text() });
+          if (r.ok) toast(`Đã nhập: ${r.counts.sessions} phiên, ${r.counts.events} sự kiện (bỏ qua ${r.counts.skipped} mục đã có)`, 4000);
+          else {
+            const first = (r.details || [])[0];
+            toast(`Không nhập: ${IMPORT_ERR[r.error] || r.error}${first ? ` (${first.path}: ${first.message})` : ''}. Dữ liệu hiện có không thay đổi.`, 6000);
+          }
+        }
         load();
       } catch (e) {
-        toast('File JSON không hợp lệ');
+        toast('Không đọc được file. Dữ liệu hiện có không thay đổi.');
       }
       file.value = '';
     });

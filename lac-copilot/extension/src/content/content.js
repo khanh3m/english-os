@@ -139,6 +139,26 @@
     state.pausedOnce = true;
   }
 
+  /**
+   * v0.1.1: người dùng đã xoá dữ liệu cục bộ (dataEpoch đổi). Bỏ event đang chờ và outbox của trang này,
+   * dừng PageMonitor hiện tại KHÔNG gửi PAGE_LEFT (dữ liệu cũ đã bị xoá), rồi nếu vẫn được phép theo dõi thì
+   * bắt đầu một instance mới từ thời điểm này (navType "after_clear"). Không khôi phục gì từ trước khi xoá.
+   */
+  function onDataCleared(epoch) {
+    if (!Number.isInteger(epoch) || epoch === state.messenger.epoch) return;
+    const hadMonitor = !!state.monitor;
+    if (state.monitor) safe(() => state.monitor._teardown(), 'teardown_after_clear');
+    state.monitor = null;
+    state.instanceId = U.uuid();
+    state.messenger.resetForEpoch(epoch, state.instanceId);
+    state.pausedOnce = false;
+    if (hadMonitor) {
+      state.navType = 'after_clear';
+      safe(() => startMonitor(), 'startMonitor_after_clear');
+    }
+    sendTabState({ instanceId: state.instanceId, outboxPending: 0 }, true);
+  }
+
   function applySettings(next) {
     const wasAllowed = trackingAllowed();
     state.settings = next;
@@ -176,7 +196,9 @@
 
   function listen() {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'local' || !changes.settings) return;
+      if (area !== 'local') return;
+      if (changes.dataEpoch && Number.isInteger(changes.dataEpoch.newValue)) safe(() => onDataCleared(changes.dataEpoch.newValue), 'onDataCleared');
+      if (!changes.settings) return;
       const next = U.deepMerge(U.deepClone(C.DEFAULT_SETTINGS), changes.settings.newValue || {});
       safe(() => applySettings(next), 'applySettings');
     });
@@ -231,11 +253,13 @@
       if (hello && hello.ok) {
         state.messenger.tabId = hello.tabId;
         state.settings = hello.settings;
+        state.messenger.epoch = Number.isInteger(hello.dataEpoch) ? hello.dataEpoch : 0;
       }
     } catch (_) {
       // service worker chưa phản hồi: vẫn tiếp tục với settings mặc định (chưa đồng ý → không theo dõi)
     }
 
+    state.messenger.onEpochMismatch = (epoch) => safe(() => onDataCleared(epoch), 'epochMismatch');
     listen();
     const pt = state.detection.pageType;
     state.mascot = new LAC.MascotHost({

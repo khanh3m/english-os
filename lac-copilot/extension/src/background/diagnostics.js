@@ -51,6 +51,8 @@
           d.ingestCount = (d.ingestCount || 0) + ((res && res.accepted && res.accepted.length) || 0);
           d.duplicates = (d.duplicates || 0) + ((res && res.duplicates && res.duplicates.length) || 0);
           d.rejected = (d.rejected || 0) + ((res && res.rejected && res.rejected.length) || 0);
+          const dropped = res ? (Array.isArray(res.dropped) ? res.dropped.length : Number(res.dropped) || 0) : 0;
+          if (dropped) d.droppedStaleEpoch = (d.droppedStaleEpoch || 0) + dropped;
           if (res && res.rejected && res.rejected.length) {
             d.errors = d.errors || [];
             for (const r of res.rejected.slice(0, 5)) d.errors.push({ at: this.now(), where: 'ingest', message: scrub(r.reason) });

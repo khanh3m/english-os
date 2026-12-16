@@ -117,6 +117,8 @@ class Browser {
       crypto: globalThis.crypto,
       structuredClone,
       URL,
+      TextEncoder,
+      TextDecoder,
     };
     ctx.self = ctx;
     vm.createContext(ctx);
@@ -136,7 +138,24 @@ class Browser {
     this.sw = null;
   }
 
+  /** Giữ lại tin nhắn EVENTS từ content script (mô phỏng tin nhắn đang "bay" khi người dùng xoá dữ liệu). */
+  holdEvents() {
+    this.held = this.held || [];
+    this.holding = true;
+  }
+
+  async releaseEvents() {
+    this.holding = false;
+    const list = this.held || [];
+    this.held = [];
+    for (const h of list) h.resolve(await this._toServiceWorker(h.msg, h.sender).catch((e) => Promise.reject(e)));
+    return list.length;
+  }
+
   async _toServiceWorker(msg, sender) {
+    if (this.holding && msg && msg.type === 'LAC_EVENTS' && sender && sender.tab) {
+      return new Promise((resolve) => this.held.push({ msg: clone(msg), sender, resolve }));
+    }
     if (!this.swAlive) throw new Error('Could not establish connection. Receiving end does not exist.');
     const listeners = [...this.sw.onMessage._ls];
     return new Promise((resolve) => {

@@ -11,6 +11,10 @@
  *                        Không phải thời gian tập trung tuyệt đối. Khoảng lặng ngắn (đọc đoạn văn) vẫn được tính.
  *   suspendedMs        : khoảng trống bất thường giữa 2 lần đo (máy ngủ/treo) — không tính vào thời gian hiển thị.
  * Bất biến: visibleMs = estimatedFocusedMs + idleMs.
+ *
+ * v0.1.1: ghi thêm các KHOẢNG THỜI GIAN tuyệt đối (focusIntervals, visibleIntervals: [[startTs, endTs], ...]) để tính
+ * thời gian học KHÔNG TRÙNG LẶP khi nhiều tab/cửa sổ mở đồng thời. Tối đa maxIntervals khoảng; vượt ngưỡng thì gộp
+ * hai khoảng có khe hở nhỏ nhất và đặt intervalsApproximate = true (khi đó hợp các khoảng là CẬN TRÊN).
  */
 (function (root) {
   'use strict';
@@ -43,6 +47,34 @@
         suspendedMs: 0,
       };
       this.perPartVisibleMs = {};
+      this.maxIntervals = opts.maxIntervals != null ? opts.maxIntervals : 200;
+      this.focusIntervals = [];
+      this.visibleIntervals = [];
+      this.intervalsApproximate = false;
+    }
+
+    _addInterval(list, s, e) {
+      if (!(e > s)) return;
+      const last = list[list.length - 1];
+      if (last && s <= last[1]) {
+        if (e > last[1]) last[1] = e;
+        return;
+      }
+      list.push([s, e]);
+      if (list.length > this.maxIntervals) {
+        let k = 0;
+        let gap = Infinity;
+        for (let i = 0; i < list.length - 1; i++) {
+          const g = list[i + 1][0] - list[i][1];
+          if (g < gap) {
+            gap = g;
+            k = i;
+          }
+        }
+        list[k][1] = list[k + 1][1];
+        list.splice(k + 1, 1);
+        this.intervalsApproximate = true;
+      }
     }
 
     advance(ts) {
@@ -63,8 +95,10 @@
         const inter = Math.max(0, Math.min(b2, iu) - a);
         t.interactionMs += inter;
 
+        this._addInterval(this.visibleIntervals, a, b2);
         if (this.audioPlaying) {
           t.estimatedFocusedMs += seg;
+          this._addInterval(this.focusIntervals, a, b2);
         } else {
           const quietStart = a + inter;
           const quietLen = Math.max(0, b2 - quietStart);
@@ -73,6 +107,7 @@
           const quietFocused = Math.min(quietLen, Math.max(0, Math.min(b2, graceEnd) - quietStart));
           t.estimatedFocusedMs += inter + quietFocused;
           t.idleMs += quietLen - quietFocused;
+          this._addInterval(this.focusIntervals, a, a + inter + quietFocused); // phần tập trung luôn là tiền tố liên tục của đoạn
         }
         if (this.audioPlaying) t.audioMs += seg;
       } else {
@@ -114,7 +149,39 @@
       out.measuredUntil = this.lastTs;
       out.params = { ...this.params };
       out.isEstimate = true;
+      const r = (iv) => iv.map(([x, y]) => [Math.round(x), Math.round(y)]);
+      out.focusIntervals = r(this.focusIntervals);
+      out.visibleIntervals = r(this.visibleIntervals);
+      out.intervalsApproximate = this.intervalsApproximate;
       return out;
+    }
+
+    /** Hợp nhiều danh sách khoảng [[s,e],...] → danh sách đã sắp xếp, không chồng lấn. */
+    static union(lists) {
+      const all = [];
+      for (const l of lists) for (const iv of l || []) if (Array.isArray(iv) && Number.isFinite(iv[0]) && Number.isFinite(iv[1]) && iv[1] > iv[0]) all.push([iv[0], iv[1]]);
+      all.sort((x, y) => x[0] - y[0]);
+      const out = [];
+      for (const iv of all) {
+        const last = out[out.length - 1];
+        if (last && iv[0] <= last[1]) last[1] = Math.max(last[1], iv[1]);
+        else out.push(iv);
+      }
+      return out;
+    }
+
+    /** Tổng độ dài các khoảng (đã hợp), có thể cắt theo [from, to). */
+    static total(intervals, from = -Infinity, to = Infinity) {
+      let n = 0;
+      for (const [s, e] of intervals || []) n += Math.max(0, Math.min(e, to) - Math.max(s, from));
+      return n;
+    }
+
+    /** Snapshot chỉ còn số liệu tổng (dùng khi lưu payload event để không phình dữ liệu). */
+    static withoutIntervals(snap) {
+      if (!snap || typeof snap !== 'object') return snap;
+      const { focusIntervals, visibleIntervals, ...rest } = snap;
+      return rest;
     }
 
     /** Cộng nhiều snapshot (các lần tải lại trong cùng một phiên). */

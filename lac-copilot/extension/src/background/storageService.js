@@ -110,12 +110,31 @@
     }
 
     // ---------- Xoá dữ liệu ----------
+    /**
+     * "Thế hệ dữ liệu" (v0.1.1). Tăng mỗi lần người dùng xoá dữ liệu; content script gắn epoch vào mọi event
+     * và service worker bỏ event/outbox có epoch cũ → dữ liệu trước thời điểm xoá không bao giờ quay lại.
+     */
+    async getEpoch() {
+      const { dataEpoch } = await this.local.get('dataEpoch');
+      return Number.isInteger(dataEpoch) && dataEpoch >= 0 ? dataEpoch : 0;
+    }
+
+    /**
+     * Xoá toàn bộ dữ liệu cục bộ. Thứ tự quan trọng (chạy trong mutex của service worker):
+     *   1. tăng dataEpoch TRƯỚC → content script nhận onChanged, bỏ event đang chờ, xoá outbox của mình;
+     *   2. xoá IndexedDB; 3. xoá mọi khoá khác trong chrome.storage.local (outbox, diagnostics…) và storage.session.
+     * Không dùng local.clear() để settings không "chớp" về mặc định (tránh content script tưởng người dùng rút đồng ý).
+     */
     async clearAll({ keepSettings = true } = {}) {
-      const settings = keepSettings ? await this.getSettings() : null;
+      const epoch = (await this.getEpoch()) + 1;
+      await this.local.set({ dataEpoch: epoch });
       if (this.db) await this.db.clearAll();
-      await this.local.clear();
+      const all = await this.local.get(null);
+      const keep = new Set(['dataEpoch', ...(keepSettings ? ['settings'] : [])]);
+      const drop = Object.keys(all).filter((k) => !keep.has(k));
+      if (drop.length) await this.local.remove(drop);
       await this.sessionArea.clear();
-      if (settings) await this.local.set({ settings });
+      return epoch;
     }
   }
 

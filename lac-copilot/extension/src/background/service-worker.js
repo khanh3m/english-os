@@ -12,6 +12,8 @@ importScripts(
   '../shared/selectorConfig.js',
   '../shared/timeAccumulator.js',
   '../shared/resultParser.js',
+  '../shared/dataSchema.js',
+  '../shared/schemaValidator.js',
   './db.js',
   './storageService.js',
   './eventQueue.js',
@@ -54,6 +56,27 @@ importScripts(
     sync.syncOnce().catch((e) => diag.recordError('sync', e));
   }, 5000);
 
+  // v0.1.1: phát hiện phiên mất tín hiệu không chỉ khi SW khởi động mà cả khi mở Side Panel và khi nhận event mới
+  // (giới hạn 1 lần/60 giây). Không cần quyền "alarms".
+  const sweepState = { lastAt: 0, count: 0 };
+  function maybeSweep(force) {
+    const now = Date.now();
+    if (!force && now - sweepState.lastAt < 60000) return Promise.resolve(0);
+    sweepState.lastAt = now;
+    sweepState.count++;
+    return exclusive(() => tracker.sweep()).catch((e) => {
+      diag.recordError('sweep', e);
+      return 0;
+    });
+  }
+
+  /** epoch của event: trường epoch của event, nếu không có thì của outbox, nếu không có nữa thì 0 (dữ liệu v0.1.0). */
+  function eventEpoch(e, box) {
+    if (e && Number.isInteger(e.epoch)) return e.epoch;
+    if (box && Number.isInteger(box.epoch)) return box.epoch;
+    return 0;
+  }
+
   async function trackingAllowed() {
     const s = await storage.getSettings();
     return s.consentGiven && !s.trackingPaused;
@@ -62,10 +85,20 @@ importScripts(
   async function drainOutboxes() {
     if (!(await trackingAllowed())) return 0;
     const boxes = await storage.listOutboxes();
+    const epoch = await storage.getEpoch();
     let n = 0;
     for (const box of boxes) {
-      if (Array.isArray(box.events) && box.events.length) {
-        const res = await tracker.ingest(box.events, { tabId: box.tabId != null ? box.tabId : null, source: 'outbox' });
+      // Outbox ghi trước lần xoá dữ liệu gần nhất (hoặc ghi lại muộn do race) → bỏ, không bao giờ nhập lại.
+      const fresh = Array.isArray(box.events) ? box.events.filter((e) => eventEpoch(e, box) === epoch) : [];
+      if (Array.isArray(box.events) && fresh.length !== box.events.length) {
+        await diag.recordIngest({ accepted: [], duplicates: [], rejected: [], dropped: box.events.length - fresh.length, droppedReason: 'stale_epoch' });
+        if (!fresh.length) {
+          await storage.removeOutbox(box.key);
+          continue;
+        }
+      }
+      if (fresh.length) {
+        const res = await tracker.ingest(fresh, { tabId: box.tabId != null ? box.tabId : null, source: 'outbox' });
         n += res.accepted.length;
         await diag.recordIngest(res);
       }
@@ -85,6 +118,8 @@ importScripts(
   function boot(reason) {
     return exclusive(async () => {
       await diag.recordSwStart();
+      sweepState.lastAt = Date.now();
+      sweepState.count++;
       await tracker.sweep();
       await drainOutboxes();
       await queue.prune({ syncedOlderThanDays: 30 });
@@ -130,17 +165,25 @@ importScripts(
           contentVersion: msg.contentVersion || null,
         }, { replace: true });
         broadcast(tabId);
-        return { ok: true, tabId, settings };
+        return { ok: true, tabId, settings, dataEpoch: await storage.getEpoch() };
       }
       case M.EVENTS: {
         if (!fromTab) return { ok: false, error: 'tab_only' };
         const events = Array.isArray(msg.events) ? msg.events.slice(0, 500) : [];
         if (!(await trackingAllowed())) return { ok: true, paused: true, accepted: [], dropped: events.map((e) => e && e.eventId) };
         const res = await exclusive(async () => {
-          const r = await tracker.ingest(events, { tabId, source: 'content' });
+          // Kiểm tra epoch BÊN TRONG mutex: tin nhắn gửi trước khi xoá nhưng tới sau khi xoá sẽ bị bỏ.
+          const epoch = await storage.getEpoch();
+          const fresh = events.filter((e) => eventEpoch(e) === epoch);
+          const stale = events.filter((e) => eventEpoch(e) !== epoch).map((e) => e && e.eventId);
+          const r = fresh.length ? await tracker.ingest(fresh, { tabId, source: 'content' }) : { accepted: [], duplicates: [], rejected: [], derived: [], instances: {} };
+          r.dropped = stale;
+          r.dataEpoch = epoch;
+          if (stale.length) r.epochMismatch = true;
           await diag.recordIngest(r);
           return r;
         });
+        maybeSweep(false);
         const inst = msg.instanceId && res.instances[msg.instanceId];
         if (inst) await storage.setTabState(tabId, { instanceId: msg.instanceId, sessionId: inst.sessionId, lastPersistedAt: Date.now() });
         broadcast(tabId);
@@ -177,14 +220,17 @@ importScripts(
         return { ok: true, settings };
       }
       case M.GET_TAB_VIEW:
+        await maybeSweep(false);
         return { ok: true, view: await LAC.Views.getTabView({ db, storage, queue, tabId }) };
       case M.GET_OVERVIEW:
+        await maybeSweep(false);
         return { ok: true, overview: await LAC.Views.getOverview({ db, storage, queue }) };
       case M.SAVE_NOTE:
       case M.SAVE_REVIEW_ITEM:
       case M.SAVE_KNOWLEDGE:
       case M.DELETE_KNOWLEDGE:
       case M.SAVE_MANUAL_RESULT:
+      case M.CONFIRM_RESULT_LINK:
       case M.FLAG_TEST_DATA: {
         if (!fromExt) return { ok: false, error: 'extension_only' };
         const fn = {
@@ -194,6 +240,7 @@ importScripts(
           [M.DELETE_KNOWLEDGE]: () => tracker.deleteKnowledge(msg.knowledgeId),
           [M.SAVE_MANUAL_RESULT]: () => tracker.saveManualResult(msg.data || {}),
           [M.FLAG_TEST_DATA]: () => tracker.flagTestData(msg.data || {}),
+          [M.CONFIRM_RESULT_LINK]: () => tracker.confirmResultLink(msg.data || {}),
         }[msg.type];
         const res = await exclusive(fn);
         broadcast(msg.tabId);
@@ -211,15 +258,21 @@ importScripts(
       }
       case M.IMPORT: {
         if (!fromExt) return { ok: false, error: 'extension_only' };
-        const counts = await exclusive(() => LAC.JsonExport.importBundle({ db, bundle: msg.bundle }));
-        broadcast(null);
-        return { ok: true, counts };
+        if (typeof msg.text !== 'string') return { ok: false, error: 'invalid_input' };
+        try {
+          const counts = await exclusive(() => LAC.JsonExport.importText({ db, text: msg.text }));
+          broadcast(null);
+          return { ok: true, counts };
+        } catch (e) {
+          if (e && e.code && e instanceof LAC.JsonExport.ImportError) return { ok: false, error: e.code, message: e.message, details: (e.details || []).slice(0, 10) };
+          throw e;
+        }
       }
       case M.CLEAR_ALL: {
         if (!fromExt) return { ok: false, error: 'extension_only' };
-        await exclusive(() => storage.clearAll({ keepSettings: msg.keepSettings !== false }));
+        const dataEpoch = await exclusive(() => storage.clearAll({ keepSettings: msg.keepSettings !== false }));
         broadcast(null);
-        return { ok: true };
+        return { ok: true, dataEpoch };
       }
       case M.GET_DIAGNOSTICS:
         return { ok: true, report: await diag.report({ tabId, manifest }) };
@@ -251,5 +304,5 @@ importScripts(
   // Chạy ngay mỗi lần service worker khởi động (cài mới, mở trình duyệt, hoặc được đánh thức sau khi bị dừng).
   boot('sw_start');
   // Phục vụ kiểm thử E2E (không lộ dữ liệu ra ngoài extension).
-  self.__LAC_SW__ = { db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive };
+  self.__LAC_SW__ = { db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState };
 })();

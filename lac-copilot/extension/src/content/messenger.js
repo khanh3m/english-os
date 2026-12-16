@@ -29,6 +29,34 @@
       this._serial = U.createMutex();
       this.lastPersistedAt = null;
       this.lastError = null;
+      this.epoch = null; // dataEpoch nhận từ service worker (HELLO / onChanged)
+      this.onEpochMismatch = null;
+    }
+
+    /**
+     * Người dùng vừa xoá dữ liệu (dataEpoch đổi): bỏ mọi event đang chờ, xoá outbox của instance hiện tại.
+     * Sau đó các event mới mang epoch mới. Không gửi gì về service worker.
+     */
+    resetForEpoch(epoch, newInstanceId) {
+      clearTimeout(this._flushTimer);
+      this._flushTimer = null;
+      this.pending.clear();
+      this.retryMs = 1000;
+      const oldKey = this.key;
+      this.epoch = epoch;
+      if (newInstanceId) {
+        this.instanceId = newInstanceId;
+        this.key = 'outbox:' + newInstanceId;
+        this.localSeq = 0;
+      }
+      return this._serial(async () => {
+        if (!this._alive()) return;
+        try {
+          await this.chrome.storage.local.remove(oldKey);
+        } catch (_) {
+          /* ignore */
+        }
+      });
     }
 
     _alive() {
@@ -66,7 +94,7 @@
         if (!this._alive()) return;
         const events = [...this.pending.values()];
         try {
-          if (events.length) await this.chrome.storage.local.set({ [this.key]: { instanceId: this.instanceId, tabId: this.tabId, events, updatedAt: Date.now() } });
+          if (events.length) await this.chrome.storage.local.set({ [this.key]: { instanceId: this.instanceId, tabId: this.tabId, epoch: this.epoch, events, updatedAt: Date.now() } });
           else await this.chrome.storage.local.remove(this.key);
         } catch (e) {
           this.lastError = 'outbox_write_failed';
@@ -76,6 +104,7 @@
 
     /** Ghi nhận event (đã chuẩn hoá) — lưu outbox rồi gửi. */
     async enqueue(event, { immediate = true } = {}) {
+      if (event.epoch == null && Number.isInteger(this.epoch)) event.epoch = this.epoch;
       if (event.eventType !== C.EventType.HEARTBEAT) {
         this.pending.set(event.eventId, event);
         await this._persistOutbox();
@@ -118,6 +147,13 @@
       for (const id of done) if (this.pending.delete(id)) removed++;
       if (removed) await this._persistOutbox();
       if (res.accepted && res.accepted.length) this.lastPersistedAt = Date.now();
+      if (res.epochMismatch && Number.isInteger(res.dataEpoch) && res.dataEpoch !== this.epoch && this.onEpochMismatch) {
+        try {
+          this.onEpochMismatch(res.dataEpoch);
+        } catch (_) {
+          /* ignore */
+        }
+      }
       try {
         this.onResponse(res);
       } catch (_) {

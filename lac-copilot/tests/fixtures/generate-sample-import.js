@@ -23,7 +23,7 @@ const { backend, page, clock } = require('../helpers/env.js');
   const bundle = await LAC.JsonExport.buildBundle({ db: b.db, settings: null, selectorVersion: LAC.SelectorConfig.selectorVersion, now: now() });
   for (const k of Object.keys(bundle.data)) for (const x of bundle.data[k]) { x.testData = false; if ('testDataReason' in x) x.testDataReason = null; }
   bundle.counts.testDataSessions = 0;
-  bundle._note = 'Mẫu kiểm thử (mock). resultId 39997781 = dữ liệu khảo sát Phase 1 → khi nhập phải được gắn testData.';
+  // v0.1.1: lược đồ strict → không thêm trường ghi chú vào bundle (ghi chú nằm ở đầu file này và trong TEST_REPORT.md).
   fs.writeFileSync(path.join(__dirname, 'sample-import-39997781.json'), JSON.stringify(bundle, null, 2) + '\n');
   console.log('sample-import-39997781.json:', bundle.counts);
 })();

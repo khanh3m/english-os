@@ -260,7 +260,7 @@ test('xuất, xem và xóa dữ liệu cục bộ', async () => {
   const c = await b.sendFromExtensionPage({ type: 'LAC_CLEAR_ALL' });
   assert.equal(c.ok, true);
   assert.equal((await b.all('events')).length, 0);
-  const imp = await b.sendFromExtensionPage({ type: 'LAC_IMPORT', bundle: ex.bundle });
+  const imp = await b.sendFromExtensionPage({ type: 'LAC_IMPORT', text: JSON.stringify(ex.bundle) });
   assert.equal(imp.counts.events, ex.bundle.data.events.length);
   await b.shutdown();
 });

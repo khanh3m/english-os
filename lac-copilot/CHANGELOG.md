@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.1.1] — 2026-12-16 · Phase 2.1 (Independent Acceptance Review & Hardening)
+
+Bản sửa lỗi sau đợt nghiệm thu độc lập (kết luận CONDITIONAL PASS). Không đổi kiến trúc, không bỏ tính năng,
+không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTANCE_FIX_REPORT.md](ACCEPTANCE_FIX_REPORT.md).
+
+### Sửa lỗi
+- **P1 — Ghép nhầm kết quả** (`sessionTracker.js`): `EXAM_SUBMITTED`/`COMPLETED` chỉ khi có ý định nộp còn hiệu lực
+  (`navigated`, hoặc `dialog_open`/`pending` kèm CẢ cùng tab VÀ referrer trang đề) trong 10 phút. Ý định `canceled`/`unresolved`
+  và "cùng tab + cùng testId" không còn là bằng chứng. resultId nhỏ hơn resultId lớn nhất đã biết bị coi là kết quả cũ (heuristic).
+  Trường hợp mơ hồ (kể cả nghi tự nộp khi hết giờ) → `RESULT_OBSERVED` + ứng viên (`resultCandidates`, `candidateSessionIds`),
+  phiên giữ nguyên trạng thái. Thêm đối soát muộn khi `SUBMIT_NAVIGATION` tới sau trang kết quả, và nút
+  **"Đúng, ghép vào phiên này"** trong Review Mode (`LAC_CONFIRM_RESULT_LINK`, origin `user_linked`).
+- **P1 — Kiểm tra file nhập JSON** (`jsonExport.js`): kiểm tra TOÀN BỘ theo `DATA_SCHEMA.json` bằng validator nhúng
+  (`shared/schemaValidator.js` + `shared/dataSchema.js`, không thư viện ngoài, không mạng). Lược đồ 1.1.0 strict: kiểu,
+  bắt buộc, UUID, timestamp (2000–2100), enum, giới hạn số/độ dài/số phần tử, độ sâu ≤ 12, cấm thuộc tính ngoài lược đồ và tên
+  khoá nhạy cảm (password/cookie/token/secret/csrf/transcript/explanation/html/`__proto__`…). Giới hạn file 10 MB (đếm byte UTF-8,
+  trước khi parse). Phát hiện khoá trùng trong file và event không thuộc phiên nào. Kiểm tra xong mới ghi, ghi trong MỘT transaction
+  → file lỗi không làm thay đổi DB. Nhập lại nhiều lần không nhân bản. Settings trong file không được nhập. Side panel gửi nguyên văn file.
+- **P2 — Cộng trùng thời gian học** (`views.js`, `timeAccumulator.js`): TimeAccumulator ghi khoảng thời gian tuyệt đối
+  (`focusIntervals`, `visibleIntervals`, tối đa 200 khoảng, cờ `intervalsApproximate`). "Hôm nay" tách `sessionSum*` (tổng từng phiên)
+  và `unique*` (hợp các khoảng, cắt theo ngày) + `overlap*`. Dữ liệu cũ không có khoảng → `unverifiedLegacy*`, không suy đoán.
+  Khoảng thời gian chỉ lưu ở instance, không nhân bản vào từng event.
+- **P2 — Phiên mất tín hiệu**: quét khi SW khởi động, khi mở Side Panel (GET_OVERVIEW/GET_TAB_VIEW) và khi nhận event mới
+  (tối đa 1 lần/60 giây; không cần quyền `alarms`). Phiên `stale` kết thúc tại tín hiệu cuối (`endedAt = lastSeenAt`).
+  Trạng thái tín hiệu `ACTIVE / UNKNOWN / STALE / PAUSED / INTERRUPTED / COMPLETED` hiển thị ở side panel.
+  Tạm dừng theo dõi → `endReason: tracking_paused`.
+- **P2 — Xoá dữ liệu & outbox**: thêm `dataEpoch` (thế hệ dữ liệu). Content script gắn epoch vào mọi event và outbox;
+  service worker kiểm tra epoch BÊN TRONG mutex và bỏ event/outbox cũ (`dropped`, đếm ở chẩn đoán `droppedStaleEpoch`).
+  `clearAll` tăng epoch trước, không còn dùng `local.clear()` (settings không "chớp" về mặc định → không phát `PAGE_LEFT` giả).
+  Content script nhận epoch mới → bỏ event đang chờ, xoá outbox, bắt đầu instance mới (`navType: after_clear`).
+- Lỗi phát hiện thêm: `DATA_SCHEMA` 1.0.0 không chấp nhận `source: "manual_entry"` mà code ghi khi nhập kết quả tay → đã bổ sung.
+
+### Bàn giao & kiểm thử
+- Hai gói: `lac-copilot-v0.1.1-install.zip` (bản cài) và `lac-copilot-v0.1.1-source.zip` (mã nguồn + `package.json` +
+  `package-lock.json` + toàn bộ test, fixtures, trình sinh fixture, công cụ). Hướng dẫn: [TESTING.md](TESTING.md).
+- `playwright` 1.63.0 vào devDependencies (khoá phiên bản), `.nvmrc`, script `test:fast`.
+- Test mới: `resultMatching` (11), `importValidation` (12), `timeAndLiveness` (10), `dom/clearData` (5), `e2e/hardening` (4).
+  Tổng: 111 unit + 20 mock DOM + 14 E2E.
+- Phiên bản: extension 0.1.1, schema dữ liệu 1.1.0 (tương thích ngược khi nhập file 1.0.0).
+
 ## [0.1.0] — 2026-12-16
 
 Bản đầu tiên của LAC AI Copilot (Phase 2). Chỉ lưu cục bộ, chưa có backend, chưa có AI API.

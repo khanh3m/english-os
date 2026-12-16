@@ -1,23 +1,23 @@
-# Hướng dẫn cài đặt LAC AI Copilot v0.1
+# Hướng dẫn cài đặt LAC AI Copilot v0.1.1
 
 Thời gian: khoảng 3 phút. Không cần tài khoản, máy chủ hay API key.
 
 ## Yêu cầu
 
 - Google Chrome **phiên bản 116 trở lên** trên máy tính (Windows / macOS / Linux). Kiểm tra tại `chrome://settings/help`.
-- File `lac-copilot-v0.1.zip`.
+- File `lac-copilot-v0.1.1-install.zip`.
 
 ## Bước 1. Giải nén
 
-Giải nén `lac-copilot-v0.1.zip`, bạn sẽ có thư mục:
+Giải nén `lac-copilot-v0.1.1-install.zip`, bạn sẽ có thư mục:
 
 ```
-lac-copilot-v0.1/
+lac-copilot-v0.1.1/
 ├── extension/        ← thư mục cần chọn ở Bước 3
 ├── README.md, INSTALL_GUIDE.md, ...
 ```
 
-Đặt thư mục này ở nơi cố định, ví dụ `Documents/lac-copilot-v0.1`. **Không xoá hoặc di chuyển thư mục sau khi cài.** Chrome tải tiện ích trực tiếp từ thư mục này.
+Đặt thư mục này ở nơi cố định, ví dụ `Documents/lac-copilot-v0.1.1`. **Không xoá hoặc di chuyển thư mục sau khi cài.** Chrome tải tiện ích trực tiếp từ thư mục này.
 
 ## Bước 2. Bật chế độ nhà phát triển
 
@@ -27,7 +27,7 @@ lac-copilot-v0.1/
 ## Bước 3. Tải tiện ích
 
 1. Bấm **Load unpacked** (Tải tiện ích đã giải nén).
-2. Chọn thư mục `lac-copilot-v0.1/extension`. Đây là thư mục chứa file `manifest.json`.
+2. Chọn thư mục `lac-copilot-v0.1.1/extension`. Đây là thư mục chứa file `manifest.json`.
 3. Thẻ **LAC AI Copilot 0.1.0** xuất hiện, không có dòng lỗi màu đỏ.
 
 Nếu Chrome báo *"Manifest file is missing or unreadable"*, bạn đã chọn nhầm thư mục ngoài. Hãy chọn thư mục `extension` bên trong.
@@ -64,6 +64,7 @@ Trước khi bấm nút này, LAC **không ghi lại bất kỳ dữ liệu nào
 1. Xuất JSON để sao lưu.
 2. Giải nén bản mới đè lên thư mục cũ, hoặc đặt ở thư mục mới rồi Load unpacked lại.
 3. Ở `chrome://extensions`, bấm nút ↻ (Reload) trên thẻ LAC AI Copilot. Tải lại các tab STUDY4 đang mở.
+4. Từ 0.1.0 lên 0.1.1: dữ liệu cũ được giữ nguyên. Phiên cũ không có mốc thời gian chi tiết nên phần "Hôm nay" ghi riêng thời gian đó là "dữ liệu phiên bản cũ". File JSON xuất từ 0.1.0 vẫn nhập được.
 
 Bấm Reload **không xoá dữ liệu**. **Gỡ tiện ích (Remove) sẽ xoá toàn bộ dữ liệu cục bộ**, vì vậy hãy xuất JSON trước khi gỡ.
 

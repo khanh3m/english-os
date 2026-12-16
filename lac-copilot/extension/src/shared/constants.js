@@ -7,9 +7,9 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.1.0';
+  const EXTENSION_VERSION = '0.1.1';
   /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích. */
-  const SCHEMA_VERSION = '1.0.0';
+  const SCHEMA_VERSION = '1.1.0';
 
   const PageType = Object.freeze({
     HOME: 'HOME',
@@ -185,6 +185,7 @@
     LIST_KNOWLEDGE: 'LAC_LIST_KNOWLEDGE',
     SAVE_MANUAL_RESULT: 'LAC_SAVE_MANUAL_RESULT',
     FLAG_TEST_DATA: 'LAC_FLAG_TEST_DATA',
+    CONFIRM_RESULT_LINK: 'LAC_CONFIRM_RESULT_LINK',
     EXPORT: 'LAC_EXPORT',
     IMPORT: 'LAC_IMPORT',
     CLEAR_ALL: 'LAC_CLEAR_ALL',

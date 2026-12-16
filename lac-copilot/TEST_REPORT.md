@@ -1,24 +1,121 @@
-# LAC AI Copilot v0.1.0 — Báo cáo kiểm thử
+# LAC AI Copilot v0.1.1 — Báo cáo kiểm thử
 
-Ngày chạy: 16/12/2026 · Node v22.23.5 · Playwright 1.63.0 · Chromium 158.0.8127.88 (headless) · Linux.
+Ngày chạy: 16/12/2026 · Node v22.23.5 · Playwright 1.63.0 · Chromium (bản cài sẵn `/opt/pw-browsers/chromium-1243`, headless) · Linux.
+Phạm vi: Phase 2.1 — hardening & regression. Toàn bộ số liệu dưới đây là **kết quả chạy thật** của các lệnh ghi trong `TESTING.md`
+trên mã nguồn trong gói `lac-copilot-v0.1.1-source.zip`. Có thể chạy lại để đối chiếu.
 
 ## Kết luận ngắn
 
 | Loại kiểm thử | Môi trường | Số test | Kết quả | Thời gian |
 |---|---|---:|---|---:|
-| **Unit test** | Node `node:test` + fake-indexeddb + jsdom | 78 | **78/78 đạt** | ~1,4 giây |
-| **Mock DOM test** | Content scripts thật trong JSDOM + service worker thật trong `vm` (chrome API giả) + mock fixtures | 15 | **15/15 đạt** | ~18 giây |
-| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 10 | **10/10 đạt** | ~38 giây |
+| **Unit test** | Node `node:test` + fake-indexeddb + jsdom + Ajv (đối chiếu) | 111 (78 cũ + 33 mới) | **111/111 đạt** | ~2,0 giây |
+| **Mock DOM test** | Content scripts thật trong JSDOM + service worker thật trong `vm` (chrome API giả) + mock fixtures | 20 (15 cũ + 5 mới) | **20/20 đạt** | ~18 giây |
+| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 14 (10 cũ + 4 mới) | **14/14 đạt** | ~61 giây |
 | **Kiểm thử trên STUDY4 thật** | — | 0 | **CHƯA THỰC HIỆN** | — |
 
 > ⚠️ **Chưa kiểm thử trên STUDY4 thật.** Mọi trang STUDY4 trong báo cáo này là **mock fixtures** dựng theo cấu trúc DOM ghi trong `STUDY4_DOM_REPORT.md` (Phase 1). Nội dung là giả.
 > Trong E2E, Chromium được chạy với `--host-resolver-rules=MAP * ~NOTFOUND` và `--proxy-server=direct://`, nên không thể truy cập study4.com thật. Không có lượt luyện đề nào được tạo trên tài khoản thật.
 
-Chạy lại toàn bộ:
+Chạy lại toàn bộ (chi tiết trong `TESTING.md`):
 
 ```bash
-npm install && npm test
+npm ci
 ```
+
+```bash
+npm test
+```
+
+## 0. Kiểm thử mới của Phase 2.1
+
+### 0.1 File test
+
+| File | Loại | Số test | Nội dung |
+|---|---|---:|---|
+| `tests/unit/resultMatching.test.js` | Unit | 11 | P1 ghép nhầm kết quả: intent canceled/unresolved/hết hạn, không có intent, nghi tự nộp khi hết giờ, rào chắn resultId cũ, race dialog/navigation + đối soát muộn, xác nhận thủ công |
+| `tests/unit/importValidation.test.js` | Unit | 12 | P1 kiểm tra file import: JSON hỏng, > 10 MB, sai kiểu/enum/UUID/timestamp, khoá lạ và khoá nhạy cảm, lồng sâu, id trùng, event mồ côi, nhập nguyên tử, bản xuất v0.1.0, đối chiếu Ajv 400 biến thể |
+| `tests/unit/timeAndLiveness.test.js` | Unit | 10 | P2 cộng trùng thời gian (khoảng, hợp, dữ liệu legacy) và P2 phiên mất tín hiệu (liveness, sweep, endedAt) |
+| `tests/dom/clearData.test.js` | Mock DOM | 5 | P2 xoá dữ liệu và outbox: event đang bay, PAGE_ENTERED đang bay, outbox ghi muộn + SW khởi động lại, settings/epoch, quét stale khi mở Side Panel |
+| `tests/e2e/hardening.e2e.test.js` | E2E | 4 | Các bản sửa P1/P2 trong Chrome thật với extension thật |
+
+### 0.2 Đối chứng trước / sau (cùng một bộ test chạy trên mã v0.1.0 và v0.1.1)
+
+Mã v0.1.0 lấy từ commit `b14868e`. Test mới được chép sang bản v0.1.0 và chạy nguyên trạng.
+
+| Bộ test | v0.1.0 | v0.1.1 | Ghi chú về nguyên nhân fail trên v0.1.0 |
+|---|---|---|---|
+| `resultMatching` | 2 đạt / 9 fail | 11/11 | Fail do **hành vi**: phiên bị COMPLETED khi intent đã huỷ, kết quả cũ được ghép… |
+| `importValidation` | 2 đạt / 10 fail | 12/12 | Fail do **hành vi**: `sessions:"x"` được chấp nhận rồi ném TypeError; khoá nhạy cảm được nhập… |
+| `timeAndLiveness` | 1 đạt / 9 fail | 10/10 | Phần lớn do **hành vi** (cộng trùng 2 giờ, phiên ACTIVE 3 giờ sau khi Chrome đóng); một số do thiếu API mới (`liveness`, `union`) |
+| `clearData` | 0 đạt / 5 fail | 5/5 | 2 test fail do **hành vi** (dữ liệu trước khi xoá xuất hiện lại: expected 0, actual 1 và expected 0, actual 2). 3 test fail vì v0.1.0 chưa có trường/API mới (`dropped`, `dataEpoch`, `sweepState`) — không tính là bằng chứng tái hiện |
+
+Script tái hiện độc lập (không qua bộ test) cũng cho cùng kết luận: trên v0.1.0, `matchResult` với intent đã huỷ trả confidence `medium` và phiên thành COMPLETED; `validateBundle({sessions:"x"})` = true; hai tab chồng 30 phút cộng thành 2 giờ; phiên vẫn ACTIVE sau 3 giờ không tín hiệu.
+
+### 0.3 Kết quả từng test mới (lần chạy cuối)
+
+**Unit — resultMatching (11/11 đạt)**
+- ✔ P1 tái hiện: phiên ACTIVE + intent CANCELED + resultId cũ chưa biết, cùng tab/testId, navigate → KHÔNG COMPLETED
+- ✔ matchResult trực tiếp: canceled + same_tab → decision candidate, confidence low (không phải medium)
+- ✔ chỉ cùng tab + cùng testId, không có ý định nộp → ứng viên no_submit_intent, phiên giữ nguyên
+- ✔ nghi tự nộp khi hết giờ (chưa xác minh): ghi lý do possible_timeout_autosubmit, KHÔNG tự xác nhận
+- ✔ intent UNRESOLVED (reload khi đang chờ nộp) → không là bằng chứng hoàn thành
+- ✔ intent NAVIGATED nhưng đã quá 10 phút → ứng viên submit_intent_expired
+- ✔ dialog_open + cùng tab + referrer trang đề (race: SUBMIT_NAVIGATION chưa tới) → COMPLETED
+- ✔ dialog_open + chỉ cùng tab (không referrer) → chưa đủ; SUBMIT_NAVIGATION đến muộn → đối soát xác nhận
+- ✔ rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → kết quả cũ, không ghép dù có intent navigated
+- ✔ người dùng xác nhận liên kết → COMPLETED (user_linked); không cho xác nhận lần 2 / sai đề / phiên đã xong
+- ✔ luồng nộp chuẩn (intent → dialog → navigation → kết quả) vẫn là high + không tạo lượt làm bài phụ
+
+**Unit — importValidation (12/12 đạt)**
+- ✔ bản xuất v0.1.1 (dữ liệu phong phú) hợp lệ theo cả validator nhúng và Ajv; nhập thành công
+- ✔ P1 tái hiện: data.sessions là chuỗi → bị từ chối (schema_invalid), không ném TypeError, DB giữ nguyên
+- ✔ JSON hỏng / không phải object / sai định dạng / sai phiên bản lớn
+- ✔ file quá lớn (> 10 MB) bị từ chối TRƯỚC khi parse
+- ✔ sai kiểu / thiếu trường bắt buộc / UUID sai / timestamp sai / enum sai / vượt giới hạn số
+- ✔ thuộc tính ngoài lược đồ và khoá nhạy cảm bị từ chối (không nhập dữ liệu không được phép)
+- ✔ payload lồng quá sâu (> 12 cấp) bị từ chối
+- ✔ khoá trùng trong cùng một file → duplicate_id; event không thuộc phiên nào → orphan_event
+- ✔ nhập lại nhiều lần không nhân bản dữ liệu; globalSeq vẫn duy nhất
+- ✔ nhập là NGUYÊN TỬ: lỗi ghi giữa chừng (vi phạm unique index) → huỷ toàn bộ, DB giữ nguyên
+- ✔ settings trong file KHÔNG được nhập; bản xuất v0.1.0 (schema 1.0.0) vẫn nhập được
+- ✔ validator nhúng và Ajv cho cùng kết luận trên 400 biến thể ngẫu nhiên của bản xuất
+
+**Unit — timeAndLiveness (10/10 đạt)**
+- ✔ TimeAccumulator: tổng các khoảng tuyệt đối = estimatedFocusedMs / visibleMs (mô phỏng ngẫu nhiên)
+- ✔ TimeAccumulator: vượt maxIntervals → gộp khe nhỏ nhất, cờ intervalsApproximate, không vượt giới hạn
+- ✔ TimeAccumulator.union / total: hợp khoảng chồng lấn, cắt theo ngày
+- ✔ P2 tái hiện: hai tab học song song 1 giờ, chồng nhau 30 phút → không trùng lặp = 1g30, tổng từng phiên = 2g
+- ✔ dữ liệu cũ (v0.1.0, không có khoảng thời gian) → báo riêng unverifiedLegacy, không suy đoán trùng lặp
+- ✔ cleanTime: bỏ khoá lạ, số âm và khoảng hỏng trong snapshot thời gian từ content script
+- ✔ P2 tái hiện: Chrome đóng đột ngột, 3 giờ sau sweep → INTERRUPTED stale, endedAt = tín hiệu cuối (không cộng giờ ảo)
+- ✔ liveness: ACTIVE ≤ 90s · UNKNOWN (chậm) · STALE · PAUSED · INTERRUPTED · COMPLETED
+- ✔ PAGE_LEFT do tạm dừng theo dõi → endReason tracking_paused (PAUSED), không phải rời trang
+- ✔ dữ liệu không mất khi SW/Chrome dừng đột ngột: sweep ở lần khởi động sau giữ nguyên thời gian & tiến độ
+
+**Mock DOM — clearData (5/5 đạt)**
+- ✔ tin nhắn EVENTS gửi TRƯỚC khi xoá nhưng tới SW SAU khi xoá → bị bỏ (dropped), không tái xuất hiện
+- ✔ PAGE_ENTERED đang bay đúng lúc xoá (race enqueue/flush ↔ clearAll) → không tạo lại phiên từ trước khi xoá
+- ✔ outbox ghi trước khi xoá (có PAGE_ENTERED) bị ghi lại muộn + SW khởi động lại → không nhập lại dữ liệu cũ
+- ✔ xoá dữ liệu: settings giữ nguyên, không phát PAGE_LEFT giả, dataEpoch tăng và content script nhận epoch mới
+- ✔ P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên mất tín hiệu — không cần quyền alarms
+
+**E2E — hardening (4/4 đạt, Chromium thật + trang mock)**
+- ✔ P1: hủy nộp rồi mở kết quả CŨ cùng tab → KHÔNG tự COMPLETED; người dùng xác nhận trong side panel → COMPLETED
+- ✔ P1: nhập JSON từ side panel — file hợp lệ được nhập; file sai lược đồ / JSON hỏng bị từ chối, DB không đổi
+- ✔ P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
+- ✔ P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật). Số đo lần chạy cuối:
+  tổng theo phiên 13 371 ms, không trùng lặp 6 935 ms, phần song song 6 436 ms (13 371 = 6 935 + 6 436).
+
+### 0.4 Regression (test cũ của v0.1.0)
+
+Toàn bộ 78 unit + 15 mock DOM + 10 E2E của v0.1.0 vẫn đạt trên v0.1.1. Thay đổi duy nhất trong test cũ là cập nhật theo giao diện mới, không nới lỏng kiểm tra:
+
+| Test cũ | Thay đổi | Lý do |
+|---|---|---|
+| `securityStatic` (manifest) | Kiểm tra phiên bản `0.1.1` và `EXTENSION_VERSION` khớp manifest | Nâng phiên bản |
+| `extension.e2e` (cài đặt) | Kiểm tra `0.1.1` | Nâng phiên bản |
+| `contentPipeline` (xuất/nhập) | IMPORT gửi `text` (chuỗi JSON) thay vì object | SW tự parse để kiểm tra kích thước + lược đồ |
+| `queueSyncExport` (testData) | Gỡ cờ bằng `testData:false` thay vì xoá trường | Lược đồ strict yêu cầu trường `testData` |
 
 ## 1. Mock fixtures (`tests/fixtures/`)
 
@@ -34,7 +131,8 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 | `result-practice.template.html` | Trang kết quả: 3 đúng / 4 sai / 3 bỏ qua, 30%, 0:05:12, bảng tag, danh sách đáp án |
 | `review-practice.template.html` | Trang chữa đề: transcript, giải thích, đáp án đúng, trạng thái câu |
 | `test-info.html`, `test-list.html`, `analytics.html`, `login.html`, `error-404.html` | Các trang khác |
-| `sample-import-39997781.json` | Mẫu JSON Export chứa result 39997781 (đã gỡ cờ testData để kiểm tra việc tự gắn lại) |
+| `sample-import-39997781.json` | Mẫu JSON Export (schema 1.1.0) chứa result 39997781 (đã gỡ cờ testData để kiểm tra việc tự gắn lại). Sinh lại bằng `generate-sample-import.js` |
+| `legacy-v0.1.0-export.json` | Bản xuất thật do v0.1.0 tạo (schema 1.0.0), dùng để kiểm tra nâng cấp và dữ liệu thời gian legacy |
 
 **Chuỗi canh gác:** câu hỏi, lựa chọn, đáp án, lựa chọn của người dùng, transcript, lời giải, đáp án đúng, csrf token, uid, extra_data và tên hồ sơ đều chứa chuỗi `SECRET_*`. Các test bảo mật khẳng định chuỗi này **không bao giờ** xuất hiện trong IndexedDB, `chrome.storage`, file xuất, chẩn đoán hay kết quả probe.
 
@@ -61,7 +159,11 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 | Missing selectors | ✅ | ✅ | | Fallback, selector hỏng, UNVERIFIED; health check báo `missingRequired`; tiến độ = null |
 | Service worker restart | ✅ | ✅ | ✅ | E2E dùng CDP `ServiceWorker.stopAllWorkers`: event không mất, không trùng |
 | Extension storage | ✅ | ✅ | ✅ | Settings mặc định an toàn, `aiAssist` không bật được, clearAll |
-| JSON Export / Import | ✅ | ✅ | ✅ | Hợp lệ theo `DATA_SCHEMA.json` (ajv); loại trừ testData; import chống trùng |
+| JSON Export / Import | ✅ | ✅ | ✅ | Hợp lệ theo `DATA_SCHEMA.json` 1.1.0 strict (validator nhúng + Ajv); loại trừ testData; import chống trùng, nguyên tử, từ chối file sai lược đồ |
+| Ghép kết quả an toàn (P1) | ✅ | | ✅ | Intent huỷ/hết hạn/không có → ứng viên; người dùng xác nhận |
+| Xoá dữ liệu + outbox (P2) | ✅ | ✅ | ✅ | dataEpoch; event/outbox cũ bị bỏ |
+| Thời gian không cộng trùng (P2) | ✅ | | ✅ | Hợp khoảng; legacy báo riêng |
+| Phiên mất tín hiệu (P2) | ✅ | ✅ | | Liveness; quét khi mở Side Panel |
 | resultId 39997781 → testData | ✅ | | | Gắn khi gặp trực tiếp và khi nhập JSON; "Hôm nay" không tính |
 | Mascot animation | ✅ | | ✅ | Exam Mode không có hoạt ảnh lặp, giới hạn 8 giây, không âm thanh, 6 trạng thái |
 | Mascot không che vùng bảo vệ | | | ✅ | 1366×820, 1024×768, 760×900; tự ẩn khi có hộp xác nhận; kéo vào vùng câu hỏi → tự né |
@@ -73,9 +175,18 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 | Router từ chối nguồn lạ | | ✅ | | Trang web khác → `forbidden_sender`; content script không gọi được lệnh dành cho side panel |
 | Baseline V3.6 không đổi | ✅ | | | sha256 `6f6f8724…b323ae89` |
 | DOM Probe V1.1 không rò rỉ | ✅ | | | 5 loại trang × (mặc định, textSamples) |
-| Sync interface (retry/backoff/idempotency/dead-letter/inflight recovery) | ✅ | | | Dùng adapter giả. v0.1 thực tế là `local-only` |
+| Sync interface (retry/backoff/idempotency/dead-letter/inflight recovery) | ✅ | | | Dùng adapter giả. v0.1.1 thực tế là `local-only` |
 
 ## 3. Lỗi phát hiện và đã sửa trong quá trình kiểm thử
+
+Phase 2.1 (chi tiết trong `ACCEPTANCE_FIX_REPORT.md`):
+
+| # | Phát hiện bởi | Lỗi | Sửa |
+|---|---|---|---|
+| A | Unit (seed dữ liệu phong phú) | `DATA_SCHEMA.json` v0.1.0 thiếu `manual_entry` trong enum `summary.source`, nên bản xuất có kết quả nhập tay không hợp lệ theo chính lược đồ của LAC | Thêm vào enum (schema 1.1.0) |
+| B | Mock DOM | Service worker trong `vm` không có `TextEncoder`/`Buffer` → kiểm tra kích thước import ném lỗi | Đếm byte UTF-8 bằng JS thuần, không phụ thuộc API môi trường |
+
+Phase 2 (v0.1.0):
 
 | # | Phát hiện bởi | Lỗi | Sửa |
 |---|---|---|---|
@@ -92,10 +203,13 @@ Sinh bằng `node tests/fixtures/generate.js`. Đề giả: testId `900001` "Moc
 - `chrome.sidePanel.open()` khi bấm mascot **chưa được kiểm thử**. Headless Chromium không hiển thị side panel thật, nên E2E mở side panel dưới dạng tab (`sidepanel.html?tabId=…`).
 - Giới hạn của Playwright: khi một trang `chrome-extension://` đang mở, redirect 302 do `ctx.route` trả về ở tab khác không được chặn tiếp. Vì vậy test đóng side panel trước khi nộp bài. Đây không phải hành vi của extension.
 - Mock DOM test chạy content script và service worker chung tiến trình, không có isolated world thật. E2E bù phần này.
+- Race giữa hai tab (thứ tự event) được tái hiện bằng cách giữ/thả tin nhắn trong harness (`holdEvents`/`releaseEvents`), không phải bằng độ trễ mạng thật.
+- Thẻ "Hôm nay" trong E2E đo vài giây; trường hợp nhiều giờ, quá 200 khoảng và qua nửa đêm chỉ được kiểm bằng unit test với đồng hồ giả.
+- Chưa kiểm thử: tự nộp bài khi hết giờ trên STUDY4 thật, giả định resultId tăng dần, tab bị Chrome đóng băng lâu.
 
 ## 5. Ảnh chụp (E2E trên mock, `docs/screenshots/`)
 
-`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`.
+`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"). Tất cả được E2E chụp lại trên v0.1.1.
 
 ## 6. Đề xuất kiểm thử trên STUDY4 thật (người dùng thực hiện)
 

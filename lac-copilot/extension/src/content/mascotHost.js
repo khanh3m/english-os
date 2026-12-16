@@ -97,7 +97,7 @@
       if (this.host || !this.shouldShow()) return;
       const host = this.doc.createElement('div');
       host.id = 'lac-copilot-mascot-host';
-      host.setAttribute('data-lac-copilot', '0.1.0');
+      host.setAttribute('data-lac-copilot', LAC.Constants.EXTENSION_VERSION);
       host.style.cssText = 'all:initial;position:fixed;z-index:2147483000;left:12px;top:12px;width:68px;height:68px;display:block;contain:layout style';
       const shadow = host.attachShadow({ mode: 'closed' });
       shadow.innerHTML = `<style>${LAC.LacArt.css}${CSS}</style>

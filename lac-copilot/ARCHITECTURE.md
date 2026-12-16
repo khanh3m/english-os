@@ -1,6 +1,6 @@
-# LAC AI Copilot v0.1 — Kiến trúc
+# LAC AI Copilot v0.1.1 — Kiến trúc
 
-Tài liệu này mô tả kiến trúc đã được **hiện thực** trong v0.1. Kiến trúc này tuân theo `LAC_COPILOT_ARCHITECTURE.md` (Phase 1) và đã áp dụng các điểm sửa §4.1–4.7 của Architecture Review.
+Tài liệu này mô tả kiến trúc đã được **hiện thực** trong v0.1.1. Kiến trúc này tuân theo `LAC_COPILOT_ARCHITECTURE.md` (Phase 1), đã áp dụng các điểm sửa §4.1–4.7 của Architecture Review và các bản vá Phase 2.1 (xem `ACCEPTANCE_FIX_REPORT.md`). v0.1.1 không đổi kiến trúc: không thêm module chạy nền, không thêm quyền.
 
 ## 1. Tổng quan
 
@@ -78,8 +78,11 @@ Mỗi lần tải trang có một `instanceId` (UUID). Service worker ánh xạ 
 | Bấm "Khôi phục" của STUDY4 | `study4RestoreUsed = true`. Phiên INTERRUPTED cùng `examKey` được ghi vào `linkCandidates`. |
 | Hai tab cùng một đề | Hai phiên, ghi `concurrentWith` theo hai chiều. |
 | Phiên COMPLETED | Không bao giờ được tiếp tục hay gộp. |
-| Mất tín hiệu > 5 phút (kiểm tra khi SW khởi động) | `INTERRUPTED stale`. Nếu heartbeat quay lại → `SESSION_RESUMED`. |
+| Mất tín hiệu > 5 phút (quét khi SW khởi động, mở Side Panel, nhận event; tối đa 1 lần/60 giây) | `INTERRUPTED stale`, `endedAt = lastSeenAt`. Nếu heartbeat quay lại → `SESSION_RESUMED`. |
 | Đóng tab / rời trang | `INTERRUPTED tab_closed` / `page_left`, trừ khi còn instance khác đang sống. |
+| Tạm dừng theo dõi / rút đồng ý | `INTERRUPTED tracking_paused`. |
+
+**Trạng thái tín hiệu (liveness, v0.1.1)** được tính khi đọc, không lưu: `ACTIVE` (tín hiệu cuối ≤ 90 giây), `UNKNOWN` (90 giây – 5 phút; với `SUBMIT_PENDING` tới 15 phút), `STALE` (quá ngưỡng, hoặc đã bị kết thúc vì `stale`/`submit_unconfirmed`), `PAUSED` (đang tạm dừng theo dõi), `INTERRUPTED`, `COMPLETED`. Side Panel hiển thị nhãn này thay vì luôn coi phiên `ACTIVE` là "đang học".
 
 ## 5. Nộp bài và kết quả (§4.3)
 
@@ -90,12 +93,32 @@ click NỘP BÀI ─▶ SUBMIT_INTENT ─▶ (dialog mở) SUBMIT_DIALOG_OPENED
                      └─ không có dialog, không rời trang trong 15 giây ─▶ SUBMIT_CANCELED (no_dialog_no_navigation)
 
 Trang kết quả (resultId) ─▶ resultId đã biết? ── có ─▶ RESULT_VIEWED (mở lại kết quả cũ, không phải bài nộp mới)
-                                              └─ chưa ─▶ matchResult():
-                                                   navType ∈ {navigate, unknown}, cùng testId, phiên EXAM chưa xong,
-                                                   ≤ 30 phút, mode không lệch, (cùng tab HOẶC referrer là trang làm bài của đề)
-                                                   ├─ khớp ─▶ EXAM_SUBMITTED (confidence high/medium) + phiên COMPLETED
-                                                   └─ không ─▶ RESULT_OBSERVED
+                                              └─ chưa ─▶ matchResult() (v0.1.1) ─▶ decision ∈ {confirm, candidate, null}
 ```
+
+**matchResult() v0.1.1.** Ứng viên là phiên `EXAM` chưa COMPLETED, cùng `testId`, mode không lệch, `navType ∈ {navigate, unknown}`.
+Các rào chắn theo thứ tự:
+
+1. **Kết quả cũ:** `resultId` (số) nhỏ hơn resultId lớn nhất đã biết → `candidate` (`result_id_older_than_known`). Giả định STUDY4 cấp id tăng dần, chưa xác minh.
+2. **Bằng chứng nộp bài** từ `submitIntent` gần nhất (≤ 10 phút trước khi thấy kết quả):
+
+   | intent.state | Điều kiện để `confirm` | confidence |
+   |---|---|---|
+   | `navigated` | cùng tab **hoặc** referrer là trang làm bài của đề | high |
+   | `dialog_open`, `pending` | cùng tab **và** referrer | high |
+   | `canceled`, `unresolved` | không bao giờ | — (`candidate`) |
+   | không có intent | không bao giờ | — (`candidate`, `possible_timeout_autosubmit` nếu đã gần hết giờ, ngược lại `no_submit_intent`) |
+
+Ghép qua đối soát muộn (dưới đây) có confidence `medium`; ghép do người dùng xác nhận có confidence `user_confirmed`.
+
+3. Intent quá 10 phút → `candidate` (`submit_intent_expired`). Bằng chứng điều hướng yếu → `candidate` (`weak_navigation_evidence`).
+
+`confirm` → `EXAM_SUBMITTED` + phiên `COMPLETED` (`endReason: submitted`, `endedAt` giữ thời điểm rời trang nếu đã có).
+`candidate` → `RESULT_OBSERVED` kèm `needsUserConfirmation`, `result.candidateSessionIds`, `session.resultCandidates` (tối đa 5). Phiên **không** bị đổi trạng thái.
+
+**Đối soát muộn:** nếu `SUBMIT_DIALOG_OPENED`/`SUBMIT_NAVIGATION` đến sau trang kết quả (thứ tự event giữa hai tab không đảm bảo), `_lateReconcile` chạy lại quy tắc trên trong 10 phút.
+
+**Xác nhận thủ công:** Review Mode hiển thị thẻ "Kết quả này thuộc phiên nào?" (tối đa 3 phiên phù hợp). Nút "Đúng, ghép vào phiên này" gửi `LAC_CONFIRM_RESULT_LINK` → `confirmResultLink()` kiểm tra lại (phiên EXAM, chưa COMPLETED, cùng testId, kết quả chưa ghép) rồi ghi `EXAM_SUBMITTED` với `origin: user_linked`, `endReason: user_confirmed_submission`. Không có thao tác nào tự động chọn thay người dùng.
 
 `SUBMIT_INTENT` chỉ là ý định. `EXAM_SUBMITTED` chỉ được tạo khi có trang kết quả hợp lệ tương ứng với phiên. `resultId` là khoá chống trùng kết quả.
 
@@ -109,6 +132,15 @@ Dữ liệu chưa biết luôn là `null`, không dùng `0`. LAC **không quy đ
 `wallClockMs`, `visibleMs`, `hiddenMs`, `interactionMs` (30 giây sau mỗi tương tác), `audioMs` (kể cả khi tab ẩn), `idleMs`, `estimatedFocusedMs`, `suspendedMs` (khoảng trống > 90 giây giữa hai lần đo, ví dụ máy ngủ).
 Khoảng lặng ≤ `quietGraceSec` (mặc định 300 giây, chỉnh được) vẫn tính là đang học. LAC không mặc định "không click 2 phút là không học". Bất biến: `visibleMs = estimatedFocusedMs + idleMs`. Giao diện luôn ghi rõ đây là **ước tính**.
 
+**Không cộng trùng (v0.1.1).** Mỗi instance lưu thêm `time.focusIntervals` và `time.visibleIntervals` (`[start,end]`, tối đa 200 khoảng; vượt thì gộp khe nhỏ nhất và đặt `intervalsApproximate`). Thẻ "Hôm nay" tính:
+
+- `uniqueVisibleMs` / `uniqueFocusedMs` = độ dài của **hợp** các khoảng trong ngày (giao với ranh giới ngày theo giờ máy);
+- `overlapVisibleMs` / `overlapFocusedMs` = tổng theo phiên − phần không trùng lặp;
+- `unverifiedLegacy*Ms` = thời gian của phiên v0.1.0 không có khoảng → báo riêng, không suy đoán trùng lặp;
+- `sessionSum*Ms` = tổng theo phiên (chỉ để đối chiếu).
+
+Khoảng thời gian không được ghi vào payload event (chỉ ở bản ghi phiên) để event không phình to.
+
 ## 8. Event, hàng đợi và chuẩn bị đồng bộ (§4.6)
 
 Mỗi event có: `eventId` (UUID, cũng là `idempotencyKey`), `sessionId`, `sequence` (tăng dần trong phiên), `globalSeq` (unique toàn cục), `schemaVersion`, `selectorVersion`, `eventType`, `timestamp`, `testId`, `resultId`, `payload`, `syncStatus` (`pending`/`inflight`/`synced`/`failed`/`dead`), `testData`.
@@ -118,6 +150,11 @@ Mỗi event có: `eventId` (UUID, cũng là `idempotencyKey`), `sessionId`, `seq
 2. Service worker commit vào IndexedDB rồi trả `accepted`. Chỉ khi đó content script mới xoá khỏi outbox.
 3. Gửi thất bại (SW đang khởi động lại) → thử lại với backoff 1 → 60 giây.
 4. Mỗi lần khởi động, SW gom mọi outbox (`drainOutboxes`), chạy `sweep()` và `recoverInflight()`.
+
+**Xoá dữ liệu an toàn (dataEpoch, v0.1.1).** `chrome.storage.local.dataEpoch` là số đếm tăng mỗi lần xoá.
+- `clearAll`: tăng epoch **trước** → xoá IndexedDB → xoá từng khoá local (trừ `dataEpoch`, và `settings` nếu giữ cài đặt) → xoá `storage.session`.
+- Content script lấy epoch từ `HELLO`, gắn `event.epoch` và `outbox.epoch`. SW (trong `exclusive`) bỏ mọi event có epoch cũ (`dropped`, `epochMismatch`), `drainOutboxes` bỏ outbox cũ, chẩn đoán đếm `droppedStaleEpoch`.
+- Khi `dataEpoch` đổi (`storage.onChanged` hoặc `epochMismatch`), content script dừng instance cũ **không** phát `PAGE_LEFT`, tạo instance mới và — nếu vẫn đang theo dõi — bắt đầu lại với `navType: after_clear`. Dữ liệu cũ không bao giờ được ghi lại.
 
 **Chống trùng:** `eventId` trùng → `duplicates` (không ghi lại). Kết quả trùng → khoá `resultId`.
 
@@ -131,7 +168,7 @@ Khi có backend, chỉ cần viết adapter mới (ví dụ HTTPS + token) và t
 ## 10. Lưu trữ
 
 - IndexedDB `lac-copilot` v1, các store: `events` (byGlobalSeq unique, bySession, bySyncStatus), `sessions` (byTestId, byStatus, byExamKey, byUpdatedAt), `results`, `notes`, `reviewItems`, `knowledge`, `meta` (`tracker`: globalSeq, instanceMap, personalSessionId).
-- `chrome.storage.local`: `settings`, `diagnostics`, `outbox:<instanceId>`.
+- `chrome.storage.local`: `settings`, `diagnostics`, `outbox:<instanceId>`, `dataEpoch`.
 - `chrome.storage.session`: `tab:<tabId>` (trang hiện tại, sessionId, sức khoẻ selector, trạng thái trực tiếp).
 
 ## 11. Bảo mật
@@ -143,6 +180,7 @@ Khi có backend, chỉ cần viết adapter mới (ví dụ HTTPS + token) và t
 - Side panel dựng DOM bằng `textContent`. `innerHTML` chỉ dùng cho SVG mascot tĩnh của extension.
 - Lỗi trong chẩn đoán được che URL và chuỗi số dài.
 - Mascot đặt trong Shadow DOM `closed`, gắn vào `documentElement`, không sửa DOM của STUDY4.
+- **Nhập JSON (v0.1.1):** Side Panel gửi văn bản thô (`text`), SW tự `JSON.parse`. Thứ tự kiểm tra: kiểu dữ liệu → ≤ 10 MB (đếm UTF-8) → JSON hợp lệ → `format` → `schemaVersion` tương thích → lược đồ strict `DATA_SCHEMA.json` 1.1.0 (`additionalProperties: false`, giới hạn độ dài/độ sâu, chặn khoá nhạy cảm như password/token/cookie/userId) bằng `schemaValidator.js` nhúng (không thư viện ngoài) → id trùng → event mồ côi. Lỗi ở bất kỳ bước nào → không ghi gì (một giao dịch IndexedDB duy nhất). Mã lỗi: `invalid_input`, `file_too_large`, `malformed_json`, `wrong_format`, `incompatible_version`, `schema_invalid`, `duplicate_id`, `orphan_event`.
 
 ## 12. Mascot và vùng bảo vệ
 
@@ -156,7 +194,7 @@ Khi có backend, chỉ cần viết adapter mới (ví dụ HTTPS + token) và t
 - `protect.overlay` (modal, hộp xác nhận nộp bài, popup chi tiết) → mascot tự ẩn.
 - Không còn chỗ nào hợp lệ → mascot ẩn. Vị trí được lưu theo phần trăm. Exam Mode mặc định thu gọn (42 px).
 
-## 13. Mở rộng sau v0.1
+## 13. Mở rộng sau v0.1.1
 
 1. Đối chiếu điều khoản STUDY4 → quyết định bật hay giữ tắt các tính năng thu thập.
 2. Kiểm thử trên STUDY4 thật bằng `STUDY4_DOM_PROBE_V1.1.js` → cập nhật `selectors.json` (tăng `selectorVersion`).

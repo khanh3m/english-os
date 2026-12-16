@@ -1,14 +1,74 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://english-os.local/schemas/lac-copilot/1.0.0/DATA_SCHEMA.json",
-  "title": "LAC AI Copilot — Data Schema v1.0.0",
-  "description": "Lược đồ dữ liệu cục bộ của LAC AI Copilot (IndexedDB \"lac-copilot\") và định dạng JSON Export \"lac-copilot-export\". Quy ước: dữ liệu chưa biết = null kèm fieldStatus (missing/unverified/not_collected), KHÔNG dùng 0. Không có trường nào chứa nội dung câu hỏi, lựa chọn, đáp án, transcript, lời giải, cookie, token hay userId STUDY4. File này được sinh bởi tools/build-schema.js từ extension/src/shared/constants.js.",
+  "$id": "https://english-os.local/schemas/lac-copilot/1.1.0/DATA_SCHEMA.json",
+  "title": "LAC AI Copilot — Data Schema v1.1.0",
+  "description": "Lược đồ dữ liệu cục bộ của LAC AI Copilot (IndexedDB \"lac-copilot\") và định dạng JSON Export \"lac-copilot-export\". Quy ước: dữ liệu chưa biết = null kèm fieldStatus (missing/unverified/not_collected), KHÔNG dùng 0. Không có trường nào chứa nội dung câu hỏi, lựa chọn, đáp án, transcript, lời giải, cookie, token hay userId STUDY4. Schema 1.1.0 (v0.1.1): strict — thuộc tính ngoài lược đồ bị từ chối khi nhập; tương thích ngược với export 1.0.0. File này được sinh bởi tools/build-schema.js từ extension/src/shared/constants.js.",
   "type": "object",
   "$ref": "#/definitions/ExportBundle",
   "definitions": {
+    "SafeValue": {
+      "description": "Giá trị JSON an toàn trong payload: chuỗi ≤ 2000 ký tự, mảng ≤ 500 phần tử, object ≤ 60 khoá với tên khoá không nhạy cảm. Độ sâu tối đa được kiểm tra khi nhập (≤ 12).",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number",
+          "minimum": -10000000000000,
+          "maximum": 10000000000000
+        },
+        {
+          "type": "string",
+          "maxLength": 2000
+        },
+        {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/definitions/SafeValue"
+          }
+        },
+        {
+          "type": "object",
+          "maxProperties": 60,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001f<>]+$",
+            "not": {
+              "pattern": "([pP][aA][sS][sS][wW][oO][rR][dD]|[pP][aA][sS][sS][wW][dD]|[cC][oO][oO][kK][iI][eE]|[tT][oO][kK][eE][nN]|[sS][eE][cC][rR][eE][tT]|[cC][sS][rR][fF]|[xX][sS][rR][fF]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[aA][pP][iI][kK][eE][yY]|[aA][pP][iI]_[kK][eE][yY]|[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]|[aA][nN][sS][wW][eE][rR][kK][eE][yY]|[cC][oO][rR][rR][eE][cC][tT][aA][nN][sS][wW][eE][rR]|[tT][rR][aA][nN][sS][cC][rR][iI][pP][tT]|[eE][xX][pP][lL][aA][nN][aA][tT][iI][oO][nN]|[iI][nN][nN][eE][rR][hH][tT][mM][lL]|[oO][uU][tT][eE][rR][hH][tT][mM][lL]|[uU][sS][eE][rR][iI][dD]|[eE][mM][aA][iI][lL]|[pP][hH][oO][nN][eE]|__[pP][rR][oO][tT][oO]__|[cC][oO][nN][sS][tT][rR][uU][cC][tT][oO][rR]|[pP][rR][oO][tT][oO][tT][yY][pP][eE])"
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/SafeValue"
+          }
+        }
+      ]
+    },
+    "Payload": {
+      "type": "object",
+      "description": "Payload của event: metadata học tập. Tên khoá chứa password/cookie/token/secret/csrf/transcript/explanation/html… bị từ chối.",
+      "maxProperties": 60,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[^\\u0000-\\u001f<>]+$",
+        "not": {
+          "pattern": "([pP][aA][sS][sS][wW][oO][rR][dD]|[pP][aA][sS][sS][wW][dD]|[cC][oO][oO][kK][iI][eE]|[tT][oO][kK][eE][nN]|[sS][eE][cC][rR][eE][tT]|[cC][sS][rR][fF]|[xX][sS][rR][fF]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[aA][pP][iI][kK][eE][yY]|[aA][pP][iI]_[kK][eE][yY]|[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]|[aA][nN][sS][wW][eE][rR][kK][eE][yY]|[cC][oO][rR][rR][eE][cC][tT][aA][nN][sS][wW][eE][rR]|[tT][rR][aA][nN][sS][cC][rR][iI][pP][tT]|[eE][xX][pP][lL][aA][nN][aA][tT][iI][oO][nN]|[iI][nN][nN][eE][rR][hH][tT][mM][lL]|[oO][uU][tT][eE][rR][hH][tT][mM][lL]|[uU][sS][eE][rR][iI][dD]|[eE][mM][aA][iI][lL]|[pP][hH][oO][nN][eE]|__[pP][rR][oO][tT][oO]__|[cC][oO][nN][sS][tT][rR][uU][cC][tT][oO][rR]|[pP][rR][oO][tT][oO][tT][yY][pP][eE])"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/SafeValue"
+      }
+    },
     "TimeStats": {
       "type": "object",
-      "description": "Thời gian đo tách biệt (§4.5). estimatedFocusedMs là ƯỚC TÍNH, không phải thời gian tập trung tuyệt đối. Bất biến: visibleMs = estimatedFocusedMs + idleMs.",
+      "additionalProperties": false,
       "required": [
         "wallClockMs",
         "visibleMs",
@@ -22,51 +82,148 @@
       "properties": {
         "wallClockMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "visibleMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "hiddenMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "interactionMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "audioMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "idleMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "estimatedFocusedMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "suspendedMs": {
           "type": "number",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "perPartVisibleMs": {
           "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 40
+          },
           "additionalProperties": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000000000
           }
         },
+        "measuredFrom": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "measuredUntil": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "interactionWindowMs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "quietGraceMs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "maxGapMs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000
+            }
+          }
+        },
+        "isEstimate": {
+          "type": "boolean"
+        },
         "estimate": {
-          "type": "object"
+          "type": "object",
+          "maxProperties": 20,
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "focusIntervals": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": 946684800000,
+              "maximum": 4102444800000,
+              "description": "Unix epoch (ms)"
+            }
+          },
+          "maxItems": 400,
+          "description": "v0.1.1: khoảng [start, end] (ms) ước tính tập trung — dùng để tính thời gian không trùng lặp"
+        },
+        "visibleIntervals": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": 946684800000,
+              "maximum": 4102444800000,
+              "description": "Unix epoch (ms)"
+            }
+          },
+          "maxItems": 400,
+          "description": "v0.1.1: khoảng [start, end] (ms) tab hiển thị"
+        },
+        "intervalsApproximate": {
+          "type": "boolean",
+          "description": "true = đã gộp khoảng do vượt giới hạn → hợp các khoảng là cận trên"
         }
-      }
+      },
+      "description": "Thời gian đo tách biệt (§4.5). estimatedFocusedMs là ƯỚC TÍNH, không phải thời gian tập trung tuyệt đối. Bất biến: visibleMs = estimatedFocusedMs + idleMs."
     },
     "Event": {
       "type": "object",
-      "description": "Bản ghi sự kiện (§4.6). idempotencyKey = eventId. HEARTBEAT không bao giờ được lưu thành event.",
+      "additionalProperties": false,
       "required": [
         "eventId",
         "sessionId",
@@ -96,11 +253,13 @@
         "sequence": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 1000000000,
           "description": "Tăng dần trong phạm vi phiên"
         },
         "globalSeq": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 1000000000000,
           "description": "Tăng dần toàn cục (unique)"
         },
         "importedGlobalSeq": {
@@ -108,13 +267,16 @@
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000000
         },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         },
         "selectorVersion": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 80
         },
         "eventType": {
           "type": "string",
@@ -156,10 +318,13 @@
         },
         "timestamp": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "maxLength": 40
         },
         "ts": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "testId": {
@@ -167,14 +332,14 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "resultId": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "pageType": {
           "type": [
@@ -202,9 +367,14 @@
           ]
         },
         "instanceId": {
-          "type": [
-            "string",
-            "null"
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
           ]
         },
         "localSeq": {
@@ -212,7 +382,8 @@
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "source": {
           "type": "string",
@@ -225,10 +396,17 @@
           ]
         },
         "payload": {
-          "type": "object"
+          "$ref": "#/definitions/Payload"
         },
         "testData": {
           "type": "boolean"
+        },
+        "testDataReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
         },
         "syncStatus": {
           "type": "string",
@@ -242,26 +420,32 @@
         },
         "syncAttempts": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000
         },
         "nextAttemptAt": {
           "type": [
             "number",
             "null"
           ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "lastSyncError": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 200
         },
         "syncedAt": {
           "type": [
             "number",
             "null"
           ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "inflightAt": {
@@ -269,13 +453,16 @@
             "number",
             "null"
           ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "attemptId": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "idempotencyKey": {
           "type": "string",
@@ -283,12 +470,16 @@
         },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         }
-      }
+      },
+      "description": "Bản ghi sự kiện (§4.6). idempotencyKey = eventId. HEARTBEAT không bao giờ được lưu thành event."
     },
     "SubmitIntent": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "intentId",
         "eventId",
@@ -297,7 +488,8 @@
       ],
       "properties": {
         "intentId": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 60
         },
         "eventId": {
           "type": "string",
@@ -305,10 +497,14 @@
         },
         "at": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "outcome": {
@@ -327,13 +523,125 @@
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         }
       }
     },
+    "Instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "tabId": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 10000000000
+        },
+        "navType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "startedAt": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "lastSeenAt": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "endedAt": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "time": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/TimeStats"
+            }
+          ]
+        }
+      },
+      "description": "Một lần tải trang thuộc phiên (instance). time = snapshot thời gian mới nhất của instance."
+    },
+    "ResultCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resultId",
+        "at",
+        "reason"
+      ],
+      "properties": {
+        "resultId": {
+          "type": "string",
+          "pattern": "^\\d{1,15}$"
+        },
+        "at": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "matchedBy": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 10
+        },
+        "sameTab": {
+          "type": "boolean"
+        },
+        "referrer": {
+          "type": "boolean"
+        },
+        "reviewSessionId": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          ]
+        }
+      },
+      "description": "v0.1.1: kết quả CÓ THỂ thuộc phiên này nhưng chưa đủ bằng chứng — chờ người dùng xác nhận hoặc đối soát muộn."
+    },
     "Session": {
       "type": "object",
-      "description": "Phiên học (§4.2). EXAM = làm bài (layout mặc định); VISIT = toeic-v2, chỉ ghi thời gian, examStarted=null; REVIEW = xem kết quả/chữa đề; PERSONAL = hành động không gắn phiên.",
+      "additionalProperties": false,
       "required": [
         "sessionId",
         "kind",
@@ -385,31 +693,42 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         },
         "selectorVersion": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 80
         },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "startedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "lastSeenAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "endedAt": {
@@ -417,6 +736,8 @@
             "number",
             "null"
           ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "testId": {
@@ -424,13 +745,14 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "testTitle": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 300
         },
         "mode": {
           "type": [
@@ -444,26 +766,31 @@
           ]
         },
         "layout": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 40
         },
         "partIds": {
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^\\d+$"
-          }
+            "pattern": "^\\d{1,15}$"
+          },
+          "maxItems": 20
         },
         "examKey": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 300
         },
         "timeLimitMin": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": 0,
+          "maximum": 1000
         },
         "trackingLevel": {
           "type": "string",
@@ -479,35 +806,51 @@
           ]
         },
         "instances": {
-          "type": "object"
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/Instance"
+          }
         },
         "tabIds": {
           "type": "array",
           "items": {
-            "type": "integer"
-          }
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 10000000000
+          },
+          "maxItems": 200
         },
         "lastTabId": {
           "type": [
             "integer",
             "null"
-          ]
+          ],
+          "minimum": -1,
+          "maximum": 10000000000
         },
         "reloadCount": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000
         },
         "concurrentWith": {
           "type": "array",
           "items": {
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-          }
+          },
+          "maxItems": 200
         },
         "linkCandidates": {
           "type": "array",
           "items": {
             "type": "object",
+            "additionalProperties": false,
             "required": [
               "sessionId",
               "reason"
@@ -518,40 +861,62 @@
                 "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
               },
               "reason": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 60
               }
             }
-          }
+          },
+          "maxItems": 200
+        },
+        "resultCandidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ResultCandidate"
+          },
+          "maxItems": 5
         },
         "study4RestoreUsed": {
           "type": "boolean"
         },
         "progress": {
           "type": "object",
+          "additionalProperties": false,
+          "required": [],
           "properties": {
             "totalQuestions": {
               "type": [
                 "integer",
                 "null"
               ],
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000000
             },
             "answeredCount": {
               "type": [
                 "integer",
                 "null"
               ],
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000000
             },
             "markedCount": {
               "type": [
                 "integer",
                 "null"
               ],
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000000
             },
             "fieldStatus": {
               "type": "object",
+              "maxProperties": 10,
+              "propertyNames": {
+                "enum": [
+                  "totalQuestions",
+                  "answeredCount",
+                  "markedCount"
+                ]
+              },
               "additionalProperties": {
                 "type": "string",
                 "enum": [
@@ -569,28 +934,39 @@
         },
         "markedQuestions": {
           "type": "object",
+          "maxProperties": 1000,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^\\d{1,15}$"
+          },
           "additionalProperties": {
             "type": "object",
+            "additionalProperties": false,
+            "required": [],
             "properties": {
               "qid": {
                 "type": "string",
-                "pattern": "^\\d+$"
+                "pattern": "^\\d{1,15}$"
               },
               "questionNumber": {
                 "type": [
                   "integer",
                   "null"
                 ],
-                "minimum": 0
+                "minimum": 0,
+                "maximum": 1000000000
               },
               "partLabel": {
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "maxLength": 80
               },
               "markedAt": {
                 "type": "number",
+                "minimum": 946684800000,
+                "maximum": 4102444800000,
                 "description": "Unix epoch (ms)"
               }
             }
@@ -600,28 +976,36 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 80
         },
         "partsVisited": {
           "type": "array",
           "items": {
-            "type": "string"
-          }
+            "type": "string",
+            "maxLength": 80
+          },
+          "maxItems": 50
         },
         "submit": {
           "type": "object",
+          "additionalProperties": false,
+          "required": [],
           "properties": {
             "intents": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/SubmitIntent"
-              }
+              },
+              "maxItems": 20
             },
             "confirmedAt": {
               "type": [
                 "number",
                 "null"
               ],
+              "minimum": 946684800000,
+              "maximum": 4102444800000,
               "description": "Unix epoch (ms)"
             }
           }
@@ -631,7 +1015,7 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "resultSummary": {
           "oneOf": [
@@ -665,7 +1049,8 @@
               "RESULT",
               "REVIEW"
             ]
-          }
+          },
+          "maxItems": 2
         },
         "testData": {
           "type": "boolean",
@@ -675,24 +1060,28 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "time": {
           "$ref": "#/definitions/TimeStats"
         },
         "nextSequence": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 1000000000
         },
         "eventCount": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         }
-      }
+      },
+      "description": "Phiên học (§4.2). EXAM = làm bài (layout mặc định); VISIT = toeic-v2, chỉ ghi thời gian, examStarted=null; REVIEW = xem kết quả/chữa đề; PERSONAL = hành động không gắn phiên."
     },
     "ResultSummary": {
       "type": "object",
-      "description": "Tóm tắt kết quả (§4.4). Không tự quy đổi điểm TOEIC: scaledScore/listeningScore/readingScore = null + unverified.",
+      "additionalProperties": false,
       "required": [
         "totalQuestions",
         "correctCount",
@@ -714,76 +1103,117 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "correctCount": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "wrongCount": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "skippedCount": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "attemptedCount": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "study4ReportedAccuracy": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "attemptedAccuracy": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "overallAccuracy": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "completionDurationSec": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "scaledScore": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "listeningScore": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "readingScore": {
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "minimum": -1000000000,
+          "maximum": 1000000000
         },
         "fieldStatus": {
           "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "enum": [
+              "totalQuestions",
+              "correctCount",
+              "wrongCount",
+              "skippedCount",
+              "attemptedCount",
+              "study4ReportedAccuracy",
+              "attemptedAccuracy",
+              "overallAccuracy",
+              "completionDurationSec",
+              "scaledScore",
+              "listeningScore",
+              "readingScore"
+            ]
+          },
           "additionalProperties": {
             "type": "string",
             "enum": [
@@ -799,6 +1229,8 @@
         },
         "consistency": {
           "type": "object",
+          "additionalProperties": false,
+          "required": [],
           "properties": {
             "sumMatchesTotal": {
               "type": [
@@ -818,26 +1250,33 @@
           "type": "string",
           "enum": [
             "study4_result_page",
+            "manual_entry",
             "manual",
             "not_collected"
-          ]
+          ],
+          "description": "manual_entry = người dùng tự nhập (giá trị code ghi từ v0.1.0); 'manual' giữ để tương thích"
         },
         "parserVersion": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "selectorVersion": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 80
         }
-      }
+      },
+      "description": "Tóm tắt kết quả (§4.4). Không tự quy đổi điểm TOEIC: scaledScore/listeningScore/readingScore = null + unverified."
     },
     "TagStats": {
       "type": "object",
+      "additionalProperties": false,
+      "required": [],
       "properties": {
         "status": {
           "type": "string",
@@ -855,20 +1294,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "groups": {
           "type": "array",
           "items": {
             "type": "object",
+            "additionalProperties": false,
+            "required": [],
             "properties": {
               "scope": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 40
               },
               "rows": {
                 "type": "array",
                 "items": {
                   "type": "object",
+                  "additionalProperties": false,
                   "required": [
                     "tagLabel"
                   ],
@@ -882,35 +1326,44 @@
                         "integer",
                         "null"
                       ],
-                      "minimum": 0
+                      "minimum": 0,
+                      "maximum": 1000000000
                     },
                     "wrongCount": {
                       "type": [
                         "integer",
                         "null"
                       ],
-                      "minimum": 0
+                      "minimum": 0,
+                      "maximum": 1000000000
                     },
                     "skippedCount": {
                       "type": [
                         "integer",
                         "null"
                       ],
-                      "minimum": 0
+                      "minimum": 0,
+                      "maximum": 1000000000
                     },
                     "study4ReportedAccuracy": {
                       "type": [
                         "number",
                         "null"
-                      ]
+                      ],
+                      "minimum": -1000000000,
+                      "maximum": 1000000000
                     },
                     "questions": {
                       "type": "array",
                       "items": {
                         "type": "object",
+                        "additionalProperties": false,
+                        "required": [],
                         "properties": {
                           "questionNumber": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1000000
                           },
                           "status": {
                             "type": "string",
@@ -921,19 +1374,96 @@
                             ]
                           }
                         }
-                      }
+                      },
+                      "maxItems": 500
                     }
                   }
-                }
+                },
+                "maxItems": 200
               }
             }
+          },
+          "maxItems": 20
+        }
+      }
+    },
+    "QuestionStatuses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "correct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "wrong": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "unanswered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
           }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "qid": {
+                "type": "string",
+                "pattern": "^\\d{1,15}$"
+              },
+              "questionNumber": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "correct",
+                  "wrong",
+                  "unanswered",
+                  null
+                ]
+              }
+            }
+          },
+          "maxItems": 2000
         }
       }
     },
     "Result": {
       "type": "object",
-      "description": "Kết quả một lượt làm bài. resultId là khoá chống trùng.",
+      "additionalProperties": false,
       "required": [
         "resultId",
         "testId",
@@ -946,22 +1476,28 @@
       "properties": {
         "resultId": {
           "type": "string",
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "testId": {
           "type": "string",
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "testTitle": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 300
         },
         "modeHint": {
           "type": [
             "string",
             "null"
+          ],
+          "enum": [
+            "PRACTICE",
+            "FULL",
+            null
           ]
         },
         "origin": {
@@ -970,6 +1506,7 @@
             "submitted",
             "observed",
             "observed_review",
+            "user_linked",
             "manual",
             "imported"
           ]
@@ -985,23 +1522,47 @@
             }
           ]
         },
+        "candidateSessionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "maxItems": 5
+        },
+        "linkedAt": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
         "reviewSessionIds": {
           "type": "array",
           "items": {
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-          }
+          },
+          "maxItems": 30
         },
         "firstSeenAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "summary": {
@@ -1034,40 +1595,7 @@
               "type": "null"
             },
             {
-              "type": "object",
-              "properties": {
-                "total": {
-                  "type": "integer"
-                },
-                "counts": {
-                  "type": "object"
-                },
-                "questions": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "qid": {
-                        "type": "string",
-                        "pattern": "^\\d+$"
-                      },
-                      "questionNumber": {
-                        "type": [
-                          "integer",
-                          "null"
-                        ],
-                        "minimum": 0
-                      },
-                      "status": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
+              "$ref": "#/definitions/QuestionStatuses"
             }
           ]
         },
@@ -1078,15 +1606,19 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 60
         },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         }
-      }
+      },
+      "description": "Kết quả một lượt làm bài. resultId là khoá chống trùng."
     },
     "Note": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "noteId",
         "sessionId",
@@ -1109,14 +1641,14 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "resultId": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "scope": {
           "type": "string",
@@ -1130,14 +1662,15 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "questionNumber": {
           "type": [
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "text": {
           "type": "string",
@@ -1146,23 +1679,35 @@
         },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "testData": {
           "type": "boolean"
         },
+        "testDataReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         }
       }
     },
     "ReviewItem": {
       "type": "object",
-      "description": "Câu cần ôn. Chỉ có metadata (số câu, qid, nguồn) + phân loại lỗi và ghi chú của người dùng; không có nội dung câu hỏi/đáp án.",
+      "additionalProperties": false,
       "required": [
         "reviewItemId",
         "sessionId",
@@ -1172,7 +1717,9 @@
       ],
       "properties": {
         "reviewItemId": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[0-9A-Za-z-]{1,40}:[0-9A-Za-z]{1,20}$"
         },
         "sessionId": {
           "type": "string",
@@ -1183,34 +1730,36 @@
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "testId": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "qid": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\d+$"
+          "pattern": "^\\d{1,15}$"
         },
         "questionNumber": {
           "type": [
             "integer",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 1000000000
         },
         "partLabel": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 80
         },
         "sources": {
           "type": "array",
@@ -1223,7 +1772,8 @@
               "manual",
               "saved"
             ]
-          }
+          },
+          "maxItems": 5
         },
         "errorCategory": {
           "type": [
@@ -1257,23 +1807,36 @@
         },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "testData": {
           "type": "boolean"
         },
+        "testDataReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         }
-      }
+      },
+      "description": "Câu cần ôn. Chỉ có metadata (số câu, qid, nguồn) + phân loại lỗi và ghi chú của người dùng; không có nội dung câu hỏi/đáp án."
     },
     "Knowledge": {
       "type": "object",
-      "description": "Kho kiến thức do người dùng tự ghi (Vocabulary, Grammar, Collocations, Paraphrases, Tips, Error Patterns + Mastery Levels).",
+      "additionalProperties": false,
       "required": [
         "knowledgeId",
         "type",
@@ -1304,6 +1867,16 @@
         },
         "fields": {
           "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001f<>]+$",
+            "not": {
+              "pattern": "([pP][aA][sS][sS][wW][oO][rR][dD]|[pP][aA][sS][sS][wW][dD]|[cC][oO][oO][kK][iI][eE]|[tT][oO][kK][eE][nN]|[sS][eE][cC][rR][eE][tT]|[cC][sS][rR][fF]|[xX][sS][rR][fF]|[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[aA][pP][iI][kK][eE][yY]|[aA][pP][iI]_[kK][eE][yY]|[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL]|[aA][nN][sS][wW][eE][rR][kK][eE][yY]|[cC][oO][rR][rR][eE][cC][tT][aA][nN][sS][wW][eE][rR]|[tT][rR][aA][nN][sS][cC][rR][iI][pP][tT]|[eE][xX][pP][lL][aA][nN][aA][tT][iI][oO][nN]|[iI][nN][nN][eE][rR][hH][tT][mM][lL]|[oO][uU][tT][eE][rR][hH][tT][mM][lL]|[uU][sS][eE][rR][iI][dD]|[eE][mM][aA][iI][lL]|[pP][hH][oO][nN][eE]|__[pP][rR][oO][tT][oO]__|[cC][oO][nN][sS][tT][rR][uU][cC][tT][oO][rR]|[pP][rR][oO][tT][oO][tT][yY][pP][eE])"
+            }
+          },
           "additionalProperties": {
             "type": "string",
             "maxLength": 1000
@@ -1325,10 +1898,13 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 40
         },
         "source": {
           "type": "object",
+          "additionalProperties": false,
+          "required": [],
           "properties": {
             "sessionId": {
               "oneOf": [
@@ -1346,39 +1922,42 @@
                 "string",
                 "null"
               ],
-              "pattern": "^\\d+$"
+              "pattern": "^\\d{1,15}$"
             },
             "resultId": {
               "type": [
                 "string",
                 "null"
               ],
-              "pattern": "^\\d+$"
+              "pattern": "^\\d{1,15}$"
             },
             "qid": {
               "type": [
                 "string",
                 "null"
               ],
-              "pattern": "^\\d+$"
+              "pattern": "^\\d{1,15}$"
             },
             "questionNumber": {
               "type": [
                 "integer",
                 "null"
               ],
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000000
             },
             "partLabel": {
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "maxLength": 80
             }
           }
         },
         "mastery": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "level"
           ],
@@ -1401,13 +1980,16 @@
             },
             "reviewCount": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "maximum": 1000000
             },
             "lastReviewedAt": {
               "type": [
                 "number",
                 "null"
               ],
+              "minimum": 946684800000,
+              "maximum": 4102444800000,
               "description": "Unix epoch (ms)"
             }
           }
@@ -1421,22 +2003,35 @@
         "testData": {
           "type": "boolean"
         },
+        "testDataReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
         "createdAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "updatedAt": {
           "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "schemaVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         }
-      }
+      },
+      "description": "Kho kiến thức do người dùng tự ghi (Vocabulary, Grammar, Collocations, Paraphrases, Tips, Error Patterns + Mastery Levels)."
     },
     "Settings": {
       "type": "object",
-      "description": "chrome.storage.local[\"settings\"]. Mọi tính năng thu thập mở rộng mặc định TẮT; aiAssist luôn false ở v0.1.",
+      "description": "chrome.storage.local[\"settings\"] (KHÔNG được nhập từ file). Mọi tính năng thu thập mở rộng mặc định TẮT; aiAssist luôn false ở v0.1.",
       "properties": {
         "consentGiven": {
           "type": "boolean",
@@ -1447,6 +2042,8 @@
             "number",
             "null"
           ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
           "description": "Unix epoch (ms)"
         },
         "trackingPaused": {
@@ -1514,7 +2111,7 @@
     },
     "ExportBundle": {
       "type": "object",
-      "description": "JSON Export — cơ chế KIỂM THỬ và DỰ PHÒNG (exportPurpose = test_and_backup), không phải kênh đồng bộ chính thức.",
+      "additionalProperties": false,
       "required": [
         "format",
         "schemaVersion",
@@ -1531,20 +2128,23 @@
         },
         "schemaVersion": {
           "type": "string",
-          "pattern": "^1\\."
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
         },
         "extensionVersion": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$"
         },
         "selectorVersion": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "maxLength": 80
         },
         "exportedAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "maxLength": 40
         },
         "exportPurpose": {
           "const": "test_and_backup"
@@ -1559,30 +2159,69 @@
             },
             {
               "type": "object",
+              "additionalProperties": false,
+              "required": [],
               "properties": {
                 "theme": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "light",
+                    "dark"
+                  ]
                 },
                 "features": {
-                  "type": "object"
+                  "type": "object",
+                  "maxProperties": 20,
+                  "propertyNames": {
+                    "enum": [
+                      "collectResultSummary",
+                      "collectTagStats",
+                      "collectReviewStatus",
+                      "aiAssist"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
                 },
                 "time": {
-                  "type": "object"
+                  "type": "object",
+                  "maxProperties": 10,
+                  "propertyNames": {
+                    "enum": [
+                      "interactionWindowSec",
+                      "quietGraceSec",
+                      "heartbeatSec"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  }
                 }
-              },
-              "additionalProperties": false
+              }
             }
-          ]
+          ],
+          "description": "Chỉ để tham khảo; LAC KHÔNG nhập settings từ file."
         },
         "counts": {
           "type": "object",
+          "maxProperties": 20,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{1,30}$"
+          },
           "additionalProperties": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10000000
           }
         },
         "data": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "sessions",
             "events",
@@ -1591,47 +2230,53 @@
             "reviewItems",
             "knowledge"
           ],
-          "additionalProperties": false,
           "properties": {
             "sessions": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Session"
-              }
+              },
+              "maxItems": 50000
             },
             "events": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Event"
-              }
+              },
+              "maxItems": 200000
             },
             "results": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Result"
-              }
+              },
+              "maxItems": 50000
             },
             "notes": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Note"
-              }
+              },
+              "maxItems": 50000
             },
             "reviewItems": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/ReviewItem"
-              }
+              },
+              "maxItems": 50000
             },
             "knowledge": {
               "type": "array",
               "items": {
                 "$ref": "#/definitions/Knowledge"
-              }
+              },
+              "maxItems": 50000
             }
           }
         }
-      }
+      },
+      "description": "JSON Export — cơ chế KIỂM THỬ và DỰ PHÒNG (exportPurpose = test_and_backup), không phải kênh đồng bộ chính thức."
     }
   }
 }

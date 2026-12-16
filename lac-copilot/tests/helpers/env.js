@@ -7,7 +7,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const EXT = path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
-const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController'];
+const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
 const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'syncEngine', 'jsonExport', 'diagnostics', 'views'];
 
 function loadAll() {

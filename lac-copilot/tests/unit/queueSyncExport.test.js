@@ -134,8 +134,11 @@ test('Import: chống trùng theo id, gán lại globalSeq, gắn testData cho r
   const src = backend();
   await seed(src);
   const bundle = await src.LAC.JsonExport.buildBundle({ db: src.db, settings: null });
-  // gỡ cờ testData để kiểm tra import tự gắn lại
-  for (const k of Object.keys(bundle.data)) for (const x of bundle.data[k]) delete x.testData;
+  // gỡ cờ testData (đặt false — trường bắt buộc theo lược đồ) để kiểm tra import tự gắn lại
+  for (const k of Object.keys(bundle.data)) for (const x of bundle.data[k]) if ('testData' in x) {
+    x.testData = false;
+    if ('testDataReason' in x) x.testDataReason = null;
+  }
   const dst = backend();
   const c1 = await dst.LAC.JsonExport.importBundle({ db: dst.db, bundle });
   assert.equal(c1.sessions, bundle.data.sessions.length);
