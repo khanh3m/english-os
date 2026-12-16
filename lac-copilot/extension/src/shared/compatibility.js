@@ -270,7 +270,38 @@
     return { examFamily: family, section, layoutFamily, supportLevel, source: 'migration' };
   }
 
+  /** Nhãn tiếng Việt cho giao diện. */
+  const LABELS = Object.freeze({
+    supportLevel: {
+      SUPPORTED: 'Hỗ trợ đầy đủ',
+      LIMITED_SUPPORT: 'Hỗ trợ một phần',
+      UNVERIFIED: 'Chưa xác minh',
+      NOT_APPLICABLE: 'Không áp dụng',
+    },
+    supportHint: {
+      SUPPORTED: 'Bố cục trang khớp với khảo sát DOM Phase 1 (TOEIC, layout mặc định).',
+      LIMITED_SUPPORT: 'Bố cục chưa được khảo sát đầy đủ — LAC chỉ dùng các chức năng chắc chắn đúng.',
+      UNVERIFIED: 'Dạng đề này chưa được khảo sát — LAC chỉ đo thời gian, không đếm câu và không đọc số liệu kết quả.',
+      NOT_APPLICABLE: '',
+    },
+    pageState: {
+      TEST_LIST: 'Danh sách đề',
+      TEST_INFO: 'Thông tin đề',
+      PRACTICE_EXAM: 'Đang luyện tập',
+      FULL_EXAM: 'Đang làm full test',
+      RESULT: 'Trang kết quả',
+      REVIEW: 'Trang chữa đề',
+      ANALYTICS: 'Thống kê',
+      LOGIN_REQUIRED: 'Cần đăng nhập',
+      ERROR: 'Trang lỗi',
+      UNKNOWN: 'Chưa nhận diện được',
+    },
+    examFamily: { TOEIC: 'TOEIC', IELTS: 'IELTS', OTHER: 'Đề khác', UNKNOWN: 'Chưa rõ loại đề' },
+    verification: { VERIFIED: 'đủ dấu hiệu', PARTIAL: 'thiếu một phần', UNVERIFIED: 'chưa xác minh' },
+  });
+
   const Compatibility = {
+    LABELS,
     PageState,
     SupportLevel,
     Verification,

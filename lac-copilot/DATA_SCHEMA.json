@@ -1923,7 +1923,8 @@
             "collocation",
             "paraphrase",
             "tip",
-            "errorPattern"
+            "errorPattern",
+            "personalNote"
           ]
         },
         "title": {

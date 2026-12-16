@@ -132,3 +132,24 @@ details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
 .empty { text-align: center; color: var(--sub); padding: 14px 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* v0.2.0 — Kho kiến thức: lọc + tìm kiếm; một cột khi hẹp */
+.kfilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px; margin-top: 6px; }
+.kfilters select, .kfilters input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 340px) { .kfilters { grid-template-columns: 1fr; } }
+
+/* v0.2.0 — nhãn đo trực tiếp / ước tính */
+.stat .measure { display: block; font-style: normal; font-size: 11px; color: var(--sub); }
+.stat .measure.est::before { content: '≈ '; }
+.kv-head { margin: 8px 0 2px; font-size: 12px; text-transform: none; color: var(--sub); }
+dd.unverified { color: var(--sub); font-style: italic; }
+
+/* v0.2.0 — chẩn đoán thu gọn (không chiếm chỗ), thẻ tương thích, quyền riêng tư */
+details.card.diag > summary { font-weight: 600; }
+details.card.diag[open] > summary { margin-bottom: 6px; }
+.compat .row { gap: 4px; }
+.caps-off { margin: 6px 0 0; padding-left: 18px; }
+.caps-off li { margin: 2px 0; overflow-wrap: anywhere; }
+details.privacy ul { margin: 6px 0 0; padding-left: 18px; }
+.validate { display: grid; gap: 4px; margin-top: 4px; }
+.validate p { margin: 0; overflow-wrap: anywhere; }

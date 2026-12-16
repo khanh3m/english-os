@@ -132,3 +132,28 @@ test('chuyển trang mềm (History API, không tải lại) → kết thúc ins
     await b.shutdown();
   }
 });
+
+test('bảo mật router v0.2.0: content script CHỈ gửi được HELLO/EVENTS/TAB_STATE/OPEN_SIDE_PANEL/PING', async () => {
+  const b = await boot();
+  try {
+    const t = await b.open({ url: URLS.examPractice, fixture: 'exam-practice', tabId: 1 });
+    for (const type of ['LAC_EXPORT', 'LAC_GET_OVERVIEW', 'LAC_LIST_KNOWLEDGE', 'LAC_GET_DIAGNOSTICS', 'LAC_GET_TAB_VIEW', 'LAC_GET_SETTINGS', 'LAC_VALIDATE_DATA', 'LAC_SYNC_NOW', 'LAC_RUN_HEALTH_CHECK', 'LAC_SAVE_KNOWLEDGE']) {
+      const r = await t.win.chrome.runtime.sendMessage({ type });
+      assert.equal(r.error, 'extension_only', type);
+    }
+    assert.equal((await t.win.chrome.runtime.sendMessage({ type: 'LAC_PING' })).ok, true);
+    // tab state quá lớn → bị bỏ, không ghi vào storage.session
+    const big = { pageType: 'X'.repeat(70 * 1024) };
+    await t.win.chrome.runtime.sendMessage({ type: 'LAC_TAB_STATE', patch: { detection: big, mood: 'focus' } });
+    const ts = tabState(b, 1);
+    assert.notEqual(ts.detection && ts.detection.pageType && ts.detection.pageType.length, 70 * 1024);
+    assert.equal(ts.mood, 'focus');
+    // trang extension vẫn dùng được
+    const v = await b.sendFromExtensionPage({ type: 'LAC_VALIDATE_DATA' });
+    assert.equal(v.ok, true);
+    assert.equal(v.valid, true);
+    assert.ok(v.counts.sessions >= 1);
+  } finally {
+    await b.shutdown();
+  }
+});
