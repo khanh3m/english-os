@@ -15,7 +15,7 @@ Phiên bản 0.1 **chỉ lưu dữ liệu trên máy**. Không có máy chủ, k
 | Trang làm bài (layout mặc định) — **Exam Mode** | Tên đề, Full Test/Practice, Part đang hiển thị, thời gian học, tiến độ (số câu đã chọn đáp án/tổng), câu đã đánh dấu, ghi chú cá nhân, trạng thái lưu dữ liệu. Không gợi ý đáp án, không đọc nội dung câu hỏi, không tự bấm hay nộp bài. Mascot thu gọn, không phát âm thanh. |
 | Trang làm bài layout `toeic-v2` | Chỉ ghi thời gian (phiên VISIT). Không giả định là đã bắt đầu thi. |
 | Trang kết quả / chữa đề — **Review Mode** | Kết quả (tự nhập tay, hoặc tự đọc nếu bạn bật thử nghiệm), số đúng/sai/bỏ trống, thời gian, thống kê theo tag, danh sách câu cần ôn, phân loại lỗi, ghi chú, lưu vào kho kiến thức. |
-| Side panel | Hôm nay: thời gian học **không cộng trùng** khi mở nhiều tab; trạng thái tín hiệu của phiên (đang học / tín hiệu chậm / mất tín hiệu / tạm dừng). 4 mục: Hiện tại · Kho kiến thức (Vocabulary, Grammar, Collocation, Paraphrase, Tip, Error Pattern + mức thành thạo 0–5) · Dữ liệu (xem/xuất/nhập/xoá, đánh dấu dữ liệu thử nghiệm) · Cài đặt (đồng ý/tạm dừng, giao diện sáng/tối, mascot, chẩn đoán). |
+| Side panel | Hôm nay: thời gian học **không cộng trùng** khi mở nhiều tab. Mỗi lúc chỉ hiển thị một tab. Lịch sử "Phiên gần đây" kèm trạng thái tín hiệu (đang học / tín hiệu chậm / mất tín hiệu / tạm dừng) nằm ở tab Dữ liệu. 4 mục: Hiện tại · Kho kiến thức (Vocabulary, Grammar, Collocation, Paraphrase, Tip, Error Pattern + mức thành thạo 0–5) · Dữ liệu (xem/xuất/nhập/xoá, đánh dấu dữ liệu thử nghiệm) · Cài đặt (đồng ý/tạm dừng, giao diện sáng/tối, mascot, chẩn đoán). |
 
 ## Nguyên tắc an toàn (mặc định)
 

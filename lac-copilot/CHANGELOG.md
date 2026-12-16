@@ -37,7 +37,9 @@ không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTAN
   đồng bộ khi bấm tab và ở MỌI lần `render()`. Nhờ vậy làm mới nền cũng không làm hiện lại tab đã ẩn.
 - **Kho kiến thức rỗng sau khi chuyển tab**: lỗi lộ ra sau khi sửa CSS. Danh sách kiến thức chỉ được tải khi side panel mở sẵn ở tab
   đó, nên chuyển sang tab này thấy "Kho kiến thức (0)" cho tới lần làm mới 15 giây. Sửa: tải lại danh sách khi chuyển sang tab.
-- Không đổi nội dung, bố cục hay chức năng của từng tab. Bản nháp ghi chú vẫn được giữ khi chuyển tab.
+- Thẻ **"Phiên gần đây"** (lịch sử phiên + trạng thái tín hiệu) chuyển từ tab Hiện tại sang tab **Dữ liệu**, theo yêu cầu của người dùng.
+  Hiện tại chỉ còn phiên đang học / Exam Mode / Review Mode và thẻ "Hôm nay". Ngoài việc chuyển chỗ, nội dung và chức năng không đổi.
+  Bản nháp ghi chú vẫn được giữ khi chuyển tab.
 
 ### UI/UX
 - **Nút điều khiển Floating LAC Mascot — hover riêng từng nút** (`mascotHost.js`, chỉ CSS): nút thu gọn/mở rộng (–) và nút ẩn (×)

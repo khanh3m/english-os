@@ -21,7 +21,7 @@ const VIEWS = ['now', 'knowledge', 'data', 'settings'];
 const MARKERS = {
   now: ['Exam Mode', 'Tiến độ làm bài'],
   knowledge: ['Kho kiến thức (', 'E2E_KNOWLEDGE_TERM'],
-  data: ['Dữ liệu trên máy của bạn', 'Xoá dữ liệu'],
+  data: ['Dữ liệu trên máy của bạn', 'Phiên gần đây', 'Xoá dữ liệu'], // lịch sử phiên ở tab Dữ liệu, không ở Hiện tại
   settings: ['Giao diện', 'Chẩn đoán'],
 };
 const WIDTHS = [320, 360, 400, 600];

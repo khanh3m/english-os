@@ -116,10 +116,11 @@ Quy ước: **Đã tái hiện** = có test/script chạy trên mã v0.1.0 (comm
 - **Lỗi phụ lộ ra sau khi sửa CSS:** Kho kiến thức chỉ được tải khi panel mở sẵn ở tab đó, nên chuyển sang tab này thấy danh sách rỗng tới 15 giây. Nay danh sách được tải lại khi chuyển tab. Đối chứng: CSS mới + JS cũ → 8/8 tổ hợp fail.
 - Giữ nguyên: nội dung, bố cục, chức năng từng tab, bản nháp ghi chú (`noteDrafts`), hành vi bàn phím của thanh tab.
 
-**Phạm vi nội dung từng tab** (giữ như thiết kế v0.1.0):
-- Hiện tại: phiên học hiện tại / Exam Mode / Review Mode, kèm thẻ "Hôm nay" và "Phiên gần đây" như trước.
+**Phạm vi nội dung từng tab:**
+- Hiện tại: phiên học hiện tại / Exam Mode / Review Mode và thẻ "Hôm nay".
+  Thẻ "Phiên gần đây" (lịch sử) đã chuyển sang tab Dữ liệu theo yêu cầu của người dùng; nội dung thẻ không đổi.
 - Kho kiến thức: quản lý kiến thức.
-- Dữ liệu: số liệu lưu trữ, xuất/nhập JSON, lịch sử phiên + cờ thử nghiệm, xoá dữ liệu.
+- Dữ liệu: số liệu lưu trữ, xuất/nhập JSON, "Phiên gần đây", lịch sử phiên + cờ thử nghiệm, xoá dữ liệu.
 - Cài đặt: các tuỳ chọn cấu hình và chẩn đoán.
 - Thẻ đồng ý (consent) nằm ngoài 4 tab và hiện ở đầu panel cho tới khi người dùng đồng ý, như trước.
 
@@ -244,7 +245,7 @@ File baseline `english-os-v3.6-animated-lac.html` không nằm trong gói (nằm
 - `extension/src/content/content.js` — `onDataCleared`, `after_clear`.
 - `extension/src/content/mascotHost.js` — `data-lac-copilot` lấy theo hằng số phiên bản; CSS hover riêng từng nút điều khiển (2.6).
 - `extension/src/sidepanel/sidepanel.css` — `[hidden] { display: none !important; }` (2.7).
-- `extension/src/sidepanel/sidepanel.js` — `applyView()` + tải lại Kho kiến thức khi chuyển tab (2.7); thẻ xác nhận liên kết, liveness, "Hôm nay" không trùng lặp, lỗi import.
+- `extension/src/sidepanel/sidepanel.js` — `applyView()` + tải lại Kho kiến thức khi chuyển tab + chuyển "Phiên gần đây" sang tab Dữ liệu (2.7); thẻ xác nhận liên kết, liveness, "Hôm nay" không trùng lặp, lỗi import.
 
 **Extension — mới**
 - `extension/src/shared/schemaValidator.js`
@@ -290,15 +291,17 @@ Chi tiết trong `KNOWN_LIMITATIONS.md`. Các điểm chính:
   thêm hướng dẫn `LAC_BASELINE_FILE` vào `TESTING.md`, điền kết quả kiểm tra gói, thêm 2 gói zip vào `release/`.
 - Commit 3 — `bcdd11b929e64a2ea2734800bcdf14fa5efe7ece` (`bcdd11b`): UI/UX hover riêng từng nút điều khiển mascot (mục 2.6),
   test `mascotControls.e2e`, cập nhật tài liệu, đóng gói lại 2 gói zip.
-- Commit 4 — commit cuối của nhánh (hash xem `git log` hoặc tin nhắn bàn giao): sửa lỗi P1 chuyển tab Side Panel (mục 2.7),
-  test `sidepanelTabs.e2e`, ảnh chụp, cập nhật tài liệu, đóng gói lại 2 gói zip.
+- Commit 4 — `db77a7c`: sửa lỗi P1 chuyển tab Side Panel (mục 2.7),
+  test `sidepanelTabs.e2e`, ảnh chụp, cập nhật tài liệu, đóng gói lại 2 gói zip (`db77a7c`).
+- Commit 5 — commit cuối của nhánh (hash xem `git log` hoặc tin nhắn bàn giao): chuyển thẻ "Phiên gần đây" sang tab Dữ liệu,
+  cập nhật test và tài liệu, đóng gói lại 2 gói zip.
 - Gói phát hành (`release/`): `lac-copilot-v0.1.1-install.zip`, `lac-copilot-v0.1.1-source.zip`.
 
 **Kiểm tra gói (đã chạy thật, 16/12/2026):**
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Giải nén `source.zip` (bản cuối, có sửa lỗi chuyển tab Side Panel) vào thư mục trống, không có `node_modules` | ✅ 119 file |
+| Giải nén `source.zip` (bản cuối, có sửa lỗi chuyển tab Side Panel và chuyển "Phiên gần đây" sang tab Dữ liệu) vào thư mục trống, không có `node_modules` | ✅ 119 file |
 | `npm ci` (theo `package-lock.json`, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, dùng Chromium đã cài sẵn) | ✅ 0 lỗ hổng được báo |
 | `npm test` trong thư mục giải nén, có `LAC_BASELINE_FILE` | ✅ unit 112/112 · mock DOM 20/20 · E2E 26/26 (~1 phút 47 giây) |
 | Lần kiểm tra đầu tiên (trước khi tách test) | ❌ 110/111 unit: test baseline fail `ENOENT` vì gói không chứa file V3.6 → đã sửa (xem `TEST_REPORT.md` mục 0.4) |

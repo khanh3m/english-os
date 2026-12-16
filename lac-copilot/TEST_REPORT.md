@@ -143,7 +143,7 @@ Mỗi lần chuyển, test kiểm:
    - 3 tab khác có `display:none`, chiều cao 0;
    - `innerText` của `<main>` (chỉ gồm chữ được render) chứa dấu hiệu của tab active và **không** chứa dấu hiệu của 3 tab kia
      (Hiện tại: "Exam Mode", "Tiến độ làm bài"; Kho kiến thức: "Kho kiến thức (", mục thử; Dữ liệu: "Dữ liệu trên máy của bạn",
-     "Xoá dữ liệu"; Cài đặt: "Giao diện", "Chẩn đoán");
+     "Phiên gần đây", "Xoá dữ liệu"; Cài đặt: "Giao diện", "Chẩn đoán");
    - `elementFromPoint` ở vùng nội dung trả về phần tử thuộc tab active;
    - không tràn ngang.
 
@@ -160,6 +160,7 @@ Test làm mới nền:
 | CSS cũ + JS cũ | 8/8 tổ hợp fail ngay lúc mở panel: "section knowledge phải display:none (đang ở tab now)", tức computed `display` = `grid`. **Lỗi được tái hiện.** |
 | CSS mới + JS cũ | 8/8 tổ hợp fail: tab Kho kiến thức không hiện mục đã lưu sau khi chuyển tab. **Lỗi phụ được tái hiện.** |
 | CSS mới + JS mới | 10/10 đạt |
+| JS trước khi chuyển "Phiên gần đây" (commit `db77a7c`) | 9/10 fail: tab Hiện tại vẫn hiển thị "Phiên gần đây". Test xác nhận thẻ đã chuyển hẳn sang tab Dữ liệu |
 
 Ảnh chụp:
 - `docs/screenshots/tabs/{light,dark}-{320,600}-{now,knowledge,data,settings}.png` (16 ảnh, toàn trang);

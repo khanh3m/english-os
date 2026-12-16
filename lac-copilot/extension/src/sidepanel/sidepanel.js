@@ -621,7 +621,8 @@
       );
       anim.setBase(MS.IDLE);
     }
-    parts.push(todayCard(), recentCard());
+    // "Phiên gần đây" (lịch sử) nằm ở tab Dữ liệu; tab Hiện tại chỉ giữ thông tin phiên hiện tại + "Hôm nay".
+    parts.push(todayCard());
     root.replaceChildren(...parts.filter(Boolean));
   }
 
@@ -699,35 +700,35 @@
     const typeLabel = Object.fromEntries(C.KnowledgeType.map((t) => [t.id, t.label]));
     root.replaceChildren(
       ...[
-        S.kEditing ? knowledgeForm() : null,
-        el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), filter),
-        items.length
-          ? el(
-              'div',
-              { class: 'qlist' },
-              items.map((k) =>
-                el(
-                  'div',
-                  { class: 'qitem' },
-                  el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
-                  ...Object.entries(k.fields || {})
-                    .filter(([, v]) => v)
-                    .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: ((K_FIELDS[k.type] || []).find((x) => x[0] === f) || [f, f])[1] + ': ' }), v)),
-                  k.note ? el('p', { class: 'muted small', text: k.note }) : null,
-                  el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', {
-                    class: 'btn small danger',
-                    text: 'Xoá',
-                    onclick: async () => {
-                      if (!confirm('Xoá mục kiến thức này?')) return;
-                      await send({ type: M.DELETE_KNOWLEDGE, knowledgeId: k.knowledgeId });
-                      await loadKnowledge();
-                      render();
-                    },
-                  }))
+          S.kEditing ? knowledgeForm() : null,
+          el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), filter),
+          items.length
+            ? el(
+                'div',
+                { class: 'qlist' },
+                items.map((k) =>
+                  el(
+                    'div',
+                    { class: 'qitem' },
+                    el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
+                    ...Object.entries(k.fields || {})
+                      .filter(([, v]) => v)
+                      .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: ((K_FIELDS[k.type] || []).find((x) => x[0] === f) || [f, f])[1] + ': ' }), v)),
+                    k.note ? el('p', { class: 'muted small', text: k.note }) : null,
+                    el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', {
+                      class: 'btn small danger',
+                      text: 'Xoá',
+                      onclick: async () => {
+                        if (!confirm('Xoá mục kiến thức này?')) return;
+                        await send({ type: M.DELETE_KNOWLEDGE, knowledgeId: k.knowledgeId });
+                        await loadKnowledge();
+                        render();
+                      },
+                    }))
+                  )
                 )
               )
-            )
-          : el('p', { class: 'empty', text: 'Kho còn trống. Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
+            : el('p', { class: 'empty', text: 'Kho còn trống. Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
       ].filter(Boolean)
     );
   }
@@ -772,6 +773,7 @@
       file.value = '';
     });
     root.replaceChildren(
+      ...[
       el(
         'div',
         { class: 'card' },
@@ -809,6 +811,7 @@
         ),
         pre
       ),
+      recentCard(), // lịch sử phiên gần đây (trạng thái tín hiệu + thời điểm cuối)
       el(
         'div',
         { class: 'card' },
@@ -856,6 +859,7 @@
           },
         })
       )
+      ].filter(Boolean)
     );
   }
 
