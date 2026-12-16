@@ -56,4 +56,7 @@
 14. **Xoá dữ liệu khi trang STUDY4 đang mở**: nếu vẫn đang theo dõi, LAC bắt đầu phiên MỚI từ thời điểm xoá (`navType: after_clear`).
     Đây là dữ liệu mới, không phải dữ liệu cũ được khôi phục. Content script của bản cũ (trước khi cập nhật, chưa tải lại trang)
     không gửi epoch → event của nó bị bỏ sau lần xoá đầu tiên cho tới khi trang được tải lại.
-15. **Đã kiểm thử bằng mock** (unit / mock DOM / E2E Chromium trên trang giả lập) cho toàn bộ bản sửa 0.1.1. **Chưa kiểm thử trên STUDY4 thật.**
+15. **Nút điều khiển mascot** (– thu gọn/mở rộng, × ẩn) luôn hiện mờ (0.15) và chỉ rõ khi hover hoặc focus bằng bàn phím vào chính nút đó.
+    Trên màn hình cảm ứng (không có hover) nút giữ 0.15 nhưng vẫn bấm được. Ở dạng ghost, cả mascot mờ 0.38 nên nút còn mờ hơn.
+    Trong Exam Mode với cài đặt mặc định "luôn thu gọn", nút – không mở rộng được mascot (hành vi có từ v0.1.0, chưa đổi).
+16. **Đã kiểm thử bằng mock** (unit / mock DOM / E2E Chromium trên trang giả lập) cho toàn bộ bản sửa 0.1.1. **Chưa kiểm thử trên STUDY4 thật.**

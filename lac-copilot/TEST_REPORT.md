@@ -10,7 +10,7 @@ trên mã nguồn trong gói `lac-copilot-v0.1.1-source.zip`. Có thể chạy l
 |---|---|---:|---|---:|
 | **Unit test** | Node `node:test` + fake-indexeddb + jsdom + Ajv (đối chiếu) | 112 (78 cũ + 33 mới + 1 tách từ test baseline) | **112/112 đạt** | ~2,0 giây |
 | **Mock DOM test** | Content scripts thật trong JSDOM + service worker thật trong `vm` (chrome API giả) + mock fixtures | 20 (15 cũ + 5 mới) | **20/20 đạt** | ~18 giây |
-| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 14 (10 cũ + 4 mới) | **14/14 đạt** | ~61 giây |
+| **E2E (mock)** | Chromium thật, extension thật (Load unpacked), trang STUDY4 **giả lập** qua `ctx.route` | 16 (10 cũ + 6 mới) | **16/16 đạt** | ~72 giây |
 | **Kiểm thử trên STUDY4 thật** | — | 0 | **CHƯA THỰC HIỆN** | — |
 
 > ⚠️ **Chưa kiểm thử trên STUDY4 thật.** Mọi trang STUDY4 trong báo cáo này là **mock fixtures** dựng theo cấu trúc DOM ghi trong `STUDY4_DOM_REPORT.md` (Phase 1). Nội dung là giả.
@@ -37,6 +37,7 @@ npm test
 | `tests/unit/timeAndLiveness.test.js` | Unit | 10 | P2 cộng trùng thời gian (khoảng, hợp, dữ liệu legacy) và P2 phiên mất tín hiệu (liveness, sweep, endedAt) |
 | `tests/dom/clearData.test.js` | Mock DOM | 5 | P2 xoá dữ liệu và outbox: event đang bay, PAGE_ENTERED đang bay, outbox ghi muộn + SW khởi động lại, settings/epoch, quét stale khi mở Side Panel |
 | `tests/e2e/hardening.e2e.test.js` | E2E | 4 | Các bản sửa P1/P2 trong Chrome thật với extension thật |
+| `tests/e2e/mascotControls.e2e.test.js` | E2E | 2 | UI/UX: hover/focus-visible riêng từng nút điều khiển mascot; chức năng nút giữ nguyên |
 
 ### 0.2 Đối chứng trước / sau (cùng một bộ test chạy trên mã v0.1.0 và v0.1.1)
 
@@ -105,6 +106,23 @@ Script tái hiện độc lập (không qua bộ test) cũng cho cùng kết lu�
 - ✔ P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
 - ✔ P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật). Số đo lần chạy cuối:
   tổng theo phiên 13 371 ms, không trùng lặp 6 935 ms, phần song song 6 436 ms (13 371 = 6 935 + 6 436).
+
+**E2E — mascotControls (2/2 đạt, Chromium thật + trang mock)**
+- ✔ mascot: từng nút điều khiển mờ 0.15, chỉ sáng khi hover/focus-visible CHÍNH nút đó; hover thân mascot không làm nút sáng
+- ✔ mascot: chức năng nút thu gọn/mở rộng và nút ẩn giữ nguyên (trang ngoài Exam Mode)
+
+Cách test: mascot nằm trong Shadow DOM `closed`, nên test tìm nút qua CDP (`DOM.getDocument` pierce). Sau đó test **di chuột thật**
+(`page.mouse`) và **bấm Tab thật**, rồi đọc opacity đã tính (`CSS.getComputedStyleForNode`). Test không ép trạng thái giả (`forcePseudoState`).
+Các điểm đã kiểm:
+- mặc định 0.15 / 0.15;
+- hover thân mascot vẫn 0.15 / 0.15;
+- hover nút thu gọn → 1 / 0.15; hover nút ẩn → 0.15 / 1;
+- 60 ms sau khi rời nút, opacity nằm giữa 0.15 và 1 (đang chuyển đổi), sau 350 ms về 0.15;
+- `transition` là `opacity 0.2s ease-in-out`; kích thước 20×20, màu nền/chữ giữ nguyên; Tab lần lượt từng nút → chỉ nút có focus-visible = 1, có outline;
+- bấm nút thu gọn → 42 px, bấm lại → 68 px; bấm nút ẩn → mascot ẩn.
+
+Đối chứng trên CSS cũ: test thứ nhất fail đúng như mong đợi (nút ẩn hẳn, chỉ hiện khi hover nhóm). Test thứ hai cũng fail trên CSS cũ, nhưng chỉ vì nút bị `display:none` nên không lấy được toạ độ. Đây không phải bằng chứng chức năng cũ hỏng.
+Ảnh: `docs/screenshots/mascot-controls-hover.png` (hover nút thu gọn), `mascot-controls-idle.png` (không hover).
 
 ### 0.4 Regression (test cũ của v0.1.0)
 
@@ -210,7 +228,7 @@ Phase 2 (v0.1.0):
 
 ## 5. Ảnh chụp (E2E trên mock, `docs/screenshots/`)
 
-`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"). Tất cả được E2E chụp lại trên v0.1.1.
+`sidepanel-consent-light.png`, `sidepanel-exam-light.png`, `sidepanel-review-light.png`, `sidepanel-review-dark.png`, `sidepanel-data-light.png`, `sidepanel-settings-light.png`, `exam-page-mascot.png`, `sidepanel-link-confirm-light.png` (mới: thẻ "Kết quả này thuộc phiên nào?"), `mascot-controls-hover.png`, `mascot-controls-idle.png` (mới: nút điều khiển mascot). Tất cả được E2E chụp lại trên v0.1.1.
 
 ## 6. Đề xuất kiểm thử trên STUDY4 thật (người dùng thực hiện)
 

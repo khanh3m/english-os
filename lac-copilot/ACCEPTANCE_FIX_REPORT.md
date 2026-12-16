@@ -17,7 +17,8 @@ Không xây lại, không đổi kiến trúc, không bỏ tính năng, **không
 | Phát hiện phiên mất tín hiệu | P2 | **Đã tái hiện → đã sửa** | unit + mock DOM |
 | An toàn khi xoá dữ liệu và outbox | P2 | **Đã tái hiện → đã sửa** | 5 mock DOM + 1 E2E; 2 race tái hiện được trên v0.1.0 |
 | Bàn giao source chạy lại được test | — | **Đã làm** | `lac-copilot-v0.1.1-source.zip`, `TESTING.md`; đã giải nén ra thư mục trống, `npm ci`, chạy test (mục 6) |
-| Regression | — | **Đạt** | 112/112 unit · 20/20 mock DOM · 14/14 E2E |
+| UI/UX: hover riêng từng nút điều khiển mascot | — | **Đã làm** | 2 E2E (di chuột/Tab thật trong Chromium) |
+| Regression | — | **Đạt** | 112/112 unit · 20/20 mock DOM · 16/16 E2E |
 | Baseline ENGLISH OS V3.6 | — | **Không đổi** | SHA-256 khớp trước và sau (mục 4) |
 
 ## 2. Chi tiết từng lỗi
@@ -95,6 +96,24 @@ Quy ước: **Đã tái hiện** = có test/script chạy trên mã v0.1.0 (comm
 - Content script nhận epoch mới → bỏ instance cũ **không** phát `PAGE_LEFT`, bắt đầu phiên mới `after_clear` nếu vẫn đang theo dõi.
 - **Không khôi phục** dữ liệu đã xoá.
 
+### 2.6 UI/UX — Hover riêng từng nút điều khiển Floating LAC Mascot (`mascotHost.js`, chỉ CSS)
+
+**Trước:** hai nút (– thu gọn/mở rộng, × ẩn) bị `display:none`. Chúng chỉ hiện cùng lúc khi hover hoặc focus **toàn bộ** mascot (`.wrap:hover .tools`, `.wrap:focus-within .tools`), tức là hover nhóm.
+
+**Sau:**
+- Nhóm nút luôn hiển thị. Mỗi nút có `opacity: .15; transition: opacity 200ms ease-in-out`.
+- Chỉ `.tools button:hover` và `.tools button:focus-visible` của **chính nút đó** mới lên `opacity: 1`.
+- Không còn selector hover/focus của phần tử cha. Hover thân mascot không làm nút nào sáng.
+- Giữ nguyên: vị trí, kích thước 20×20, màu (sáng/tối), viền focus, chức năng, SVG/hoạt ảnh mascot. Không đổi JS.
+
+**Kiểm chứng:** `tests/e2e/mascotControls.e2e.test.js`, 2/2 đạt, chi tiết ở `TEST_REPORT.md` mục 0.3.
+
+**Lưu ý:**
+- Nút "thu nhỏ" và "mở rộng" là **cùng một nút** (–) dạng bật/tắt, như thiết kế hiện có. Tôi không thêm nút mới để giữ nguyên chức năng.
+- Khi mascot ở dạng mờ (ghost, opacity 0.38 cho cả mascot — thiết kế cũ, giữ nguyên), độ mờ nhìn thấy của nút = 0.15 × 0.38. Hover vào mascot ghost làm cả mascot rõ lên (thiết kế cũ), nhưng opacity riêng của mỗi nút vẫn 0.15.
+- Trên màn hình cảm ứng không có hover: nút giữ 0.15 nhưng vẫn bấm được.
+- Hành vi có sẵn, không đổi: trong Exam Mode với cài đặt mặc định "luôn thu gọn", nút – không mở rộng được mascot.
+
 ## 3. Phân loại theo mức xác minh
 
 ### 3.1 Lỗi đã tái hiện (trên mã v0.1.0, bằng test hoặc script)
@@ -150,7 +169,7 @@ Ngoài ra test `securityStatic` (unit) tự kiểm SHA-256 này mỗi lần ch�
 |---|---|---|---:|
 | Unit | `npm run test:unit` | **112/112 đạt** (78 cũ + 33 mới + 1 test tách ra từ test baseline cũ) | ~2,0 giây |
 | Mock DOM | `npm run test:dom` | **20/20 đạt** (15 cũ + 5 mới) | ~18 giây |
-| E2E (Chromium thật, trang mock) | `npm run test:e2e` | **14/14 đạt** (10 cũ + 4 mới) | ~61 giây |
+| E2E (Chromium thật, trang mock) | `npm run test:e2e` | **16/16 đạt** (10 cũ + 4 hardening + 2 nút mascot) | ~72 giây |
 | STUDY4 thật | — | **Chưa thực hiện** | — |
 
 Đối chứng cùng bộ test mới trên hai phiên bản:
@@ -192,7 +211,7 @@ File baseline `english-os-v3.6-animated-lac.html` không nằm trong gói (nằm
 - `extension/src/background/diagnostics.js` — `droppedStaleEpoch`.
 - `extension/src/content/messenger.js` — epoch trong event/outbox, `resetForEpoch`.
 - `extension/src/content/content.js` — `onDataCleared`, `after_clear`.
-- `extension/src/content/mascotHost.js` — `data-lac-copilot` lấy theo hằng số phiên bản.
+- `extension/src/content/mascotHost.js` — `data-lac-copilot` lấy theo hằng số phiên bản; CSS hover riêng từng nút điều khiển (2.6).
 - `extension/src/sidepanel/sidepanel.js` — thẻ xác nhận liên kết, liveness, "Hôm nay" không trùng lặp, lỗi import.
 
 **Extension — mới**
@@ -208,13 +227,13 @@ File baseline `english-os-v3.6-animated-lac.html` không nằm trong gói (nằm
 - `.nvmrc` (mới).
 
 **Test**
-- Mới: `tests/unit/resultMatching.test.js`, `tests/unit/importValidation.test.js`, `tests/unit/timeAndLiveness.test.js`, `tests/dom/clearData.test.js`, `tests/e2e/hardening.e2e.test.js`, `tests/fixtures/legacy-v0.1.0-export.json`.
+- Mới: `tests/unit/resultMatching.test.js`, `tests/unit/importValidation.test.js`, `tests/unit/timeAndLiveness.test.js`, `tests/dom/clearData.test.js`, `tests/e2e/hardening.e2e.test.js`, `tests/e2e/mascotControls.e2e.test.js`, `tests/fixtures/legacy-v0.1.0-export.json`.
 - Sửa: `tests/helpers/harness.js` (`holdEvents`/`releaseEvents`, TextEncoder), `tests/helpers/env.js`, `tests/unit/securityStatic.test.js`, `tests/unit/queueSyncExport.test.js`, `tests/dom/contentPipeline.test.js`, `tests/e2e/extension.e2e.test.js`, `tests/fixtures/generate-sample-import.js`, `tests/fixtures/sample-import-39997781.json`.
 
 **Tài liệu**
 - Mới: `ACCEPTANCE_FIX_REPORT.md`, `TESTING.md`.
 - Sửa: `CHANGELOG.md`, `README.md`, `INSTALL_GUIDE.md`, `ARCHITECTURE.md`, `KNOWN_LIMITATIONS.md`, `TEST_REPORT.md`.
-- Ảnh: `docs/screenshots/*.png` (chụp lại), thêm `sidepanel-link-confirm-light.png`.
+- Ảnh: `docs/screenshots/*.png` (chụp lại), thêm `sidepanel-link-confirm-light.png`, `mascot-controls-hover.png`, `mascot-controls-idle.png`.
 
 **Không đổi:** `english-os-v3.6-animated-lac.html`, `selectors.json`, DOM Probe, mascot, quyền extension.
 
@@ -235,17 +254,19 @@ Chi tiết trong `KNOWN_LIMITATIONS.md`. Các điểm chính:
 - Nhánh: `claude/zen-darwin-ww7sa7`.
 - PR: khanh3m/english-os#1, **không tự merge vào `main`**.
 - Commit 1 — mã nguồn + tài liệu v0.1.1: `26461949eeeb060aa1ef2c60960ce93fd992e8ae` (`2646194`).
-- Commit 2 — commit cuối của nhánh (hash xem `git log` hoặc tin nhắn bàn giao): tách test baseline để chạy được từ gói source,
-  thêm hướng dẫn `LAC_BASELINE_FILE` vào `TESTING.md`, điền kết quả kiểm tra gói vào báo cáo này, thêm 2 gói zip vào `release/`.
+- Commit 2 — `ba7c04f08c265633e3f635b1309617a71194193f` (`ba7c04f`): tách test baseline để chạy được từ gói source,
+  thêm hướng dẫn `LAC_BASELINE_FILE` vào `TESTING.md`, điền kết quả kiểm tra gói, thêm 2 gói zip vào `release/`.
+- Commit 3 — commit cuối của nhánh (hash xem `git log` hoặc tin nhắn bàn giao): UI/UX hover riêng từng nút điều khiển mascot (mục 2.6),
+  test `mascotControls.e2e`, cập nhật tài liệu, đóng gói lại 2 gói zip.
 - Gói phát hành (`release/`): `lac-copilot-v0.1.1-install.zip`, `lac-copilot-v0.1.1-source.zip`.
 
 **Kiểm tra gói (đã chạy thật, 16/12/2026):**
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Giải nén `source.zip` vào thư mục trống, không có `node_modules` | ✅ 118 file |
+| Giải nén `source.zip` (bản cuối, có thay đổi nút mascot) vào thư mục trống, không có `node_modules` | ✅ 101 file |
 | `npm ci` (theo `package-lock.json`, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, dùng Chromium đã cài sẵn) | ✅ 0 lỗ hổng được báo |
-| `npm test` trong thư mục giải nén, có `LAC_BASELINE_FILE` | ✅ unit 112/112 · mock DOM 20/20 · E2E 14/14 (~1 phút 19 giây) |
+| `npm test` trong thư mục giải nén, có `LAC_BASELINE_FILE` | ✅ unit 112/112 · mock DOM 20/20 · E2E 16/16 (~1 phút 31 giây) |
 | Lần kiểm tra đầu tiên (trước khi tách test) | ❌ 110/111 unit: test baseline fail `ENOENT` vì gói không chứa file V3.6 → đã sửa (xem `TEST_REPORT.md` mục 0.4) |
 | Không có `LAC_BASELINE_FILE` | Test SHA-256 file baseline báo **skipped** kèm lý do; các test khác đạt |
 | `install.zip`: `manifest.json` | ✅ `version` 0.1.1, `permissions` chỉ `storage`, `sidePanel` |

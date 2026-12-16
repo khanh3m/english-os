@@ -98,7 +98,7 @@ tests/
   helpers/   env.js (nạp module + đồng hồ giả), fixtures.js, harness.js (trình duyệt giả cho mock DOM), e2e.js (Playwright)
   unit/      sessionTracker, resultMatching, timeAndLiveness, importValidation, queueSyncExport, shared, probe, securityStatic
   dom/       contentPipeline, clearData
-  e2e/       extension.e2e, hardening.e2e
+  e2e/       extension.e2e, hardening.e2e, mascotControls.e2e
   fixtures/  generate.js, generate-sample-import.js, *.html, fixtures.json, sample-import-39997781.json, legacy-v0.1.0-export.json
 ```
 

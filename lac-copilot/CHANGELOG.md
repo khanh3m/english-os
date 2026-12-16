@@ -30,14 +30,20 @@ không thêm quyền. Chi tiết tái hiện / sửa / kiểm chứng: [ACCEPTAN
   service worker kiểm tra epoch BÊN TRONG mutex và bỏ event/outbox cũ (`dropped`, đếm ở chẩn đoán `droppedStaleEpoch`).
   `clearAll` tăng epoch trước, không còn dùng `local.clear()` (settings không "chớp" về mặc định → không phát `PAGE_LEFT` giả).
   Content script nhận epoch mới → bỏ event đang chờ, xoá outbox, bắt đầu instance mới (`navType: after_clear`).
+### UI/UX
+- **Nút điều khiển Floating LAC Mascot — hover riêng từng nút** (`mascotHost.js`, chỉ CSS): nút thu gọn/mở rộng (–) và nút ẩn (×)
+  luôn hiển thị với opacity 0.15. Chỉ nút đang được hover trực tiếp hoặc có `:focus-visible` mới lên opacity 1; nút còn lại giữ 0.15.
+  Bỏ hover nhóm (`.wrap:hover .tools` / `:focus-within`): hover hay focus thân mascot không làm nút nào sáng. Chuyển đổi
+  `opacity 200ms ease-in-out`. Vị trí, kích thước, màu, chức năng của nút và toàn bộ thiết kế/hoạt ảnh mascot giữ nguyên.
+
 - Lỗi phát hiện thêm: `DATA_SCHEMA` 1.0.0 không chấp nhận `source: "manual_entry"` mà code ghi khi nhập kết quả tay → đã bổ sung.
 
 ### Bàn giao & kiểm thử
 - Hai gói: `lac-copilot-v0.1.1-install.zip` (bản cài) và `lac-copilot-v0.1.1-source.zip` (mã nguồn + `package.json` +
   `package-lock.json` + toàn bộ test, fixtures, trình sinh fixture, công cụ). Hướng dẫn: [TESTING.md](TESTING.md).
 - `playwright` 1.63.0 vào devDependencies (khoá phiên bản), `.nvmrc`, script `test:fast`.
-- Test mới: `resultMatching` (11), `importValidation` (12), `timeAndLiveness` (10), `dom/clearData` (5), `e2e/hardening` (4).
-  Tổng: 112 unit + 20 mock DOM + 14 E2E.
+- Test mới: `resultMatching` (11), `importValidation` (12), `timeAndLiveness` (10), `dom/clearData` (5), `e2e/hardening` (4),
+  `e2e/mascotControls` (2). Tổng: 112 unit + 20 mock DOM + 16 E2E.
 - Phiên bản: extension 0.1.1, schema dữ liệu 1.1.0 (tương thích ngược khi nhập file 1.0.0).
 
 ## [0.1.0] — 2026-12-16

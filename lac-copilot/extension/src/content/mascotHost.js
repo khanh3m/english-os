@@ -35,10 +35,11 @@
 .badge{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:#9ad9b9;border:2px solid #fff;display:none}
 .wrap.tracking .badge{display:block}
 .wrap.paused .badge{display:block;background:#c9c2e8}
-.tools{position:absolute;top:-10px;right:-14px;display:none;gap:3px}
-.wrap:hover .tools,.wrap:focus-within .tools{display:flex}
-.tools button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;background:#fff;color:#245dca;font:700 13px/20px system-ui;text-align:center;box-shadow:0 2px 6px #254b8340}
+.tools{position:absolute;top:-10px;right:-14px;display:flex;gap:3px}
+.tools button{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;background:#fff;color:#245dca;font:700 13px/20px system-ui;text-align:center;box-shadow:0 2px 6px #254b8340;
+  opacity:.15;transition:opacity 200ms ease-in-out}
 .wrap[data-theme=dark] .tools button{background:#283e60;color:#a7c7ff}
+.tools button:hover,.tools button:focus-visible{opacity:1}
 .tools button:focus-visible{outline:2px solid #3478f6}
 .bubble{position:absolute;left:calc(100% + 10px);bottom:4px;width:max-content;max-width:230px;padding:8px 11px;border-radius:14px;background:#fff1ce;color:#3b3220;
   box-shadow:0 6px 18px #254b8326;display:none}
