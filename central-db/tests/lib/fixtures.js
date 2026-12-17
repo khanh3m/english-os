@@ -1,13 +1,25 @@
 'use strict';
 /* Bộ dựng dữ liệu TỔNG HỢP cho test Node (không dữ liệu người dùng thật). */
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 
 const uuid = () => crypto.randomUUID();
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// Bản sao (vendored) của fixture extension để gói central-db tự chạy được khi tách khỏi monorepo.
+// Khi chạy trong repo đầy đủ, bản sao PHẢI giống byte-cho-byte bản gốc ở lac-copilot/tests/fixtures (nếu lệch → test lỗi).
+const VENDORED = path.resolve(__dirname, '../fixtures/extension');
 const LAC = path.resolve(__dirname, '../../../lac-copilot/tests/fixtures');
-const legacy = () => clone(require(path.join(LAC, 'legacy-v0.1.0-export.json')));
-const v11 = () => clone(require(path.join(LAC, 'sample-import-39997781.json')));
+function extensionFixture(name) {
+  const own = fs.readFileSync(path.join(VENDORED, name));
+  const upstream = path.join(LAC, name);
+  if (fs.existsSync(upstream) && !own.equals(fs.readFileSync(upstream))) {
+    throw new Error(`Fixture ${name} lệch với bản gốc trong lac-copilot — sao chép lại vào tests/fixtures/extension/.`);
+  }
+  return JSON.parse(own.toString('utf8'));
+}
+const legacy = () => extensionFixture('legacy-v0.1.0-export.json');
+const v11 = () => extensionFixture('sample-import-39997781.json');
 const v12 = () => clone(require('../fixtures/synthetic-v1.2.0-export.json'));
 
 function event(sessionId, seq, over = {}) {

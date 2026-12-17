@@ -30,3 +30,5 @@ Phase 4 là **nền móng database chạy cục bộ**. Những điều dưới 
 18. Dọn biên nhận sau 30 ngày (`purge_expired_sync_batches`) cần lịch chạy ở Phase 5 (pg_cron hoặc job backend).
 19. `DATA_PRIVACY_POLICY_DRAFT.md` là bản nháp kỹ thuật, **chưa được rà soát pháp lý**.
 20. Sao lưu/khôi phục là công cụ logic cục bộ (`pg_dump` trong container); chưa có PITR, chưa có chính sách lưu giữ production.
+21. Hai công cụ phát triển cần monorepo đầy đủ (không chạy trong gói zip tách rời): `scripts/gen-contract-mapping.mjs` (đọc `lac-copilot/DATA_SCHEMA.json`)
+    và `tests/fixtures/generate-synthetic-export.js` (dùng mã extension). `npm test` thì tự chạy được trong gói tách rời.

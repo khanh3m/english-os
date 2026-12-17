@@ -87,6 +87,7 @@ trường loại trừ có chủ đích không được lưu; 1.3.0 giả địn
 | BUG-5 | smoke | `retryable` NULL trong phản hồi ảnh chụp | `coalesce` |
 | ORDER-1 | I | thiếu `eventId` bị báo `idempotency_key_mismatch` | kiểm `eventId` trước |
 | PERF-1 | J | view thời gian theo ngày 143.9 ms ở 100k | CTE materialized + join → 43.2 ms |
+| PKG-1 | kiểm chứng gói zip (chạy test từ bản giải nén) | 2 test nhóm I đọc fixture từ `../lac-copilot` → gói tách rời fail 2/30 | đưa bản sao fixture vào `tests/fixtures/extension/`; trong repo đầy đủ, loader kiểm tra bản sao giống byte-cho-byte bản gốc (đã thử làm lệch → test lỗi đúng) |
 | CODE-1 | rà soát hợp đồng | `resync_required` dùng SQLSTATE 40P02 (lớp 40 = transaction rollback, client/driver thường tự retry → có thể retry nhầm) | SQLSTATE riêng `EOS10`; test G cập nhật |
 
 Lỗi nằm trong chính test (đã sửa, không làm yếu assert): đếm sai plan; kỳ vọng số lô của user B; insert thiết bị thiếu `extension_version`;
