@@ -611,3 +611,20 @@ mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên má
   (nút "Lưu hồ sơ"). Không có đồng ý mới (`consent_records` vẫn 1), không thu hồi thiết bị, không xoá (`data_tombstones`/`privacy_requests` = 0).
 - Số dòng dữ liệu học tập không đổi: phiên 2, sự kiện 7, kết quả 1.
 - Hiển thị "Mock TOEIC Test A" trên trang lịch sử và Console không lỗi: ⏸ chờ báo cáo/ảnh chụp của Computer Use (máy chủ không thấy được giao diện).
+
+### 16.4 S8 — vì sao Lịch sử V3.7 hiện 0 phiên / 0 kết quả (đã xác minh, đúng thiết kế)
+Báo cáo của Computer Use: V3.7 "ĐÃ KẾT NỐI", không lỗi trên trang; 7 preflight `OPTIONS` (analytics daily/weekly/monthly/overview, sessions,
+results, knowledge) đều 204, không lỗi CORS; Lịch sử 0 phiên / 0 kết quả kèm chú thích "Dữ liệu thử nghiệm không được tính"; lỗi Console chỉ
+từ một extension khác của trình duyệt (không thuộc ENGLISH OS).
+
+Claude đối chiếu mã đã deploy (`backend/.../routes.js`) và dữ liệu (chỉ đọc):
+- `GET /v1/sessions` và `GET /v1/results` lọc `where ... and ($3 or not test_data)`; chỉ trả dữ liệu thử nghiệm khi có `?includeTestData=1`.
+  `GET /v1/analytics/overview` trả `testDataExcluded: true`. Đây là hợp đồng có chủ đích (BACKEND_INTEGRATION_CONTRACT: testData không vào phân tích mặc định).
+- V3.7 (`frontend/src/connected.js:213`) gọi `/v1/sessions?limit=20`, `/v1/results?limit=20` **không** có `includeTestData` và không có nút bật.
+- Trên máy chủ: 2/2 phiên, 7/7 sự kiện, 1/1 kết quả đều `test_data = true` (§16) → truy vấn mặc định trả **0** — khớp đúng màn hình.
+- → Kỳ vọng "thấy Mock TOEIC Test A" ở kịch bản S8 (§14.3) là **sai của Claude khi lập kịch bản**, không phải lỗi hệ thống.
+
+Kết luận S8: ✅ V3.7 trên Windows thật: đăng nhập OTP, CORS `127.0.0.1:8787`, gọi 7 endpoint đọc bằng JWT hợp lệ, hiển thị trạng thái rỗng đúng
+và loại dữ liệu thử nghiệm đúng hợp đồng. ⏸ Chưa kiểm V3.7 **hiển thị** một phiên/kết quả thật — sẽ kiểm ở E8 sau khi có dữ liệu STUDY4 thật (cần phê duyệt).
+Ghi chú: Computer Use báo không bấm xoá/thu hồi/đăng xuất; 6 yêu cầu `write` lúc 15:30 + `profiles.updated_at` 15:30:14 cho thấy hồ sơ đã được lưu
+(`PATCH /v1/me`, chỉ tên hiển thị/múi giờ) — người dùng kiểm lại tên hiển thị nếu cần.
