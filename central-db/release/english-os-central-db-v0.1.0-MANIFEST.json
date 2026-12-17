@@ -1,0 +1,296 @@
+{
+ "package": "english-os-central-db",
+ "version": "0.1.0",
+ "sourceRepo": "https://github.com/khanh3m/english-os",
+ "sourceBranch": "feature/phase4-central-database",
+ "sourceCommit": "5a147568fb897ecdacd1ba9a2d154544add3c1d3",
+ "createdAt": "2026-12-17T01:46:38.596Z",
+ "note": "Mã nguồn + tài liệu + schema export của central-db (CLAUDE.repo.md = CLAUDE.md gốc repo). Không chứa node_modules, .env, dump hay dữ liệu người dùng.",
+ "files": [
+  {
+   "path": ".env.example",
+   "bytes": 799,
+   "sha256": "b51401cb29f3e82086027afa3735bfcf33c1f1b1c8241ae5f72b8d399e383a76"
+  },
+  {
+   "path": ".gitignore",
+   "bytes": 225,
+   "sha256": "1daa635b251836fb80b2a9c2c5a0c65765ae41f1e38900461e27f66c67db203e"
+  },
+  {
+   "path": "CHANGELOG.md",
+   "bytes": 2675,
+   "sha256": "a8735d367341a3688f6244918441c3fe77eefb7c11293b72df4b1b2a036577d7"
+  },
+  {
+   "path": "CLAUDE.repo.md",
+   "bytes": 5047,
+   "sha256": "d3d8a09773efe0fc950719a8174cb5be1fd23cb1dac49b94f1f1d2822224354f"
+  },
+  {
+   "path": "KNOWN_LIMITATIONS.md",
+   "bytes": 4048,
+   "sha256": "6cd3b128a3ae5aeadc7fed7603cdb28359652fae0c904cba29cfd6701057b3ad"
+  },
+  {
+   "path": "README.md",
+   "bytes": 2778,
+   "sha256": "31c43ec9f7b5431279349f4679d8597b606a6462def9a7ae9a72e9888bf921e7"
+  },
+  {
+   "path": "docs/BACKUP_RECOVERY_GUIDE.md",
+   "bytes": 4465,
+   "sha256": "28ed40d784659407df6d54aaff32d58b8eecb2c0f0066c8533ed5d95721e88b4"
+  },
+  {
+   "path": "docs/CONSENT_MODEL.md",
+   "bytes": 4107,
+   "sha256": "06b54bccaa4d5e16243430fbfd2bbf294289d005434ebca6d27ab69d43e34372"
+  },
+  {
+   "path": "docs/DATABASE_ARCHITECTURE.md",
+   "bytes": 18341,
+   "sha256": "c3c6ad21bdf16c260f202ddc39e0fcb3e7142811bc96d4cbb95b87c81e6345b7"
+  },
+  {
+   "path": "docs/DATABASE_ERD.md",
+   "bytes": 4243,
+   "sha256": "33a26c34f9c9f43a0b2f6240e72c75ca5d2442e0ba97f95223cfea47d82aeefc"
+  },
+  {
+   "path": "docs/DATABASE_MIGRATION_GUIDE.md",
+   "bytes": 5834,
+   "sha256": "572fa1aaccf16689993fd118f75463dbc5948b1171b73f9eccc183e9d627c038"
+  },
+  {
+   "path": "docs/DATABASE_PERFORMANCE_REPORT.md",
+   "bytes": 5358,
+   "sha256": "dac16283e198222feb2fd873a7f218431659ecd1530fd1d44b2434c1a30a71c3"
+  },
+  {
+   "path": "docs/DATABASE_SECURITY_REPORT.md",
+   "bytes": 5160,
+   "sha256": "8be5a720ee650b4243f6547f618e556743454f8c7c2734200e0a1617e5d9cb85"
+  },
+  {
+   "path": "docs/DATABASE_TABLE_CATALOG.md",
+   "bytes": 24633,
+   "sha256": "b52d613e2ef31eab383ea4bf7639087d8427609229324f8fd3c2731408be8b65"
+  },
+  {
+   "path": "docs/DATABASE_TEST_REPORT.md",
+   "bytes": 11668,
+   "sha256": "e7841db9918e4d84823f1838f7377abbd2b10ec6d8d3e43af59d3adf38949c93"
+  },
+  {
+   "path": "docs/DATA_CONTRACT_MAPPING.md",
+   "bytes": 31144,
+   "sha256": "9aafacff34bf1b9e0191046f832be35152ea18cf89bfa9d3531b3f435894a26f"
+  },
+  {
+   "path": "docs/DATA_PRIVACY_POLICY_DRAFT.md",
+   "bytes": 4803,
+   "sha256": "d2278cb56e03c3278a558322e1003dce601884c442e2a0b69d383ecf6bfee7da"
+  },
+  {
+   "path": "docs/PHASE4_ACCEPTANCE_REPORT.md",
+   "bytes": 6247,
+   "sha256": "08dd330873f94cd6fd46c7da6a0dfd45fd1e59f3e37a1261af3384621c4dae73"
+  },
+  {
+   "path": "docs/PHASE4_PREFLIGHT_REPORT.md",
+   "bytes": 8173,
+   "sha256": "88a77adb1287dad5cf8067151c9fb9bef17bb0da09d1dc7f8361eec323ce6c73"
+  },
+  {
+   "path": "docs/PHASE5_BACKEND_CONTRACT.md",
+   "bytes": 10783,
+   "sha256": "f95e93211efefcafef3cf8a607cc342d4d485758b4a89cef8252b3e0663fc425"
+  },
+  {
+   "path": "docs/RLS_POLICY_MATRIX.md",
+   "bytes": 5962,
+   "sha256": "72315254693f6cb3093246c419e43a73065e70cad32ce85b8bab290f2b0e1a1c"
+  },
+  {
+   "path": "docs/perf/db-perf-v0.1.0.json",
+   "bytes": 13186,
+   "sha256": "a17c878a2caa5ab1b4f0a4417634e0db3a947c543416857db33b8b872078babf"
+  },
+  {
+   "path": "package-lock.json",
+   "bytes": 5734,
+   "sha256": "ce515cbf9f5697d703804c3600f460087409fa4a9d8b69636ec4147f90470351"
+  },
+  {
+   "path": "package.json",
+   "bytes": 729,
+   "sha256": "8c3fc8c51b956a0e62b83c5fb8a4cd4b8ed1b1c2c9342bd5478539325593a82f"
+  },
+  {
+   "path": "schema/eos_schema.json",
+   "bytes": 143666,
+   "sha256": "83ed969289b235f080aef473c777acb22ba95ea5ab64cb41284bb423c2a1ea85"
+  },
+  {
+   "path": "schema/eos_schema.sql",
+   "bytes": 160665,
+   "sha256": "846f4685005de2a17fabe14fd72582917da8710282e18a9d02175b3c704ccf6b"
+  },
+  {
+   "path": "scripts/backup.mjs",
+   "bytes": 6181,
+   "sha256": "ffbef2967b59c5dcbf0f0eca32fb1e188112672eca554236b0c5e83160f621fa"
+  },
+  {
+   "path": "scripts/db.mjs",
+   "bytes": 13679,
+   "sha256": "72a2f09b5526eb50dafd0c4fb79e91600344c81cefc4f1d8d9cdf722f01c50b7"
+  },
+  {
+   "path": "scripts/gen-contract-mapping.mjs",
+   "bytes": 17596,
+   "sha256": "2a89f3f5c0613f59b4aa8626bf119b3c5117a8458e4aff924f8a5d93ce458595"
+  },
+  {
+   "path": "scripts/perf.mjs",
+   "bytes": 9708,
+   "sha256": "ecb21477581d2531b82cfc198b2547c3d3b31095e8e358a5c3151b886bca8000"
+  },
+  {
+   "path": "scripts/supabase-compat-shim.sql",
+   "bytes": 2280,
+   "sha256": "e0b5a441114adcfd9ac49afe0aa7fa9916e6eda96bc643740e7bb89444f235f4"
+  },
+  {
+   "path": "supabase/config.jsonc",
+   "bytes": 19529,
+   "sha256": "d522f6e1528cae9a509b7951de7a695212b2decd00a9876bbef0b4b557fc9573"
+  },
+  {
+   "path": "supabase/migrations/20261216000100_eos_foundation.sql",
+   "bytes": 17171,
+   "sha256": "cb60a13385301eb318a89a86a4513c503aa4ddbd3063a48274d3071b346aa3e2"
+  },
+  {
+   "path": "supabase/migrations/20261216000200_identity_devices_consent.sql",
+   "bytes": 12635,
+   "sha256": "c1cb9ab09d13ffd5e68d6fd207454f637c2f51067486d582a92f6893a05f65db"
+  },
+  {
+   "path": "supabase/migrations/20261216000300_learning_store.sql",
+   "bytes": 12442,
+   "sha256": "c7e649a1040aaeee4277820aa10962ac2105913e91516ca63b2745b4aea120b2"
+  },
+  {
+   "path": "supabase/migrations/20261216000400_results_knowledge.sql",
+   "bytes": 13991,
+   "sha256": "835396287cf7c7d3640ad871221951d7881f58d051b78b8097695b46f57e7938"
+  },
+  {
+   "path": "supabase/migrations/20261216000500_sync_privacy.sql",
+   "bytes": 5694,
+   "sha256": "b4d5827516393c4645c92b0be57341ff93054b09818664b7c4c783a6688c3038"
+  },
+  {
+   "path": "supabase/migrations/20261216000600_rls_grants.sql",
+   "bytes": 6299,
+   "sha256": "2dc4654fca29c67b22793a6fa79e05b3765d3bca2c266589e91811802bedeb1e"
+  },
+  {
+   "path": "supabase/migrations/20261216000700_ingestion.sql",
+   "bytes": 57712,
+   "sha256": "8737bf85f1b20e48e087e27f69b79713c1b82be0952422b9785ae458956e1c9c"
+  },
+  {
+   "path": "supabase/migrations/20261216000800_deletion_export.sql",
+   "bytes": 13000,
+   "sha256": "445f651a85b820b0d4db587d5505134a9f55b6d8dff196dee4a14e105511e272"
+  },
+  {
+   "path": "supabase/migrations/20261216000900_analytics_views.sql",
+   "bytes": 13612,
+   "sha256": "b1eba3d8548e8a2988dbfdbdc41e6ea18f184b1978992d6818472e19875f94f7"
+  },
+  {
+   "path": "supabase/seed.sql",
+   "bytes": 4112,
+   "sha256": "40352c2532024b58ed4925ccaa9d9559cb2c9d76873394553526b57389ef29a0"
+  },
+  {
+   "path": "supabase/tests/010_schema.test.sql",
+   "bytes": 6204,
+   "sha256": "0b47ebc23e4602b075b048752181f1218c6399c69592cd037182ac1af746f5ee"
+  },
+  {
+   "path": "supabase/tests/020_rls_ownership.test.sql",
+   "bytes": 9488,
+   "sha256": "f646d1b7a6a1ad7c4b604fbf9ab744a28c9cf5e5070c5576ba2214dd9944b3aa"
+  },
+  {
+   "path": "supabase/tests/030_learning_data.test.sql",
+   "bytes": 10615,
+   "sha256": "5fd463ce0fa4819bf498c0035f7cfe9636ad86bab927d1f83ba11caa85ae6df9"
+  },
+  {
+   "path": "supabase/tests/040_time_analytics.test.sql",
+   "bytes": 7917,
+   "sha256": "bd0517881519ce82830f4ac221e92567b8424af5cbe536ee8174aa0db56dab4a"
+  },
+  {
+   "path": "supabase/tests/050_privacy_deletion.test.sql",
+   "bytes": 6989,
+   "sha256": "2b73548765acfe1a2b5b9759313c351469ac423409148ed78b34b333d7fb23e2"
+  },
+  {
+   "path": "supabase/tests/_helpers.psql",
+   "bytes": 7999,
+   "sha256": "fdf28a56ad1b09c519e3bc14035cbee65346b095107037104524cae2da0af432"
+  },
+  {
+   "path": "tests/fixtures/extension/legacy-v0.1.0-export.json",
+   "bytes": 14908,
+   "sha256": "6c814b989249bc914ce81e2d5199fd9607f64b3eaccef9799d974d90196bcfa6"
+  },
+  {
+   "path": "tests/fixtures/extension/sample-import-39997781.json",
+   "bytes": 15042,
+   "sha256": "c8426be3c0794e3ac621e07c160a85bfab21e6fd176918c907a8c6adb8a829f5"
+  },
+  {
+   "path": "tests/fixtures/generate-synthetic-export.js",
+   "bytes": 3410,
+   "sha256": "d9a7b9a42faa7a2258f7cdbd9dd9b6a9a561e77ff74cd3f8ce59ca5b2953cfe6"
+  },
+  {
+   "path": "tests/fixtures/synthetic-v1.2.0-export.json",
+   "bytes": 40211,
+   "sha256": "97ae78a9822ff376cdb9b1de2e39158cebfc9ca6ac28122bfdc0b374cb2b6bc1"
+  },
+  {
+   "path": "tests/lib/db.js",
+   "bytes": 3732,
+   "sha256": "819cd5a117a0c12ad81c1d1a06d1aae683daa0273b93f92e09427d4eb645230f"
+  },
+  {
+   "path": "tests/lib/fixtures.js",
+   "bytes": 2493,
+   "sha256": "e847e139aa4b5631adc36174f62fce277aad2726987e61ca32235b96da0e956e"
+  },
+  {
+   "path": "tests/node/contract.test.js",
+   "bytes": 9392,
+   "sha256": "04c37414f23e0956ea86c257fc13e84340001e8e05dd7b7baa214aa58175b2c2"
+  },
+  {
+   "path": "tests/node/idempotency.test.js",
+   "bytes": 9064,
+   "sha256": "89ceb9d970c10642a682510fe4c5dae09e48d8129bbcf0710e9be0eece5e8e4a"
+  },
+  {
+   "path": "tests/node/migration_recovery.test.js",
+   "bytes": 8438,
+   "sha256": "480506125cce303c33b8dd7a0211363119fc9e972d2fa8d2bacb30e23e031c22"
+  }
+ ]
+}

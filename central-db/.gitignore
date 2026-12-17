@@ -1,0 +1,13 @@
+# Không commit phụ thuộc, bí mật, dump hay bản xuất dữ liệu cá nhân
+node_modules/
+.env
+.env.*
+!.env.example
+*.dump
+*.backup
+backups/
+exports/
+*.local.sql
+supabase/.temp/
+supabase/.branches/
+.test-artifacts/

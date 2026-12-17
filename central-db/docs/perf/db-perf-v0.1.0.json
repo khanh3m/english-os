@@ -1,0 +1,606 @@
+{
+ "format": "english-os-central-db-perf",
+ "dbVersion": "0.1.0",
+ "measuredAt": "2026-12-17T01:27:47.542Z",
+ "environment": {
+  "postgres": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "image": "supabase/postgres:17.12.0.006 (Docker, cấu hình mặc định)",
+  "host": {
+   "cpus": 4,
+   "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+   "memGiB": 16,
+   "platform": "linux 6.18.44-fc-v2771"
+  },
+  "client": "node v22.23.5, pg (node-postgres), một kết nối, tuần tự",
+  "note": "Container dùng chung máy với client; không phải phần cứng production."
+ },
+ "method": "Nạp qua eos.ingest_event_batch (lô 50) + eos.ingest_entity_snapshots (phiên, lô 50); 4 người dùng nhiễu; EXPLAIN ANALYZE với vai trò authenticated (RLS).",
+ "checkpoints": [
+  {
+   "eventsMainUser": 1000,
+   "totalEventsAllUsers": 1050,
+   "sessionsMainUser": 10,
+   "ingest": {
+    "batches": 20,
+    "batchMsP50": 62.56,
+    "batchMsP95": 80.29,
+    "batchMsMax": 80.29,
+    "eventsPerSecondThisSegment": 716,
+    "segmentSeconds": 1.4
+   },
+   "sessionSnapshotBatchMsP50": null,
+   "queries": {
+    "events_of_session": {
+     "executionMs": 0.089,
+     "planningMs": 0.246,
+     "rows": 100,
+     "nodes": [
+      "Sort",
+      "Result",
+      "Bitmap Heap Scan(learning_events)",
+      "Bitmap Index Scan(learning_events_session_seq_idx)"
+     ]
+    },
+    "events_time_range_1d": {
+     "executionMs": 0.034,
+     "planningMs": 0.125,
+     "rows": 1,
+     "nodes": [
+      "Aggregate",
+      "Result",
+      "Index Only Scan(learning_events_user_client_ts_idx)"
+     ]
+    },
+    "events_device_after_seq": {
+     "executionMs": 0.468,
+     "planningMs": 0.111,
+     "rows": 500,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Sort",
+      "Seq Scan(learning_events)"
+     ]
+    },
+    "time_daily_all": {
+     "executionMs": 0.666,
+     "planningMs": 1.282,
+     "rows": 1,
+     "nodes": [
+      "Sort",
+      "Aggregate",
+      "Subquery Scan",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan",
+      "CTE Scan"
+     ]
+    },
+    "time_monthly": {
+     "executionMs": 0.493,
+     "planningMs": 0.942,
+     "rows": 1,
+     "nodes": [
+      "Subquery Scan",
+      "Aggregate",
+      "Incremental Sort",
+      "Sort",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan"
+     ]
+    },
+    "completed_exams_recent": {
+     "executionMs": 0.089,
+     "planningMs": 0.447,
+     "rows": 10,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Sort",
+      "Hash Join",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_sessions)",
+      "Hash",
+      "Seq Scan(exam_results)"
+     ]
+    },
+    "duplicate_batch_50": {
+     "ms": 58.1,
+     "duplicates": 50
+    },
+    "export_my_data": {
+     "ms": 34.4,
+     "bytes": 1008099
+    }
+   },
+   "sizes": {
+    "learning_events": {
+     "totalBytes": 811008,
+     "heapBytes": 434176,
+     "indexBytes": 344064
+    },
+    "sync_receipts": {
+     "totalBytes": 294912,
+     "heapBytes": 163840,
+     "indexBytes": 98304
+    },
+    "learning_sessions": {
+     "totalBytes": 73728,
+     "heapBytes": 8192,
+     "indexBytes": 57344
+    },
+    "sync_batches": {
+     "totalBytes": 65536,
+     "heapBytes": 8192,
+     "indexBytes": 49152
+    },
+    "devices": {
+     "totalBytes": 65536,
+     "heapBytes": 8192,
+     "indexBytes": 49152
+    },
+    "consent_records": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "privacy_requests": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "learning_time_intervals": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "exam_results": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "knowledge_entries": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "learning_notes": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "review_items": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "profiles": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "db_meta": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "learning_session_instances": {
+     "totalBytes": 24576,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "knowledge_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 16384
+    },
+    "knowledge_entry_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    }
+   }
+  },
+  {
+   "eventsMainUser": 10000,
+   "totalEventsAllUsers": 10500,
+   "sessionsMainUser": 100,
+   "ingest": {
+    "batches": 180,
+    "batchMsP50": 61.93,
+    "batchMsP95": 91.31,
+    "batchMsMax": 102.36,
+    "eventsPerSecondThisSegment": 708,
+    "segmentSeconds": 12.7
+   },
+   "sessionSnapshotBatchMsP50": 145.46,
+   "queries": {
+    "events_of_session": {
+     "executionMs": 0.094,
+     "planningMs": 0.447,
+     "rows": 100,
+     "nodes": [
+      "Index Scan(learning_events_session_seq_idx)",
+      "Result"
+     ]
+    },
+    "events_time_range_1d": {
+     "executionMs": 1.667,
+     "planningMs": 0.203,
+     "rows": 1,
+     "nodes": [
+      "Aggregate",
+      "Result",
+      "Bitmap Heap Scan(learning_events)",
+      "Bitmap Index Scan(learning_events_user_client_ts_idx)"
+     ]
+    },
+    "events_device_after_seq": {
+     "executionMs": 0.359,
+     "planningMs": 0.16,
+     "rows": 500,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Index Scan(learning_events_device_seq_idx)"
+     ]
+    },
+    "time_daily_all": {
+     "executionMs": 3.256,
+     "planningMs": 1.168,
+     "rows": 3,
+     "nodes": [
+      "Sort",
+      "Aggregate",
+      "Subquery Scan",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan",
+      "CTE Scan"
+     ]
+    },
+    "time_monthly": {
+     "executionMs": 2.821,
+     "planningMs": 1.016,
+     "rows": 1,
+     "nodes": [
+      "Subquery Scan",
+      "Aggregate",
+      "Incremental Sort",
+      "Sort",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan"
+     ]
+    },
+    "completed_exams_recent": {
+     "executionMs": 0.488,
+     "planningMs": 0.415,
+     "rows": 20,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Sort",
+      "Hash Join",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_sessions)",
+      "Hash",
+      "Seq Scan(exam_results)"
+     ]
+    },
+    "duplicate_batch_50": {
+     "ms": 95.67,
+     "duplicates": 50
+    },
+    "export_my_data": {
+     "ms": 384.7,
+     "bytes": 10082490
+    }
+   },
+   "sizes": {
+    "learning_events": {
+     "totalBytes": 7725056,
+     "heapBytes": 4300800,
+     "indexBytes": 3391488
+    },
+    "sync_receipts": {
+     "totalBytes": 2400256,
+     "heapBytes": 1515520,
+     "indexBytes": 851968
+    },
+    "sync_batches": {
+     "totalBytes": 172032,
+     "heapBytes": 40960,
+     "indexBytes": 98304
+    },
+    "learning_time_intervals": {
+     "totalBytes": 163840,
+     "heapBytes": 32768,
+     "indexBytes": 98304
+    },
+    "learning_sessions": {
+     "totalBytes": 131072,
+     "heapBytes": 40960,
+     "indexBytes": 57344
+    },
+    "devices": {
+     "totalBytes": 65536,
+     "heapBytes": 8192,
+     "indexBytes": 49152
+    },
+    "learning_session_instances": {
+     "totalBytes": 57344,
+     "heapBytes": 16384,
+     "indexBytes": 16384
+    },
+    "consent_records": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "privacy_requests": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "exam_results": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "knowledge_entries": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "learning_notes": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "review_items": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "profiles": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "db_meta": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "knowledge_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 16384
+    },
+    "knowledge_entry_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    }
+   }
+  },
+  {
+   "eventsMainUser": 100000,
+   "totalEventsAllUsers": 105000,
+   "sessionsMainUser": 1000,
+   "ingest": {
+    "batches": 1800,
+    "batchMsP50": 61.1,
+    "batchMsP95": 78.48,
+    "batchMsMax": 100.83,
+    "eventsPerSecondThisSegment": 730,
+    "segmentSeconds": 123.3
+   },
+   "sessionSnapshotBatchMsP50": 160.63,
+   "queries": {
+    "events_of_session": {
+     "executionMs": 0.064,
+     "planningMs": 0.279,
+     "rows": 100,
+     "nodes": [
+      "Index Scan(learning_events_session_seq_idx)",
+      "Result"
+     ]
+    },
+    "events_time_range_1d": {
+     "executionMs": 1.001,
+     "planningMs": 0.151,
+     "rows": 1,
+     "nodes": [
+      "Aggregate",
+      "Result",
+      "Index Only Scan(learning_events_user_client_ts_idx)"
+     ]
+    },
+    "events_device_after_seq": {
+     "executionMs": 0.352,
+     "planningMs": 0.166,
+     "rows": 500,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Index Scan(learning_events_device_seq_idx)"
+     ]
+    },
+    "time_daily_all": {
+     "executionMs": 43.182,
+     "planningMs": 1.627,
+     "rows": 18,
+     "nodes": [
+      "Sort",
+      "Aggregate",
+      "Subquery Scan",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan",
+      "CTE Scan"
+     ]
+    },
+    "time_monthly": {
+     "executionMs": 34.926,
+     "planningMs": 1.079,
+     "rows": 1,
+     "nodes": [
+      "Subquery Scan",
+      "Aggregate",
+      "Incremental Sort",
+      "Sort",
+      "Hash Join",
+      "Result",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_time_intervals)",
+      "Hash",
+      "Seq Scan(learning_sessions)",
+      "Function Scan"
+     ]
+    },
+    "completed_exams_recent": {
+     "executionMs": 2.191,
+     "planningMs": 0.648,
+     "rows": 20,
+     "nodes": [
+      "Limit",
+      "Result",
+      "Sort",
+      "Hash Join",
+      "Nested Loop",
+      "Seq Scan(profiles)",
+      "Seq Scan(learning_sessions)",
+      "Hash",
+      "Seq Scan(exam_results)"
+     ]
+    },
+    "duplicate_batch_50": {
+     "ms": 84.74,
+     "duplicates": 50
+    },
+    "export_my_data": {
+     "ms": 3738.6,
+     "bytes": 101005393
+    }
+   },
+   "sizes": {
+    "learning_events": {
+     "totalBytes": 77406208,
+     "heapBytes": 43008000,
+     "indexBytes": 34349056
+    },
+    "sync_receipts": {
+     "totalBytes": 23691264,
+     "heapBytes": 14999552,
+     "indexBytes": 8650752
+    },
+    "sync_batches": {
+     "totalBytes": 925696,
+     "heapBytes": 409600,
+     "indexBytes": 475136
+    },
+    "learning_time_intervals": {
+     "totalBytes": 917504,
+     "heapBytes": 327680,
+     "indexBytes": 548864
+    },
+    "learning_sessions": {
+     "totalBytes": 598016,
+     "heapBytes": 360448,
+     "indexBytes": 204800
+    },
+    "devices": {
+     "totalBytes": 270336,
+     "heapBytes": 32768,
+     "indexBytes": 196608
+    },
+    "learning_session_instances": {
+     "totalBytes": 245760,
+     "heapBytes": 131072,
+     "indexBytes": 90112
+    },
+    "consent_records": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "privacy_requests": {
+     "totalBytes": 49152,
+     "heapBytes": 8192,
+     "indexBytes": 32768
+    },
+    "exam_results": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "knowledge_entries": {
+     "totalBytes": 40960,
+     "heapBytes": 0,
+     "indexBytes": 32768
+    },
+    "learning_notes": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "review_items": {
+     "totalBytes": 32768,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    },
+    "profiles": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "db_meta": {
+     "totalBytes": 32768,
+     "heapBytes": 8192,
+     "indexBytes": 16384
+    },
+    "knowledge_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 16384
+    },
+    "knowledge_entry_tags": {
+     "totalBytes": 24576,
+     "heapBytes": 0,
+     "indexBytes": 24576
+    }
+   }
+  }
+ ]
+}
