@@ -587,3 +587,16 @@ mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên má
   sự kiện đã `synced`) nên không gửi lại.
 - Giới hạn: lần này **không** đi qua nhánh khử trùng phía máy chủ (`duplicate`), vì client không gửi lại. Nhánh đó đã được kiểm trên stack cục bộ
   (pgTAP + backend test), chưa kiểm trên cloud.
+
+### 16.2 S8 — lỗi `serve-frontend.mjs` trên Windows (phát hiện trên máy nghiệm thu, đã sửa)
+- Hiện tượng (ảnh chụp của người dùng, Windows 11, cmd): `node backend/scripts/serve-frontend.mjs` thoát ngay, không in gì, không mở cổng 8787.
+- Nguyên nhân (tái hiện bằng `path.win32` / `fileURLToPath(..., {windows:true})`):
+  1. Điều kiện chạy trực tiếp `import.meta.url === \`file://${process.argv[1]}\`` → trên Windows so `file:///C:/...` với `file://C:\...` → luôn sai → máy chủ không khởi động.
+  2. `ROOT` tính từ `new URL(import.meta.url).pathname` (`/C:/...`) → `\C:\...` → sẽ không đọc được file HTML.
+- Sửa: `fileURLToPath` cho `ROOT`; hàm `isMain()` so đường dẫn hệ điều hành (Windows không phân biệt hoa/thường). Không đổi CSP, cổng, danh sách file phục vụ.
+- Test mới `backend/tests/serveFrontend.test.js` (SF1–SF4, **4/4 đạt**, chạy thật, không cần Docker): kiểm logic Windows/POSIX, tái hiện 2 lỗi cũ,
+  và chạy thật script bằng tiến trình con → in địa chỉ, `GET /` 200, `/v3.6` 200, file khác 404.
+  Bộ backend đầy đủ (gồm FE dùng `startFrontend`) chưa chạy lại được trong container này (không có Docker daemon).
+- Chưa chạy được trên Windows thật trong container → người dùng xác nhận ở lần chạy lại.
+- Gói `release/phase5b/english-os-v3.7-connected-handoff.zip` đóng lại (script đã sửa + `HUONG_DAN.txt`); SHA-256 mới trong `release/phase5b/SHA256SUMS.txt`.
+  V3.7 HTML không đổi (`e0b50920…eaf5`).

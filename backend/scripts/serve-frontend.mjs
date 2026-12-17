@@ -4,8 +4,11 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+// Phase 5B: dùng fileURLToPath — `new URL(...).pathname` trên Windows cho "/C:/..." → ROOT sai ("\\C:\\...").
+const SELF = fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(SELF), '..', '..');
 const FILES = {
   '/': 'english-os-v3.7-connected-lac.html',
   '/index.html': 'english-os-v3.7-connected-lac.html',
@@ -39,7 +42,17 @@ export function startFrontend({ port = Number(process.env.PORT) || 8787, host = 
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/** Chạy trực tiếp (`node backend/scripts/serve-frontend.mjs`) hay được import (test)? So đường dẫn hệ điều hành, không so chuỗi URL:
+ *  Phase 5B — trên Windows `file://${argv[1]}` = "file://C:\\..." không bao giờ bằng import.meta.url = "file:///C:/..." → máy chủ không khởi động. */
+export function isMain(selfPath = SELF, argv1 = process.argv[1], platform = process.platform) {
+  if (!argv1) return false;
+  const p = platform === 'win32' ? path.win32 : path.posix;
+  const a = p.resolve(selfPath);
+  const b = p.resolve(argv1);
+  return platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+if (isMain()) {
   const s = await startFrontend();
   console.log(`ENGLISH OS V3.7: ${s.url}  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
 }

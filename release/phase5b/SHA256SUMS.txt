@@ -1,5 +1,6 @@
 fa5dea8281a0b0fc23a5976e49c3af0e56fb96aba19ee9d15753db0549a37fd2  lac-copilot/release/lac-copilot-v0.3.1-install.zip
 629023a87c846ea1170a39efd0daadaf2473537765b1e713110ce5b62b86f057  lac-copilot/release/lac-copilot-v0.3.1-source.zip
 0bb4ee7801fd8e948cd74a4307c63404cac0e025915f08f128dff3801e4dcd08  lac-copilot/tests/fixtures/phase5b/sample-import-39997781.json
-a5b2db34b0ef2d2ee54efded80a615d1bd68d932129149350519248a580c69a5  release/phase5b/english-os-v3.7-connected-handoff.zip
+8f1505561fbba1e3f6a8da1a1d244608f5380f4698cbe97aa069292bae26c865  release/phase5b/english-os-v3.7-connected-handoff.zip
 e0b509203b2d162999822f59fbecab4a1852461df94f44e167ce21e43b08eaf5  english-os-v3.7-connected-lac.html
+9d4f49763d2ef9519fbacb1c27983f487c3b5da9ed14f36d5c0987016f54654e  backend/scripts/serve-frontend.mjs
