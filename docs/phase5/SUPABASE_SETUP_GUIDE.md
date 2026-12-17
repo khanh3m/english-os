@@ -81,6 +81,12 @@ Có thể gửi project ref và URL trong chat. **Không** gửi mật khẩu, P
    - `postgresql://eos_api.<ref>:<mật khẩu>@<host pooler>:6543/postgres?sslmode=require`
    - Với Supavisor, tên người dùng của vai trò tự tạo có dạng `<vai trò>.<ref>`. Host pooler lấy ở Dashboard → Connect.
    - Chuỗi này **chỉ** được đặt làm secret của Edge Function (§6).
+5. **TLS tới pooler — ghim CA của Supabase (Phase 5B, đã kiểm bằng test TLS1–TLS3):**
+   - Với driver `pg` 8.x, `sslmode=require` nghĩa là xác minh chứng chỉ bằng kho CA **hệ thống**.
+   - Chứng chỉ của Supabase do CA riêng của Supabase cấp, nên kết nối sẽ bị từ chối (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`).
+   - Cách đúng: tải chứng chỉ CA ở Dashboard → Database → Settings → **SSL Configuration → Download certificate**, rồi đặt nội dung PEM làm secret `EOS_DB_CA_CERT` (§6).
+   - Khi có `EOS_DB_CA_CERT`, backend bỏ mọi tham số TLS trong URL và xác minh cả chứng chỉ lẫn tên máy theo CA ghim (tương đương `verify-full`).
+   - **Không** dùng `sslmode=no-verify` hay `uselibpqcompat=true&sslmode=require`: hai cách này mã hoá nhưng không xác minh máy chủ.
 
 ## 5. Migration database
 
@@ -93,7 +99,8 @@ Xem `REMOTE_MIGRATION_PLAN.md`: xác minh dự án, xem nội dung hiện có, c
 | Tên | Giá trị | Bí mật? |
 |---|---|---|
 | `EOS_DB_URL` | chuỗi kết nối §4 | **có** — người dùng tự nhập |
-| `EOS_ALLOWED_ORIGINS` | `chrome-extension://<id>,http://localhost:8787` | không |
+| `EOS_DB_CA_CERT` | nội dung file CA tải ở §4.5 (PEM, nhiều dòng; cũng chấp nhận một dòng với `\n`) | không (chứng chỉ công khai) |
+| `EOS_ALLOWED_ORIGINS` | `chrome-extension://<id>,http://127.0.0.1:8787,http://localhost:8787` (trang V3.7 mở ở `127.0.0.1`) | không |
 | `EOS_ENABLE_ACCOUNT_DELETION` | `0` (mặc định). Đặt `1` chỉ khi muốn bật xoá tài khoản Auth từ API | không |
 | `EOS_RATE_*` (tuỳ chọn) | ghi đè giới hạn mặc định (`BACKEND_ARCHITECTURE.md` §7) | không |
 
@@ -109,6 +116,21 @@ Ghi chú:
 cd backend
 supabase functions deploy eos-api --project-ref <ref> --no-verify-jwt
 ```
+
+Trong Claude Code Cloud (Phase 5B) dùng công cụ có kiểm tra trước và sau:
+- `NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs check`: chỉ đọc.
+- `... deploy --confirm <ref>`: chạy Supabase CLI với `--use-api --no-verify-jwt`, sau đó smoke.
+- `... smoke`: chỉ đọc.
+
+**Quyền PAT tối thiểu cho deploy:**
+- Project: read
+- Edge Functions: read + write
+- Edge Function secrets: read (chỉ để kiểm TÊN secret)
+- Database: read
+- Auth config: read
+- Data API config: read
+
+Không cần quyền ghi secret, ghi database, ghi Auth hay đọc API key.
 
 - `--no-verify-jwt` là **chủ ý**: `/health` phải công khai. Mọi route `/v1/*` tự xác minh JWT bằng JWKS (ADR-0002 §2). `config.toml` cũng đặt `verify_jwt = false`.
 - Kiểm tra sau deploy:

@@ -12,10 +12,10 @@
 | 4 | Pre-flight chỉ đọc | ✅ Đã chạy thật — **đạt**, database trống (xem §3) |
 | 5 | Kế hoạch 10 migration | ✅ Đã trình bày (§4); người dùng **đã phê duyệt** (chỉ phạm vi 10 migration) |
 | 6 | Áp migration + xác minh 20 bảng/RLS/quyền | ✅ **Đã áp thật 10/10** (2026-12-17 08:25 UTC); verify 12/12 đạt + 1 mục cần xác nhận tay (§4.8) |
-| 7 | eos_api + Edge Function secrets | ⏸ Chưa làm (cần migration trước) |
-| 8 | Auth Email OTP | ⚠ Đã đọc cấu hình; **cần sửa 2 điểm** (§5) |
-| 9 | Deploy eos-api | ⏸ Chưa làm (cần phê duyệt riêng) |
-| 10 | Kiểm thử đầu-cuối thật | ⏸ Chưa làm |
+| 7 | eos_api + Edge Function secrets | 📋 Hướng dẫn sẵn (§9); người dùng tự làm trên Dashboard. Mật khẩu eos_api **chưa** đặt |
+| 8 | Auth Email OTP | 🟡 Người dùng báo đã sửa (OTP 6 số, template, SMTP Gmail) — **chưa kiểm độc lập**; sẽ kiểm bằng `remote-deploy.mjs check`. Chưa thử nhận OTP thật |
+| 9 | Deploy eos-api | 📋 Kế hoạch + công cụ sẵn (§10) — ⛔ **chờ phê duyệt** và PAT mới |
+| 10 | Kiểm thử đầu-cuối thật | 📋 Kế hoạch (§11) — chưa làm |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
 | 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
 
@@ -70,7 +70,7 @@ Nguồn: `GET https://api.supabase.com/v1/projects/jtcpsngwjogwugbesmiu`
 
 **Kết luận:** không gặp điều kiện dừng nào. 10/10 migration đang chờ áp.
 
-## 4. Kế hoạch áp 10 migration — ⛔ CHỜ PHÊ DUYỆT
+## 4. Áp 10 migration — ✅ đã phê duyệt và đã áp (2026-12-17)
 
 ### 4.1 Danh sách (thứ tự cố định, checksum SHA-256 của file trong repo)
 
@@ -209,3 +209,160 @@ Có 13 kiểm tra, tất cả phải đạt:
 | 2026-12-17 08:25 | `database/query` (ghi, bằng postgres): tạo bảng lịch sử, probe nguyên tử (rollback), 10 migration | ghi — **đã phê duyệt** | 10/10 đạt |
 | 2026-12-17 08:26 | `remote.mjs verify` + đối chiếu số đối tượng | đọc | 12/12 đạt; 1 mục cần xác nhận tay |
 | — | Secret, auth config, deploy, cron, mật khẩu eos_api | ghi | **chưa thực hiện** (chưa được phê duyệt) |
+
+## 7. Thao tác trên Dashboard do người dùng thực hiện (người dùng báo, 2026-12-17)
+
+| Thao tác | Người dùng báo | Claude kiểm độc lập |
+|---|---|---|
+| Thu hồi 3 PAT của Phase 5 | xong | ✅ Một phần: token còn lưu trong môi trường cloud bị từ chối với `401 Invalid access token` (đã chạy thật) |
+| Data API không mở `eos` | xong | ⏸ Sẽ kiểm bằng `remote-deploy.mjs check` (cần quyền Data API config: read) |
+| Email OTP Length 8 → 6 | xong | ⏸ Sẽ kiểm bằng `check` (cần quyền Auth config: read) |
+| Custom SMTP bằng Gmail | xong | ⏸ `check` chỉ kiểm có/không có `smtp_host`; không đọc tài khoản hay mật khẩu SMTP |
+| Template Magic link và Confirm sign up có `{{ .Token }}` | xong | ⏸ Sẽ kiểm bằng `check` |
+| Nhận OTP thật | **chưa** | — |
+| Mật khẩu `eos_api` | **chưa** | — |
+
+Ghi chú về SMTP Gmail:
+- Email OTP sẽ được gửi **từ tài khoản Gmail của người dùng**.
+- Gmail cần **App Password** (tài khoản có bật 2FA) và có giới hạn gửi mỗi ngày.
+- Supabase áp giới hạn riêng: trường `rate_limit_email_sent` trong Auth → Rate Limits.
+- Đây là lựa chọn của người dùng, phù hợp cho thử nghiệm. App Password là bí mật, chỉ nằm trong Dashboard.
+
+## 8. Phát hiện trước deploy: TLS tới pooler (đã kiểm bằng chạy thật, đã sửa)
+
+**Vấn đề:**
+- Với `pg` 8.23, `sslmode=require` nghĩa là xác minh bằng kho CA hệ thống.
+- Chứng chỉ của Supabase do CA riêng cấp. Nếu dùng chuỗi kết nối như SETUP_GUIDE cũ (`?sslmode=require`), request đầu tiên tới database sẽ lỗi.
+- Ngoài ra, tham số `sslmode` trong URL **ghi đè** tuỳ chọn `ssl` truyền riêng.
+
+**Kiểm chứng:** Postgres TLS dùng-một-lần, CA tự sinh. Kết quả:
+
+| Cấu hình | Kết quả |
+|---|---|
+| `sslmode=require` | `UNABLE_TO_VERIFY_LEAF_SIGNATURE` |
+| `ssl:{ca}` nhưng URL vẫn có `sslmode=require` | thất bại |
+| `ssl:{ca}`, URL không có `sslmode` | TLS OK |
+| CA sai | từ chối |
+
+**Cách sửa:**
+- `backend/.../db.js` đọc secret tuỳ chọn `EOS_DB_CA_CERT` (PEM, nhiều dòng hoặc `\n`).
+- Khi có secret này: bỏ tham số TLS trong URL, đặt `ssl: { ca, rejectUnauthorized: true }`. Kết quả là xác minh cả chứng chỉ lẫn tên máy.
+- Không có secret thì hành vi giữ nguyên như cũ.
+
+**Test mới `backend/tests/tls.test.js` (3/3 đạt, chạy thật):**
+- TLS1: hàm cấu hình.
+- TLS2: Node.
+- TLS3: **Deno edge-runtime chạy đúng mã eos-api**. `/health?deep=1` → `database: ok` khi ghim CA, và 503 khi không ghim.
+
+**Kết quả toàn bộ:** backend **48/48** (45 + 3), edge smoke **7/7**. Đã chạy thật.
+
+**Giới hạn:**
+- Chưa kiểm với pooler thật của Supabase, vì môi trường này không mở được cổng 6543.
+- Kết luận "chứng chỉ pooler do CA Supabase cấp" dựa trên tài liệu SSL của Supabase, sẽ được xác nhận bằng `/health?deep=1` sau khi deploy.
+- Nếu deep health trả 503, xem log của function trên Dashboard; không hạ xuống `no-verify` khi chưa có phê duyệt.
+
+Cũng đã sửa: `EOS_ALLOWED_ORIGINS` phải có `http://127.0.0.1:8787`, vì INSTALL_GUIDE mở V3.7 ở `127.0.0.1`. Bản cũ chỉ có `localhost`, nên CORS sẽ chặn trang.
+
+## 9. Hướng dẫn: eos_api và Edge Function secrets (người dùng tự làm; không gửi giá trị qua chat)
+
+**9.1 Mật khẩu eos_api** — Dashboard → SQL Editor:
+1. Sinh mật khẩu ngẫu nhiên ≥ 32 ký tự, chỉ gồm chữ và số. Tránh `@ : / ? # %` để khỏi phải mã hoá URL.
+2. Chạy `alter role eos_api with login password '<mật khẩu>';`.
+3. Kiểm tra (kết quả an toàn để chia sẻ): `select rolname, rolcanlogin, rolinherit, rolsuper, rolbypassrls from pg_roles where rolname = 'eos_api';`. Kỳ vọng `eos_api | t | f | f | f`.
+4. Xoá câu lệnh có mật khẩu khỏi lịch sử/snippet của SQL Editor nếu Dashboard có lưu.
+
+**9.2 Chuỗi kết nối:**
+- Dashboard → nút **Connect** → **Transaction pooler** (cổng 6543), lấy **host** pooler (dạng `aws-…-eu-west-1.pooler.supabase.com`).
+- Ghép lại: `postgresql://eos_api.jtcpsngwjogwugbesmiu:<mật khẩu>@<host pooler>:6543/postgres`
+- **Không** thêm `?sslmode=…`, vì TLS do `EOS_DB_CA_CERT` đảm nhận.
+
+**9.3 CA:** Dashboard → Database → Settings → SSL Configuration → **Download certificate**. Mở file bằng trình soạn thảo, sao chép toàn bộ, kể cả các dòng `-----BEGIN/END CERTIFICATE-----`.
+
+**9.4 Secrets** — Dashboard → Edge Functions → **Secrets** → Add:
+
+| Tên | Giá trị |
+|---|---|
+| `EOS_DB_URL` | chuỗi ở 9.2 (bí mật) |
+| `EOS_DB_CA_CERT` | nội dung PEM ở 9.3 |
+| `EOS_ALLOWED_ORIGINS` | `http://127.0.0.1:8787,http://localhost:8787`. Sau khi cài extension, thêm `,chrome-extension://<ID>` (ID xem ở `chrome://extensions`) |
+| `EOS_ENABLE_ACCOUNT_DELETION` | `0` |
+
+Không đặt `SUPABASE_*` (tiền tố dành riêng; `SUPABASE_URL` có sẵn). Không đặt khoá service-role.
+
+## 10. Kế hoạch deploy Edge Function `eos-api` — ⛔ CHỜ PHÊ DUYỆT
+
+**10.1 Quyền PAT mới** — tạo token mới; các token cũ đã thu hồi.
+
+Đây là quyền tối thiểu, suy từ `x-fga-permissions` trong OpenAPI của Management API cho đúng các endpoint công cụ gọi.
+
+| Nhóm quyền trên Dashboard | Mức | Endpoint dùng | Mục đích |
+|---|---|---|---|
+| Project (project admin) | Read | `GET /v1/projects/{ref}` | xác minh tên/ref/vùng/trạng thái |
+| Edge Functions | **Read and write** | `GET /functions`, `GET /functions/{slug}`, `POST /functions/deploy` | deploy + xác minh |
+| Edge Function secrets | Read | `GET /secrets` | chỉ kiểm **tên** secret đã đặt |
+| Database | Read | `POST /database/query/read-only` | kiểm `eos_api` đăng nhập được, db_version; đếm bản ghi khi kiểm thử đầu-cuối |
+| Auth config | Read | `GET /config/auth` | kiểm OTP 6 số, template, SMTP có/không, anonymous |
+| Data API config | Read | `GET /postgrest` | kiểm `eos` không bị mở |
+| Mọi nhóm khác (Database write, Migrations, Secrets write, Auth write, API keys, Billing, Org…) | **No access** | — | không cần |
+
+- Resource access: chỉ `english-os-dev`.
+- Hạn: ngắn (ví dụ 1–3 ngày).
+- Thu hồi khi kết thúc kiểm thử đầu-cuối.
+
+**10.2 Trình tự** (`backend/scripts/remote-deploy.mjs`):
+1. `check` (chỉ đọc). Mọi điều kiện chặn phải đạt:
+   - dự án đúng;
+   - đủ secret `EOS_DB_URL`, `EOS_DB_CA_CERT`, `EOS_ALLOWED_ORIGINS` (chỉ kiểm tên);
+   - eos_api `login=t inherit=f`, không đặc quyền, chỉ thuộc `authenticated`;
+   - db_version 0.2.0, 10 checksum;
+   - Auth: Email bật, anonymous tắt, OTP 6, template có `{{ .Token }}`;
+   - Data API không mở `eos`.
+2. `deploy --confirm jtcpsngwjogwugbesmiu`:
+   - chạy lại `check`;
+   - Supabase CLI 3.6.0: `functions deploy eos-api --remote=jtcpsngwjogwugbesmiu --use-api --no-verify-jwt --yes --workdir backend`;
+   - CLI nhận token giữ chỗ; proxy gắn PAT thật;
+   - bundle phía máy chủ gồm `eos-api/index.ts`, `deno.json` (jose 6.3.1, pg 8.23.1), `_shared/eos/*.js`.
+3. Kiểm sau deploy:
+   - `verify_jwt = false` (chủ ý: JWT được xác minh trong hàm, ADR-0002);
+   - `smoke`:
+     - `/health` → 200, version 0.1.0;
+     - `/health?deep=1` → `database: ok` (kiểm thật kết nối eos_api qua pooler + TLS ghim CA);
+     - `/v1/me` không token → 401; token sai → 401;
+     - CORS preflight từ `http://127.0.0.1:8787` được cho phép.
+4. Nếu smoke thất bại:
+   - không gọi API dữ liệu;
+   - ghi lỗi vào tài liệu này;
+   - sửa, test cục bộ, rồi xin phê duyệt deploy lại.
+   - Function có thể tạm tắt bằng cách xoá (`DELETE /functions/eos-api`). Thao tác này cũng cần phê duyệt.
+
+**10.3 Tác động và chi phí:**
+- Tạo 1 Edge Function. Gói Free bao gồm 500.000 lượt gọi/tháng (theo INFRASTRUCTURE_COST_REPORT).
+- Không phát sinh phí. Không ghi dữ liệu; smoke không tạo bản ghi.
+
+**10.4 Không nằm trong phạm vi deploy:**
+- đặt/sửa secret (người dùng làm ở §9);
+- sửa Auth;
+- tắt đăng ký mới;
+- cron dọn dẹp (`eos-maintenance-daily`, cần phê duyệt riêng);
+- migration.
+
+## 11. Kế hoạch kiểm thử đầu-cuối thật (sau deploy; cần phê duyệt dữ liệu)
+
+Người dùng thao tác trên máy và Chrome của mình (có thể dùng phiên Computer Use). Claude kiểm phía máy chủ bằng truy vấn **chỉ đọc, chỉ đếm** (không đọc nội dung học tập).
+
+| Bước | Kiểm gì | Ai làm | Bằng chứng |
+|---|---|---|---|
+| E1 | Cài extension v0.3.0 (`lac-copilot/release/lac-copilot-v0.3.0-install.zip`, Load unpacked) **trong một Chrome profile mới** | người dùng | ID extension → thêm vào `EOS_ALLOWED_ORIGINS` |
+| E2 | Side panel → Cloud: Project URL `https://jtcpsngwjogwugbesmiu.supabase.co` + **publishable key** (Project Settings → API Keys; không phải secret key) | người dùng | Chrome hỏi quyền host chỉ cho `*.supabase.co` |
+| E3 | **Auth:** nhập email → nhận email OTP từ Gmail SMTP → nhập 6 số | người dùng | đăng nhập thành công; Claude: `auth.users` = 1 |
+| E4 | **Backend API:** hồ sơ `/v1/me` + đăng ký thiết bị | tự động sau đăng nhập | Claude: `eos.profiles` = 1, `eos.devices` = 1 |
+| E5 | Sau khi tài khoản đã tạo → **tắt "Allow new users to sign up"** | người dùng | `check`: `disable_signup=true` |
+| E6 | **Đồng ý:** bật "đồng bộ hoạt động" (và tuỳ chọn "đồng bộ kiến thức") | người dùng | Claude: số dòng `eos.consent_records` |
+| E7 | **Auto Sync:** làm 1 hoạt động ngắn trên STUDY4 (**dữ liệu học tập thật** → cần người dùng cho phép ở bước này) → chờ chu kỳ tự động | người dùng | Claude: đếm `learning_events`/`learning_sessions` tăng; extension hiển thị "đã đồng bộ"; lượt rảnh sau đó chỉ 1 request (`pullSkipped`) |
+| E8 | V3.7 Connected: `node backend/scripts/serve-frontend.mjs` → mở `http://127.0.0.1:8787` → đăng nhập (OTP thứ 2) → xem lịch sử | người dùng (cần Node + repo) | lịch sử hiển thị cùng dữ liệu; CORS đạt |
+| E9 | Thu hồi đồng ý trên V3.7 → extension ngừng gửi | người dùng | Claude: không có batch mới |
+| E10 | Thu hồi PAT deploy | người dùng | `check` → 401 |
+
+Lưu ý:
+- E7 là lần đầu dữ liệu học tập thật lên máy chủ. Báo cáo sẽ ghi "đã kiểm thử trên STUDY4 thật" **chỉ khi** E7 thật sự chạy trên STUDY4.
+- Đồng bộ từ xa chỉ được ghi nhận là "đã kiểm thử đầu-cuối trên dev" sau khi E3–E9 đạt; vẫn **không** phải production.

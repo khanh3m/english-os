@@ -2,9 +2,32 @@
 // nên kết nối trả về pool không mang danh tính của người dùng trước (có test isolation.test.js).
 import pg from 'pg';
 
-export function createDb({ connectionString, max = 3, statementTimeoutMs = 15000, connectionTimeoutMillis = 5000, idleTimeoutMillis = 10000 } = {}) {
+// Tham số TLS trong URL bị pg ưu tiên hơn tuỳ chọn `ssl` truyền riêng (đã kiểm: sslmode=require trong URL làm mất CA ghim),
+// nên khi ghim CA phải bỏ chúng khỏi URL.
+const URL_SSL_PARAMS = ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'uselibpqcompat', 'ssl'];
+
+/** Chuẩn hoá PEM từ secret: chấp nhận xuống dòng thật hoặc chuỗi "\n" (secret một dòng). */
+export function normalizePem(pem) {
+  const s = String(pem || '').replace(/\\n/g, '\n').replace(/\r\n?/g, '\n').trim();
+  if (!/^-----BEGIN CERTIFICATE-----\n[\s\S]+\n-----END CERTIFICATE-----$/.test(s)) throw new Error('db: EOS_DB_CA_CERT không phải chứng chỉ PEM');
+  return s + '\n';
+}
+
+/**
+ * Cấu hình kết nối. Có `caCert` → TLS bắt buộc + xác minh chứng chỉ máy chủ VÀ tên máy theo CA ghim (tương đương verify-full),
+ * bỏ mọi tham số TLS trong URL. Không có `caCert` → giữ nguyên ngữ nghĩa của pg cho URL (sslmode=require của pg 8 = xác minh bằng
+ * kho CA hệ thống; pooler Supabase dùng CA riêng nên sẽ bị từ chối — xem SUPABASE_SETUP_GUIDE §4).
+ */
+export function connectionConfig(connectionString, caCert) {
+  if (!caCert) return { connectionString };
+  const u = new URL(connectionString);
+  for (const k of URL_SSL_PARAMS) u.searchParams.delete(k);
+  return { connectionString: u.toString(), ssl: { ca: normalizePem(caCert), rejectUnauthorized: true } };
+}
+
+export function createDb({ connectionString, caCert, max = 3, statementTimeoutMs = 15000, connectionTimeoutMillis = 5000, idleTimeoutMillis = 10000 } = {}) {
   if (!connectionString) throw new Error('db: thiếu connectionString (EOS_DB_URL)');
-  const pool = new pg.Pool({ connectionString, max, connectionTimeoutMillis, idleTimeoutMillis, application_name: 'eos-api' });
+  const pool = new pg.Pool({ ...connectionConfig(connectionString, caCert), max, connectionTimeoutMillis, idleTimeoutMillis, application_name: 'eos-api' });
   // Lỗi của kết nối rảnh trong pool không được làm sập tiến trình.
   pool.on('error', () => {});
 

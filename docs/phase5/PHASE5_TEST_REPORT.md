@@ -66,3 +66,11 @@ cd backend && npm ci && node scripts/stack.mjs up && npm test && npm run edge:sm
 cd ../central-db && npm ci && npm test
 cd ../lac-copilot && npm ci && npm test && git checkout -- docs/screenshots
 ```
+
+## 7. Bổ sung Phase 5B (chạy thật 2026-12-17, nhánh `feature/phase5b-supabase-cloud`)
+
+Các mục trên là ảnh chụp lúc kết thúc Phase 5. Phase 5B thêm:
+- **central-db nhóm R** (`tests/node/remote_apply.test.js`, 6 test): diễn tập request áp migration từ xa. central-db: 208 pgTAP + **36** Node.
+- **backend nhóm TLS** (`tests/tls.test.js`, 3 test): ghim CA khi kết nối DB, chạy trên cả Node và Deno edge-runtime. backend: **48/48**.
+- Edge smoke: 7/7.
+- Tổng test tự động: 238 (extension) + 244 (central-db) + 48 (backend) = **530**, cộng 7 edge smoke = **537**.

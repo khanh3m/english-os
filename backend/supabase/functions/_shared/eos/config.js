@@ -17,7 +17,7 @@ export function buildFromEnv(get, { log, fetchImpl } = {}) {
     jwksUrl: get('EOS_JWKS_JSON') ? undefined : get('EOS_JWKS_URL') || `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
     hs256Secret: get('EOS_JWT_HS256_SECRET') || undefined,
   });
-  const db = createDb({ connectionString: dbUrl, max: Number(get('EOS_DB_POOL_MAX')) || 3, statementTimeoutMs: Number(get('EOS_STATEMENT_TIMEOUT_MS')) || 15000 });
+  const db = createDb({ connectionString: dbUrl, caCert: get('EOS_DB_CA_CERT') || undefined, max: Number(get('EOS_DB_POOL_MAX')) || 3, statementTimeoutMs: Number(get('EOS_STATEMENT_TIMEOUT_MS')) || 15000 });
   const enabled = get('EOS_ENABLE_ACCOUNT_DELETION') === '1';
   const serviceKey = enabled ? get('EOS_SERVICE_ROLE_KEY') || get('SUPABASE_SERVICE_ROLE_KEY') : undefined;
   const app = createApp({
