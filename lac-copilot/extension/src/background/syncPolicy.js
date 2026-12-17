@@ -22,7 +22,9 @@
   const STORE_FOR = Object.freeze({ session: 'sessions', result: 'results', note: 'notes', review_item: 'reviewItems', knowledge: 'knowledge' });
   const KEY_FOR = Object.freeze({ session: 'sessionId', result: 'resultId', note: 'noteId', review_item: 'reviewItemId', knowledge: 'knowledgeId' });
   // Trường chỉ có ý nghĩa trên máy (DB cũng bỏ qua có chủ đích) → không gửi (tối thiểu hoá dữ liệu).
-  const LOCAL_ONLY_FIELDS = Object.freeze({ session: ['tabIds', 'lastTabId', 'nextSequence', 'eventCount', 'resultSummary'] });
+  // nextSequence KHÔNG nằm ở đây: DATA_SCHEMA 1.x bắt buộc trường này và eos.ingest_session từ chối bản ghi thiếu nó
+  // (invalid_field:nextSequence). Lỗi này được test tích hợp FE2/EXT1 trên stack thật phát hiện; máy chủ giả trong unit test không kiểm.
+  const LOCAL_ONLY_FIELDS = Object.freeze({ session: ['tabIds', 'lastTabId', 'eventCount', 'resultSummary'] });
   // Phiên đang diễn ra thay đổi liên tục: chỉ gửi khi đã kết thúc hoặc đứng yên ≥ 10 phút.
   const ACTIVE_SESSION_QUIET_MS = 10 * 60000;
 

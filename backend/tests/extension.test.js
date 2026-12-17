@@ -78,13 +78,15 @@ test('EXT1 luồng đầy đủ: OTP → thiết bị → đồng ý → đẩy 
   const synced = events.filter((e) => e.syncStatus === 'synced');
   assert.equal(synced.length, eligible.length, 'mọi event đủ điều kiện đã có biên nhận');
   assert.equal(events.filter((e) => e.syncStatus === 'dead' || e.syncStatus === 'failed').length, 0, JSON.stringify(events.map((e) => e.lastSyncError).filter(Boolean)));
-  for (const t of ['note', 'review_item', 'knowledge', 'result']) {
+  for (const t of ['session', 'note', 'review_item', 'knowledge', 'result']) {
     assert.ok(r.entities[t] && r.entities[t].acked >= 1 && r.entities[t].failed === 0, `${t}: ${JSON.stringify(r.entities[t])}`);
   }
   const a = await x.authStore.account(x.uid);
   const st = await api(g.url, (await x.authStore.get('session')).accessToken, 'GET', `/v1/sync/status?deviceId=${a.deviceId}`);
   assert.equal(st.body.serverCounts.events, synced.length);
   assert.equal(st.body.serverCounts.knowledge, 1);
+  assert.ok(st.body.serverCounts.sessions >= 1, 'phiên đã kết thúc có trên máy chủ');
+  assert.equal((await x.db.getAll('entitySync')).filter((e) => e.rejectReason).length, 0, 'không bản ghi nào bị máy chủ từ chối');
   // Lượt sau: kéo về chính bản ghi của mình → không xung đột giả do khác biểu diễn (định dạng client ↔ DB).
   const r2 = await x.cloud.run('again');
   assert.equal(r2.state, 'ok');

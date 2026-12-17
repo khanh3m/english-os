@@ -50,7 +50,8 @@ test('phiên ACTIVE chỉ gửi khi đứng yên ≥ 10 phút; trường chỉ-t
   assert.equal(P.entityDecision(ctx(), 'session', s, 160 + 60000).reason, 'session_active');
   assert.equal(P.entityDecision(ctx(), 'session', s, 160 + 10 * 60000).eligible, true);
   const w = P.toWire('session', s);
-  assert.ok(!('tabIds' in w) && !('lastTabId' in w) && !('nextSequence' in w));
+  assert.ok(!('tabIds' in w) && !('lastTabId' in w));
+  assert.equal(w.nextSequence, 9, 'nextSequence là trường BẮT BUỘC của schema phiên → luôn gửi');
   assert.ok('tabIds' in s, 'không sửa bản ghi gốc');
 });
 
