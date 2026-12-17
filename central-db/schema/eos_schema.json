@@ -1,6 +1,6 @@
 {
  "format": "english-os-central-db-schema",
- "dbVersion": "0.1.0",
+ "dbVersion": "0.2.0",
  "schema": "eos",
  "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
  "meta": [
@@ -18,7 +18,7 @@
   },
   {
    "key": "db_version",
-   "value": "0.1.0"
+   "value": "0.2.0"
   },
   {
    "key": "sync_max_batch_bytes",
@@ -73,9 +73,23 @@
   {
    "version": "20261216000900",
    "name": "analytics_views"
+  },
+  {
+   "version": "20261217000100",
+   "name": "phase5_backend_support"
   }
  ],
  "tables": [
+  {
+   "table": "api_rate_counters",
+   "comment": "Đếm yêu cầu API theo người dùng + phạm vi + cửa sổ thời gian. Chỉ hàm eos.api_rate_hit ghi.",
+   "rls": true
+  },
+  {
+   "table": "change_counters",
+   "comment": "Bộ đếm thay đổi theo người dùng (con trỏ kéo dữ liệu). Không ai đọc/ghi trực tiếp.",
+   "rls": true
+  },
   {
    "table": "consent_records",
    "comment": null,
@@ -168,6 +182,56 @@
   }
  ],
  "columns": [
+  {
+   "table": "api_rate_counters",
+   "column": "bucket_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "api_rate_counters",
+   "column": "window_start",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "api_rate_counters",
+   "column": "hits",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "change_counters",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "change_counters",
+   "column": "last_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 2
+  },
   {
    "table": "consent_records",
    "column": "consent_id",
@@ -337,6 +401,16 @@
    "column_default": null,
    "generated": false,
    "ordinal_position": 6
+  },
+  {
+   "table": "data_tombstones",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
   },
   {
    "table": "db_meta",
@@ -749,6 +823,16 @@
    "ordinal_position": 27
   },
   {
+   "table": "exam_results",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 28
+  },
+  {
    "table": "knowledge_entries",
    "column": "user_id",
    "data_type": "uuid",
@@ -1027,6 +1111,16 @@
    "column_default": "now()",
    "generated": false,
    "ordinal_position": 28
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 29
   },
   {
    "table": "knowledge_entry_tags",
@@ -1547,6 +1641,16 @@
    "column_default": "now()",
    "generated": false,
    "ordinal_position": 18
+  },
+  {
+   "table": "learning_notes",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 19
   },
   {
    "table": "learning_session_instances",
@@ -2189,6 +2293,16 @@
    "ordinal_position": 53
   },
   {
+   "table": "learning_sessions",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 54
+  },
+  {
    "table": "learning_time_intervals",
    "column": "user_id",
    "data_type": "uuid",
@@ -2629,6 +2743,16 @@
    "ordinal_position": 21
   },
   {
+   "table": "review_items",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 22
+  },
+  {
    "table": "sync_batches",
    "column": "user_id",
    "data_type": "uuid",
@@ -2830,6 +2954,42 @@
   }
  ],
  "constraints": [
+  {
+   "table": "eos.api_rate_counters",
+   "name": "api_rate_counters_bucket_key_check",
+   "type": "c",
+   "definition": "CHECK (((char_length(bucket_key) >= 1) AND (char_length(bucket_key) <= 120)))"
+  },
+  {
+   "table": "eos.api_rate_counters",
+   "name": "api_rate_counters_hits_check",
+   "type": "c",
+   "definition": "CHECK ((hits >= 0))"
+  },
+  {
+   "table": "eos.api_rate_counters",
+   "name": "api_rate_counters_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (bucket_key, window_start)"
+  },
+  {
+   "table": "eos.change_counters",
+   "name": "change_counters_last_seq_check",
+   "type": "c",
+   "definition": "CHECK ((last_seq >= 0))"
+  },
+  {
+   "table": "eos.change_counters",
+   "name": "change_counters_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id)"
+  },
+  {
+   "table": "eos.change_counters",
+   "name": "change_counters_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
   {
    "table": "eos.consent_records",
    "name": "consent_records_check",
@@ -4045,6 +4205,16 @@
  ],
  "indexes": [
   {
+   "table": "api_rate_counters",
+   "name": "api_rate_counters_pkey",
+   "definition": "CREATE UNIQUE INDEX api_rate_counters_pkey ON eos.api_rate_counters USING btree (bucket_key, window_start)"
+  },
+  {
+   "table": "change_counters",
+   "name": "change_counters_pkey",
+   "definition": "CREATE UNIQUE INDEX change_counters_pkey ON eos.change_counters USING btree (user_id)"
+  },
+  {
    "table": "consent_records",
    "name": "consent_records_pkey",
    "definition": "CREATE UNIQUE INDEX consent_records_pkey ON eos.consent_records USING btree (consent_id)"
@@ -4058,6 +4228,11 @@
    "table": "data_tombstones",
    "name": "data_tombstones_pkey",
    "definition": "CREATE UNIQUE INDEX data_tombstones_pkey ON eos.data_tombstones USING btree (user_id, entity_type, entity_key)"
+  },
+  {
+   "table": "data_tombstones",
+   "name": "data_tombstones_user_change_idx",
+   "definition": "CREATE INDEX data_tombstones_user_change_idx ON eos.data_tombstones USING btree (user_id, change_seq)"
   },
   {
    "table": "db_meta",
@@ -4091,6 +4266,11 @@
   },
   {
    "table": "exam_results",
+   "name": "exam_results_user_change_idx",
+   "definition": "CREATE INDEX exam_results_user_change_idx ON eos.exam_results USING btree (user_id, change_seq)"
+  },
+  {
+   "table": "exam_results",
    "name": "exam_results_user_first_seen_idx",
    "definition": "CREATE INDEX exam_results_user_first_seen_idx ON eos.exam_results USING btree (user_id, first_seen_at DESC)"
   },
@@ -4103,6 +4283,11 @@
    "table": "knowledge_entries",
    "name": "knowledge_entries_pkey",
    "definition": "CREATE UNIQUE INDEX knowledge_entries_pkey ON eos.knowledge_entries USING btree (user_id, knowledge_id)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_entries_user_change_idx",
+   "definition": "CREATE INDEX knowledge_entries_user_change_idx ON eos.knowledge_entries USING btree (user_id, change_seq)"
   },
   {
    "table": "knowledge_entries",
@@ -4171,6 +4356,11 @@
   },
   {
    "table": "learning_notes",
+   "name": "learning_notes_user_change_idx",
+   "definition": "CREATE INDEX learning_notes_user_change_idx ON eos.learning_notes USING btree (user_id, change_seq)"
+  },
+  {
+   "table": "learning_notes",
    "name": "learning_notes_user_result_idx",
    "definition": "CREATE INDEX learning_notes_user_result_idx ON eos.learning_notes USING btree (user_id, result_id) WHERE (result_id IS NOT NULL)"
   },
@@ -4193,6 +4383,11 @@
    "table": "learning_sessions",
    "name": "learning_sessions_pkey",
    "definition": "CREATE UNIQUE INDEX learning_sessions_pkey ON eos.learning_sessions USING btree (user_id, session_id)"
+  },
+  {
+   "table": "learning_sessions",
+   "name": "learning_sessions_user_change_idx",
+   "definition": "CREATE INDEX learning_sessions_user_change_idx ON eos.learning_sessions USING btree (user_id, change_seq)"
   },
   {
    "table": "learning_sessions",
@@ -4233,6 +4428,11 @@
    "table": "review_items",
    "name": "review_items_pkey",
    "definition": "CREATE UNIQUE INDEX review_items_pkey ON eos.review_items USING btree (user_id, review_item_id)"
+  },
+  {
+   "table": "review_items",
+   "name": "review_items_user_change_idx",
+   "definition": "CREATE INDEX review_items_user_change_idx ON eos.review_items USING btree (user_id, change_seq)"
   },
   {
    "table": "review_items",
@@ -4537,6 +4737,16 @@
    "service_role_execute": true
   },
   {
+   "name": "api_rate_hit",
+   "args": "p_scope text, p_limit integer, p_window_seconds integer",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "apply_snapshot",
    "args": "p_user_id uuid, p_device_id uuid, p_type text, p_row jsonb, p_base_revision integer, OUT outcome text, OUT reason text, OUT current_revision integer",
    "security_definer": true,
@@ -4667,12 +4877,52 @@
    "service_role_execute": true
   },
   {
+   "name": "export_manifest",
+   "args": "",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "export_my_data",
    "args": "",
    "security_definer": true,
    "volatility": "v",
    "config": "search_path=\"\"",
    "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "export_page",
+   "args": "p_section text, p_after text, p_limit integer, p_as_of timestamp with time zone, p_generation bigint",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "export_sections",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "export_sort_key",
+   "args": "p_section text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
    "anon_execute": false,
    "service_role_execute": false
   },
@@ -4813,6 +5063,16 @@
    "volatility": "v",
    "config": "search_path=\"\"",
    "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "get_entity",
+   "args": "p_entity_type text, p_key text",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": false
   },
@@ -5077,6 +5337,16 @@
    "service_role_execute": true
   },
   {
+   "name": "next_change_seq",
+   "args": "p_user_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "page_types",
    "args": "",
    "security_definer": false,
@@ -5095,6 +5365,26 @@
    "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": true
+  },
+  {
+   "name": "pull_entities",
+   "args": "p_entity_type text, p_after bigint, p_limit integer",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "pull_tombstones",
+   "args": "p_after bigint, p_limit integer",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
   },
   {
    "name": "purge_expired_sync_batches",
@@ -5187,6 +5477,16 @@
    "service_role_execute": false
   },
   {
+   "name": "run_maintenance",
+   "args": "p_now timestamp with time zone",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
    "name": "safe_json_error",
    "args": "p jsonb, p_depth integer",
    "security_definer": false,
@@ -5195,6 +5495,56 @@
    "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": true
+  },
+  {
+   "name": "sync_status",
+   "args": "p_device_id uuid",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "to_client_knowledge",
+   "args": "k eos.knowledge_entries",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "to_client_note",
+   "args": "n eos.learning_notes",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "to_client_review_item",
+   "args": "r eos.review_items",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "trg_change_seq",
+   "args": "",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
   },
   {
    "name": "trg_consent_append_only",
@@ -5225,6 +5575,16 @@
    "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": true
+  },
+  {
+   "name": "ts_ms",
+   "args": "p timestamp with time zone",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
   },
   {
    "name": "upsert_my_profile",

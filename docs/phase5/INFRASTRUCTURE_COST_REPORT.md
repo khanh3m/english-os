@@ -48,9 +48,17 @@ nguồn thứ ba, **chưa xác minh** từ nguồn chính thức. Phase 5 **khô
 |---|---|---|---|
 | Event / tháng | 6.000 – 30.000 | 30.000 – 150.000 | – |
 | Dung lượng event tăng / tháng | ≈ 4,4 – 22 MB | ≈ 22 – 110 MB | 500 MB tổng |
-| Lượt gọi Edge Function / tháng (đẩy lô + kéo + trạng thái + dashboard) | ≈ 3.000 – 8.000 | ≈ 15.000 – 40.000 | 500.000 |
+| Lượt gọi Edge Function / tháng (xem cách tính bên dưới) | ≈ 7.000 – 20.000 | ≈ 35.000 – 100.000 | 500.000 |
 | Egress / tháng (phản hồi JSON, dashboard, xuất dữ liệu 1 lần/tháng) | < 100 MB | < 0,5 GB | 5 GB |
 | MAU | 1 | 5 | 50.000 |
+
+**Cách tính lượt gọi (giả định, chưa đo trên cloud — sửa ngày 2026-12-17):**
+- Lượt rảnh (alarm 5 phút khi Chrome đang mở): **1** yêu cầu `GET /v1/sync/status` nhờ bỏ qua kéo về khi `changeCursor` không đổi
+  (trước bản sửa: 5 yêu cầu/lượt). Chrome mở 8–24 giờ/ngày → 96–288 lượt/ngày → ≈ 2.900 – 8.600/tháng.
+- Lượt khi học (debounce 5 s sau sự kiện): ≈ 2 yêu cầu (trạng thái + lô event), + đẩy thực thể và một lượt kéo (4 yêu cầu) khi
+  phiên/kết quả/kiến thức đổi. Giả định 100–250 lượt/ngày học × 20 ngày → ≈ 4.000 – 11.000/tháng.
+- Ước tính cũ (3.000 – 8.000) chưa tính lượt rảnh của alarm nên **thấp hơn thực tế**; con số trên thay thế nó. Vẫn < 5 % hạn mức Free
+  cho 1–5 người dùng. Số thật lấy từ trang Usage sau Level B.
 
 **Kết luận dự kiến:**
 - Với 1–5 người dùng, Free đủ dùng nhiều tháng.

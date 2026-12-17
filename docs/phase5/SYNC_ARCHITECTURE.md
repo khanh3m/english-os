@@ -52,6 +52,9 @@ khi trạng thái `local_only/signed_out/paused/reauth`).
 3. Event: tối đa 20 lô/lượt (`syncDurable`).
 4. Thực thể theo `PUSH_ORDER = session → result → note → review_item → knowledge`, tối đa 10 lô/loại/lượt.
 5. Kéo về `note`, `review_item`, `knowledge` (`/v1/sync/changes/{type}`, ≤ 20 trang/lượt) + bia mộ (`/v1/sync/tombstones`).
+   Nếu `status.changeCursor` (bộ đếm thay đổi đơn điệu của người dùng) bằng `pullSeenCursor` ghi sau lượt kéo hoàn chỉnh trước →
+   bỏ qua bước này (lượt rảnh chỉ còn 1 yêu cầu). Giá trị lấy ở đầu lượt nên thay đổi trong lượt luôn dẫn tới một lượt kéo sau đó;
+   EOS10 đặt lại `pullSeenCursor`.
 6. Trạng thái tổng: `synced` chỉ khi không còn gì chờ, không xung đột, không lỗi. Chip xanh **chỉ** cho `synced`.
 
 ## 5. Lô bền (batchId ổn định)

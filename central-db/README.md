@@ -1,13 +1,14 @@
-# ENGLISH OS Central Database v0.1.0
+# ENGLISH OS Central Database v0.2.0
 
-Nền móng database trung tâm và bộ nhớ học tập cho ENGLISH OS – Learn with LAC (Phase 4).
-PostgreSQL, tương thích Supabase. **Chỉ chạy cục bộ** — chưa có production, chưa có đồng bộ từ xa, extension không kết nối tới database này.
+Nền móng database trung tâm và bộ nhớ học tập cho ENGLISH OS – Learn with LAC (Phase 4, mở rộng ở Phase 5 bằng migration tiến 0010).
+PostgreSQL, tương thích Supabase. **Chỉ chạy cục bộ** — chưa áp dụng lên Supabase cloud, chưa có production. Backend Phase 5 (`../backend`) và
+extension v0.3.0 kết nối tới database này **trên stack cục bộ**; chưa có đồng bộ từ xa cho người dùng thật.
 
 ## Có gì
 | Thư mục | Nội dung |
 |---|---|
-| `supabase/migrations/` | 9 migration (schema `eos`, 18 bảng, 14 view, RLS, hàm nhập/xoá/xuất) |
-| `supabase/tests/` | 5 file pgTAP (nhóm A, B, E, F, G) |
+| `supabase/migrations/` | 10 migration (schema `eos`, 20 bảng, 14 view, 88 hàm, RLS, hàm nhập/xoá/xuất/kéo/bảo trì) |
+| `supabase/tests/` | 6 file pgTAP (nhóm A, B, E, F, G + `060_phase5_support`) |
 | `supabase/seed.sql` | dữ liệu tổng hợp cho phát triển |
 | `supabase/config.jsonc` | cấu hình Supabase CLI (sinh bằng CLI 3.6.0) |
 | `tests/node/` | test Node (nhóm C, D, H, I) · `tests/fixtures/` dữ liệu tổng hợp |
@@ -30,7 +31,7 @@ npm ci
 npm test
 ```
 
-`npm test` xoá và tạo lại database dùng-một-lần `eos_test`, áp 9 migration, chạy 160 test pgTAP và 30 test Node
+`npm test` xoá và tạo lại database dùng-một-lần `eos_test`, áp 10 migration, chạy 208 test pgTAP và 30 test Node
 (runner tự `create extension if not exists pgtap` trong schema `extensions`; image Supabase có sẵn gói pgTAP).
 
 Lệnh khác: `npm run db:migrate`, `npm run db:status`, `npm run schema:export`, `node scripts/backup.mjs backup|restore|verify …` (xem đầu file), `node scripts/perf.mjs`.

@@ -1,0 +1,36 @@
+# CHANGELOG — Phase 5 (Backend, Authentication & Auto Sync)
+
+Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-central-database`). Ngày 2026-12-17.
+**Chỉ cục bộ:** chưa migration/deploy lên Supabase `english-os-dev`, chưa kiểm thử trên STUDY4 thật, không có đồng bộ từ xa cho người dùng thật.
+
+| Thành phần | Trước | Sau |
+|---|---|---|
+| Extension LAC Copilot | 0.2.0 (IndexedDB v1) | **0.3.0** (IndexedDB v2, schema dữ liệu client 1.2.0 không đổi) |
+| Central Database | 0.1.0 (9 migration) | **0.2.0** (+ migration tiến 0010) |
+| Backend `eos-api` | — | **0.1.0** |
+| Trang ENGLISH OS | V3.6 (không đổi, SHA `6f6f8724…ae89`) | **V3.7 Connected** (file mới, SHA `e0b50920…eaf5`) |
+
+## Thêm
+- **Backend `eos-api` v0.1.0** (Supabase Edge Function, JS ESM, jose 6.3.1 + pg 8.23.1): xác minh JWT qua JWKS (ES256/RS256), vai trò DB `eos_api`,
+  mỗi request một giao dịch `SET LOCAL ROLE authenticated` + claims, ack sau COMMIT; rate limit theo người dùng trong DB + IP best-effort; lỗi tiếng Việt
+  có mã và lớp retry; CORS allowlist; OpenAPI (`docs/phase5/OPENAPI.json`). Stack cục bộ: gateway Node, GoTrue, SMTP giả, máy chủ tĩnh V3.7.
+- **Migration 0010**: `eos_api`, `change_seq` + `change_counters`, `api_rate_counters`, kéo thực thể/bia mộ, `get_entity`, `sync_status` (`changeCursor`),
+  xuất phân trang theo thế hệ, `run_maintenance`.
+- **Extension v0.3.0**: đăng nhập email OTP; thiết bị do máy chủ cấp UUID; hai đồng ý riêng mặc định OFF, cửa sổ đồng ý theo tài khoản; lô bền với
+  batchId ổn định qua retry/mất phản hồi/SW khởi động lại; lớp retry (backoff 30 s ×2 jitter, trần 6 h, 20 lần); revision thực thể + kéo về + xung đột
+  không LWW; bia mộ; EOS10; xuất đám mây tiếp tục được; alarm 5 phút + startup + online; UI side panel (thẻ Đồng bộ đám mây, thẻ xung đột, chip trạng thái).
+- **Trang V3.7 Connected**: "Tài khoản & đồng bộ", "Lịch sử học (máy chủ)", thẻ trên "Hôm nay"; phần prototype giữ nguyên và ghi nhãn.
+- Test: backend 45 (gồm EXT1–EXT5 chạy mã extension thật và FE1–FE4 Chromium), edge smoke 7, extension 238, DB 238. Bench cục bộ `npm run bench`.
+- Tài liệu: 20 tài liệu Phase 5 trong `docs/phase5/`.
+
+## Sửa (do test phát hiện trong Phase 5)
+- Event thiếu `syncStatus` bắt buộc → luôn gửi `"pending"` (EXT1).
+- Bản ghi tạo đúng mốc đăng xuất lọt sang tài khoản sau → cửa sổ đóng tính cả mốc (EXT5).
+- Session thiếu `nextSequence` bắt buộc → máy chủ từ chối mọi phiên; sửa `07ef948` (FE2/EXT1).
+- Lượt đồng bộ rảnh tốn 5 yêu cầu → bỏ qua kéo về khi `changeCursor` không đổi, còn 1 yêu cầu (`90cff36`).
+- Xung đột kép bị ghi đè lý do → giữ lý do gốc.
+- Nguy cơ XSS do escape trong thuộc tính `onclick` của V3.7 → `data-*` + event delegation.
+
+## Không đổi
+- V3.6 baseline (SHA kiểm trước/sau mỗi bản dựng). Bốn tab side panel, mascot (hover 0.15 → 1 trong ~200 ms), câu nghỉ nguyên văn.
+- Không thu thập thêm dữ liệu từ STUDY4; không gọi API riêng tư STUDY4; không quyền bắt buộc mới ngoài `alarms`.
