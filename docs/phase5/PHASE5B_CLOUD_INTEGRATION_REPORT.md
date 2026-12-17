@@ -451,3 +451,10 @@ Người dùng báo (qua Computer Use) máy nghiệm thu **chưa** cài LAC AI C
 Ghi chú CORS: V3.7 hiện chỉ gọi được eos-api khi mở ở `http://localhost:8787` (secret hiện chỉ cho phép origin này, §12.3). Khi người dùng gửi Extension ID,
 giá trị đề xuất cho `EOS_ALLOWED_ORIGINS` (người dùng tự đặt trên Dashboard): `http://127.0.0.1:8787,http://localhost:8787,chrome-extension://<ID>`.
 Trạng thái: ⏸ **chờ người dùng gửi Extension ID.** Không chạy migration, không deploy lại, không ghi secret.
+
+### 13.1 Extension ID của máy nghiệm thu (người dùng gửi, 2026-12-17)
+- ID: `jpejhdfjddhkdiheomkndkgghfoepodn` (hợp lệ: 32 ký tự a–p). ID suy từ đường dẫn thư mục cài → không di chuyển/đổi tên thư mục.
+- CORS trước khi sửa (đã chạy thật, preflight `OPTIONS /v1/me`): `chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn` ✖, `http://127.0.0.1:8787` ✖, `http://localhost:8787` ✔.
+- Giá trị cần đặt (người dùng tự đặt trên Dashboard → Edge Functions → Secrets → `EOS_ALLOWED_ORIGINS`):
+  `http://127.0.0.1:8787,http://localhost:8787,chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn`
+- ⏸ Chờ người dùng xác nhận đã đặt → Claude chạy lại `remote-deploy.mjs smoke` + preflight từ origin extension.
