@@ -10,14 +10,14 @@
 | 1 | Xác minh dự án | ✅ Đã chạy thật qua Management API (xem §1) |
 | 2–3 | Xác thực an toàn, không dán secret | ✅ PAT lưu bằng biểu mẫu network secret của môi trường cloud; Claude không thấy giá trị |
 | 4 | Pre-flight chỉ đọc | ✅ Đã chạy thật — **đạt**, database trống (xem §3) |
-| 5 | Kế hoạch 10 migration | ✅ Đã trình bày (§4) — ⛔ **chờ phê duyệt** |
-| 6 | Áp migration + xác minh 20 bảng/RLS/quyền | ⏸ Chưa làm (chờ phê duyệt; PAT hiện tại chỉ có quyền đọc database) |
+| 5 | Kế hoạch 10 migration | ✅ Đã trình bày (§4); người dùng **đã phê duyệt** (chỉ phạm vi 10 migration) |
+| 6 | Áp migration + xác minh 20 bảng/RLS/quyền | ✅ **Đã áp thật 10/10** (2026-12-17 08:25 UTC); verify 12/12 đạt + 1 mục cần xác nhận tay (§4.8) |
 | 7 | eos_api + Edge Function secrets | ⏸ Chưa làm (cần migration trước) |
 | 8 | Auth Email OTP | ⚠ Đã đọc cấu hình; **cần sửa 2 điểm** (§5) |
 | 9 | Deploy eos-api | ⏸ Chưa làm (cần phê duyệt riêng) |
 | 10 | Kiểm thử đầu-cuối thật | ⏸ Chưa làm |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
-| 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`) |
+| 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
 
 ## 1. Xác minh dự án (đã chạy thật)
 
@@ -161,6 +161,29 @@ Có 13 kiểm tra, tất cả phải đạt:
 - Chi phí: không phát sinh chi phí; vẫn ở gói Free.
 - Kích thước: khoảng 180 KB SQL. Cục bộ mất < 1 giây; qua API ước tính vài giây.
 
+### 4.8 Kết quả thực thi (đã chạy thật, 2026-12-17)
+
+- Lần thử đầu dừng đúng như thiết kế. Token thứ hai vẫn chỉ đọc được, nên endpoint ghi chạy bằng `supabase_read_only_user`; công cụ dừng trước mọi thao tác ghi.
+- Người dùng tạo token mới có quyền Database read/write và lưu qua biểu mẫu bảo mật. Kiểm tra lại bằng `SELECT current_user` → `postgres`, `transaction_read_only = off`.
+- `remote.mjs apply --confirm jtcpsngwjogwugbesmiu`:
+  - pre-flight đạt; endpoint ghi chạy bằng postgres; probe nguyên tử đạt (bảng probe đã rollback, không sót lại);
+  - 10/10 migration áp lúc 08:25:15–08:25:30 UTC, mỗi file khoảng 1,5–1,8 giây; checksum đọc lại khớp từng file.
+- `remote.mjs verify`: **12/12 kiểm tra đạt**
+  - db_version 0.2.0; 20 bảng; 0 bảng thiếu RLS.
+  - anon: không có USAGE, không SELECT được bảng/view nào.
+  - authenticated: không ghi trực tiếp bảng/view nào.
+  - Mọi hàm SECURITY DEFINER có `search_path=""`.
+  - eos_api: NOLOGIN NOINHERIT, không super/bypassrls/createrole, chỉ là thành viên `authenticated`.
+  - 10 dòng lịch sử, 10 dòng checksum.
+- Đối chiếu thêm (chỉ đọc):
+  - 14 view và 88 hàm trong `eos`, khớp catalog v0.2.0; 19 policy RLS.
+  - `public` vẫn 0 relation; `auth.users` = 0; `eos.profiles` = 0; `eos.learning_events` = 0. Không có dữ liệu nào được tải lên.
+- ⚠ **Cần xác nhận tay:** "eos không nằm trong Exposed schemas của Data API".
+  - Token ghi không có quyền đọc cấu hình Data API (HTTP 403).
+  - Trước khi áp, giá trị là `public, graphql_public` (§3), và migration SQL không thay đổi cấu hình Data API.
+  - Người dùng xác nhận trên Dashboard → Project Settings → Data API → Exposed schemas.
+- Sau khi xong: người dùng **thu hồi token ghi**.
+
 ## 5. Auth hiện tại (đọc qua `GET /v1/projects/{ref}/config/auth`, chỉ lấy trường không bí mật)
 
 | Mục | Hiện tại | Thiết kế (SETUP_GUIDE §3) | Hành động |
@@ -183,4 +206,6 @@ Có 13 kiểm tra, tất cả phải đạt:
 |---|---|---|---|
 | 2026-12-17 | GET project, functions, secrets (chỉ tên), config/auth, signing-keys, postgrest, database/migrations | đọc | 200 |
 | 2026-12-17 | `database/query` + `database/query/read-only`: chỉ chạy SELECT trên catalog (pre-flight) | đọc | 201, chạy bằng `supabase_read_only_user` |
-| — | Mọi thao tác ghi (migration, secret, auth config, deploy, cron) | ghi | **chưa thực hiện** |
+| 2026-12-17 08:25 | `database/query` (ghi, bằng postgres): tạo bảng lịch sử, probe nguyên tử (rollback), 10 migration | ghi — **đã phê duyệt** | 10/10 đạt |
+| 2026-12-17 08:26 | `remote.mjs verify` + đối chiếu số đối tượng | đọc | 12/12 đạt; 1 mục cần xác nhận tay |
+| — | Secret, auth config, deploy, cron, mật khẩu eos_api | ghi | **chưa thực hiện** (chưa được phê duyệt) |

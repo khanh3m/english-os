@@ -245,8 +245,15 @@ async function verify() {
          join pg_catalog.pg_roles u on u.oid = m.member where u.rolname = 'eos_api') as eos_api_member_of,
       (select count(*) from supabase_migrations.schema_migrations where version like '2026121%')::int as history_rows,
       (select count(*) from supabase_migrations.eos_migration_checksums)::int as checksum_rows`);
-  const pg = await api('GET', `/v1/projects/${REF}/postgrest`);
-  const exposed = String(pg.db_schema || '').split(',').map((s) => s.trim());
+  // Cấu hình Data API cần quyền đọc "project settings/API" của token. Token chỉ có quyền Database → không đọc được:
+  // khi đó ghi nhận "cần xác nhận tay" (Dashboard → Project Settings → Data API → Exposed schemas), KHÔNG coi là đạt.
+  let pg = null;
+  try {
+    pg = await api('GET', `/v1/projects/${REF}/postgrest`);
+  } catch (e) {
+    if (e.status !== 401 && e.status !== 403) throw e;
+  }
+  const exposed = pg ? String(pg.db_schema || '').split(',').map((s) => s.trim()) : null;
   const checks = [
     ['db_version = 0.2.0', r.db_version === EXPECTED_DB_VERSION, r.db_version],
     [`${EXPECTED_TABLES} bảng trong eos`, r.tables === EXPECTED_TABLES, r.tables],
@@ -260,17 +267,23 @@ async function verify() {
     ['eos_api chỉ là thành viên authenticated', JSON.stringify(r.eos_api_member_of) === '["authenticated"]', JSON.stringify(r.eos_api_member_of)],
     ['10 dòng lịch sử 2026121%', r.history_rows === 10, r.history_rows],
     ['10 dòng checksum', r.checksum_rows === 10, r.checksum_rows],
-    ['eos KHÔNG mở qua Data API', !exposed.includes('eos'), pg.db_schema],
   ];
   let fail = 0;
   for (const [name, ok, val] of checks) {
     if (!ok) fail++;
     console.log(`${ok ? '✔' : '✖'} ${name}  (${val})`);
   }
+  if (exposed) {
+    const ok = !exposed.includes('eos');
+    if (!ok) fail++;
+    console.log(`${ok ? '✔' : '✖'} eos KHÔNG mở qua Data API  (${pg.db_schema})`);
+  } else {
+    console.log('⚠ eos KHÔNG mở qua Data API — token không có quyền đọc cấu hình Data API; CẦN XÁC NHẬN TAY trên Dashboard.');
+  }
   console.log(`Bảng: ${(r.table_names || []).join(', ')}`);
   console.log(`Policy RLS: ${r.policies} · authenticated USAGE trên eos: ${r.authenticated_usage}`);
   if (fail) die(`${fail} kiểm tra thất bại.`);
-  console.log(`✔ Tất cả ${checks.length} kiểm tra đạt.`);
+  console.log(`✔ ${checks.length + (exposed ? 1 : 0)} kiểm tra đạt${exposed ? '' : ' (1 kiểm tra cần xác nhận tay)'}.`);
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
