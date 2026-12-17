@@ -1,0 +1,23 @@
+# Phase 5B — Checklist đóng (Closeout)
+
+> Chỉ lập phương án. **Không** thực hiện thao tác cloud, không xoá dữ liệu, không merge.
+> Các thao tác có ⛔ cần phê duyệt rõ ràng của Product Owner (và PAT mới, nếu cần Management API).
+> Phase 5B được PO chấp nhận trong phạm vi **Development** tại checkpoint `f145047`.
+
+| # | Việc tồn | Hiện trạng (nguồn) | Phương án đề xuất | Ai làm | Cần cloud/PAT? | Ưu tiên |
+|---|---|---|---|---|---|---|
+| C1 | Trạng thái lỗi thời ở §0 báo cáo 5B | §0 dòng 7 vẫn ghi "⚠ `EOS_ALLOWED_ORIGINS` thiếu `127.0.0.1`", nhưng §14 và smoke 16:07 UTC cho thấy đã sửa (preflight 204). Dòng 8 ghi "nhận OTP thật: chưa được Claude kiểm", trong khi S3/S8 đã đăng nhập OTP thật | Sửa §0 cho khớp §12–§17, thêm dòng "PO chấp nhận (Development)". Chỉ sửa tài liệu | Claude (sau khi PO duyệt checklist) | Không | Cao |
+| C2 | Dữ liệu nghiệm thu E7 chưa dọn | Bài luyện STUDY4 thật do Computer Use thao tác vẫn nằm trên `english-os-dev` (§17.4) | **Cách A (khuyến nghị):** người dùng xoá trong V3.7 → "Xoá toàn bộ dữ liệu máy chủ" (EOS10, đã kiểm ở S9), rồi xoá cục bộ trong extension nếu muốn. **Cách B:** giữ lại làm dữ liệu mẫu thật cho 6B (ghi rõ trong báo cáo). Muốn xác minh phía máy chủ thì cần PAT chỉ-đọc mới (Database: Read) | Người dùng ⛔ | Xác minh: PAT đọc | Cao |
+| C3 | Consent đồng bộ đang tắt | E9 thu hồi cả hai đồng ý | Giữ **tắt** cho tới khi PO quyết định bắt đầu dùng thật. Ghi trong README là trạng thái chủ đích | PO quyết định | Không | Trung bình |
+| C4 | Extension ID chưa cố định | `manifest.json` không có `key` → ID khác nhau giữa các máy cài unpacked; `EOS_ALLOWED_ORIGINS` phải sửa theo máy | Sinh cặp khoá **mới** chỉ dùng cho bản dev. Đưa **khoá công khai** vào `manifest.key`; khoá riêng do người dùng giữ ngoài repo. Hoặc chờ phát hành qua Chrome Web Store. Sau đó cập nhật secret `EOS_ALLOWED_ORIGINS` (⛔, người dùng làm). Lưu ý: SW extension có host permission không bị CORS chặn, nên đây là vệ sinh cấu hình, không phải lỗi chức năng | Claude (mã) + người dùng ⛔ (secret) | Secret | Trung bình |
+| C5 | Multi-device và Offline Recovery chưa nghiệm thu đủ | Có test cục bộ; trên cloud mới kiểm S1–S9 tổng hợp, chủ yếu một thiết bị | Kịch bản nghiệm thu dữ liệu tổng hợp: 2 profile Chrome (A, B) cùng tài khoản. Sửa song song cùng mục → xung đột hiển thị, không LWW. Ngắt mạng A giữa lô → bật lại → không mất, không trùng. Xoá ở A → B nhận bia mộ, không hồi sinh. Gộp vào WP7 của Phase 6 | Người dùng + Claude kiểm | Đọc: PAT đọc | Cao (chặn ghi từ web, Q1) |
+| C6 | Trùng lặp nhập dữ liệu trên cloud chưa kiểm trực tiếp | Idempotency `(user_id, event_id)` có pgTAP và test cục bộ; chưa có test gửi lại cùng lô lên cloud | Smoke dữ liệu tổng hợp: gửi cùng `batchId` hai lần → lần 2 trả `duplicate`; cùng `eventId` khác nội dung → `event_conflict`. Đếm dòng trước/sau (chỉ đọc) | Claude ⛔ (ghi dữ liệu tổng hợp lên dev, cần kế hoạch kiểm thử được duyệt) | Đếm: PAT đọc | Trung bình |
+| C7 | Cron dọn dẹp chưa phê duyệt | `eos.run_maintenance` (service_role) chưa có lịch; biên nhận lô giữ 30 ngày | Đề xuất `eos-maintenance-daily` lúc `17 3 * * *` (SETUP_GUIDE §9). Trước khi bật, chạy tay một lần qua SQL Editor để kiểm thời gian chạy. Chưa cấp bách khi dữ liệu ít | PO ⛔ | Có (pg_cron, SQL) | Thấp |
+| C8 | `extension_version` phía máy chủ không tự cập nhật | `eos.devices.extension_version` chỉ ghi lúc `register_device`. Extension lên 0.3.1 nhưng máy chủ vẫn ghi phiên bản cũ | Migration tiến: hàm `eos.touch_device(p_device_id, p_extension_version, p_schema_version)`, gọi khi `sync/status` hoặc ingest thấy phiên bản khác. Thêm pgTAP. Áp cloud theo quy trình migration | Claude (mã) → PO ⛔ (áp) | Migration | Thấp (gộp với 0011 của Phase 6) |
+| C9 | Các PR chưa merge | PR #1–#4 xếp chồng; nhánh 5B chưa có PR | Tạo PR 5B (`feature/phase5b-supabase-cloud` → `feature/phase5-backend-sync`) khi PO yêu cầu. Merge theo thứ tự từ dưới lên bằng **merge commit**. Claude không tự merge | PO | Không | Trung bình |
+| C10 | Network secret vô hiệu còn lưu trong môi trường `english-os` | PAT đã thu hồi (§17.4) | Người dùng xoá mục `api.supabase.com` trong cài đặt môi trường, hoặc thay khi cần PAT mới | Người dùng | Không | Thấp |
+| C11 | "Allow new users to sign up" | Chưa quyết (§17.4) | Tắt sau khi đủ tài khoản thử nghiệm, tránh người lạ tạo tài khoản | Người dùng ⛔ | Dashboard | Trung bình |
+| C12 | Gói phát hành ở `release/phase5` đã cũ so với mã 5B | Backend có thay đổi TLS và fail-closed sau khi đóng gói; extension đã lên 0.3.1 | Đóng gói lại khi đóng Phase 5B, cập nhật manifest và SHA256SUMS | Claude | Không | Thấp |
+
+**Thứ tự đề xuất:**
+- C1 → C2 → C11 → C5 (gộp WP7) → C6 → C4 → C8 (gộp 0011) → C12 → C9 → C7 → C3, C10 (theo quyết định PO).
