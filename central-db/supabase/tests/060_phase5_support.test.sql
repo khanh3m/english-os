@@ -2,7 +2,7 @@
 -- thực thể (định dạng client) + bia mộ, revision trong biên nhận, trạng thái đồng bộ, xuất phân trang, bảo trì biên nhận.
 begin;
 \ir _helpers.psql
-select plan(42);
+select plan(48);
 
 create temp table ctx (k text primary key, v text);
 grant all on ctx to public;
@@ -72,15 +72,23 @@ select is(jsonb_array_length(eos.pull_entities('note', (eos.pull_entities('note'
 select throws_ok($$select eos.pull_entities('session', 0, 10)$$, '22023', 'eos:invalid_entity_type', 'chỉ kéo note/review_item/knowledge');
 select throws_ok($$select eos.pull_entities('note', -1, 10)$$, '22023', 'eos:invalid_cursor', 'con trỏ âm bị từ chối');
 
+-- Đọc một thực thể theo khoá (GET /v1/entities/{type}/{id}).
+select is(eos.get_entity('knowledge', pg_temp.v('k1')) ->> 'revision', '2', 'get_entity trả revision hiện tại');
+select is(eos.get_entity('knowledge', pg_temp.v('k1')) -> 'record' ->> 'note', 'sửa ở máy 2', 'get_entity trả bản ghi định dạng client');
+select is(eos.get_entity('note', gen_random_uuid()::text), null, 'khoá không tồn tại → null (API trả 404)');
+select throws_ok($$select eos.get_entity('note', 'bad key!')$$, '22023', 'eos:invalid_keys', 'khoá sai định dạng bị từ chối');
+
 -- B không thấy gì của A.
 select eos_test.login(pg_temp.v('b')::uuid);
 select is(jsonb_array_length(eos.pull_entities('knowledge', 0, 50) -> 'items') + jsonb_array_length(eos.pull_entities('note', 0, 50) -> 'items'), 0,
           'B kéo về 0 bản ghi của A');
+select is(eos.get_entity('knowledge', pg_temp.v('k1')), null, 'B không đọc được thực thể của A theo khoá');
 
 -- ------------------------------------------------------------------ bia mộ + trạng thái đồng bộ
 select eos_test.login(pg_temp.v('a')::uuid);
 select eos.delete_my_records('knowledge', array[pg_temp.v('k1')]);
 select is(eos.pull_tombstones(0, 50) -> 'items' -> 0 ->> 'entityKey', pg_temp.v('k1'), 'bia mộ xuất hiện trong luồng kéo');
+select is((eos.get_entity('knowledge', pg_temp.v('k1')) ->> 'deleted')::boolean, true, 'get_entity sau khi xoá → {deleted:true} (API trả 410)');
 select is((eos.sync_status(pg_temp.v('a_dev')::uuid) ->> 'resyncRequired')::boolean, false, 'sync_status: chưa cần đồng bộ lại');
 select is((eos.sync_status(pg_temp.v('a_dev')::uuid) -> 'consent' ->> 'remote_sync_knowledge')::boolean, true, 'sync_status báo đồng ý hiện tại');
 

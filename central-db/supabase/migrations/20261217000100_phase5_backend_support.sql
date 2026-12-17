@@ -236,6 +236,39 @@ end $$;
 revoke all on function eos.pull_tombstones(bigint, integer) from public, anon;
 grant execute on function eos.pull_tombstones(bigint, integer) to authenticated;
 
+-- Một bản ghi (để client gộp khi revision_required / revision_conflict). null nếu không có.
+create function eos.get_entity(p_entity_type text, p_key text) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare uid uuid := eos.require_user(); out jsonb;
+begin
+  if p_entity_type not in ('note', 'review_item', 'knowledge') then
+    raise exception 'eos:invalid_entity_type' using errcode = '22023';
+  end if;
+  if p_key is null or char_length(p_key) not between 1 and 80 or p_key !~ '^[0-9A-Za-z:-]+$' then
+    raise exception 'eos:invalid_keys' using errcode = '22023';
+  end if;
+  if p_entity_type = 'note' then
+    select jsonb_build_object('key', n.note_id, 'changeSeq', n.change_seq, 'revision', n.revision, 'serverUpdatedAt', n.server_updated_at,
+           'sourceDeviceId', n.source_device_id, 'record', eos.to_client_note(n)) into out
+    from eos.learning_notes n where n.user_id = uid and n.note_id::text = p_key;
+  elsif p_entity_type = 'review_item' then
+    select jsonb_build_object('key', r.review_item_id, 'changeSeq', r.change_seq, 'revision', r.revision, 'serverUpdatedAt', r.server_updated_at,
+           'sourceDeviceId', r.source_device_id, 'record', eos.to_client_review_item(r)) into out
+    from eos.review_items r where r.user_id = uid and r.review_item_id = p_key;
+  else
+    select jsonb_build_object('key', k.knowledge_id, 'changeSeq', k.change_seq, 'revision', k.revision, 'serverUpdatedAt', k.server_updated_at,
+           'sourceDeviceId', k.source_device_id, 'record', eos.to_client_knowledge(k)) into out
+    from eos.knowledge_entries k where k.user_id = uid and k.knowledge_id::text = p_key;
+  end if;
+  if out is null and exists (select 1 from eos.data_tombstones t where t.user_id = uid and t.entity_type = p_entity_type and t.entity_key = p_key) then
+    return jsonb_build_object('key', p_key, 'deleted', true);
+  end if;
+  return out;
+end $$;
+revoke all on function eos.get_entity(text, text) from public, anon;
+grant execute on function eos.get_entity(text, text) to authenticated;
+
 -- ---------------------------------------------------------------------------------------------- 4d. trạng thái đồng bộ
 create function eos.sync_status(p_device_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
