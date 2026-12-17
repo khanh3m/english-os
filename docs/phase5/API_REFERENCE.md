@@ -79,7 +79,9 @@ Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: xem `
   {"batchId":"…","acked":["…"],"duplicates":[],"rejected":[{"eventId":"…","index":2,"retryable":false,"reason":"unknown_event_type"}],
    "ignoredFields":[],"revisions":{},"counts":{"accepted":1,"duplicate":0,"rejected":1},"replayed":false,"serverReceivedAt":"…"}
   ```
+  - `acked` = mọi id client **được phép đánh dấu đã đồng bộ**, gồm cả mục trùng; `duplicates` ⊆ `acked` là các mục đã có sẵn trên máy chủ.
   - Biên nhận chỉ được trả **sau COMMIT**.
+  - Biên nhận lô lưu 30 ngày (`eos.run_maintenance` dọn). Gửi lại lô cũ hơn → `replayed: false` nhưng vẫn idempotent: mọi event thành `duplicates`.
   - Gửi lại cùng `batchId` + cùng nội dung → `replayed: true`, nội dung giống hệt.
   - HEARTBEAT → `unknown_event_type` (extension v0.3.0 không bao giờ gửi HEARTBEAT).
 - `POST /v1/sync/entities/{session|result|note|review_item|knowledge}` `{deviceId, batchId, records: [{record, baseRevision?}]}` → biên nhận như trên.
