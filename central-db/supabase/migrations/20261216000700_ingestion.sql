@@ -205,6 +205,7 @@ begin
   sv := eos.f_text(p_ev, 'schemaVersion', 11, true);
   select * into f from eos.filter_top_keys(p_ev, eos.event_allowed_keys(), sv);
   e := f.filtered;
+  perform eos.f_uuid(e, 'eventId');   -- khoá bắt buộc được kiểm trước để mã lý do rõ ràng
 
   et := eos.f_text(e, 'eventType', 40, true);
   if not (et = any (eos.event_types())) then perform eos.reject('unknown_event_type'); end if;

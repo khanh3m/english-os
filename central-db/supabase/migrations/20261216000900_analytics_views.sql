@@ -31,11 +31,13 @@ where s.test_data = false
 
 -- Hợp các khoảng (gaps-and-islands) theo người dùng × loại × ngày.
 create view eos.v_time_union_by_day with (security_invoker = true) as
-with ordered as (
-  select v.*,
-         max(v.ends_at) over (partition by v.user_id, v.interval_kind, v.local_day order by v.starts_at, v.ends_at
-                              rows between unbounded preceding and 1 preceding) as prev_max_end
-  from eos.v_time_intervals_by_day v
+with iv as materialized (
+  select * from eos.v_time_intervals_by_day
+), ordered as (
+  select iv.*,
+         max(iv.ends_at) over (partition by iv.user_id, iv.interval_kind, iv.local_day order by iv.starts_at, iv.ends_at
+                               rows between unbounded preceding and 1 preceding) as prev_max_end
+  from iv
 ), islands as (
   select o.*,
          sum(case when o.prev_max_end is null or o.starts_at > o.prev_max_end then 1 else 0 end)
@@ -44,19 +46,20 @@ with ordered as (
 ), merged as (
   select user_id, interval_kind, local_day, island, min(starts_at) as s, max(ends_at) as e
   from islands group by user_id, interval_kind, local_day, island
+), merged_sum as (
+  select user_id, interval_kind, local_day, sum((extract(epoch from (e - s)) * 1000)::bigint)::bigint as union_ms
+  from merged group by user_id, interval_kind, local_day
 ), raw as (
   select user_id, interval_kind, local_day,
          sum((extract(epoch from (ends_at - starts_at)) * 1000)::bigint)::bigint as sum_ms,
          count(distinct session_id) as sessions,
          count(distinct instance_id) as instances,
          bool_or(approximate) as approximate
-  from eos.v_time_intervals_by_day group by user_id, interval_kind, local_day
+  from iv group by user_id, interval_kind, local_day
 )
-select r.user_id, r.interval_kind, r.local_day,
-       (select sum((extract(epoch from (m.e - m.s)) * 1000)::bigint)::bigint from merged m
-         where m.user_id = r.user_id and m.interval_kind = r.interval_kind and m.local_day = r.local_day) as union_ms,
-       r.sum_ms, r.sessions, r.instances, r.approximate
-from raw r;
+select r.user_id, r.interval_kind, r.local_day, m.union_ms, r.sum_ms, r.sessions, r.instances, r.approximate
+from raw r
+join merged_sum m on m.user_id = r.user_id and m.interval_kind = r.interval_kind and m.local_day = r.local_day;
 
 -- Thời gian học theo ngày.
 --   visible_union_ms : thời gian tab STUDY4 hiển thị (đo trực tiếp), không trùng lặp giữa tab/thiết bị
