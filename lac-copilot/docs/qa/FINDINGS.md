@@ -91,3 +91,52 @@ Có thể bị từ chối khi gửi nguyên giá trị hợp lệ từ import. 
 Trên cùng SHA, chạy scripts/perf.mjs với PostgreSQL Debian 17.12 cục bộ. environment.postgres nhận đúng Debian
 nhưng environment.image vẫn ghi supabase/postgres:17.12.0.006 Docker do literal ở dòng 120.
 Ảnh hưởng đến diễn giải benchmark khi chạy ngoài image mặc định. Chưa thấy ảnh hưởng đến dữ liệu học.
+
+## IPV-03 · Kết quả tái kiểm tra
+
+A = `4a4cade2b0f451fc58dab64ee835f4faf2f89bf3` (Phase 5, extension 0.3.0).
+B = `143db491a6d144a60a5b71d773c7b175fd1fb1e0` (Phase 5B, extension 0.3.1).
+Cả hai dùng eos-api 0.1.0. Kết luận mới bên dưới thay trạng thái cũ trong phạm vi đã chạy.
+
+### QA-01 · FIXED — VERIFIED trên B
+
+schemaValidator.js và JsonExport. Lặp lại qa/repro-date.js với exportedAt 30/02 như trên.
+Kết quả schema_invalid đúng kỳ vọng. Unit qaV031Regression kiểm tra dữ liệu cũ không đổi và ngày nhuận.
+P3 trước sửa, có thể nhập metadata sai. Giữ kiểm lịch tại biên import và các ca tháng ngắn.
+Không dùng kết quả này để đóng QA-03. Không thấy exportedAt của file nhập trong payload đồng bộ học tập.
+
+### QA-02 · FIXED — VERIFIED trên B
+
+diagnostics.js và util.js. Chạy qa/privacy.js, ghi lỗi có email giả rồi đọc getDiagnostics().errors.
+Không còn identity trong diagnostic, phù hợp kỳ vọng. Unit v0.3.1 qua. P2 trước sửa do thông tin cá nhân
+có thể còn trên máy. Giữ scrub trước lưu và test dữ liệu cũ. Chưa chứng minh có đường đồng bộ diagnostics.
+Không suy rộng kết quả sang mọi mẫu thông tin cá nhân.
+
+### QA-03 · OPEN — CONFIRMED trên B
+
+Đề xuất P2, ảnh hưởng đồng bộ lịch sử nhập. Xem ba ca IPV-02. Bổ sung bằng chứng xuyên tầng trên B.
+Trong harness EXT1 của backend/tests/extension.test.js dùng OTP cục bộ, fixture v12() mới từ helpers.js.
+Đổi riêng timestamp của event đầu thành chữ thường, giữ ts. Nhập bằng JsonExport.importText,
+bật activity và setIncludeHistory(true), chạy cloud.run. Quan sát body POST /v1/sync/events,
+đọc lại IndexedDB và truy vấn learning_events theo user_id cùng event_id trên DB test.
+Kỳ vọng event hợp lệ theo DATE_TIME_PARTS được đồng bộ. Thực tế chuỗi 2026-12-16t02:00:00.000z
+giữ nguyên trên dây, 18 accepted, 1 rejected invalid_field:timestamp, retryable=false, 0 dòng cho ID này.
+Event còn trong IndexedDB ở trạng thái dead. Trạng thái chung run.state là ok. Không chứng minh mất bản gốc.
+Chiều ngược lại HTTP nhận chuỗi thiếu giây dù extension từ chối. Đề xuất thống nhất parser với hợp đồng
+date-time ở RPC qua migration tiến nếu được duyệt. Kiểm thử lại ma trận IPV-03 qua import, HTTP và DB,
+gồm retry bản ghi dead sau sửa. Khác trường exportedAt của QA-01.
+
+### QA-04 · OPEN — CONFIRMED trên B
+
+P3, central-db/scripts/perf.mjs dòng 120. Chạy --max 1000 --out trong thư mục tạm trên PostgreSQL Debian
+17.12. environment.postgres ghi Debian nhưng environment.image vẫn ghi supabase/postgres:17.12.0.006.
+Kỳ vọng chỉ ghi image nếu xác minh được. Đề xuất để trống khi chưa biết và kiểm thử cả host lẫn Docker.
+Ảnh hưởng diễn giải phép đo, độc lập với dữ liệu học.
+
+### QA-05 · OPEN — CONFIRMED trên A và B
+
+P3, máy chủ V3.7 cục bộ backend/scripts/serve-frontend.mjs và FE2. Chạy npm test với Chromium 156.0.8078.79
+qua Playwright. FE2 mong không có console error nhưng nhận 404 sau khi các assertion chức năng đã qua.
+Mở lại trang gốc localhost:8787 trên B, quan sát Network.responseReceived qua CDP thấy GET /favicon.ico 404.
+Không thấy lỗi đăng nhập hay dữ liệu do request này. Đề xuất khai báo icon nội bộ hoặc xử lý riêng đường dẫn
+favicon, giữ 404 cho file ngoài allowlist. Chạy FE2 và FE4 làm regression. Độc lập với FE3 bị policy chặn.
