@@ -61,3 +61,33 @@ Thực tế diagnostic=["identity"] ở cả hai bản. Không kiểm chứng r�
 Đề xuất dùng mã lỗi cho phép hoặc che định danh trước khi ghi. Regression đề xuất:
 kiểm tra sau ghi và đọc lại không còn email trong message, giữ được mã lỗi và không báo
 nhầm nhãn trạng thái vô hại. Không sửa production hoặc gửi yêu cầu cho Claude.
+
+## IPV-02 · Cập nhật QA-01 và QA-02
+
+Trên c6914fa và 2cc7caf, qa/repro-date.js vẫn nhập 10 bản ghi với exportedAt là ngày 30/2.
+qa/privacy.js vẫn báo diagnostic identity với email tổng hợp. Chưa chứng minh tác động lên lưu trữ trung tâm.
+Riêng event.timestamp ngày 30/2 bị PostgreSQL từ chối trên c6914fa.
+
+## QA-03 · Hai bộ kiểm tra event.timestamp không thống nhất
+
+Phase 4 c6914fa98a1717bf921e66c95b36281f941f3094, Node 24.22.3, PostgreSQL 17.12.
+Trong central-db/tests/lib/fixtures.js lấy F.v12() mới cho mỗi ca. Đặt data.events[0].ts = 1772409600000.
+Đổi timestamp theo bảng. Dùng backend() mới từ lac-copilot/tests/helpers/env để gọi
+LAC.JsonExport.importText({db,text:JSON.stringify(bundle)}). Độc lập, với mỗi ca tạo L.syncReadyUser(c)
+rồi gọi L.pushEvents(c,uid,device,[event]) từ central-db/tests/lib/db.js trên DB test.
+
+| Timestamp | Extension | RPC |
+|---|---|---|
+| 2026-03-02T00:00:00Z | nhập 19 event | accepted 1 |
+| 2026-03-02t00:00:00z | nhập 19 event | invalid_field:timestamp, retryable false |
+| 2026-03-02T00:00Z | schema_invalid | accepted 1 |
+
+Đối chiếu DATE_TIME trong schemaValidator.js, eos.try_timestamptz ở migration 0100 và DATA_CONTRACT_MAPPING.md dòng 62.
+Có thể bị từ chối khi gửi nguyên giá trị hợp lệ từ import. Chưa chứng minh mất dữ liệu hoặc lỗi đồng bộ thực tế.
+Đề nghị Product Owner xem xét thống nhất định dạng và thêm ba ca trên vào test hợp đồng.
+
+## QA-04 · Báo cáo benchmark gắn cố định tên image
+
+Trên cùng SHA, chạy scripts/perf.mjs với PostgreSQL Debian 17.12 cục bộ. environment.postgres nhận đúng Debian
+nhưng environment.image vẫn ghi supabase/postgres:17.12.0.006 Docker do literal ở dòng 120.
+Ảnh hưởng đến diễn giải benchmark khi chạy ngoài image mặc định. Chưa thấy ảnh hưởng đến dữ liệu học.
