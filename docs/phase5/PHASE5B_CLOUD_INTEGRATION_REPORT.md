@@ -549,3 +549,13 @@ fixture đó (cờ được gắn khi nhập); bản bàn giao mới mang cờ s
 1. Người dùng cập nhật extension lên v0.3.1 theo §A0 (giữ ID `jpejhdfjddhkdiheomkndkgghfoepodn`), xác nhận vẫn đăng nhập.
 2. Tiếp S5–S9 (§14.3) với file JSON bàn giao mới. Claude đếm phía máy chủ sau S6, S7, S9.
 3. STUDY4 thật (E7): **chỉ** sau khi S5–S9 đạt và người dùng phê duyệt rõ ràng.
+
+### 15.6 Sau khi người dùng cập nhật lên v0.3.1 (kiểm phía máy chủ, chỉ đọc, 15:13 UTC)
+- Người dùng xác nhận Extension ID **không đổi** (`jpejhdfjddhkdiheomkndkgghfoepodn`) và đã bấm "Đồng bộ ngay".
+- `eos.devices.last_seen_at` **không** dùng được làm tín hiệu: chỉ đổi khi có lô dữ liệu được nhập hoặc xác nhận xoá (migration 0007/0008), không đổi
+  khi đồng bộ rỗng. `extension_version` chỉ ghi lúc đăng ký thiết bị → vẫn `0.3.0` (đúng thiết kế, không phản ánh bản đang chạy).
+- Bằng chứng dùng: `eos.api_rate_counters` (chỉ đọc phạm vi + mốc phút + số lượt; mã người dùng đã che). Mỗi lượt được đếm **chỉ sau khi** JWT hợp lệ.
+  - 14:00–15:07: đúng **1** yêu cầu `read` mỗi 5 phút → chu kỳ đồng bộ tự động chạy, lượt rảnh chỉ 1 yêu cầu (bản sửa `90cff36` hoạt động trên cloud).
+  - 15:12 (2) và 15:13 (5) yêu cầu `read` sau khi cập nhật → extension **vẫn đăng nhập**, phiên làm mới được.
+  - Không có yêu cầu `sync`; mọi bảng dữ liệu học tập vẫn 0.
+- Phiên bản 0.3.1 hiển thị trên `chrome://extensions`: ⏸ chờ người dùng xác nhận bằng mắt (máy chủ không phân biệt được).
