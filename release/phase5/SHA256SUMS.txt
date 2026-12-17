@@ -1,0 +1,6 @@
+cad093d03072ab78f20d639011cd8a49efce31aa7cd79f9043bdb88a3dac413f  lac-copilot/release/lac-copilot-v0.3.0-install.zip
+21459713928a1187f5e598a949ea479dc6ee915515b40c31c760b24f27a9c38f  lac-copilot/release/lac-copilot-v0.3.0-source.zip
+05f65709ec2bf80abc39a19797e85b28d538d5cb0774ad5cb854dc7ddb641841  backend/release/english-os-backend-v0.1.0-source.zip
+844d08e441adff74065019af0fd071eda5f7d078259996e2f2ced429e2116101  central-db/release/english-os-central-db-v0.2.0-source.zip
+e0b509203b2d162999822f59fbecab4a1852461df94f44e167ce21e43b08eaf5  english-os-v3.7-connected-lac.html
+71cba259c5edc987440e665986af96971664c7da6b9f99177301ec814d102753  release/phase5/PHASE5_RELEASE_MANIFEST.json

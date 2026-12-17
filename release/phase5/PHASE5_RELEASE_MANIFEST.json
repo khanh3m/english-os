@@ -1,0 +1,2223 @@
+{
+ "release": "phase5",
+ "sourceRepo": "https://github.com/khanh3m/english-os",
+ "sourceBranch": "feature/phase5-backend-sync",
+ "sourceCommit": "cd8d48abd48fee7f70fea4caca60082add5569c9",
+ "createdAt": "2026-12-17T06:46:22Z",
+ "note": "Không chứa node_modules, .env, khoá, token, dump database hay dữ liệu học tập thật. Test backend EXT/FE cần cả central-db và lac-copilot cạnh nhau (cấu trúc repo).",
+ "baselineV36Sha256": "6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89",
+ "artifacts": [
+  {
+   "path": "lac-copilot/release/lac-copilot-v0.3.0-install.zip",
+   "description": "lac-copilot (bản cài)",
+   "version": "0.3.0",
+   "bytes": 8858546,
+   "sha256": "cad093d03072ab78f20d639011cd8a49efce31aa7cd79f9043bdb88a3dac413f",
+   "fileCount": 133,
+   "files": [
+    {
+     "path": "lac-copilot-v0.3.0/REAL_WORLD_TEST_CHECKLIST.md",
+     "bytes": 10151,
+     "sha256": "1e12c3e5126e7bfff5e378fe958e88af9df3af3447950beb927c25daf8830e27"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/SYNC_CONFLICT_MODEL.md",
+     "bytes": 5973,
+     "sha256": "7370cb3d9fe2722593cde2385d8c36f70f14c27a3e997e9928f3cc3393b52452"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/AUTHENTICATION_GUIDE.md",
+     "bytes": 5450,
+     "sha256": "20e8d62ff4327bb55ed499dd419484efa7528e27399f602870ab9d10490239ac"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/PHASE5_REAL_WORLD_CHECKLIST.md",
+     "bytes": 8235,
+     "sha256": "3eb2539d7b02737aaeebfad6b5ff51a7164d2e5bea05937a481b87e8ad8ffa93"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/PHASE5_TEST_REPORT.md",
+     "bytes": 6154,
+     "sha256": "18c06b2a3ae2dec9cc5b0f7b7a86b68c34d5765c93f626754720197a62d233dd"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/INSTALL_GUIDE.md",
+     "bytes": 4476,
+     "sha256": "5a24085328c340ef3114824e2c71b6443ce21d14acf9b1c2b69825369816684e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/SYNC_ARCHITECTURE.md",
+     "bytes": 10721,
+     "sha256": "67af06476a6c8ef8417d6b612b33498836d7aec7721367ba4e8f0b5914936e3b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/KNOWN_LIMITATIONS.md",
+     "bytes": 4838,
+     "sha256": "8f1de9ab23ab5184ec5364eee380570285f62ab51e6851896e10831efee6c7df"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/PHASE5_SECURITY_REPORT.md",
+     "bytes": 7115,
+     "sha256": "9e4025e160eee8432bfbbe58babf58806235a47a936dec66458c365fd440d5a5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/SUPABASE_SETUP_GUIDE.md",
+     "bytes": 10069,
+     "sha256": "8dd47633b3198a609e14bc95ffe0014fb4423ac64a191150096e3d53377ff100"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/phase5/CHANGELOG.md",
+     "bytes": 3390,
+     "sha256": "9e8a32c31608ade165982a4fc10b33058c8c1b9dae8cf5a39f5cee0227cbb4a5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/BACKEND_INTEGRATION_CONTRACT.md",
+     "bytes": 11559,
+     "sha256": "68d49bb329319bbfdb7e4a09ae28477143caeefab150c747ce16d2fbcb1864b3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/ACCEPTANCE_FIX_REPORT.md",
+     "bytes": 26110,
+     "sha256": "38f449b242aee49875f40990b519508956e14d2945f6d71f48a5a37902d2c449"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/INSTALL_GUIDE.md",
+     "bytes": 8238,
+     "sha256": "9da6d542c8906ca7c9edf0e0c54b9d84af6dc60fc70152318aa0323563a6ac74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/README.md",
+     "bytes": 6854,
+     "sha256": "10d2d3ba4dc5abfb32fb1aa743ef8393b929d0ceca1d929f185d47bd03e04898"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/PHASE3_PREFLIGHT_REPORT.md",
+     "bytes": 5450,
+     "sha256": "4fbda4329d5fa020399e036e2a8e0a8284809ee951fb7c29adc342d4fadb4d43"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/STUDY4_DOM_PROBE_V1.1.js",
+     "bytes": 9023,
+     "sha256": "3c5c4c3890e0ebe3063eb8124cff9bd184641056fb812d7fd5a06f1263505b3a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/DATA_SCHEMA.json",
+     "bytes": 62974,
+     "sha256": "0f4fd4c60278cd8add4bf3282eb21e902c51e1b9f415321ddb8108ee8080cb7b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/KNOWN_LIMITATIONS.md",
+     "bytes": 12171,
+     "sha256": "18429d92f3c70b36283ccfc40256777f6f039497564dc6e7afd60a2998fb0f0a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/timeAccumulator.js",
+     "bytes": 8279,
+     "sha256": "e9cf94a31c9c7117d85686f53ab89bf47c455070a986c52137e10de53edcd871"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/util.js",
+     "bytes": 5156,
+     "sha256": "97210ed7395c2e1365beff4714aa1820be09225f754957bf2b4af5d9f8096387"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/constants.js",
+     "bytes": 10088,
+     "sha256": "65dda3760f1c61293830a155e1fad2371bc1948bd7128f76d7b55ad4e366b6d9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/reviewDetector.js",
+     "bytes": 3045,
+     "sha256": "b20063fa80a71ab69052b06a8d46661a6e0c259e11ec984a78d5909c49d32d26"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/schemaValidator.js",
+     "bytes": 8667,
+     "sha256": "61c644ec368d3f8d25e8380da09a73dfe5f485e87ebc56dcda9e58a1145b1a5b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/lacAnimationController.js",
+     "bytes": 4425,
+     "sha256": "2330be03020e37f1a009a2127f95417e0fa12357f14874487471b41389f21f06"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/dataSchema.js",
+     "bytes": 34206,
+     "sha256": "df8185cc5da59c888810e32dcb8b8eb6bde152ca3937b4c128cf1c246d97ae72"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/selectorConfig.js",
+     "bytes": 10903,
+     "sha256": "33cc0810a4ceccd16568167b410286c999a3e67d686fdd43afbfca6bcec08ef4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/lacArt.js",
+     "bytes": 7223,
+     "sha256": "e0fe4c18f18af7160123369ffb3a929fd67eaa52cc14a1482c2d900cee36e06d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/resultParser.js",
+     "bytes": 10038,
+     "sha256": "b58daa330aae2172f191eeb48503c9baab209a8034a7ec2d7b45a54306d7bc5b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/compatibility.js",
+     "bytes": 15995,
+     "sha256": "ef90dc860fcce93d6bf208eb027f04236ffd09dc162dbdf4c611bca190a2f0af"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/pageDetector.js",
+     "bytes": 9707,
+     "sha256": "18dbd838c29b89e8738f69bea7f627b7a876f678302db9402ab0b56bbd91b572"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/shared/selectorRegistry.js",
+     "bytes": 6550,
+     "sha256": "6a93d1698b6984f9bb5b91644320cd3b7b6d1003db0dba48f5d97c7cd27d03fc"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/eventCollector.js",
+     "bytes": 4453,
+     "sha256": "14f226253a6d279c323e92f4c3de568ac100811d69ce7583477b2558016ca867"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/mascotHost.js",
+     "bytes": 19438,
+     "sha256": "64aeb86cd44b42e3d4b0cebc2e86328a6be62d42e9802e9110ef7009624c8e65"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/content.js",
+     "bytes": 15351,
+     "sha256": "4aab7455dc26ac656dc8f36fc7af03a9a62db393390baebdb3d1b6b200ad583a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/domObserver.js",
+     "bytes": 5489,
+     "sha256": "c854df0ad18deb3e2e85fcc590a07eb712860927850e0820d48cd451e3fcea81"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/submitWatcher.js",
+     "bytes": 4571,
+     "sha256": "5dc4aeb77751c350c45fd598998b191c77758e3f71e80d9752e2c1cfe9b6b22d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/messenger.js",
+     "bytes": 6088,
+     "sha256": "fbebc109356d1100588e13c7a382852741d1676035aa32a0afd8a90ea59df291"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/content/pageMonitor.js",
+     "bytes": 15557,
+     "sha256": "5964e7a5f5c0d56bda45038ccd64417c8285709f681a3f78674103ec3f198f1d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/sidepanel/sidepanel.js",
+     "bytes": 84264,
+     "sha256": "40fcd4f619480aa05c25ddfba05c1cc1fa9cded5458659cafcd49ede0e321138"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/sidepanel/ui.js",
+     "bytes": 2703,
+     "sha256": "46f6e3f834eb92a0d56969f0ea093793fe61176df179575fb912943826d885f3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/sidepanel/sidepanel.html",
+     "bytes": 2139,
+     "sha256": "a81c2ac2ea6fb49dd3a6fd082555add6b550cc10a57a6e02765f681091af238d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/sidepanel/sidepanel.css",
+     "bytes": 8938,
+     "sha256": "d7fce12d6801fed90a67949d0977cb0431ff4d376c137c2e18edd1bed4dcaa40"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/jsonExport.js",
+     "bytes": 9628,
+     "sha256": "81e82a3255f3f9523427ebb7536ca8b6f059f8841e6f5b7fb343d36327b0cf59"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/db.js",
+     "bytes": 6836,
+     "sha256": "08ee8caddd71db50e9d39ac74af2879e7b37296f29691d959f4e441fc7cee32c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/migrations.js",
+     "bytes": 7191,
+     "sha256": "00962af2927e30f3fd06ef1f13a2561477f6f2ff3c71b18d3d0a2db902576286"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/apiClient.js",
+     "bytes": 4274,
+     "sha256": "a3729a26cd0eb6cffa9f0de4b2ddda3c44a6a85ba10509687d1ee363db20603b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/sessionTracker.js",
+     "bytes": 61168,
+     "sha256": "892ece451b33cdc1f50d6d32330fe696402142f00590f261c7f54901d30bae14"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/diagnostics.js",
+     "bytes": 5037,
+     "sha256": "f300ad538a053e7097c33a564dce3afc6f61abfe5d9740b3529cd94cab7acb2c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/syncPolicy.js",
+     "bytes": 9280,
+     "sha256": "499cf91125c5cd835b03586b5891eefe3fa28efca499a172ab3c4e31b0e41880"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/storageService.js",
+     "bytes": 5859,
+     "sha256": "e8f4e6debeba28577453afd040c26d6444b3b9ccdd9489c8c1ecab46bda27987"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/authStore.js",
+     "bytes": 4450,
+     "sha256": "77c34fcd7643e5d862358f88fe874bb9233d22be0aaa2e06130457baa7589eef"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/service-worker.js",
+     "bytes": 22138,
+     "sha256": "eb3fd96f18b6f701c39e8054973544db9d16e2406d1a198c1f50b81d68af6a34"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/eventQueue.js",
+     "bytes": 7680,
+     "sha256": "ff5ef83439592f08be853c2c98af0b422570acb23d67c377749330ca42f61375"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/authClient.js",
+     "bytes": 8304,
+     "sha256": "e1ca3ac44a9b6c4b584a6864701bc19d76db0c6b410be08ca06619205c3cde43"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/batchStore.js",
+     "bytes": 2949,
+     "sha256": "538b7541d5a1b4c8159716a3412c90673e8159ae686bcbe9f5fd514789f2cfc2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/cloudSync.js",
+     "bytes": 52647,
+     "sha256": "37d036a483f7b5346caed550f76e108a6896a50b144a58de2be5a4028668b140"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/views.js",
+     "bytes": 11101,
+     "sha256": "fe3ad6935863e69bb464f79bfac6db80f507d4d8c0ec33b81f86cde2405a79f2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/src/background/syncEngine.js",
+     "bytes": 14877,
+     "sha256": "8567875d7857709956198fab4c4d8b21fa1e3257007c3be63946f34c7b1eec0d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/config/selectors.json",
+     "bytes": 8006,
+     "sha256": "da0989e224121ba5233bcb64c16fe3ab18efce363e80c1db218f2e5bff9969db"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/assets/icons/icon-128.png",
+     "bytes": 15617,
+     "sha256": "fd1f65b84261b3eddb93cd142a5115cf3a6f78378c11aa2e881006e892b5ffff"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/assets/icons/icon-32.png",
+     "bytes": 2050,
+     "sha256": "c2e5f6812d260ad95e72247895ce26bfd593e8dcf5ce11ccc5fc2c43e16db509"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/assets/icons/icon-16.png",
+     "bytes": 774,
+     "sha256": "8386a738d80f86486c1963afa7387af86193e4adf1bc6b6b0506e9efec762ce4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/assets/icons/icon-48.png",
+     "bytes": 3890,
+     "sha256": "f30ab4ff143f630018cce436978b66d216eb3b1e4a93982bd378bb37715c0bd6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/assets/lac/lac-mascot.svg",
+     "bytes": 6077,
+     "sha256": "2bc8c491646c4358b0059f8cdec3c02767b3eb7be9bda62b02754f25f0baa9f5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/extension/manifest.json",
+     "bytes": 2166,
+     "sha256": "e58b39d7edbfdf783f7420851bdbbf3f5c0c60e376d191ba5f73e41081124b7d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/PERFORMANCE_REPORT.md",
+     "bytes": 6904,
+     "sha256": "a0db61530a1d61d4e579b8b8512918f592aca820cd9dc1a2c26727a458d42b6e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/STUDY4_COMPATIBILITY_MATRIX.md",
+     "bytes": 9899,
+     "sha256": "1145a3c57d0da84ce365ac281ceee341e884679e093c0cae85664b4515906a78"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/TEST_REPORT.md",
+     "bytes": 35668,
+     "sha256": "c19568c77dc87c22474878c43c7d5db0314b5916ddcc255848d233b6a73e8bab"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/SECURITY_PRIVACY_REPORT.md",
+     "bytes": 8783,
+     "sha256": "ca2bfc566f9f6c7fac14060bc520d4a00430cd235c2f631393f324a221aaed5e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/ARCHITECTURE.md",
+     "bytes": 25365,
+     "sha256": "b8b7166f6219e1d0edcd7511ae9ba992340826bbd9363ee22e0622c4487e265b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/CHANGELOG.md",
+     "bytes": 14133,
+     "sha256": "12429a3188cbf830920f6be589b4b799d7a4d9ecb81211b808cadb622d5b4317"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/mascot-controls-hover.png",
+     "bytes": 16712,
+     "sha256": "acca1d1b7e222b63513219162443f17ec7730ba5de70e2bfe4c637f48b92ddb2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-review-dark.png",
+     "bytes": 338804,
+     "sha256": "73c73e7125abfdc57300b8f79e9b1983466491773a9718017239127ad64a8d71"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-consent-light.png",
+     "bytes": 218584,
+     "sha256": "cade63d88e2a3371a3b30d4512c5e59c791656378d2f56267b045018cb292942"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/README.md",
+     "bytes": 947,
+     "sha256": "df2fad013963df51571255dea69cef40610ea074c125328b3a251e4daa5650a2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/mascot-controls-idle.png",
+     "bytes": 16296,
+     "sha256": "5c4e906bbeb4167291194b856053e1b023977d0aae27515ffa7bd5cc15fb8b79"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/exam-page-mascot.png",
+     "bytes": 197291,
+     "sha256": "d9d3375ca964392063c0d229e8ae615d65a63f56eb8fabb2854a306aefe8fe6a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-320-now.png",
+     "bytes": 105278,
+     "sha256": "052eda0e0aa5ca143527e7bd9c414290f161dbd0312d00b90b7f2f115284a2a9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-360-now.png",
+     "bytes": 105661,
+     "sha256": "7736832c253c83a9fc9f584d51e2e88fa78a55cd00f08562ab81525c05e97d32"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-360-settings.png",
+     "bytes": 204423,
+     "sha256": "0402113a06c3152f6d07077b2718f3410649965fbb99d8ce75e7a2739d7908ae"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-360-data.png",
+     "bytes": 104915,
+     "sha256": "6f4609df8d700b71f667d18dee85e36e8a521599d2497007f84b02b632c9926d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-600-knowledge.png",
+     "bytes": 54673,
+     "sha256": "f78169be2d198886bf9db4c2374d9ff4a307439a0662f8fdcaee24aa6ccf4b45"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-280-settings.png",
+     "bytes": 200875,
+     "sha256": "f95009f44e0239dd91d41b2af0c06194264eb6d7d328ca33c6ed51336b3f132c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-320-knowledge.png",
+     "bytes": 47413,
+     "sha256": "606c76c683a9439051a1c4a2700bb43919834b13b9ea37af8245146424442624"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-400-settings.png",
+     "bytes": 201591,
+     "sha256": "81b76b2c47684fe9b4573124954402aa401eafb9f7821efa287ffd5125315f66"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-360-now.png",
+     "bytes": 106619,
+     "sha256": "33797d16d8a15ef6e1896377afbe09d9aeb5b0c5a8ce19666b0cf91583ad6aa9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-400-knowledge.png",
+     "bytes": 49420,
+     "sha256": "a5cf4c13b675f1fbb8e23c56544ea2e54351fa3d9169f46882aef2d6233fde74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-280-now.png",
+     "bytes": 104639,
+     "sha256": "7905b5140d3b64aacb1dfbe364ed77a4164246840988908446a63cd6749ba5c4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-280-data.png",
+     "bytes": 105340,
+     "sha256": "ab5d626ed2efa987a1f35352b4582ea7fadf9777f5ec28e4ec6e0b0629649df6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-360-knowledge.png",
+     "bytes": 44913,
+     "sha256": "6e5efc259a89a2995a62b06199de1e9870a5aa596959f27d5efb4504607cb2d3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-480-data.png",
+     "bytes": 109136,
+     "sha256": "a24d99ee79d3c5308a01f95c720769916508352b6c82f6b6f64d75bab186c55e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-600-data.png",
+     "bytes": 108007,
+     "sha256": "7dcf17280cd2ec4351e95a0e096d7b5ee1527a5df5b982a4d16649ca22da4fd6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-400-knowledge.png",
+     "bytes": 45703,
+     "sha256": "6e4bbe32ad322c117abbbfb4ea67ea9911d76e21de18b6f6443e098876ec4c27"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-360-knowledge.png",
+     "bytes": 48097,
+     "sha256": "e794603fb14651b34e8d92d25826cc7b56eaf8cf9e743068908f869d2fdb6de8"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-400-now.png",
+     "bytes": 107437,
+     "sha256": "2fdc08925d5e245e9824ac9f820704562abfc8b12edcb36b66c1137d98a36c8b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-600-settings.png",
+     "bytes": 212615,
+     "sha256": "c4c32b6cdb2b010a0db19a526369379ea2544b93577927258084ea6dd92dd4db"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-280-knowledge.png",
+     "bytes": 43444,
+     "sha256": "b72aea358e3898f81c58d042bea76ca45764976b4f40771760ae796f9c4e631d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-480-now.png",
+     "bytes": 110757,
+     "sha256": "63b8bc47640b50d59387fa647af19f7e1c2ae55d9babcebc1b61c13df48b1de0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-360-settings.png",
+     "bytes": 201840,
+     "sha256": "c99eaa6afe839e8424e60d832442930dc8e45f06e73776b405c04d91fffa2488"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-480-data.png",
+     "bytes": 105919,
+     "sha256": "a7113de0c83252e41f4d8d19919f6a7a051fe916a95eefc39df9cea31a28d44f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-480-knowledge.png",
+     "bytes": 47742,
+     "sha256": "9c262999d74fe0645ea9c9795da33b135afbad660b0b719addba79de5f9e8b72"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-480-settings.png",
+     "bytes": 203513,
+     "sha256": "0f12894f6a2d02fef6a7e918fd3e4ce3d0e3e2ea0d5b3afcf1a939a03dac712b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-600-data.png",
+     "bytes": 113197,
+     "sha256": "0fd0e3c003a4f115c552dc9c7345f122533b5811a8e996bf3c6740b015a93b74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/before-fix-settings-light.png",
+     "bytes": 602525,
+     "sha256": "dc613ec4f39412a40dd0fa849f687c95bc749d36a6290186fe745fba4aa1011e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-400-data.png",
+     "bytes": 105988,
+     "sha256": "818fd25982b801a9dfcd89a5284d7bf14a0e21e60910eaf14ef296a218989218"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-320-settings.png",
+     "bytes": 202278,
+     "sha256": "80c84dbcd7aad88c8ce19c5f0082ba685d990188d60613b480958c852cb5ff6f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-280-knowledge.png",
+     "bytes": 46264,
+     "sha256": "268aa0a5385e069c1565eb29a28f723d0b128781a907e60df76e19f2593a1e8c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-320-knowledge.png",
+     "bytes": 44269,
+     "sha256": "8ee1774c7e3edd7e4bc6c3e36872c62a843d3819d0bff53a8d25e0e3ad802e3d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-280-data.png",
+     "bytes": 103466,
+     "sha256": "8df38024c02cd3974eb299bd3a914f512ce68b43cd75874d0f1226971db9ec9b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-320-data.png",
+     "bytes": 105639,
+     "sha256": "7e6320aeb4998c4edea0d5f43a49f13ddd7c8e400d325df569bc71e572ea9fc7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-280-now.png",
+     "bytes": 104966,
+     "sha256": "c0058072b5d6008f8a9be05f1469d786e4612378259545c384906ef0de8a1dc0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-600-now.png",
+     "bytes": 112240,
+     "sha256": "cae57395b96e97340e28c128f0f5bf33259dd7c5549975f257cd53458487ee42"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-400-data.png",
+     "bytes": 103447,
+     "sha256": "302c535a29c0e08029c4d10231af5841998164bb474b184840d9a56679861184"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-480-now.png",
+     "bytes": 109323,
+     "sha256": "a3c974df6971e2a3d11d3c8a0c4998c5a338a43db8c127ba2f80134dfca6a869"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-480-knowledge.png",
+     "bytes": 51404,
+     "sha256": "e48a2204ffaf4c142b66714ba1a13525c8e7b773039ada4b2a5dafe162627b18"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-360-data.png",
+     "bytes": 106871,
+     "sha256": "93182aa86e33fc461ad8bc262044db24aa040cee23e1540f239ec65f19d53401"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-480-settings.png",
+     "bytes": 206541,
+     "sha256": "38736c639145ce058f452997393be9bec4719ce07e6d95cd88f89e30cf2a135d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-280-settings.png",
+     "bytes": 202926,
+     "sha256": "c4bb027098e04c6001570de821a253cfb6d800e40de6f53037f282afcd2dc9d3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-400-settings.png",
+     "bytes": 204500,
+     "sha256": "474ecf351a9f5ef9eed5f1743a1cde4a0a18c1329dca147f1e471a3866da6e93"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-320-data.png",
+     "bytes": 107861,
+     "sha256": "c4d2738212a05bde101bb179d47679048fe1547ab7db8154d07b7c873bcd41a0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-320-settings.png",
+     "bytes": 205174,
+     "sha256": "ff0d890735778ce6ce567cd4a46230970f84c12a5f786b5b58d6b76f168fe60e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-320-now.png",
+     "bytes": 105489,
+     "sha256": "8cca924e89dfbd48455464ad707acdad2da975f649d9017ac2d5cf51961bcf16"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/dark-600-now.png",
+     "bytes": 114969,
+     "sha256": "5f7fd9836733e14c11fa392ff30126a4fdf9f7884790b384b44fc558e329f463"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-400-now.png",
+     "bytes": 107611,
+     "sha256": "0128d8c8dcef44e37777c47486b09eb37480f0375c7a48af50422d4cecc62842"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-600-settings.png",
+     "bytes": 207672,
+     "sha256": "89aad300638c07c0595f332bfc8911dbfea58b63ca6cbf677ee4b1f47eb571e7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/tabs/light-600-knowledge.png",
+     "bytes": 49176,
+     "sha256": "a8fe69cf2955a7be71ba5b1e1d748439ca68bd9173ac033ae901238b454a2174"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-settings-light.png",
+     "bytes": 521907,
+     "sha256": "1672ab442206571bd8731d5f4c28a89b3ee088445a23d6c95c8affc96ebc386b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-exam-light.png",
+     "bytes": 262649,
+     "sha256": "fce35bb886f5ff4d280c5e1ac0729ae7d751a74a6f12efcdef611ae3db8aaa24"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-data-light.png",
+     "bytes": 286920,
+     "sha256": "53588d3846920c4ff4a009f54e8c498e94c5bafb1ec012564d775fba5d8776b8"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-link-confirm-light.png",
+     "bytes": 366723,
+     "sha256": "3164cfd0b07c64978390c52b23b8b12e85701e4e32bc88fdd3c05fbf38a1a807"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/docs/screenshots/sidepanel-review-light.png",
+     "bytes": 332576,
+     "sha256": "a0133219452985adc4d40233a77a77564702540ec8b3304fa583e24e20bb6d00"
+    },
+    {
+     "path": "lac-copilot-v0.3.0/PHASE3_ACCEPTANCE_REPORT.md",
+     "bytes": 6733,
+     "sha256": "08eb273c344af4cd5a0794b6076f4c6c1b1d0e9dbdcae8aed7ed1b3c732972ff"
+    }
+   ]
+  },
+  {
+   "path": "lac-copilot/release/lac-copilot-v0.3.0-source.zip",
+   "description": "lac-copilot (mã nguồn + test)",
+   "version": "0.3.0",
+   "bytes": 8998896,
+   "sha256": "21459713928a1187f5e598a949ea479dc6ee915515b40c31c760b24f27a9c38f",
+   "fileCount": 179,
+   "files": [
+    {
+     "path": "lac-copilot-v0.3.0-source/REAL_WORLD_TEST_CHECKLIST.md",
+     "bytes": 10151,
+     "sha256": "1e12c3e5126e7bfff5e378fe958e88af9df3af3447950beb927c25daf8830e27"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/BACKEND_INTEGRATION_CONTRACT.md",
+     "bytes": 11559,
+     "sha256": "68d49bb329319bbfdb7e4a09ae28477143caeefab150c747ce16d2fbcb1864b3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/ACCEPTANCE_FIX_REPORT.md",
+     "bytes": 26110,
+     "sha256": "38f449b242aee49875f40990b519508956e14d2945f6d71f48a5a37902d2c449"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/INSTALL_GUIDE.md",
+     "bytes": 8238,
+     "sha256": "9da6d542c8906ca7c9edf0e0c54b9d84af6dc60fc70152318aa0323563a6ac74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/README.md",
+     "bytes": 6854,
+     "sha256": "10d2d3ba4dc5abfb32fb1aa743ef8393b929d0ceca1d929f185d47bd03e04898"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/PHASE3_PREFLIGHT_REPORT.md",
+     "bytes": 5450,
+     "sha256": "4fbda4329d5fa020399e036e2a8e0a8284809ee951fb7c29adc342d4fadb4d43"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/STUDY4_DOM_PROBE_V1.1.js",
+     "bytes": 9023,
+     "sha256": "3c5c4c3890e0ebe3063eb8124cff9bd184641056fb812d7fd5a06f1263505b3a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/DATA_SCHEMA.json",
+     "bytes": 62974,
+     "sha256": "0f4fd4c60278cd8add4bf3282eb21e902c51e1b9f415321ddb8108ee8080cb7b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/package-lock.json",
+     "bytes": 32849,
+     "sha256": "99b4f20fc386960d4f1d6413f53a50b1d818c4c9279403652ffd55c11cb9ce65"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/KNOWN_LIMITATIONS.md",
+     "bytes": 12171,
+     "sha256": "18429d92f3c70b36283ccfc40256777f6f039497564dc6e7afd60a2998fb0f0a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/helpers/env.js",
+     "bytes": 2961,
+     "sha256": "d4a1c971912ddc6775e7d76b26a89e641e91f66e6cc836d3da0bb95db34261a3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/helpers/harness.js",
+     "bytes": 10429,
+     "sha256": "a0643ca7a2551e89a3466f8ffaecd32823a5356db0e84659978def17c9a5238f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/helpers/fixtures.js",
+     "bytes": 1387,
+     "sha256": "7a3b01ceac9c7e649459df9c1471bede7d6f44142abe2c183043a9d36cbad44d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/helpers/e2e.js",
+     "bytes": 9162,
+     "sha256": "0c06f023ba5666933364815ff73b4843c2bfef7568a3a6dee615f5f4783259b7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/helpers/fakeEos.js",
+     "bytes": 15454,
+     "sha256": "d9508c60399f139c24cfd01188b3c084d64562015859b4fbfee2ab64e766c4fc"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/dom/contentPipeline.test.js",
+     "bytes": 14658,
+     "sha256": "b2a8c9f5593e4f28c895b26961c2467a58161f24f23176d1394fd3f07ee20a6a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/dom/clearData.test.js",
+     "bytes": 9213,
+     "sha256": "9843da74d9d07d444a70526e2584cb833d1d24f327b1fe51c3003124a97ab62d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/dom/compatibilityPipeline.test.js",
+     "bytes": 7740,
+     "sha256": "9ce74e1adbeb487d3532739c36dba6fda07e2c839c5d7614fb1316ff196ac121"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/review-practice.template.html",
+     "bytes": 16814,
+     "sha256": "ab1a6f464daf027e44688291e6f59b3fe3d8906a0df79fb3797af611acfb792d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/exam-full-v2.html",
+     "bytes": 2897,
+     "sha256": "baa744f72fb339375f0bcec6a4e54ab0ac6ca92180441bde28c671ba43be648c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/result-practice.template.html",
+     "bytes": 10912,
+     "sha256": "0fe5bdb750472c5e303de76138d0506ea8da23fe48c79a7b04625878ccafbad7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/test-list.html",
+     "bytes": 2929,
+     "sha256": "a2d136db5102230fcbab481f7f2bb77ff3967b1b76912b4f85d09e310293ecfd"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/test-info.html",
+     "bytes": 3812,
+     "sha256": "1aa88ea75190a69218f379ae78d060ecdb70966472cc98995230d5cce3f77dcb"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/login.html",
+     "bytes": 2768,
+     "sha256": "80fcbe24b74892302298b1c1f13334318d29ca991eaa700ac09e965b5231df8a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/exam-practice.html",
+     "bytes": 17866,
+     "sha256": "8839480856b822a5a300672e0c67b0432f762fd4621a382c9ab87c107b7009c9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/fixtures.json",
+     "bytes": 493,
+     "sha256": "0ee20e1d7f393b552c6d3f7b0d6b4e8fa2c7b61836f8fd5270b5713130d44562"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/sample-import-39997781.json",
+     "bytes": 15042,
+     "sha256": "c8426be3c0794e3ac621e07c160a85bfab21e6fd176918c907a8c6adb8a829f5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/analytics.html",
+     "bytes": 3159,
+     "sha256": "7927c6cd5dd0d1844743ac6ff932e6d64b2146ae7d57669e8edd30049c1a2024"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/error-404.html",
+     "bytes": 2724,
+     "sha256": "b3b5f09cfb71afddcfd8672508b580a2dc0b09fab47dba58ac270db61ea3e544"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/generate-sample-import.js",
+     "bytes": 2114,
+     "sha256": "f14faa6cfba0555de9f253d1278a23022625b7506bcb488489e04e767ea82d18"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/exam-logged-out.html",
+     "bytes": 2733,
+     "sha256": "96dab53256c2e8598c55f67a2f18f4cf7fbf74f1633ba2530db1e8bfa827d158"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/legacy-v0.1.0-export.json",
+     "bytes": 14908,
+     "sha256": "6c814b989249bc914ce81e2d5199fd9607f64b3eaccef9799d974d90196bcfa6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/generate.js",
+     "bytes": 24745,
+     "sha256": "12a24dc09e96bb17c10df5760543761c598f8d3fb2fc24c1e744e13239fd7f3b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/exam-full.html",
+     "bytes": 31734,
+     "sha256": "84fdfe0628c36c5a506a01fe3539b85929a076c70b0c1027461de3fa29d191fb"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/fixtures/exam-missing-selectors.html",
+     "bytes": 3072,
+     "sha256": "f51699991647fb9d02dc74357adc9ca43f4f51744510a307a665da37b8381a63"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/securityStatic.test.js",
+     "bytes": 9272,
+     "sha256": "472cf196678fe4e600328995284ac1e7dc9ade6fdde39fcc8e0aac5cb4fd2948"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/queueSyncExport.test.js",
+     "bytes": 10326,
+     "sha256": "06a476550738c22f4bc44fd2cda924850db6b5f64ac9a92ec30c1508369e72a6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/shared.test.js",
+     "bytes": 12544,
+     "sha256": "13a0bf13981daccc235f580946cd2b472444090e2425fcc805c4b82a7bef2118"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/compatibility.test.js",
+     "bytes": 11780,
+     "sha256": "38804fd627a720ce959158c211c0bfd1403954d58fc189cc6c833689a97d35a6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/probe.test.js",
+     "bytes": 2799,
+     "sha256": "a0252472d9903f173dbf2f97d02179357d02e7449bcf8bab48b4c9e02c41a8c0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/cloudSync.test.js",
+     "bytes": 27999,
+     "sha256": "b4c61716bd6caed60b6a91ca8c418556ac5de8d86e2b5711f1f72c68f47a52e1"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/migrations.test.js",
+     "bytes": 9927,
+     "sha256": "6517aed20c89459c7a8831169573f2b05286cea0b72f39bfa7319d659783ed0d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/resultMatching.test.js",
+     "bytes": 12687,
+     "sha256": "c168cabdaa51bd9ce488776607b2372b5482b924c70e651c4a4bc380f2025ebb"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/phase3Regression.test.js",
+     "bytes": 11774,
+     "sha256": "7903b27974a82bf3c3cba984976f58f78e5bd494aca73db96574217f49124c24"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/sessionTracker.test.js",
+     "bytes": 19534,
+     "sha256": "509be141e23b15539269e0d49d59a55cf2f8cb631f7ac80a3c50e000ec7c7bed"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/timeAndLiveness.test.js",
+     "bytes": 10418,
+     "sha256": "98dc97112c8dbf1416007d9234625af8547c9dec6ce1d6703f84b469b0eb55e5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/importValidation.test.js",
+     "bytes": 16126,
+     "sha256": "7991861404762699b9abf5237b6f7e4ea2345b9d5cbd999ef776ccec6def0e4d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/unit/syncPolicy.test.js",
+     "bytes": 5105,
+     "sha256": "e0c9c569ec9cb754c3ee9f47c3a3cbe179cad7290b41cab295d6b914e822cf75"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/mascotControls.e2e.test.js",
+     "bytes": 7480,
+     "sha256": "af786799e46f9e53b24995a5f8aaac3eca915636e817863220ad788517ab034f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/extension.e2e.test.js",
+     "bytes": 14404,
+     "sha256": "9a523e2046b625762fb420b1e5816e967a23980e7c458c9d55bc5b3c92b1f6f2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/sidepanelTabs.e2e.test.js",
+     "bytes": 10352,
+     "sha256": "837134fed49e48f1b0e6500cb1c94151f7e9800db3b320b74ea9e8e58cf2a999"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/updateCompat.e2e.test.js",
+     "bytes": 8496,
+     "sha256": "4fb6753b7c7fabd235bb767ae6123b64cb78bcd4b6beaa4f79f86cbdb25e5b85"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/hardening.e2e.test.js",
+     "bytes": 8862,
+     "sha256": "feede2483f19c66ca58a7d7e8fa2e543f3d9d89b7e4f1e129f33e7c0dc1a4f53"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tests/e2e/mascotPlacement.e2e.test.js",
+     "bytes": 6791,
+     "sha256": "abd9a8d7629ce7de581673fc9a5396a76bf0bd1d5f0c7b6db3112a46062e805c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/timeAccumulator.js",
+     "bytes": 8279,
+     "sha256": "e9cf94a31c9c7117d85686f53ab89bf47c455070a986c52137e10de53edcd871"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/util.js",
+     "bytes": 5156,
+     "sha256": "97210ed7395c2e1365beff4714aa1820be09225f754957bf2b4af5d9f8096387"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/constants.js",
+     "bytes": 10088,
+     "sha256": "65dda3760f1c61293830a155e1fad2371bc1948bd7128f76d7b55ad4e366b6d9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/reviewDetector.js",
+     "bytes": 3045,
+     "sha256": "b20063fa80a71ab69052b06a8d46661a6e0c259e11ec984a78d5909c49d32d26"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/schemaValidator.js",
+     "bytes": 8667,
+     "sha256": "61c644ec368d3f8d25e8380da09a73dfe5f485e87ebc56dcda9e58a1145b1a5b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/lacAnimationController.js",
+     "bytes": 4425,
+     "sha256": "2330be03020e37f1a009a2127f95417e0fa12357f14874487471b41389f21f06"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/dataSchema.js",
+     "bytes": 34206,
+     "sha256": "df8185cc5da59c888810e32dcb8b8eb6bde152ca3937b4c128cf1c246d97ae72"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/selectorConfig.js",
+     "bytes": 10903,
+     "sha256": "33cc0810a4ceccd16568167b410286c999a3e67d686fdd43afbfca6bcec08ef4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/lacArt.js",
+     "bytes": 7223,
+     "sha256": "e0fe4c18f18af7160123369ffb3a929fd67eaa52cc14a1482c2d900cee36e06d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/resultParser.js",
+     "bytes": 10038,
+     "sha256": "b58daa330aae2172f191eeb48503c9baab209a8034a7ec2d7b45a54306d7bc5b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/compatibility.js",
+     "bytes": 15995,
+     "sha256": "ef90dc860fcce93d6bf208eb027f04236ffd09dc162dbdf4c611bca190a2f0af"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/pageDetector.js",
+     "bytes": 9707,
+     "sha256": "18dbd838c29b89e8738f69bea7f627b7a876f678302db9402ab0b56bbd91b572"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/shared/selectorRegistry.js",
+     "bytes": 6550,
+     "sha256": "6a93d1698b6984f9bb5b91644320cd3b7b6d1003db0dba48f5d97c7cd27d03fc"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/eventCollector.js",
+     "bytes": 4453,
+     "sha256": "14f226253a6d279c323e92f4c3de568ac100811d69ce7583477b2558016ca867"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/mascotHost.js",
+     "bytes": 19438,
+     "sha256": "64aeb86cd44b42e3d4b0cebc2e86328a6be62d42e9802e9110ef7009624c8e65"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/content.js",
+     "bytes": 15351,
+     "sha256": "4aab7455dc26ac656dc8f36fc7af03a9a62db393390baebdb3d1b6b200ad583a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/domObserver.js",
+     "bytes": 5489,
+     "sha256": "c854df0ad18deb3e2e85fcc590a07eb712860927850e0820d48cd451e3fcea81"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/submitWatcher.js",
+     "bytes": 4571,
+     "sha256": "5dc4aeb77751c350c45fd598998b191c77758e3f71e80d9752e2c1cfe9b6b22d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/messenger.js",
+     "bytes": 6088,
+     "sha256": "fbebc109356d1100588e13c7a382852741d1676035aa32a0afd8a90ea59df291"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/content/pageMonitor.js",
+     "bytes": 15557,
+     "sha256": "5964e7a5f5c0d56bda45038ccd64417c8285709f681a3f78674103ec3f198f1d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/sidepanel/sidepanel.js",
+     "bytes": 84264,
+     "sha256": "40fcd4f619480aa05c25ddfba05c1cc1fa9cded5458659cafcd49ede0e321138"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/sidepanel/ui.js",
+     "bytes": 2703,
+     "sha256": "46f6e3f834eb92a0d56969f0ea093793fe61176df179575fb912943826d885f3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/sidepanel/sidepanel.html",
+     "bytes": 2139,
+     "sha256": "a81c2ac2ea6fb49dd3a6fd082555add6b550cc10a57a6e02765f681091af238d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/sidepanel/sidepanel.css",
+     "bytes": 8938,
+     "sha256": "d7fce12d6801fed90a67949d0977cb0431ff4d376c137c2e18edd1bed4dcaa40"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/jsonExport.js",
+     "bytes": 9628,
+     "sha256": "81e82a3255f3f9523427ebb7536ca8b6f059f8841e6f5b7fb343d36327b0cf59"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/db.js",
+     "bytes": 6836,
+     "sha256": "08ee8caddd71db50e9d39ac74af2879e7b37296f29691d959f4e441fc7cee32c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/migrations.js",
+     "bytes": 7191,
+     "sha256": "00962af2927e30f3fd06ef1f13a2561477f6f2ff3c71b18d3d0a2db902576286"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/apiClient.js",
+     "bytes": 4274,
+     "sha256": "a3729a26cd0eb6cffa9f0de4b2ddda3c44a6a85ba10509687d1ee363db20603b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/sessionTracker.js",
+     "bytes": 61168,
+     "sha256": "892ece451b33cdc1f50d6d32330fe696402142f00590f261c7f54901d30bae14"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/diagnostics.js",
+     "bytes": 5037,
+     "sha256": "f300ad538a053e7097c33a564dce3afc6f61abfe5d9740b3529cd94cab7acb2c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/syncPolicy.js",
+     "bytes": 9280,
+     "sha256": "499cf91125c5cd835b03586b5891eefe3fa28efca499a172ab3c4e31b0e41880"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/storageService.js",
+     "bytes": 5859,
+     "sha256": "e8f4e6debeba28577453afd040c26d6444b3b9ccdd9489c8c1ecab46bda27987"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/authStore.js",
+     "bytes": 4450,
+     "sha256": "77c34fcd7643e5d862358f88fe874bb9233d22be0aaa2e06130457baa7589eef"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/service-worker.js",
+     "bytes": 22138,
+     "sha256": "eb3fd96f18b6f701c39e8054973544db9d16e2406d1a198c1f50b81d68af6a34"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/eventQueue.js",
+     "bytes": 7680,
+     "sha256": "ff5ef83439592f08be853c2c98af0b422570acb23d67c377749330ca42f61375"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/authClient.js",
+     "bytes": 8304,
+     "sha256": "e1ca3ac44a9b6c4b584a6864701bc19d76db0c6b410be08ca06619205c3cde43"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/batchStore.js",
+     "bytes": 2949,
+     "sha256": "538b7541d5a1b4c8159716a3412c90673e8159ae686bcbe9f5fd514789f2cfc2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/cloudSync.js",
+     "bytes": 52647,
+     "sha256": "37d036a483f7b5346caed550f76e108a6896a50b144a58de2be5a4028668b140"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/views.js",
+     "bytes": 11101,
+     "sha256": "fe3ad6935863e69bb464f79bfac6db80f507d4d8c0ec33b81f86cde2405a79f2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/src/background/syncEngine.js",
+     "bytes": 14877,
+     "sha256": "8567875d7857709956198fab4c4d8b21fa1e3257007c3be63946f34c7b1eec0d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/config/selectors.json",
+     "bytes": 8006,
+     "sha256": "da0989e224121ba5233bcb64c16fe3ab18efce363e80c1db218f2e5bff9969db"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/assets/icons/icon-128.png",
+     "bytes": 15617,
+     "sha256": "fd1f65b84261b3eddb93cd142a5115cf3a6f78378c11aa2e881006e892b5ffff"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/assets/icons/icon-32.png",
+     "bytes": 2050,
+     "sha256": "c2e5f6812d260ad95e72247895ce26bfd593e8dcf5ce11ccc5fc2c43e16db509"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/assets/icons/icon-16.png",
+     "bytes": 774,
+     "sha256": "8386a738d80f86486c1963afa7387af86193e4adf1bc6b6b0506e9efec762ce4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/assets/icons/icon-48.png",
+     "bytes": 3890,
+     "sha256": "f30ab4ff143f630018cce436978b66d216eb3b1e4a93982bd378bb37715c0bd6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/assets/lac/lac-mascot.svg",
+     "bytes": 6077,
+     "sha256": "2bc8c491646c4358b0059f8cdec3c02767b3eb7be9bda62b02754f25f0baa9f5"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/extension/manifest.json",
+     "bytes": 2166,
+     "sha256": "e58b39d7edbfdf783f7420851bdbbf3f5c0c60e376d191ba5f73e41081124b7d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/PERFORMANCE_REPORT.md",
+     "bytes": 6904,
+     "sha256": "a0db61530a1d61d4e579b8b8512918f592aca820cd9dc1a2c26727a458d42b6e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/package.json",
+     "bytes": 1071,
+     "sha256": "c7097a291ebad5cdbabc7558d4dde68d4cf6b3c550d54a3c3faf855a605761df"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/STUDY4_COMPATIBILITY_MATRIX.md",
+     "bytes": 9899,
+     "sha256": "1145a3c57d0da84ce365ac281ceee341e884679e093c0cae85664b4515906a78"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/.nvmrc",
+     "bytes": 3,
+     "sha256": "f14b4987904bcb5814e4459a057ed4d20f58a633152288a761214dcd28780b56"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/perf-measure.js",
+     "bytes": 8764,
+     "sha256": "c2706669c185ff5ff10142a6f0d1d7d04f83f8fcdc32ce759e26264eb6d3f39b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/build-schema.js",
+     "bytes": 23702,
+     "sha256": "88dd79dc689fd9a8d9de4bdc6c9134006d183ab103110862377cb3354d65c1cc"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/make-icons.js",
+     "bytes": 1339,
+     "sha256": "f687d44590c79567b1742a6cb9541604ff98ae167a70cefc6a564c37aadff91a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/build-config.js",
+     "bytes": 1165,
+     "sha256": "13b64213ea4d72e7411bb925976d90fe56d09398ada778a45383dfd873b653b8"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/extract-lac-art.js",
+     "bytes": 5590,
+     "sha256": "2121f0720c3c280165ce8967b133e579c9527caa14ab8f33eea2118046a8e517"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/tools/package.js",
+     "bytes": 6128,
+     "sha256": "e200585b77f1084867a48a7779d93e0ed34a1f2bc7cc89d4172cc2d28d7a3e66"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/TEST_REPORT.md",
+     "bytes": 35668,
+     "sha256": "c19568c77dc87c22474878c43c7d5db0314b5916ddcc255848d233b6a73e8bab"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/SECURITY_PRIVACY_REPORT.md",
+     "bytes": 8783,
+     "sha256": "ca2bfc566f9f6c7fac14060bc520d4a00430cd235c2f631393f324a221aaed5e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/ARCHITECTURE.md",
+     "bytes": 25365,
+     "sha256": "b8b7166f6219e1d0edcd7511ae9ba992340826bbd9363ee22e0622c4487e265b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/CHANGELOG.md",
+     "bytes": 14133,
+     "sha256": "12429a3188cbf830920f6be589b4b799d7a4d9ecb81211b808cadb622d5b4317"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/mascot-controls-hover.png",
+     "bytes": 16712,
+     "sha256": "acca1d1b7e222b63513219162443f17ec7730ba5de70e2bfe4c637f48b92ddb2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-review-dark.png",
+     "bytes": 338804,
+     "sha256": "73c73e7125abfdc57300b8f79e9b1983466491773a9718017239127ad64a8d71"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-consent-light.png",
+     "bytes": 218584,
+     "sha256": "cade63d88e2a3371a3b30d4512c5e59c791656378d2f56267b045018cb292942"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/README.md",
+     "bytes": 947,
+     "sha256": "df2fad013963df51571255dea69cef40610ea074c125328b3a251e4daa5650a2"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/mascot-controls-idle.png",
+     "bytes": 16296,
+     "sha256": "5c4e906bbeb4167291194b856053e1b023977d0aae27515ffa7bd5cc15fb8b79"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/exam-page-mascot.png",
+     "bytes": 197291,
+     "sha256": "d9d3375ca964392063c0d229e8ae615d65a63f56eb8fabb2854a306aefe8fe6a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-320-now.png",
+     "bytes": 105278,
+     "sha256": "052eda0e0aa5ca143527e7bd9c414290f161dbd0312d00b90b7f2f115284a2a9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-360-now.png",
+     "bytes": 105661,
+     "sha256": "7736832c253c83a9fc9f584d51e2e88fa78a55cd00f08562ab81525c05e97d32"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-360-settings.png",
+     "bytes": 204423,
+     "sha256": "0402113a06c3152f6d07077b2718f3410649965fbb99d8ce75e7a2739d7908ae"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-360-data.png",
+     "bytes": 104915,
+     "sha256": "6f4609df8d700b71f667d18dee85e36e8a521599d2497007f84b02b632c9926d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-600-knowledge.png",
+     "bytes": 54673,
+     "sha256": "f78169be2d198886bf9db4c2374d9ff4a307439a0662f8fdcaee24aa6ccf4b45"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-280-settings.png",
+     "bytes": 200875,
+     "sha256": "f95009f44e0239dd91d41b2af0c06194264eb6d7d328ca33c6ed51336b3f132c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-320-knowledge.png",
+     "bytes": 47413,
+     "sha256": "606c76c683a9439051a1c4a2700bb43919834b13b9ea37af8245146424442624"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-400-settings.png",
+     "bytes": 201591,
+     "sha256": "81b76b2c47684fe9b4573124954402aa401eafb9f7821efa287ffd5125315f66"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-360-now.png",
+     "bytes": 106619,
+     "sha256": "33797d16d8a15ef6e1896377afbe09d9aeb5b0c5a8ce19666b0cf91583ad6aa9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-400-knowledge.png",
+     "bytes": 49420,
+     "sha256": "a5cf4c13b675f1fbb8e23c56544ea2e54351fa3d9169f46882aef2d6233fde74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-280-now.png",
+     "bytes": 104639,
+     "sha256": "7905b5140d3b64aacb1dfbe364ed77a4164246840988908446a63cd6749ba5c4"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-280-data.png",
+     "bytes": 105340,
+     "sha256": "ab5d626ed2efa987a1f35352b4582ea7fadf9777f5ec28e4ec6e0b0629649df6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-360-knowledge.png",
+     "bytes": 44913,
+     "sha256": "6e5efc259a89a2995a62b06199de1e9870a5aa596959f27d5efb4504607cb2d3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-480-data.png",
+     "bytes": 109136,
+     "sha256": "a24d99ee79d3c5308a01f95c720769916508352b6c82f6b6f64d75bab186c55e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-600-data.png",
+     "bytes": 108007,
+     "sha256": "7dcf17280cd2ec4351e95a0e096d7b5ee1527a5df5b982a4d16649ca22da4fd6"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-400-knowledge.png",
+     "bytes": 45703,
+     "sha256": "6e4bbe32ad322c117abbbfb4ea67ea9911d76e21de18b6f6443e098876ec4c27"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-360-knowledge.png",
+     "bytes": 48097,
+     "sha256": "e794603fb14651b34e8d92d25826cc7b56eaf8cf9e743068908f869d2fdb6de8"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-400-now.png",
+     "bytes": 107437,
+     "sha256": "2fdc08925d5e245e9824ac9f820704562abfc8b12edcb36b66c1137d98a36c8b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-600-settings.png",
+     "bytes": 212615,
+     "sha256": "c4c32b6cdb2b010a0db19a526369379ea2544b93577927258084ea6dd92dd4db"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-280-knowledge.png",
+     "bytes": 43444,
+     "sha256": "b72aea358e3898f81c58d042bea76ca45764976b4f40771760ae796f9c4e631d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-480-now.png",
+     "bytes": 110757,
+     "sha256": "63b8bc47640b50d59387fa647af19f7e1c2ae55d9babcebc1b61c13df48b1de0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-360-settings.png",
+     "bytes": 201840,
+     "sha256": "c99eaa6afe839e8424e60d832442930dc8e45f06e73776b405c04d91fffa2488"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-480-data.png",
+     "bytes": 105919,
+     "sha256": "a7113de0c83252e41f4d8d19919f6a7a051fe916a95eefc39df9cea31a28d44f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-480-knowledge.png",
+     "bytes": 47742,
+     "sha256": "9c262999d74fe0645ea9c9795da33b135afbad660b0b719addba79de5f9e8b72"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-480-settings.png",
+     "bytes": 203513,
+     "sha256": "0f12894f6a2d02fef6a7e918fd3e4ce3d0e3e2ea0d5b3afcf1a939a03dac712b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-600-data.png",
+     "bytes": 113197,
+     "sha256": "0fd0e3c003a4f115c552dc9c7345f122533b5811a8e996bf3c6740b015a93b74"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/before-fix-settings-light.png",
+     "bytes": 602525,
+     "sha256": "dc613ec4f39412a40dd0fa849f687c95bc749d36a6290186fe745fba4aa1011e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-400-data.png",
+     "bytes": 105988,
+     "sha256": "818fd25982b801a9dfcd89a5284d7bf14a0e21e60910eaf14ef296a218989218"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-320-settings.png",
+     "bytes": 202278,
+     "sha256": "80c84dbcd7aad88c8ce19c5f0082ba685d990188d60613b480958c852cb5ff6f"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-280-knowledge.png",
+     "bytes": 46264,
+     "sha256": "268aa0a5385e069c1565eb29a28f723d0b128781a907e60df76e19f2593a1e8c"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-320-knowledge.png",
+     "bytes": 44269,
+     "sha256": "8ee1774c7e3edd7e4bc6c3e36872c62a843d3819d0bff53a8d25e0e3ad802e3d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-280-data.png",
+     "bytes": 103466,
+     "sha256": "8df38024c02cd3974eb299bd3a914f512ce68b43cd75874d0f1226971db9ec9b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-320-data.png",
+     "bytes": 105639,
+     "sha256": "7e6320aeb4998c4edea0d5f43a49f13ddd7c8e400d325df569bc71e572ea9fc7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-280-now.png",
+     "bytes": 104966,
+     "sha256": "c0058072b5d6008f8a9be05f1469d786e4612378259545c384906ef0de8a1dc0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-600-now.png",
+     "bytes": 112240,
+     "sha256": "cae57395b96e97340e28c128f0f5bf33259dd7c5549975f257cd53458487ee42"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-400-data.png",
+     "bytes": 103447,
+     "sha256": "302c535a29c0e08029c4d10231af5841998164bb474b184840d9a56679861184"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-480-now.png",
+     "bytes": 109323,
+     "sha256": "a3c974df6971e2a3d11d3c8a0c4998c5a338a43db8c127ba2f80134dfca6a869"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-480-knowledge.png",
+     "bytes": 51404,
+     "sha256": "e48a2204ffaf4c142b66714ba1a13525c8e7b773039ada4b2a5dafe162627b18"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-360-data.png",
+     "bytes": 106871,
+     "sha256": "93182aa86e33fc461ad8bc262044db24aa040cee23e1540f239ec65f19d53401"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-480-settings.png",
+     "bytes": 206541,
+     "sha256": "38736c639145ce058f452997393be9bec4719ce07e6d95cd88f89e30cf2a135d"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-280-settings.png",
+     "bytes": 202926,
+     "sha256": "c4bb027098e04c6001570de821a253cfb6d800e40de6f53037f282afcd2dc9d3"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-400-settings.png",
+     "bytes": 204500,
+     "sha256": "474ecf351a9f5ef9eed5f1743a1cde4a0a18c1329dca147f1e471a3866da6e93"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-320-data.png",
+     "bytes": 107861,
+     "sha256": "c4d2738212a05bde101bb179d47679048fe1547ab7db8154d07b7c873bcd41a0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-320-settings.png",
+     "bytes": 205174,
+     "sha256": "ff0d890735778ce6ce567cd4a46230970f84c12a5f786b5b58d6b76f168fe60e"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-320-now.png",
+     "bytes": 105489,
+     "sha256": "8cca924e89dfbd48455464ad707acdad2da975f649d9017ac2d5cf51961bcf16"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/dark-600-now.png",
+     "bytes": 114969,
+     "sha256": "5f7fd9836733e14c11fa392ff30126a4fdf9f7884790b384b44fc558e329f463"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-400-now.png",
+     "bytes": 107611,
+     "sha256": "0128d8c8dcef44e37777c47486b09eb37480f0375c7a48af50422d4cecc62842"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-600-settings.png",
+     "bytes": 207672,
+     "sha256": "89aad300638c07c0595f332bfc8911dbfea58b63ca6cbf677ee4b1f47eb571e7"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/tabs/light-600-knowledge.png",
+     "bytes": 49176,
+     "sha256": "a8fe69cf2955a7be71ba5b1e1d748439ca68bd9173ac033ae901238b454a2174"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-settings-light.png",
+     "bytes": 521907,
+     "sha256": "1672ab442206571bd8731d5f4c28a89b3ee088445a23d6c95c8affc96ebc386b"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-exam-light.png",
+     "bytes": 262649,
+     "sha256": "fce35bb886f5ff4d280c5e1ac0729ae7d751a74a6f12efcdef611ae3db8aaa24"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-data-light.png",
+     "bytes": 286920,
+     "sha256": "53588d3846920c4ff4a009f54e8c498e94c5bafb1ec012564d775fba5d8776b8"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-link-confirm-light.png",
+     "bytes": 366723,
+     "sha256": "3164cfd0b07c64978390c52b23b8b12e85701e4e32bc88fdd3c05fbf38a1a807"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/screenshots/sidepanel-review-light.png",
+     "bytes": 332576,
+     "sha256": "a0133219452985adc4d40233a77a77564702540ec8b3304fa583e24e20bb6d00"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/perf/perf-v0.2.0.json",
+     "bytes": 3994,
+     "sha256": "87f92055cce21c8afdb9b0585b5ddf076279e709ffda2947be0dab39d69c6bd0"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/docs/perf/leak-v0.2.0.json",
+     "bytes": 609,
+     "sha256": "786be371e1e7986499d8342fbe1da4f694203ebd24aff40f7e26a5fa09f94c9a"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/TESTING.md",
+     "bytes": 5579,
+     "sha256": "e208e329e1074f850858ef8b135647affe410ac00e625502785dd4aa642aebe9"
+    },
+    {
+     "path": "lac-copilot-v0.3.0-source/PHASE3_ACCEPTANCE_REPORT.md",
+     "bytes": 6733,
+     "sha256": "08eb273c344af4cd5a0794b6076f4c6c1b1d0e9dbdcae8aed7ed1b3c732972ff"
+    }
+   ]
+  },
+  {
+   "path": "backend/release/english-os-backend-v0.1.0-source.zip",
+   "description": "english-os-backend (+ frontend V3.7 + docs/phase5)",
+   "version": "0.1.0",
+   "bytes": 2428881,
+   "sha256": "05f65709ec2bf80abc39a19797e85b28d538d5cb0774ad5cb854dc7ddb641841",
+   "fileCount": 62,
+   "files": [
+    {
+     "path": "english-os-backend-v0.1.0-source/english-os-v3.7-connected-lac.html",
+     "bytes": 104155,
+     "sha256": "e0b509203b2d162999822f59fbecab4a1852461df94f44e167ce21e43b08eaf5"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/frontend/src/connected.js",
+     "bytes": 25977,
+     "sha256": "5112adbcb01cda602c7e14e2d575321d6344201f6c11c7a27949cf4fe74814da"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/frontend/src/connected.css",
+     "bytes": 678,
+     "sha256": "73173162ccd0b0a94547794d26ba4fa904caf72a24a5816993ba75168ecb49d1"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/frontend/build-v37.mjs",
+     "bytes": 2842,
+     "sha256": "ff8cd2f952faadffae21b560176785e3880aa1b785a73e14acb435ad368edaa5"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/config.toml",
+     "bytes": 385,
+     "sha256": "4118bf6c55e07756d166664244b6a74a933c49a08b37d13dd70a81923da95a06"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/eos-api/index.ts",
+     "bytes": 419,
+     "sha256": "33087716d234e2dfbd1cba14508ae7762c7d40ee08da68f21f7ab0fa076b9f73"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/eos-api/deno.json",
+     "bytes": 79,
+     "sha256": "7e0873bd9cdad2145fe1bf50d22cbad0bf234f295272acbdccd63c423b210acf"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/db.js",
+     "bytes": 2106,
+     "sha256": "e433bfd7d093fb93b673e23f5c2ccf55eebf0bb97ae0dd72ca4b2babd3dc3c10"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/app.js",
+     "bytes": 8463,
+     "sha256": "d5b3a3f5363e065873a305d016e32460ce8727e69b46eaa6e220ca916caef04c"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/validate.js",
+     "bytes": 3121,
+     "sha256": "50f5d60929c50cfb948792c6636b1ee415c9bcb6f50f87e60aac79ba7b7cbd44"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/ratelimit.js",
+     "bytes": 2109,
+     "sha256": "09cade15a7a072d249fa5fc81645f3fdd80f490fd8467da28a96c4d0e2b34af2"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/auth.js",
+     "bytes": 3122,
+     "sha256": "14e64939770167e6f60937c0970a94dafb61f1ac10b657b9783d3dd2713b1a6d"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/errors.js",
+     "bytes": 4855,
+     "sha256": "4cdd972089bc218bdd6f2fdcf697f8fa1f733f53bba3f564cfbdcb60d0a9aeba"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/routes.js",
+     "bytes": 24392,
+     "sha256": "19322d344d7c502350f68ce0c17761e9d727d6e58a47d5de9c80ed3dfb3f09bc"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/supabase/functions/_shared/eos/config.js",
+     "bytes": 1927,
+     "sha256": "23f466610d9d7c5d0ded08442396f8d39b13ea97c7420a28a3227ac5142de5fa"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/README.md",
+     "bytes": 1720,
+     "sha256": "db1563d773a53e95a15c8807b464bd3a12d5609e43b38f909f494505f76530b1"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/gateway.mjs",
+     "bytes": 4136,
+     "sha256": "ab23ac369adf67c12761b9f79f108bbfec37955985828c676afca3c250ded29a"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/serve-frontend.mjs",
+     "bytes": 2685,
+     "sha256": "03ecc3187c8e656a08dd7e1e06a68af6921b6e98bc4c3d6011f994ae7d7c9aab"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/bench.mjs",
+     "bytes": 7329,
+     "sha256": "0f2e160f5aa1a2f468a9f53197685716e20d8493d558191e67bdb3780671110c"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/serve-node.mjs",
+     "bytes": 1442,
+     "sha256": "5712f9d25cb3b25e9c59e0a6a6499b21b0eae77269ea37b9d43571130a9e96e9"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/smtp-sink.mjs",
+     "bytes": 3774,
+     "sha256": "3156b41b5ee9353d260df4c2731bcfde887476a2991146521274cfc71fa7a186"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/edge-smoke.mjs",
+     "bytes": 3780,
+     "sha256": "e6a11182e5427527f9122abe0d3263223374b79ffd2ec70ab34b1a3edf2daa1d"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/gen-openapi.mjs",
+     "bytes": 3865,
+     "sha256": "241e7ef37231a80f74c4ea860d673ba895826e7f1c98298046b2ab5305fc89d2"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/scripts/stack.mjs",
+     "bytes": 9095,
+     "sha256": "93f027303737beb4af43774bc3053f19b092c2493ff731263ccaab7a17fd0fe5"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/.gitignore",
+     "bytes": 40,
+     "sha256": "c2d9c38f18909252337de0552b829e4a9d566d0ed8d0d9a5c0d65fb444c32e25"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/package-lock.json",
+     "bytes": 6103,
+     "sha256": "b5dd4a68317b382a22023695ceaf37741d9f1fdb8b094631ec0ef144efa3d47b"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/isolation.test.js",
+     "bytes": 4990,
+     "sha256": "7b0cc35470d1a64a1df717d8edfe422d69957d9fbf5a1c4c6c4699ecd9ff19aa"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/maintenance.test.js",
+     "bytes": 4870,
+     "sha256": "0751e12e288c431cfe61fff84923698f9206067008e7d291b13e32d6a9c2a5be"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/auth.test.js",
+     "bytes": 5725,
+     "sha256": "820e68b232bc78872d0f773e505aa9b15cae1f0017c53c323bfe6940bdfc4277"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/sync.test.js",
+     "bytes": 16013,
+     "sha256": "d1c376481cab9c3b40329e5b3130883ee709153a3888bd899739d11633aaa92e"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/fixtures/synthetic-v1.2.0-export.json",
+     "bytes": 40211,
+     "sha256": "97ae78a9822ff376cdb9b1de2e39158cebfc9ca6ac28122bfdc0b374cb2b6bc1"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/extension.test.js",
+     "bytes": 11704,
+     "sha256": "218237339c49ddd55497155d53f639c230b178041c934475d9ec5c8cb933a5df"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/frontend.test.js",
+     "bytes": 10893,
+     "sha256": "eda908a51de0459631bb780108763b7c9b9caf015e8031864fcf13c78c292330"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/account.test.js",
+     "bytes": 2747,
+     "sha256": "ddff6947c71c4e1f7545b9060145822e060d0234062fa4f48ee637ab04d2f50a"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/http.test.js",
+     "bytes": 5112,
+     "sha256": "dc1817364f924537be4966de5c1e6f47eab963163fcaba9eb4b9b99c966e187d"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/tests/helpers.js",
+     "bytes": 5429,
+     "sha256": "120969610021deea31022327bd408491a9c62ef03a5d27fa41c36077a31434cc"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/backend/package.json",
+     "bytes": 737,
+     "sha256": "c532a3a3e306419a0522aae85845999a077f05002c16ac86c044e96d75ea2596"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_PERFORMANCE_REPORT.md",
+     "bytes": 5192,
+     "sha256": "e667f675e749a9cd949f60195fae64d24771d305d98f0dfc97c3c0e9fef1b706"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/SYNC_CONFLICT_MODEL.md",
+     "bytes": 5973,
+     "sha256": "7370cb3d9fe2722593cde2385d8c36f70f14c27a3e997e9928f3cc3393b52452"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE6_READINESS_REPORT.md",
+     "bytes": 4079,
+     "sha256": "2fc2c96bdd00424fed7d8dc9992b8a5a0309c556df39a8c43d3cdbbb1487f19c"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_PREFLIGHT_REPORT.md",
+     "bytes": 5202,
+     "sha256": "cde450c1bd486592643d49c0d5bad3ecc5eeb908fb34cdacc23df97ad55aafca"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/AUTHENTICATION_GUIDE.md",
+     "bytes": 5450,
+     "sha256": "20e8d62ff4327bb55ed499dd419484efa7528e27399f602870ab9d10490239ac"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_REAL_WORLD_CHECKLIST.md",
+     "bytes": 8235,
+     "sha256": "3eb2539d7b02737aaeebfad6b5ff51a7164d2e5bea05937a481b87e8ad8ffa93"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_TEST_REPORT.md",
+     "bytes": 6154,
+     "sha256": "18c06b2a3ae2dec9cc5b0f7b7a86b68c34d5765c93f626754720197a62d233dd"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/INSTALL_GUIDE.md",
+     "bytes": 4476,
+     "sha256": "5a24085328c340ef3114824e2c71b6443ce21d14acf9b1c2b69825369816684e"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/INFRASTRUCTURE_COST_REPORT.md",
+     "bytes": 7620,
+     "sha256": "6888701805ed9a620092dcb2e06bf439ed661c05f291783e19a0b64af4a6cfc7"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/REMOTE_MIGRATION_PLAN.md",
+     "bytes": 8368,
+     "sha256": "96b8536e8fff2171a8381835873344e0713543046b56da93f2b7e44d32454042"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/SYNC_ARCHITECTURE.md",
+     "bytes": 10721,
+     "sha256": "67af06476a6c8ef8417d6b612b33498836d7aec7721367ba4e8f0b5914936e3b"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/API_REFERENCE.md",
+     "bytes": 11010,
+     "sha256": "77f4e093ee6943ec3719fa90f71db346c94fafa664a8a996fc8643ea8fc7c4fb"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/KNOWN_LIMITATIONS.md",
+     "bytes": 4838,
+     "sha256": "8f1de9ab23ab5184ec5364eee380570285f62ab51e6851896e10831efee6c7df"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/BACKEND_ADR.md",
+     "bytes": 6146,
+     "sha256": "03269fe72ab1ad962140d572a5a887f37fa5e8c4cd07c214e27137d54cdad027"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_ACCEPTANCE_REPORT.md",
+     "bytes": 4778,
+     "sha256": "6bf18a493e358113a49c7a588d3012a2e3057c3e8703cc7664f1c08317da05e3"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/screenshots/v37-history.png",
+     "bytes": 446047,
+     "sha256": "4481c50ab4cc7d0868a23375f12200a53a6485f1d3886d9bc182f9fcba0313c4"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/screenshots/v37-account.png",
+     "bytes": 577101,
+     "sha256": "508d4810462e39b593437fe322e006ae046d91e3939f351126838720f50c68eb"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/screenshots/v37-home.png",
+     "bytes": 1355572,
+     "sha256": "5b772f8bebedaf79605d56073ef9d2832886d8ca304dc6b7b99f62350cbf9375"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/perf/bench-local.json",
+     "bytes": 2805,
+     "sha256": "470bba614f0e9d0beccda807c8815ec862f1c7933eb6a5110a91eb007e3bee75"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/PHASE5_SECURITY_REPORT.md",
+     "bytes": 7115,
+     "sha256": "9e4025e160eee8432bfbbe58babf58806235a47a936dec66458c365fd440d5a5"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/OPENAPI.json",
+     "bytes": 75643,
+     "sha256": "276db82630c6098d48374e13f180dc31058aa5d6b778205a73539927cddc93b1"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/SUPABASE_SETUP_GUIDE.md",
+     "bytes": 10069,
+     "sha256": "8dd47633b3198a609e14bc95ffe0014fb4423ac64a191150096e3d53377ff100"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/CHANGELOG.md",
+     "bytes": 3390,
+     "sha256": "9e8a32c31608ade165982a4fc10b33058c8c1b9dae8cf5a39f5cee0227cbb4a5"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/docs/phase5/BACKEND_ARCHITECTURE.md",
+     "bytes": 13700,
+     "sha256": "846dae3723e4ac4f677d383c0fc5d1b62e58e6c1aee191a97eb5b2e36c4f9ffb"
+    },
+    {
+     "path": "english-os-backend-v0.1.0-source/CLAUDE.repo.md",
+     "bytes": 6149,
+     "sha256": "85cb05edcc6392ca68893d12c8b66e417bc733f7f386d23b5544bef9cbdbb0b6"
+    }
+   ]
+  },
+  {
+   "path": "central-db/release/english-os-central-db-v0.2.0-source.zip",
+   "description": "english-os-central-db",
+   "version": "0.2.0",
+   "bytes": 243094,
+   "sha256": "844d08e441adff74065019af0fd071eda5f7d078259996e2f2ced429e2116101",
+   "fileCount": 59,
+   "files": [
+    {
+     "path": "english-os-central-db-v0.2.0-source/schema/eos_schema.sql",
+     "bytes": 184542,
+     "sha256": "d6fd7ea317ec28d6100a0a28ee5c615e561bb2c7ee6406ffd6487ddea229b1b1"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/schema/eos_schema.json",
+     "bytes": 153195,
+     "sha256": "9471d7e0db694d496d154ca66c9cb2f0d7243a1fa4770d0036abb9370e8f3448"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/seed.sql",
+     "bytes": 4112,
+     "sha256": "40352c2532024b58ed4925ccaa9d9559cb2c9d76873394553526b57389ef29a0"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/config.jsonc",
+     "bytes": 19529,
+     "sha256": "d522f6e1528cae9a509b7951de7a695212b2decd00a9876bbef0b4b557fc9573"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000200_identity_devices_consent.sql",
+     "bytes": 12635,
+     "sha256": "c1cb9ab09d13ffd5e68d6fd207454f637c2f51067486d582a92f6893a05f65db"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261217000100_phase5_backend_support.sql",
+     "bytes": 27119,
+     "sha256": "d8042d28b4295b57644db09984d4ab142d39ab007093bfc6f7add8a42d5bb03d"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000100_eos_foundation.sql",
+     "bytes": 17171,
+     "sha256": "cb60a13385301eb318a89a86a4513c503aa4ddbd3063a48274d3071b346aa3e2"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000400_results_knowledge.sql",
+     "bytes": 13991,
+     "sha256": "835396287cf7c7d3640ad871221951d7881f58d051b78b8097695b46f57e7938"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000800_deletion_export.sql",
+     "bytes": 13000,
+     "sha256": "445f651a85b820b0d4db587d5505134a9f55b6d8dff196dee4a14e105511e272"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000900_analytics_views.sql",
+     "bytes": 13612,
+     "sha256": "b1eba3d8548e8a2988dbfdbdc41e6ea18f184b1978992d6818472e19875f94f7"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000300_learning_store.sql",
+     "bytes": 12442,
+     "sha256": "c7e649a1040aaeee4277820aa10962ac2105913e91516ca63b2745b4aea120b2"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000600_rls_grants.sql",
+     "bytes": 6299,
+     "sha256": "2dc4654fca29c67b22793a6fa79e05b3765d3bca2c266589e91811802bedeb1e"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000500_sync_privacy.sql",
+     "bytes": 5694,
+     "sha256": "b4d5827516393c4645c92b0be57341ff93054b09818664b7c4c783a6688c3038"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/migrations/20261216000700_ingestion.sql",
+     "bytes": 57712,
+     "sha256": "8737bf85f1b20e48e087e27f69b79713c1b82be0952422b9785ae458956e1c9c"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/060_phase5_support.test.sql",
+     "bytes": 12744,
+     "sha256": "8f949d7cd05522c614ed7442506fc8bc26dfdb5367512266a87edc3d1852c1b0"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/010_schema.test.sql",
+     "bytes": 6287,
+     "sha256": "265fe5c99254908878571a13f2fe18c9d0fe5353516b73df716a9b0cff5f2f4d"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/050_privacy_deletion.test.sql",
+     "bytes": 6989,
+     "sha256": "2b73548765acfe1a2b5b9759313c351469ac423409148ed78b34b333d7fb23e2"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/_helpers.psql",
+     "bytes": 7999,
+     "sha256": "fdf28a56ad1b09c519e3bc14035cbee65346b095107037104524cae2da0af432"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/020_rls_ownership.test.sql",
+     "bytes": 9488,
+     "sha256": "f646d1b7a6a1ad7c4b604fbf9ab744a28c9cf5e5070c5576ba2214dd9944b3aa"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/040_time_analytics.test.sql",
+     "bytes": 7917,
+     "sha256": "bd0517881519ce82830f4ac221e92567b8424af5cbe536ee8174aa0db56dab4a"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/supabase/tests/030_learning_data.test.sql",
+     "bytes": 10615,
+     "sha256": "5fd463ce0fa4819bf498c0035f7cfe9636ad86bab927d1f83ba11caa85ae6df9"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/README.md",
+     "bytes": 3008,
+     "sha256": "9bd0061663532495137a6c02ab9c41ca8ef478ab33cea96f3afbb2ee521b54b1"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/scripts/backup.mjs",
+     "bytes": 6181,
+     "sha256": "ffbef2967b59c5dcbf0f0eca32fb1e188112672eca554236b0c5e83160f621fa"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/scripts/db.mjs",
+     "bytes": 13679,
+     "sha256": "72a2f09b5526eb50dafd0c4fb79e91600344c81cefc4f1d8d9cdf722f01c50b7"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/scripts/gen-contract-mapping.mjs",
+     "bytes": 17596,
+     "sha256": "2a89f3f5c0613f59b4aa8626bf119b3c5117a8458e4aff924f8a5d93ce458595"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/scripts/perf.mjs",
+     "bytes": 9708,
+     "sha256": "ecb21477581d2531b82cfc198b2547c3d3b31095e8e358a5c3151b886bca8000"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/scripts/supabase-compat-shim.sql",
+     "bytes": 2280,
+     "sha256": "e0b5a441114adcfd9ac49afe0aa7fa9916e6eda96bc643740e7bb89444f235f4"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/.gitignore",
+     "bytes": 225,
+     "sha256": "1daa635b251836fb80b2a9c2c5a0c65765ae41f1e38900461e27f66c67db203e"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/package-lock.json",
+     "bytes": 5734,
+     "sha256": "6e8fd7512cec440e61ddb56231756626c9faa01b4654e483d8818fae9fb3bbdc"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/KNOWN_LIMITATIONS.md",
+     "bytes": 4048,
+     "sha256": "6cd3b128a3ae5aeadc7fed7603cdb28359652fae0c904cba29cfd6701057b3ad"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/node/contract.test.js",
+     "bytes": 9392,
+     "sha256": "04c37414f23e0956ea86c257fc13e84340001e8e05dd7b7baa214aa58175b2c2"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/node/idempotency.test.js",
+     "bytes": 9064,
+     "sha256": "89ceb9d970c10642a682510fe4c5dae09e48d8129bbcf0710e9be0eece5e8e4a"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/node/migration_recovery.test.js",
+     "bytes": 8694,
+     "sha256": "ed9598ece8c73bdca3eb6f476ca9b7b10e6fdfeed55604869fd94774e5e87b8a"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/fixtures/synthetic-v1.2.0-export.json",
+     "bytes": 40211,
+     "sha256": "97ae78a9822ff376cdb9b1de2e39158cebfc9ca6ac28122bfdc0b374cb2b6bc1"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/fixtures/generate-synthetic-export.js",
+     "bytes": 3410,
+     "sha256": "d9a7b9a42faa7a2258f7cdbd9dd9b6a9a561e77ff74cd3f8ce59ca5b2953cfe6"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/fixtures/extension/sample-import-39997781.json",
+     "bytes": 15042,
+     "sha256": "c8426be3c0794e3ac621e07c160a85bfab21e6fd176918c907a8c6adb8a829f5"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/fixtures/extension/legacy-v0.1.0-export.json",
+     "bytes": 14908,
+     "sha256": "6c814b989249bc914ce81e2d5199fd9607f64b3eaccef9799d974d90196bcfa6"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/lib/db.js",
+     "bytes": 3732,
+     "sha256": "819cd5a117a0c12ad81c1d1a06d1aae683daa0273b93f92e09427d4eb645230f"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/tests/lib/fixtures.js",
+     "bytes": 2493,
+     "sha256": "e847e139aa4b5631adc36174f62fce277aad2726987e61ca32235b96da0e956e"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/package.json",
+     "bytes": 729,
+     "sha256": "60cc6182c8a3865fc00faabce420cdce317aee2105048f18a81b13ad8ea6e1c3"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/.env.example",
+     "bytes": 799,
+     "sha256": "b51401cb29f3e82086027afa3735bfcf33c1f1b1c8241ae5f72b8d399e383a76"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/CHANGELOG.md",
+     "bytes": 3930,
+     "sha256": "0e0c7bdd4f24bd82c107d2a8a843e35ce9799829258dfb09e748142773eae4a9"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_MIGRATION_GUIDE.md",
+     "bytes": 5834,
+     "sha256": "572fa1aaccf16689993fd118f75463dbc5948b1171b73f9eccc183e9d627c038"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_TABLE_CATALOG.md",
+     "bytes": 26505,
+     "sha256": "bae908488c23c98cfc30e028672212f4e0b4f9312e1ae3bd28fc4b9d324db773"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/PHASE4_PREFLIGHT_REPORT.md",
+     "bytes": 8173,
+     "sha256": "88a77adb1287dad5cf8067151c9fb9bef17bb0da09d1dc7f8361eec323ce6c73"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/CONSENT_MODEL.md",
+     "bytes": 4107,
+     "sha256": "06b54bccaa4d5e16243430fbfd2bbf294289d005434ebca6d27ab69d43e34372"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/PHASE5_BACKEND_CONTRACT.md",
+     "bytes": 10783,
+     "sha256": "f95e93211efefcafef3cf8a607cc342d4d485758b4a89cef8252b3e0663fc425"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATA_PRIVACY_POLICY_DRAFT.md",
+     "bytes": 4803,
+     "sha256": "d2278cb56e03c3278a558322e1003dce601884c442e2a0b69d383ecf6bfee7da"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_TEST_REPORT.md",
+     "bytes": 11668,
+     "sha256": "e7841db9918e4d84823f1838f7377abbd2b10ec6d8d3e43af59d3adf38949c93"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATA_CONTRACT_MAPPING.md",
+     "bytes": 31144,
+     "sha256": "9aafacff34bf1b9e0191046f832be35152ea18cf89bfa9d3531b3f435894a26f"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/RLS_POLICY_MATRIX.md",
+     "bytes": 5962,
+     "sha256": "72315254693f6cb3093246c419e43a73065e70cad32ce85b8bab290f2b0e1a1c"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_PERFORMANCE_REPORT.md",
+     "bytes": 5358,
+     "sha256": "dac16283e198222feb2fd873a7f218431659ecd1530fd1d44b2434c1a30a71c3"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/PHASE4_ACCEPTANCE_REPORT.md",
+     "bytes": 6247,
+     "sha256": "08dd330873f94cd6fd46c7da6a0dfd45fd1e59f3e37a1261af3384621c4dae73"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_SECURITY_REPORT.md",
+     "bytes": 5160,
+     "sha256": "8be5a720ee650b4243f6547f618e556743454f8c7c2734200e0a1617e5d9cb85"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/perf/db-perf-v0.1.0.json",
+     "bytes": 13186,
+     "sha256": "a17c878a2caa5ab1b4f0a4417634e0db3a947c543416857db33b8b872078babf"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_ARCHITECTURE.md",
+     "bytes": 18341,
+     "sha256": "c3c6ad21bdf16c260f202ddc39e0fcb3e7142811bc96d4cbb95b87c81e6345b7"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/DATABASE_ERD.md",
+     "bytes": 4243,
+     "sha256": "33a26c34f9c9f43a0b2f6240e72c75ca5d2442e0ba97f95223cfea47d82aeefc"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/docs/BACKUP_RECOVERY_GUIDE.md",
+     "bytes": 4465,
+     "sha256": "28ed40d784659407df6d54aaff32d58b8eecb2c0f0066c8533ed5d95721e88b4"
+    },
+    {
+     "path": "english-os-central-db-v0.2.0-source/CLAUDE.repo.md",
+     "bytes": 6149,
+     "sha256": "85cb05edcc6392ca68893d12c8b66e417bc733f7f386d23b5544bef9cbdbb0b6"
+    }
+   ]
+  },
+  {
+   "path": "english-os-v3.7-connected-lac.html",
+   "description": "ENGLISH OS V3.7 Connected",
+   "version": "3.7",
+   "bytes": 104155,
+   "sha256": "e0b509203b2d162999822f59fbecab4a1852461df94f44e167ce21e43b08eaf5"
+  }
+ ]
+}
