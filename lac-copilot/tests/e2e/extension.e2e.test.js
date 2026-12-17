@@ -30,8 +30,21 @@ test.after(async () => {
 test('cài đặt: service worker khởi động, manifest đúng, không có quyền thừa', async () => {
   const m = await b.swEval(() => chrome.runtime.getManifest());
   assert.equal(m.name, 'LAC AI Copilot');
-  assert.equal(m.version, '0.2.0');
-  assert.deepEqual(m.permissions.sort(), ['sidePanel', 'storage']);
+  assert.equal(m.version, '0.3.0');
+  assert.deepEqual(m.permissions.sort(), ['alarms', 'sidePanel', 'storage']);
+  assert.equal(m.host_permissions, undefined, 'không có quyền host bắt buộc');
+  // Đồng bộ đám mây mặc định tắt: không có cấu hình, không có phiên, chưa được cấp quyền host tuỳ chọn.
+  const cs = await b.swEval(() => self.__LAC_SW__.cloud.status());
+  assert.equal(cs.configured, false);
+  assert.equal(cs.signedIn, false);
+  assert.equal(cs.state, 'local_only');
+  assert.equal(await b.swEval(() => chrome.permissions.contains({ origins: ['https://*.supabase.co/*'] })), false);
+  let alarm = null;
+  for (let i = 0; i < 30 && !alarm; i++) {
+    alarm = await b.swEval(() => chrome.alarms.get('lac-sync'));
+    if (!alarm) await new Promise((r) => setTimeout(r, 200)); // boot() tạo alarm sau migration
+  }
+  assert.ok(alarm && alarm.periodInMinutes === 5, 'alarm đồng bộ 5 phút (chỉ đánh thức; không có mạng khi tắt)');
   const s = await b.swEval(() => self.__LAC_SW__.storage.getSettings());
   assert.equal(s.consentGiven, false, 'mặc định chưa đồng ý');
 });
@@ -225,5 +238,40 @@ test('JSON Export từ side panel + xóa dữ liệu + không có request ra ngo
   await panel.waitForTimeout(300);
   await panel.screenshot({ path: path.join(SHOTS, 'sidepanel-settings-light.png'), fullPage: true });
   assert.deepEqual(b.external, [], 'extension không gửi request ra ngoài');
+  await panel.close();
+});
+
+test('v0.3.0 Cài đặt › Đồng bộ đám mây: mặc định tắt; từ chối khoá bí mật; thiếu quyền host → không có request nào', async () => {
+  const panel = await b.openPanel(null);
+  await panel.click('button.tab[data-view="settings"]');
+  await panel.waitForSelector('#cloud-card');
+  assert.match(await panel.textContent('#cloud-card'), /Mặc định TẮT/);
+  assert.equal(await panel.isHidden('#syncChip'), true, 'chưa cấu hình → không hiện chip đồng bộ');
+  assert.match(await panel.textContent('#ext-info'), /Tắt \(chỉ lưu trên máy\)/);
+  // Khoá bí mật bị từ chối ngay trong service worker.
+  const bad = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'LAC_CLOUD_CONFIGURE', supabaseUrl: 'http://127.0.0.1:54321', publishableKey: 'sb_secret_abcdefghijklmnopqrstuvwxyz012345' }));
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error, 'invalid_key');
+  // Cấu hình hợp lệ nhưng CHƯA cấp quyền host (optional_host_permissions) → mọi lệnh mạng bị chặn trước khi gửi.
+  const ok = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'LAC_CLOUD_CONFIGURE', supabaseUrl: 'http://127.0.0.1:54321', publishableKey: 'sb_publishable_eos_local_only_not_a_secret' }));
+  assert.equal(ok.ok, true);
+  const otp = await panel.evaluate(() => chrome.runtime.sendMessage({ type: 'LAC_CLOUD_REQUEST_OTP', email: 'hoc-vien@example.test' }));
+  assert.equal(otp.ok, false);
+  assert.equal(otp.error, 'permission_missing');
+  assert.match(otp.message, /quyền/);
+  await panel.reload();
+  await panel.waitForSelector('#syncChip:not([hidden])');
+  assert.equal(await panel.textContent('#syncChip'), 'Chưa đăng nhập');
+  assert.ok(!(await panel.getAttribute('#syncChip', 'class')).includes('ok'), 'không xanh khi chưa đồng bộ');
+  // Content script KHÔNG được gọi lệnh đồng bộ đám mây.
+  const tab = await b.openStudy4(URL.practice);
+  const fromTab = await tab.evaluate(() => new Promise((r) => chrome.runtime.sendMessage({ type: 'LAC_CLOUD_STATUS' }, r))).catch(() => null);
+  if (fromTab) assert.equal(fromTab.ok, false);
+  await tab.close();
+  const st = await b.swEval(() => self.__LAC_SW__.cloud.status());
+  assert.ok(!JSON.stringify(st).match(/access|refresh/i), 'trạng thái không chứa token');
+  assert.deepEqual(b.external, [], 'không có request ra ngoài');
+  // Dọn: bỏ cấu hình để các test sau giữ trạng thái mặc định.
+  await b.swEval(() => self.__LAC_SW__.authStore.remove('config'));
   await panel.close();
 });

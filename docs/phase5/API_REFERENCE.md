@@ -1,0 +1,148 @@
+# API REFERENCE — eos-api v0.1.0
+
+> **Base URL**
+> - Cloud (**chưa deploy**): `https://<ref>.supabase.co/functions/v1/eos-api`
+> - Cục bộ: `http://127.0.0.1:54321/functions/v1/eos-api` (`node backend/scripts/gateway.mjs`)
+>
+> **Máy đọc được:** `OPENAPI.json` (sinh từ bảng route `backend/supabase/functions/_shared/eos/routes.js`, không sửa tay).
+>
+> **Đã kiểm thử:** 33 test Node trên GoTrue + Postgres thật, và 7 kiểm tra trong Supabase edge-runtime (Deno). Đều là cục bộ. Xem `PHASE5_TEST_REPORT.md`.
+
+## 1. Quy ước chung
+
+| Mục | Quy ước |
+|---|---|
+| Xác thực | `Authorization: Bearer <access token Supabase Auth>` cho mọi `/v1/*`. Token **không bao giờ** ở query string: có `?access_token=`/`?token=` → 400 `token_in_url`. |
+| Danh tính | `sub` của JWT. **Không** route nào nhận `user_id`. |
+| Body | `application/json`, UTF-8; giới hạn theo route (xem bảng §3). Vượt → 413 **trước** khi đọc hết. Sai loại → 415. JSON hỏng → 400 `invalid_json`. |
+| Request ID | Gửi `X-Request-Id` (8–64 ký tự `[A-Za-z0-9-]`) hoặc để server sinh. Luôn có trong header phản hồi và trong `error.requestId`. |
+| Thời gian | ISO 8601 UTC (`serverReceivedAt`, `registeredAt`…). Bản ghi thực thể kéo về dùng mốc **ms** như client (`createdAt`, `updatedAt`). |
+| Không biết | `null` — không bao giờ 0. |
+| Phân trang | Luôn có trần. Thực thể/phiên/kết quả: `limit` ≤ 200. Bia mộ/xuất: ≤ 500. Trả `nextCursor` + `hasMore`. |
+| Cache | `Cache-Control: no-store`; `X-Content-Type-Options: nosniff`; CSP `default-src 'none'`. |
+| CORS | Chỉ origin trong `EOS_ALLOWED_ORIGINS`. Service worker của extension (có host permission) không cần CORS. |
+
+## 2. Lỗi
+
+```json
+{ "error": { "code": "consent_required", "message": "Chưa có đồng ý đồng bộ cho loại dữ liệu này. Dữ liệu vẫn được giữ trên thiết bị.",
+             "retry": "consent", "requestId": "…", "field": "…", "reason": "…", "retryAfterSeconds": 30 } }
+```
+
+| HTTP | `code` | `retry` | Client làm gì (extension v0.3.0) |
+|---|---|---|---|
+| 400 | `invalid_request` (+`field`, `reason`), `invalid_json` | `never` | không thử lại nguyên trạng; ghi chẩn đoán an toàn |
+| 401 | `auth_required`, `auth_invalid`, `auth_expired` | `reauth` | làm mới token (single-flight) rồi thử 1 lần; thất bại → "Cần đăng nhập lại" |
+| 403 | `consent_required` | `consent` | dừng đồng bộ loại đó; giữ dữ liệu cục bộ |
+| 403 | `device_revoked` | `never` | dừng hẳn; "Thiết bị đã bị thu hồi" |
+| 403 | `device_not_registered` | `register_device` | đăng ký lại (sau khi người dùng xác nhận) |
+| 404 / 410 | `not_found` / `gone` | `never` | 410 = đã xoá trên máy chủ |
+| 405 | `method_not_allowed` | `never` | |
+| 409 | `resync_required` | `resync` | tạm dừng upload, bỏ hàng đợi thế hệ cũ, gọi `acknowledge-generation` |
+| 409 | `batch_id_conflict` | `diagnose` | không replay mù: tách lô, sinh batchId mới cho phần chưa ack, ghi chẩn đoán |
+| 409 | `too_many_devices` | `user_action` | người dùng thu hồi thiết bị cũ |
+| 409 | `export_restart_required` | `restart_export` | lấy manifest mới, xuất lại từ đầu |
+| 413 | `payload_too_large` | `split` | chia lô |
+| 415 | `unsupported_media_type` | `never` | |
+| 429 | `rate_limited` (+ `Retry-After`) | `backoff` | chờ ≥ Retry-After |
+| 501 | `not_enabled` | `never` | chức năng chưa bật trên máy chủ |
+| 503 | `service_unavailable`, `account_deletion_incomplete` (+ `Retry-After`) | `backoff` | thử lại với **cùng** batchId |
+| 500 | `internal_error` | `backoff` | thử lại với backoff |
+
+Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: xem `central-db/docs/PHASE5_BACKEND_CONTRACT.md` §8.2.
+
+## 3. Route
+
+### Hệ thống
+- `GET /health` — công khai. `{status, service, version, time}`; `?deep=1` thêm `database: "ok"` (503 nếu DB không phản hồi).
+
+### Tài khoản
+- `GET /v1/me` → `{userId, profile|null, consent[], activeDevices}`.
+  - `profile` = `{displayName, timezone, preferredLanguage, dataGeneration, dataClearedAt, createdAt, updatedAt}`.
+  - Không trả email.
+- `PATCH /v1/me` (≤ 4 KB) `{displayName?, timezone?, preferredLanguage?}` → `{profile}`. Tạo hồ sơ nếu chưa có. Múi giờ sai → 400.
+
+### Thiết bị
+- `GET /v1/devices` → `{items: [{deviceId, label, clientKind, extensionVersion, schemaVersion, dataGeneration, registeredAt, lastSeenAt, revokedAt, revokedReason}]}`.
+- `POST /v1/devices` (≤ 4 KB) `{label, extensionVersion, schemaVersion}` → **201** `{deviceId, label, dataGeneration, registeredAt}`.
+  - UUID do máy chủ sinh. Nhãn 1–60 ký tự, không `<>`/ký tự điều khiển.
+  - Tối đa 20 thiết bị hoạt động.
+- `POST /v1/devices/{deviceId}/revoke` (body tuỳ chọn `{reason}`) → `{deviceId, revoked: true}`. Thiết bị không thuộc người gọi → 403 `device_not_registered`.
+
+### Đồng ý
+- `GET /v1/consent` → `{items: [{type, status, policyVersion, scope, effectiveAt, revokedAt, lastGrantedAt}]}`. Chưa có dòng nào = **chưa đồng ý**.
+- `POST /v1/consent` (≤ 8 KB) `{type: remote_sync_activity|remote_sync_knowledge, granted, policyVersion, scope?, deviceId?}` → **201** `{consentId, type, status}`. Sổ chỉ-thêm.
+
+### Đồng bộ
+- `POST /v1/sync/events` (≤ 1 MiB + 16 KB) `{deviceId, batchId, events[1..50]}` → biên nhận:
+  ```json
+  {"batchId":"…","acked":["…"],"duplicates":[],"rejected":[{"eventId":"…","index":2,"retryable":false,"reason":"unknown_event_type"}],
+   "ignoredFields":[],"revisions":{},"counts":{"accepted":1,"duplicate":0,"rejected":1},"replayed":false,"serverReceivedAt":"…"}
+  ```
+  - `acked` = mọi id client **được phép đánh dấu đã đồng bộ**, gồm cả mục trùng; `duplicates` ⊆ `acked` là các mục đã có sẵn trên máy chủ.
+  - Biên nhận chỉ được trả **sau COMMIT**.
+  - Biên nhận lô lưu 30 ngày (`eos.run_maintenance` dọn). Gửi lại lô cũ hơn → `replayed: false` nhưng vẫn idempotent: mọi event thành `duplicates`.
+  - Gửi lại cùng `batchId` + cùng nội dung → `replayed: true`, nội dung giống hệt.
+  - HEARTBEAT → `unknown_event_type` (extension v0.3.0 không bao giờ gửi HEARTBEAT).
+- `POST /v1/sync/entities/{session|result|note|review_item|knowledge}` `{deviceId, batchId, records: [{record, baseRevision?}]}` → biên nhận như trên.
+  - `revisions` = `{khoá: revision máy chủ}` cho mục được nhận.
+  - `rejected[].currentRevision` có mặt khi `revision_required` / `revision_conflict`.
+- `GET /v1/sync/status?deviceId=` → `{dataGeneration, device|null, resyncRequired, consent{…}, lastBatchAt, serverCounts{events, sessions, results, knowledge}, changeCursor}`. `device = null` khi thiết bị không thuộc người gọi.
+- `GET /v1/sync/changes/{note|review_item|knowledge}?after=&limit=` → `{entityType, items: [{key, changeSeq, revision, serverUpdatedAt, sourceDeviceId, record}], nextCursor, hasMore, dataGeneration}`.
+- `GET /v1/sync/tombstones?after=&limit=` → `{items: [{entityType, entityKey, deletedAt, changeSeq}], nextCursor, hasMore, dataGeneration}`.
+- `POST /v1/sync/acknowledge-generation` `{deviceId}` → `{deviceId, dataGeneration}`. **Chỉ gọi sau khi** client đã bỏ hàng đợi thế hệ cũ.
+
+### Thực thể
+- `GET /v1/entities/{note|review_item|knowledge}/{key}` → `{key, changeSeq, revision, serverUpdatedAt, sourceDeviceId, record}`. Không có → 404. Đã xoá → 410.
+- `DELETE /v1/entities/{session|result|note|review_item|knowledge}/{key}` → kết quả `eos.delete_my_records`. Tạo bia mộ; **không** xoá dữ liệu cục bộ.
+
+### Lịch sử
+- `GET /v1/sessions?before=&limit=&includeTestData=1` → phiên mới nhất trước. Con trỏ `"<ISO>|<uuid>"`. Mặc định loại `testData`.
+- `GET /v1/results?before=&limit=&includeTestData=1` → kết quả. `summary` là số liệu client đã ghi. **Không** có điểm quy đổi.
+- `GET /v1/knowledge?after=&limit=` → như `/v1/sync/changes/knowledge`.
+
+### Thống kê
+- `GET /v1/analytics/daily|weekly|monthly?from=YYYY-MM-DD&to=YYYY-MM-DD`
+  - Phạm vi mặc định: 30 ngày / 12 tuần / 12 tháng. Phạm vi tối đa: 366 / 800 / 3660 ngày.
+  - Trả `{items, timezone, from, to, generatedAt, source, testDataExcluded: true, unit: "ms", focusIsEstimate: true, unknownIsNull: true, notes}`.
+  - `items` (ngày): `local_day, visible_union_ms, focus_union_ms, visible_sum_ms, visible_overlap_ms, sessions_with_intervals, approximate, focus_is_estimate`.
+- `GET /v1/analytics/overview` → `{accuracy (tử/mẫu, có thể null), timeCompleteness {complete, approximate, incomplete}, completedExams, counts{knowledge, reviewItems, notes}, generatedAt, testDataExcluded, notes}`.
+
+### Quyền riêng tư
+- `POST /v1/privacy/delete-records` (≤ 64 KB) `{entityType: session|event|result|note|review_item|knowledge, keys[1..500]}`.
+- `POST /v1/privacy/delete-all` `{confirm: "DELETE_ALL_MY_LEARNING_DATA"}` → tăng `dataGeneration`; mọi thiết bị nhận 409 `resync_required` cho tới khi acknowledge.
+- `POST /v1/privacy/delete-account` `{confirm: "DELETE_MY_ACCOUNT"}`
+  - Chỉ khi máy chủ bật `EOS_ENABLE_ACCOUNT_DELETION=1`; nếu không → 501.
+  - Pha 1: xoá dữ liệu eos (COMMIT). Pha 2: xoá người dùng Auth bằng Admin API.
+  - Pha 2 lỗi → 503 `account_deletion_incomplete`. Gọi lại an toàn.
+- `GET /v1/privacy/export` → manifest `{format: "english-os-cloud-export", formatVersion: "1.0.0", dbVersion, asOf, generatedAt, dataGeneration, counts, sections[], pageLimitMax: 500}`.
+- `GET /v1/privacy/export/{section}?asOf=&generation=&after=&limit=` → `{section, items, count, hasMore, nextCursor, limit}`.
+  - Dòng **không** có `user_id`.
+  - Thế hệ đổi giữa chừng → 409 `export_restart_required`.
+  - `asOf` ở tương lai → 400.
+
+## 4. Giới hạn tốc độ mặc định
+
+| Scope | Giới hạn |
+|---|---|
+| `sync` | 60 / 60 s |
+| `read` | 300 / 60 s |
+| `write` | 60 / 60 s |
+| `device` | 10 / giờ |
+| `export` | 600 / giờ |
+| `privacy` | 5 / giờ |
+| IP (trong bộ nhớ, best-effort) | 600 / 60 s |
+
+Có thể đổi bằng `EOS_RATE_<SCOPE>_LIMIT` / `_WINDOW`. Bộ đếm theo người dùng nằm trong Postgres (`eos.api_rate_hit`). Bộ đếm theo IP **không** phải giới hạn toàn cục.
+
+## 5. Ví dụ (cục bộ)
+
+```bash
+curl -s http://127.0.0.1:54321/functions/v1/eos-api/health
+```
+
+```bash
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://127.0.0.1:54321/functions/v1/eos-api/v1/me
+```
+
+`$ACCESS_TOKEN` lấy từ luồng OTP (`AUTHENTICATION_GUIDE.md`). Không dán token thật vào tài liệu, issue hay chat.

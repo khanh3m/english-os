@@ -44,7 +44,7 @@ test('H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không
   assert.equal(await db.migrate('eos_mig_fresh', quiet), 0);
 });
 
-test('H3: nâng cấp từng phần (0100–0500 → có dữ liệu → 0600–0900) giữ nguyên dữ liệu và áp RLS lên dòng cũ', async () => {
+test('H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ', async () => {
   await db.resetDb('eos_mig_upgrade', { migrateAll: false, ...quiet });
   assert.equal(await db.migrate('eos_mig_upgrade', { to: '20261216000500', ...quiet }), 5);
   const c = await L.connect(urlFor('eos_mig_upgrade'));
@@ -54,8 +54,10 @@ test('H3: nâng cấp từng phần (0100–0500 → có dữ liệu → 0600–
     const dev = (await c.query(`insert into eos.devices (user_id, label, extension_version, schema_version) values ($1, 'cũ', '0.2.0', '1.2.0') returning device_id`, [uid])).rows[0].device_id;
     await c.query(`insert into eos.knowledge_entries (user_id, knowledge_id, type, title, mastery_level, client_created_at, client_updated_at, source_device_id)
                    values ($1, gen_random_uuid(), 'tip', 'mẹo cũ', 1, now(), now(), $2)`, [uid, dev]);
-    assert.equal(await db.migrate('eos_mig_upgrade', quiet), 4);
+    assert.equal(await db.migrate('eos_mig_upgrade', quiet), db.listMigrations().length - 5);
     assert.equal((await c.query('select count(*)::int n from eos.knowledge_entries')).rows[0].n, 1, 'dữ liệu còn nguyên sau nâng cấp');
+    const seq = (await c.query('select change_seq from eos.knowledge_entries')).rows[0].change_seq;
+    assert.ok(Number(seq) >= 1, 'migration 0010 cấp change_seq cho dòng có từ trước');
     const other = await L.createUser(c);
     const seen = await L.asUser(c, other, async (q) => (await q.query('select count(*)::int n from eos.knowledge_entries')).rows[0].n, { commit: false });
     assert.equal(seen, 0, 'RLS áp cho dòng có từ trước migration 0600');

@@ -55,6 +55,31 @@ CREATE FUNCTION eos.all_match(p text[], p_pattern text) RETURNS boolean
     AS $$ select coalesce(bool_and(x ~ p_pattern), true) from unnest(p) as t(x) $$;
 
 --
+-- Name: api_rate_hit(text, integer, integer); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.api_rate_hit(p_scope text, p_limit integer, p_window_seconds integer) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare
+  uid uuid := eos.require_user(); ws timestamptz; n int; k text;
+begin
+  if p_scope is null or p_scope !~ '^[a-z][a-z0-9_]{0,39}$' or p_limit not between 1 and 100000
+     or p_window_seconds not between 1 and 86400 then
+    raise exception 'eos:invalid_rate_limit' using errcode = '22023';
+  end if;
+  k := uid::text || ':' || p_scope;
+  ws := to_timestamp(floor(extract(epoch from clock_timestamp()) / p_window_seconds) * p_window_seconds);
+  insert into eos.api_rate_counters as c (bucket_key, window_start, hits) values (k, ws, 1)
+  on conflict (bucket_key, window_start) do update set hits = c.hits + 1
+  returning hits into n;
+  return jsonb_build_object(
+    'allowed', n <= p_limit, 'hits', n, 'limit', p_limit,
+    'retryAfterSeconds', greatest(1, ceil(extract(epoch from (ws + make_interval(secs => p_window_seconds) - clock_timestamp())))::int));
+end $_$;
+
+--
 -- Name: apply_snapshot(uuid, uuid, text, jsonb, integer); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -215,6 +240,9 @@ CREATE FUNCTION eos.batch_receipt(p_user_id uuid, p_batch_id uuid, p_replayed bo
                                                 order by r.item_index)
                         from eos.sync_receipts r
                         where r.user_id = b.user_id and r.batch_id = b.batch_id and cardinality(r.ignored_fields) > 0), '[]'),
+    'revisions', coalesce((select jsonb_object_agg(r.item_key, r.current_revision) from eos.sync_receipts r
+                        where r.user_id = b.user_id and r.batch_id = b.batch_id and r.outcome in ('accepted', 'unchanged')
+                          and r.current_revision is not null and r.item_key is not null), '{}'),
     'counts', jsonb_build_object('accepted', b.accepted_count, 'duplicate', b.duplicate_count, 'rejected', b.rejected_count),
     'replayed', p_replayed,
     'serverReceivedAt', b.received_at
@@ -469,6 +497,30 @@ CREATE FUNCTION eos.event_types() RETURNS text[]
 $$;
 
 --
+-- Name: export_manifest(); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.export_manifest() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare uid uuid := eos.require_user(); gen bigint; as_of timestamptz := now() - interval '2 minutes';
+begin
+  select data_generation into gen from eos.profiles where user_id = uid;
+  return jsonb_build_object(
+    'format', 'english-os-cloud-export', 'formatVersion', '1.0.0', 'dbVersion', (select value from eos.db_meta where key = 'db_version'),
+    'asOf', as_of, 'generatedAt', now(), 'dataGeneration', coalesce(gen, 0), 'sections', to_jsonb(eos.export_sections()),
+    'pageLimitMax', 500,
+    'counts', jsonb_build_object(
+      'learning_events', (select count(*) from eos.learning_events where user_id = uid and received_at <= as_of),
+      'learning_sessions', (select count(*) from eos.learning_sessions where user_id = uid),
+      'exam_results', (select count(*) from eos.exam_results where user_id = uid),
+      'learning_notes', (select count(*) from eos.learning_notes where user_id = uid),
+      'review_items', (select count(*) from eos.review_items where user_id = uid),
+      'knowledge_entries', (select count(*) from eos.knowledge_entries where user_id = uid)));
+end $$;
+
+--
 -- Name: export_my_data(); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -509,6 +561,84 @@ begin
   ) into out;
   return out;
 end $$;
+
+--
+-- Name: export_page(text, text, integer, timestamp with time zone, bigint); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.export_page(p_section text, p_after text, p_limit integer, p_as_of timestamp with time zone, p_generation bigint) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare uid uuid := eos.require_user(); gen bigint; lim int; items jsonb; keys jsonb; more boolean; nxt text;
+        aft text := coalesce(p_after, ''); sk text;
+begin
+  if p_section is null or not (p_section = any (eos.export_sections())) then
+    raise exception 'eos:invalid_export_section' using errcode = '22023';
+  end if;
+  if p_as_of is null or p_as_of > now() or char_length(aft) > 200 then
+    raise exception 'eos:invalid_cursor' using errcode = '22023';
+  end if;
+  select data_generation into gen from eos.profiles where user_id = uid;
+  if coalesce(gen, 0) <> coalesce(p_generation, -1) then
+    raise exception 'eos:export_generation_changed' using errcode = 'EOS11';
+  end if;
+  lim := least(greatest(coalesce(p_limit, 200), 1), 500);
+  sk := eos.export_sort_key(p_section);   -- danh sách cố định ở trên, không lấy từ dữ liệu người dùng
+  execute format($q$
+    select coalesce(jsonb_agg(x.r order by x.k collate "C"), '[]'), coalesce(jsonb_agg(x.k order by x.k collate "C"), '[]') from (
+      select %1$s as k, to_jsonb(t) - 'user_id' as r from eos.%2$I t
+      where t.user_id = $1 and (%1$s) collate "C" > $2 collate "C" %3$s
+      order by (%1$s) collate "C" limit $3 + 1) x $q$,
+    sk, case p_section when 'profile' then 'profiles' else p_section end,
+    case p_section when 'learning_events' then 'and t.received_at <= $4' else '' end)
+  into items, keys using uid, aft, lim, p_as_of;
+  more := jsonb_array_length(items) > lim;
+  if more then
+    items := items - lim; keys := keys - lim;
+  end if;
+  nxt := case when jsonb_array_length(keys) > 0 then keys ->> (jsonb_array_length(keys) - 1) else aft end;
+  return jsonb_build_object('section', p_section, 'items', items, 'count', jsonb_array_length(items),
+                            'hasMore', more, 'nextCursor', nxt, 'limit', lim);
+end $_$;
+
+--
+-- Name: export_sections(); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.export_sections() RETURNS text[]
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$ select array['profile','devices','consent_records','learning_sessions','learning_session_instances','learning_time_intervals',
+                   'learning_events','exam_results','learning_notes','review_items','knowledge_entries','knowledge_tags',
+                   'knowledge_entry_tags','data_tombstones','privacy_requests'] $$;
+
+--
+-- Name: export_sort_key(text); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.export_sort_key(p_section text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
+  select case p_section
+    when 'profile' then 't.user_id::text'
+    when 'devices' then 't.device_id::text'
+    when 'consent_records' then 'lpad(t.record_seq::text, 20, ''0'')'
+    when 'learning_sessions' then 't.session_id::text'
+    when 'learning_session_instances' then 't.session_id::text || ''|'' || t.instance_id::text'
+    when 'learning_time_intervals' then 't.session_id::text || ''|'' || t.instance_id::text || ''|'' || t.interval_kind || ''|'' || to_char(t.starts_at at time zone ''UTC'', ''YYYYMMDDHH24MISSUS'')'
+    when 'learning_events' then 't.event_id::text'
+    when 'exam_results' then 't.result_uid::text'
+    when 'learning_notes' then 't.note_id::text'
+    when 'review_items' then 't.review_item_id'
+    when 'knowledge_entries' then 't.knowledge_id::text'
+    when 'knowledge_tags' then 't.tag_id::text'
+    when 'knowledge_entry_tags' then 't.knowledge_id::text || ''|'' || lpad(t.position::text, 6, ''0'')'
+    when 'data_tombstones' then 't.entity_type || ''|'' || t.entity_key'
+    when 'privacy_requests' then 't.request_id::text'
+  end
+$$;
 
 --
 -- Name: f_bool(jsonb, text, boolean); Type: FUNCTION; Schema: eos; Owner: -
@@ -750,6 +880,41 @@ begin
   where b.user_id = p_user_id and b.batch_id = p_batch_id;
   return eos.batch_receipt(p_user_id, p_batch_id, false);
 end $$;
+
+--
+-- Name: get_entity(text, text); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.get_entity(p_entity_type text, p_key text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $_$
+declare uid uuid := eos.require_user(); out jsonb;
+begin
+  if p_entity_type not in ('note', 'review_item', 'knowledge') then
+    raise exception 'eos:invalid_entity_type' using errcode = '22023';
+  end if;
+  if p_key is null or char_length(p_key) not between 1 and 80 or p_key !~ '^[0-9A-Za-z:-]+$' then
+    raise exception 'eos:invalid_keys' using errcode = '22023';
+  end if;
+  if p_entity_type = 'note' then
+    select jsonb_build_object('key', n.note_id, 'changeSeq', n.change_seq, 'revision', n.revision, 'serverUpdatedAt', n.server_updated_at,
+           'sourceDeviceId', n.source_device_id, 'record', eos.to_client_note(n)) into out
+    from eos.learning_notes n where n.user_id = uid and n.note_id::text = p_key;
+  elsif p_entity_type = 'review_item' then
+    select jsonb_build_object('key', r.review_item_id, 'changeSeq', r.change_seq, 'revision', r.revision, 'serverUpdatedAt', r.server_updated_at,
+           'sourceDeviceId', r.source_device_id, 'record', eos.to_client_review_item(r)) into out
+    from eos.review_items r where r.user_id = uid and r.review_item_id = p_key;
+  else
+    select jsonb_build_object('key', k.knowledge_id, 'changeSeq', k.change_seq, 'revision', k.revision, 'serverUpdatedAt', k.server_updated_at,
+           'sourceDeviceId', k.source_device_id, 'record', eos.to_client_knowledge(k)) into out
+    from eos.knowledge_entries k where k.user_id = uid and k.knowledge_id::text = p_key;
+  end if;
+  if out is null and exists (select 1 from eos.data_tombstones t where t.user_id = uid and t.entity_type = p_entity_type and t.entity_key = p_key) then
+    return jsonb_build_object('key', p_key, 'deleted', true);
+  end if;
+  return out;
+end $_$;
 
 --
 -- Name: has_active_consent(uuid, text); Type: FUNCTION; Schema: eos; Owner: -
@@ -1493,6 +1658,19 @@ CREATE FUNCTION eos.ms_to_ts(p numeric) RETURNS timestamp with time zone
 $$;
 
 --
+-- Name: next_change_seq(uuid); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.next_change_seq(p_user_id uuid) RETURNS bigint
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  insert into eos.change_counters as c (user_id, last_seq) values (p_user_id, 1)
+  on conflict (user_id) do update set last_seq = c.last_seq + 1
+  returning last_seq
+$$;
+
+--
 -- Name: page_types(); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -1518,6 +1696,69 @@ CREATE FUNCTION eos.payload_error(p jsonb) RETURNS text
     else eos.safe_json_error(p)
   end
 $$;
+
+--
+-- Name: pull_entities(text, bigint, integer); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.pull_entities(p_entity_type text, p_after bigint, p_limit integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare uid uuid := eos.require_user(); items jsonb; lim int; gen bigint; last bigint; more boolean;
+begin
+  if p_entity_type not in ('note', 'review_item', 'knowledge') then
+    raise exception 'eos:invalid_entity_type' using errcode = '22023';
+  end if;
+  if p_after is null or p_after < 0 then raise exception 'eos:invalid_cursor' using errcode = '22023'; end if;
+  lim := least(greatest(coalesce(p_limit, 100), 1), 200);
+  select data_generation into gen from eos.profiles where user_id = uid;
+  if p_entity_type = 'note' then
+    select coalesce(jsonb_agg(x.item order by x.seq), '[]'), max(x.seq) into items, last from (
+      select n.change_seq seq, jsonb_build_object('key', n.note_id, 'changeSeq', n.change_seq, 'revision', n.revision,
+             'serverUpdatedAt', n.server_updated_at, 'sourceDeviceId', n.source_device_id, 'record', eos.to_client_note(n)) item
+      from eos.learning_notes n where n.user_id = uid and n.change_seq > p_after order by n.change_seq limit lim + 1) x;
+  elsif p_entity_type = 'review_item' then
+    select coalesce(jsonb_agg(x.item order by x.seq), '[]'), max(x.seq) into items, last from (
+      select r.change_seq seq, jsonb_build_object('key', r.review_item_id, 'changeSeq', r.change_seq, 'revision', r.revision,
+             'serverUpdatedAt', r.server_updated_at, 'sourceDeviceId', r.source_device_id, 'record', eos.to_client_review_item(r)) item
+      from eos.review_items r where r.user_id = uid and r.change_seq > p_after order by r.change_seq limit lim + 1) x;
+  else
+    select coalesce(jsonb_agg(x.item order by x.seq), '[]'), max(x.seq) into items, last from (
+      select k.change_seq seq, jsonb_build_object('key', k.knowledge_id, 'changeSeq', k.change_seq, 'revision', k.revision,
+             'serverUpdatedAt', k.server_updated_at, 'sourceDeviceId', k.source_device_id, 'record', eos.to_client_knowledge(k)) item
+      from eos.knowledge_entries k where k.user_id = uid and k.change_seq > p_after order by k.change_seq limit lim + 1) x;
+  end if;
+  more := jsonb_array_length(items) > lim;
+  if more then
+    items := items - lim;  -- bỏ phần tử thừa (dùng để biết còn trang sau)
+    last := (items -> (lim - 1) ->> 'changeSeq')::bigint;
+  end if;
+  return jsonb_build_object('entityType', p_entity_type, 'items', items, 'nextCursor', coalesce(last, p_after),
+                            'hasMore', more, 'dataGeneration', coalesce(gen, 0));
+end $$;
+
+--
+-- Name: pull_tombstones(bigint, integer); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.pull_tombstones(p_after bigint, p_limit integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare uid uuid := eos.require_user(); items jsonb; lim int; gen bigint; last bigint; more boolean;
+begin
+  if p_after is null or p_after < 0 then raise exception 'eos:invalid_cursor' using errcode = '22023'; end if;
+  lim := least(greatest(coalesce(p_limit, 100), 1), 500);
+  select data_generation into gen from eos.profiles where user_id = uid;
+  select coalesce(jsonb_agg(x.item order by x.seq), '[]'), max(x.seq) into items, last from (
+    select t.change_seq seq, jsonb_build_object('entityType', t.entity_type, 'entityKey', t.entity_key,
+           'deletedAt', t.deleted_at, 'changeSeq', t.change_seq) item
+    from eos.data_tombstones t where t.user_id = uid and t.change_seq > p_after order by t.change_seq limit lim + 1) x;
+  more := jsonb_array_length(items) > lim;
+  if more then items := items - lim; last := (items -> (lim - 1) ->> 'changeSeq')::bigint; end if;
+  return jsonb_build_object('items', items, 'nextCursor', coalesce(last, p_after), 'hasMore', more, 'dataGeneration', coalesce(gen, 0));
+end $$;
 
 --
 -- Name: purge_expired_sync_batches(timestamp with time zone); Type: FUNCTION; Schema: eos; Owner: -
@@ -1711,6 +1952,22 @@ begin
 end $$;
 
 --
+-- Name: run_maintenance(timestamp with time zone); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.run_maintenance(p_now timestamp with time zone DEFAULT now()) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare n_rate int; n_batches int;
+begin
+  delete from eos.api_rate_counters where window_start < p_now - interval '1 day';
+  get diagnostics n_rate = row_count;
+  n_batches := eos.purge_expired_sync_batches(p_now);
+  return jsonb_build_object('rateCountersDeleted', n_rate, 'syncBatchesDeleted', n_batches, 'ranAt', p_now);
+end $$;
+
+--
 -- Name: safe_json_error(jsonb, integer); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -1751,6 +2008,252 @@ begin
       return null;
     else return 'invalid_json';
   end case;
+end $$;
+
+--
+-- Name: sync_status(uuid); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.sync_status(p_device_id uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare uid uuid := eos.require_user(); d record; gen bigint;
+begin
+  select data_generation into gen from eos.profiles where user_id = uid;
+  select device_id, label, data_generation, revoked_at, last_seen_at into d from eos.devices where user_id = uid and device_id = p_device_id;
+  return jsonb_build_object(
+    'dataGeneration', coalesce(gen, 0),
+    'device', case when d.device_id is null then null else jsonb_build_object(
+      'deviceId', d.device_id, 'label', d.label, 'dataGeneration', d.data_generation, 'revoked', d.revoked_at is not null,
+      'lastSeenAt', d.last_seen_at) end,
+    'resyncRequired', d.device_id is not null and d.revoked_at is null and d.data_generation < coalesce(gen, 0),
+    'consent', jsonb_build_object(
+      'remote_sync_activity', eos.has_active_consent(uid, 'remote_sync_activity'),
+      'remote_sync_knowledge', eos.has_active_consent(uid, 'remote_sync_knowledge')),
+    'lastBatchAt', (select max(received_at) from eos.sync_batches where user_id = uid and device_id = p_device_id),
+    'serverCounts', jsonb_build_object(
+      'events', (select count(*) from eos.learning_events where user_id = uid),
+      'sessions', (select count(*) from eos.learning_sessions where user_id = uid),
+      'results', (select count(*) from eos.exam_results where user_id = uid),
+      'knowledge', (select count(*) from eos.knowledge_entries where user_id = uid)),
+    'changeCursor', coalesce((select last_seq from eos.change_counters where user_id = uid), 0));
+end $$;
+
+--
+-- Name: knowledge_entries; Type: TABLE; Schema: eos; Owner: -
+--
+
+CREATE TABLE eos.knowledge_entries (
+    user_id uuid NOT NULL,
+    knowledge_id uuid NOT NULL,
+    type text NOT NULL,
+    title text DEFAULT ''::text NOT NULL,
+    title_key text GENERATED ALWAYS AS (eos.knowledge_title_key(title)) STORED,
+    fields jsonb DEFAULT '{}'::jsonb NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    error_category text,
+    source_session_id uuid,
+    source_test_id text,
+    source_result_id text,
+    source_qid text,
+    source_question_number integer,
+    source_part_label text,
+    mastery_level smallint NOT NULL,
+    mastery_label text,
+    mastery_review_count integer,
+    mastery_last_reviewed_at timestamp with time zone,
+    origin text DEFAULT 'user'::text NOT NULL,
+    test_data boolean DEFAULT false NOT NULL,
+    test_data_reason text,
+    schema_version text DEFAULT '1.0.0'::text NOT NULL,
+    client_created_at timestamp with time zone NOT NULL,
+    client_updated_at timestamp with time zone NOT NULL,
+    source_device_id uuid,
+    revision integer DEFAULT 1 NOT NULL,
+    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
+    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    change_seq bigint NOT NULL,
+    CONSTRAINT knowledge_entries_error_category_check CHECK (((error_category IS NULL) OR (char_length(error_category) <= 40))),
+    CONSTRAINT knowledge_entries_fields_check CHECK ((eos.knowledge_fields_error(fields) IS NULL)),
+    CONSTRAINT knowledge_entries_mastery_label_check CHECK (((mastery_label IS NULL) OR (mastery_label = ANY (ARRAY['Mới gặp'::text, 'Đã xem'::text, 'Đang làm quen'::text, 'Khá quen'::text, 'Tự tin'::text, 'Vững vàng'::text])))),
+    CONSTRAINT knowledge_entries_mastery_level_check CHECK (((mastery_level >= 0) AND (mastery_level <= 5))),
+    CONSTRAINT knowledge_entries_mastery_review_count_check CHECK (((mastery_review_count IS NULL) OR ((mastery_review_count >= 0) AND (mastery_review_count <= 1000000)))),
+    CONSTRAINT knowledge_entries_note_check CHECK ((char_length(note) <= 3000)),
+    CONSTRAINT knowledge_entries_origin_check CHECK ((origin = 'user'::text)),
+    CONSTRAINT knowledge_entries_revision_check CHECK ((revision >= 1)),
+    CONSTRAINT knowledge_entries_schema_version_check CHECK (eos.is_schema_version(schema_version)),
+    CONSTRAINT knowledge_entries_source_part_label_check CHECK (((source_part_label IS NULL) OR (char_length(source_part_label) <= 80))),
+    CONSTRAINT knowledge_entries_source_qid_check CHECK (((source_qid IS NULL) OR eos.is_study4_id(source_qid))),
+    CONSTRAINT knowledge_entries_source_question_number_check CHECK (((source_question_number IS NULL) OR ((source_question_number >= 0) AND (source_question_number <= 1000000000)))),
+    CONSTRAINT knowledge_entries_source_result_id_check CHECK (((source_result_id IS NULL) OR eos.is_study4_id(source_result_id))),
+    CONSTRAINT knowledge_entries_source_test_id_check CHECK (((source_test_id IS NULL) OR eos.is_study4_id(source_test_id))),
+    CONSTRAINT knowledge_entries_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
+    CONSTRAINT knowledge_entries_title_check CHECK ((char_length(title) <= 200)),
+    CONSTRAINT knowledge_entries_type_check CHECK ((type = ANY (ARRAY['vocabulary'::text, 'grammar'::text, 'collocation'::text, 'paraphrase'::text, 'tip'::text, 'errorPattern'::text, 'personalNote'::text])))
+);
+
+--
+-- Name: TABLE knowledge_entries; Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON TABLE eos.knowledge_entries IS 'Kho kiến thức cá nhân (Knowledge) — nền tảng Learning Memory. Chỉ người dùng tạo; không sao chép đề/transcript/lời giải.';
+
+--
+-- Name: to_client_knowledge(eos.knowledge_entries); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.to_client_knowledge(k eos.knowledge_entries) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'knowledgeId', k.knowledge_id, 'type', k.type, 'title', k.title, 'fields', k.fields, 'note', k.note,
+    'tags', coalesce((select jsonb_agg(t.label order by et.position)
+                      from eos.knowledge_entry_tags et join eos.knowledge_tags t on t.user_id = et.user_id and t.tag_id = et.tag_id
+                      where et.user_id = k.user_id and et.knowledge_id = k.knowledge_id), '[]'::jsonb),
+    'errorCategory', k.error_category,
+    'source', case when coalesce(k.source_session_id::text, k.source_test_id, k.source_result_id, k.source_qid,
+                                 k.source_question_number::text, k.source_part_label) is null then null
+                   else jsonb_build_object('sessionId', k.source_session_id, 'testId', k.source_test_id, 'resultId', k.source_result_id,
+                                           'qid', k.source_qid, 'questionNumber', k.source_question_number, 'partLabel', k.source_part_label) end,
+    'mastery', jsonb_build_object('level', k.mastery_level, 'label', k.mastery_label, 'reviewCount', k.mastery_review_count,
+                                  'lastReviewedAt', eos.ts_ms(k.mastery_last_reviewed_at)),
+    'origin', k.origin, 'testData', k.test_data, 'testDataReason', k.test_data_reason,
+    'createdAt', eos.ts_ms(k.client_created_at), 'updatedAt', eos.ts_ms(k.client_updated_at), 'schemaVersion', k.schema_version)
+$$;
+
+--
+-- Name: learning_notes; Type: TABLE; Schema: eos; Owner: -
+--
+
+CREATE TABLE eos.learning_notes (
+    user_id uuid NOT NULL,
+    note_id uuid NOT NULL,
+    session_id uuid NOT NULL,
+    test_id text,
+    result_id text,
+    scope text NOT NULL,
+    qid text,
+    question_number integer,
+    body text NOT NULL,
+    test_data boolean DEFAULT false NOT NULL,
+    test_data_reason text,
+    schema_version text NOT NULL,
+    client_created_at timestamp with time zone NOT NULL,
+    client_updated_at timestamp with time zone NOT NULL,
+    source_device_id uuid,
+    revision integer DEFAULT 1 NOT NULL,
+    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
+    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    change_seq bigint NOT NULL,
+    CONSTRAINT learning_notes_body_check CHECK ((char_length(body) <= 5000)),
+    CONSTRAINT learning_notes_qid_check CHECK (((qid IS NULL) OR eos.is_study4_id(qid))),
+    CONSTRAINT learning_notes_question_number_check CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000)))),
+    CONSTRAINT learning_notes_result_id_check CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id))),
+    CONSTRAINT learning_notes_revision_check CHECK ((revision >= 1)),
+    CONSTRAINT learning_notes_schema_version_check CHECK (eos.is_schema_version(schema_version)),
+    CONSTRAINT learning_notes_scope_check CHECK ((scope = ANY (ARRAY['session'::text, 'question'::text]))),
+    CONSTRAINT learning_notes_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
+    CONSTRAINT learning_notes_test_id_check CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))
+);
+
+--
+-- Name: TABLE learning_notes; Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON TABLE eos.learning_notes IS 'Ghi chú cá nhân do người dùng tự viết (Note).';
+
+--
+-- Name: to_client_note(eos.learning_notes); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.to_client_note(n eos.learning_notes) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'noteId', n.note_id, 'sessionId', n.session_id, 'testId', n.test_id, 'resultId', n.result_id, 'scope', n.scope,
+    'qid', n.qid, 'questionNumber', n.question_number, 'text', n.body,
+    'createdAt', eos.ts_ms(n.client_created_at), 'updatedAt', eos.ts_ms(n.client_updated_at),
+    'testData', n.test_data, 'testDataReason', n.test_data_reason, 'schemaVersion', n.schema_version)
+$$;
+
+--
+-- Name: review_items; Type: TABLE; Schema: eos; Owner: -
+--
+
+CREATE TABLE eos.review_items (
+    user_id uuid NOT NULL,
+    review_item_id text NOT NULL,
+    session_id uuid NOT NULL,
+    result_id text,
+    test_id text,
+    qid text,
+    question_number integer,
+    part_label text,
+    sources text[] DEFAULT '{}'::text[] NOT NULL,
+    error_category text,
+    note text DEFAULT ''::text NOT NULL,
+    status text NOT NULL,
+    test_data boolean DEFAULT false NOT NULL,
+    test_data_reason text,
+    schema_version text NOT NULL,
+    client_created_at timestamp with time zone NOT NULL,
+    client_updated_at timestamp with time zone NOT NULL,
+    source_device_id uuid,
+    revision integer DEFAULT 1 NOT NULL,
+    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
+    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    change_seq bigint NOT NULL,
+    CONSTRAINT review_items_error_category_check CHECK (((error_category IS NULL) OR (error_category = ANY (ARRAY['VOCABULARY'::text, 'GRAMMAR'::text, 'PARAPHRASE'::text, 'TRAP'::text, 'LISTENING_MISS'::text, 'READING_MISS'::text, 'TIME_PRESSURE'::text, 'CARELESS'::text, 'GUESS'::text, 'OTHER'::text])))),
+    CONSTRAINT review_items_note_check CHECK ((char_length(note) <= 2000)),
+    CONSTRAINT review_items_part_label_check CHECK (((part_label IS NULL) OR (char_length(part_label) <= 80))),
+    CONSTRAINT review_items_qid_check CHECK (((qid IS NULL) OR eos.is_study4_id(qid))),
+    CONSTRAINT review_items_question_number_check CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000)))),
+    CONSTRAINT review_items_result_id_check CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id))),
+    CONSTRAINT review_items_review_item_id_check CHECK (((char_length(review_item_id) <= 80) AND (review_item_id ~ '^[0-9A-Za-z-]{1,40}:[0-9A-Za-z]{1,20}$'::text))),
+    CONSTRAINT review_items_revision_check CHECK ((revision >= 1)),
+    CONSTRAINT review_items_schema_version_check CHECK (eos.is_schema_version(schema_version)),
+    CONSTRAINT review_items_sources_check CHECK (((cardinality(sources) <= 5) AND (sources <@ ARRAY['marked'::text, 'wrong'::text, 'unanswered'::text, 'manual'::text, 'saved'::text]))),
+    CONSTRAINT review_items_status_check CHECK ((status = ANY (ARRAY['todo'::text, 'done'::text]))),
+    CONSTRAINT review_items_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
+    CONSTRAINT review_items_test_id_check CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))
+);
+
+--
+-- Name: TABLE review_items; Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON TABLE eos.review_items IS 'Câu cần ôn (ReviewItem) do người dùng tự phân loại lỗi.';
+
+--
+-- Name: to_client_review_item(eos.review_items); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.to_client_review_item(r eos.review_items) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'reviewItemId', r.review_item_id, 'sessionId', r.session_id, 'resultId', r.result_id, 'testId', r.test_id, 'qid', r.qid,
+    'questionNumber', r.question_number, 'partLabel', r.part_label, 'sources', to_jsonb(coalesce(r.sources, '{}'::text[])),
+    'errorCategory', r.error_category, 'note', r.note, 'status', r.status,
+    'createdAt', eos.ts_ms(r.client_created_at), 'updatedAt', eos.ts_ms(r.client_updated_at),
+    'testData', r.test_data, 'testDataReason', r.test_data_reason, 'schemaVersion', r.schema_version)
+$$;
+
+--
+-- Name: trg_change_seq(); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.trg_change_seq() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  new.change_seq := eos.next_change_seq(new.user_id);
+  return new;
 end $$;
 
 --
@@ -1812,6 +2315,15 @@ exception when others then
 end $$;
 
 --
+-- Name: ts_ms(timestamp with time zone); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.ts_ms(p timestamp with time zone) RETURNS bigint
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$ select case when p is null then null else floor(extract(epoch from p) * 1000)::bigint end $$;
+
+--
 -- Name: profiles; Type: TABLE; Schema: eos; Owner: -
 --
 
@@ -1857,6 +2369,40 @@ begin
   returning * into r;
   return r;
 end $$;
+
+--
+-- Name: api_rate_counters; Type: TABLE; Schema: eos; Owner: -
+--
+
+CREATE TABLE eos.api_rate_counters (
+    bucket_key text NOT NULL,
+    window_start timestamp with time zone NOT NULL,
+    hits integer DEFAULT 0 NOT NULL,
+    CONSTRAINT api_rate_counters_bucket_key_check CHECK (((char_length(bucket_key) >= 1) AND (char_length(bucket_key) <= 120))),
+    CONSTRAINT api_rate_counters_hits_check CHECK ((hits >= 0))
+);
+
+--
+-- Name: TABLE api_rate_counters; Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON TABLE eos.api_rate_counters IS 'Đếm yêu cầu API theo người dùng + phạm vi + cửa sổ thời gian. Chỉ hàm eos.api_rate_hit ghi.';
+
+--
+-- Name: change_counters; Type: TABLE; Schema: eos; Owner: -
+--
+
+CREATE TABLE eos.change_counters (
+    user_id uuid NOT NULL,
+    last_seq bigint DEFAULT 0 NOT NULL,
+    CONSTRAINT change_counters_last_seq_check CHECK ((last_seq >= 0))
+);
+
+--
+-- Name: TABLE change_counters; Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON TABLE eos.change_counters IS 'Bộ đếm thay đổi theo người dùng (con trỏ kéo dữ liệu). Không ai đọc/ghi trực tiếp.';
 
 --
 -- Name: consent_records; Type: TABLE; Schema: eos; Owner: -
@@ -1905,6 +2451,7 @@ CREATE TABLE eos.data_tombstones (
     deleted_at timestamp with time zone DEFAULT now() NOT NULL,
     reason text DEFAULT 'user_request'::text NOT NULL,
     request_id uuid,
+    change_seq bigint NOT NULL,
     CONSTRAINT data_tombstones_entity_key_check CHECK (((char_length(entity_key) >= 1) AND (char_length(entity_key) <= 80))),
     CONSTRAINT data_tombstones_entity_type_check CHECK ((entity_type = ANY (ARRAY['session'::text, 'event'::text, 'result'::text, 'note'::text, 'review_item'::text, 'knowledge'::text]))),
     CONSTRAINT data_tombstones_reason_check CHECK ((reason ~ '^[a-z0-9_]{1,40}$'::text))
@@ -1966,6 +2513,7 @@ CREATE TABLE eos.exam_results (
     revision integer DEFAULT 1 NOT NULL,
     server_created_at timestamp with time zone DEFAULT now() NOT NULL,
     server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    change_seq bigint NOT NULL,
     CONSTRAINT exam_results_candidate_session_ids_check CHECK ((cardinality(candidate_session_ids) <= 5)),
     CONSTRAINT exam_results_check CHECK (((source_namespace = 'study4'::text) = (external_result_id IS NOT NULL))),
     CONSTRAINT exam_results_check1 CHECK (((source_namespace <> 'study4'::text) OR (test_id IS NOT NULL))),
@@ -1991,64 +2539,6 @@ CREATE TABLE eos.exam_results (
 --
 
 COMMENT ON TABLE eos.exam_results IS 'Kết quả thi. Một kết quả STUDY4 = một bản ghi theo (user, namespace, resultId) → không đếm một kết quả thành nhiều bài.';
-
---
--- Name: knowledge_entries; Type: TABLE; Schema: eos; Owner: -
---
-
-CREATE TABLE eos.knowledge_entries (
-    user_id uuid NOT NULL,
-    knowledge_id uuid NOT NULL,
-    type text NOT NULL,
-    title text DEFAULT ''::text NOT NULL,
-    title_key text GENERATED ALWAYS AS (eos.knowledge_title_key(title)) STORED,
-    fields jsonb DEFAULT '{}'::jsonb NOT NULL,
-    note text DEFAULT ''::text NOT NULL,
-    error_category text,
-    source_session_id uuid,
-    source_test_id text,
-    source_result_id text,
-    source_qid text,
-    source_question_number integer,
-    source_part_label text,
-    mastery_level smallint NOT NULL,
-    mastery_label text,
-    mastery_review_count integer,
-    mastery_last_reviewed_at timestamp with time zone,
-    origin text DEFAULT 'user'::text NOT NULL,
-    test_data boolean DEFAULT false NOT NULL,
-    test_data_reason text,
-    schema_version text DEFAULT '1.0.0'::text NOT NULL,
-    client_created_at timestamp with time zone NOT NULL,
-    client_updated_at timestamp with time zone NOT NULL,
-    source_device_id uuid,
-    revision integer DEFAULT 1 NOT NULL,
-    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
-    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT knowledge_entries_error_category_check CHECK (((error_category IS NULL) OR (char_length(error_category) <= 40))),
-    CONSTRAINT knowledge_entries_fields_check CHECK ((eos.knowledge_fields_error(fields) IS NULL)),
-    CONSTRAINT knowledge_entries_mastery_label_check CHECK (((mastery_label IS NULL) OR (mastery_label = ANY (ARRAY['Mới gặp'::text, 'Đã xem'::text, 'Đang làm quen'::text, 'Khá quen'::text, 'Tự tin'::text, 'Vững vàng'::text])))),
-    CONSTRAINT knowledge_entries_mastery_level_check CHECK (((mastery_level >= 0) AND (mastery_level <= 5))),
-    CONSTRAINT knowledge_entries_mastery_review_count_check CHECK (((mastery_review_count IS NULL) OR ((mastery_review_count >= 0) AND (mastery_review_count <= 1000000)))),
-    CONSTRAINT knowledge_entries_note_check CHECK ((char_length(note) <= 3000)),
-    CONSTRAINT knowledge_entries_origin_check CHECK ((origin = 'user'::text)),
-    CONSTRAINT knowledge_entries_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT knowledge_entries_schema_version_check CHECK (eos.is_schema_version(schema_version)),
-    CONSTRAINT knowledge_entries_source_part_label_check CHECK (((source_part_label IS NULL) OR (char_length(source_part_label) <= 80))),
-    CONSTRAINT knowledge_entries_source_qid_check CHECK (((source_qid IS NULL) OR eos.is_study4_id(source_qid))),
-    CONSTRAINT knowledge_entries_source_question_number_check CHECK (((source_question_number IS NULL) OR ((source_question_number >= 0) AND (source_question_number <= 1000000000)))),
-    CONSTRAINT knowledge_entries_source_result_id_check CHECK (((source_result_id IS NULL) OR eos.is_study4_id(source_result_id))),
-    CONSTRAINT knowledge_entries_source_test_id_check CHECK (((source_test_id IS NULL) OR eos.is_study4_id(source_test_id))),
-    CONSTRAINT knowledge_entries_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
-    CONSTRAINT knowledge_entries_title_check CHECK ((char_length(title) <= 200)),
-    CONSTRAINT knowledge_entries_type_check CHECK ((type = ANY (ARRAY['vocabulary'::text, 'grammar'::text, 'collocation'::text, 'paraphrase'::text, 'tip'::text, 'errorPattern'::text, 'personalNote'::text])))
-);
-
---
--- Name: TABLE knowledge_entries; Type: COMMENT; Schema: eos; Owner: -
---
-
-COMMENT ON TABLE eos.knowledge_entries IS 'Kho kiến thức cá nhân (Knowledge) — nền tảng Learning Memory. Chỉ người dùng tạo; không sao chép đề/transcript/lời giải.';
 
 --
 -- Name: knowledge_entry_tags; Type: TABLE; Schema: eos; Owner: -
@@ -2135,46 +2625,6 @@ CREATE TABLE eos.learning_events (
 COMMENT ON TABLE eos.learning_events IS 'Kho event bất biến. Không bao giờ ghi đè khi gửi lại. client_ts là đồng hồ client (không tuyệt đối); received_at là đồng hồ máy chủ.';
 
 --
--- Name: learning_notes; Type: TABLE; Schema: eos; Owner: -
---
-
-CREATE TABLE eos.learning_notes (
-    user_id uuid NOT NULL,
-    note_id uuid NOT NULL,
-    session_id uuid NOT NULL,
-    test_id text,
-    result_id text,
-    scope text NOT NULL,
-    qid text,
-    question_number integer,
-    body text NOT NULL,
-    test_data boolean DEFAULT false NOT NULL,
-    test_data_reason text,
-    schema_version text NOT NULL,
-    client_created_at timestamp with time zone NOT NULL,
-    client_updated_at timestamp with time zone NOT NULL,
-    source_device_id uuid,
-    revision integer DEFAULT 1 NOT NULL,
-    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
-    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT learning_notes_body_check CHECK ((char_length(body) <= 5000)),
-    CONSTRAINT learning_notes_qid_check CHECK (((qid IS NULL) OR eos.is_study4_id(qid))),
-    CONSTRAINT learning_notes_question_number_check CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000)))),
-    CONSTRAINT learning_notes_result_id_check CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id))),
-    CONSTRAINT learning_notes_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT learning_notes_schema_version_check CHECK (eos.is_schema_version(schema_version)),
-    CONSTRAINT learning_notes_scope_check CHECK ((scope = ANY (ARRAY['session'::text, 'question'::text]))),
-    CONSTRAINT learning_notes_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
-    CONSTRAINT learning_notes_test_id_check CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))
-);
-
---
--- Name: TABLE learning_notes; Type: COMMENT; Schema: eos; Owner: -
---
-
-COMMENT ON TABLE eos.learning_notes IS 'Ghi chú cá nhân do người dùng tự viết (Note).';
-
---
 -- Name: learning_session_instances; Type: TABLE; Schema: eos; Owner: -
 --
 
@@ -2252,6 +2702,7 @@ CREATE TABLE eos.learning_sessions (
     revision integer DEFAULT 1 NOT NULL,
     server_created_at timestamp with time zone DEFAULT now() NOT NULL,
     server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    change_seq bigint NOT NULL,
     CONSTRAINT learning_sessions_audio_ms_check CHECK (((audio_ms >= 0) AND (audio_ms <= '1000000000000'::bigint))),
     CONSTRAINT learning_sessions_check CHECK (((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at))),
     CONSTRAINT learning_sessions_compat_check CHECK ((eos.compat_error(compat) IS NULL)),
@@ -2332,53 +2783,6 @@ CREATE TABLE eos.privacy_requests (
     CONSTRAINT privacy_requests_request_type_check CHECK ((request_type = ANY (ARRAY['export'::text, 'delete_selected'::text, 'delete_all'::text, 'revoke_device'::text, 'delete_account'::text]))),
     CONSTRAINT privacy_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'completed'::text, 'failed'::text])))
 );
-
---
--- Name: review_items; Type: TABLE; Schema: eos; Owner: -
---
-
-CREATE TABLE eos.review_items (
-    user_id uuid NOT NULL,
-    review_item_id text NOT NULL,
-    session_id uuid NOT NULL,
-    result_id text,
-    test_id text,
-    qid text,
-    question_number integer,
-    part_label text,
-    sources text[] DEFAULT '{}'::text[] NOT NULL,
-    error_category text,
-    note text DEFAULT ''::text NOT NULL,
-    status text NOT NULL,
-    test_data boolean DEFAULT false NOT NULL,
-    test_data_reason text,
-    schema_version text NOT NULL,
-    client_created_at timestamp with time zone NOT NULL,
-    client_updated_at timestamp with time zone NOT NULL,
-    source_device_id uuid,
-    revision integer DEFAULT 1 NOT NULL,
-    server_created_at timestamp with time zone DEFAULT now() NOT NULL,
-    server_updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT review_items_error_category_check CHECK (((error_category IS NULL) OR (error_category = ANY (ARRAY['VOCABULARY'::text, 'GRAMMAR'::text, 'PARAPHRASE'::text, 'TRAP'::text, 'LISTENING_MISS'::text, 'READING_MISS'::text, 'TIME_PRESSURE'::text, 'CARELESS'::text, 'GUESS'::text, 'OTHER'::text])))),
-    CONSTRAINT review_items_note_check CHECK ((char_length(note) <= 2000)),
-    CONSTRAINT review_items_part_label_check CHECK (((part_label IS NULL) OR (char_length(part_label) <= 80))),
-    CONSTRAINT review_items_qid_check CHECK (((qid IS NULL) OR eos.is_study4_id(qid))),
-    CONSTRAINT review_items_question_number_check CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000)))),
-    CONSTRAINT review_items_result_id_check CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id))),
-    CONSTRAINT review_items_review_item_id_check CHECK (((char_length(review_item_id) <= 80) AND (review_item_id ~ '^[0-9A-Za-z-]{1,40}:[0-9A-Za-z]{1,20}$'::text))),
-    CONSTRAINT review_items_revision_check CHECK ((revision >= 1)),
-    CONSTRAINT review_items_schema_version_check CHECK (eos.is_schema_version(schema_version)),
-    CONSTRAINT review_items_sources_check CHECK (((cardinality(sources) <= 5) AND (sources <@ ARRAY['marked'::text, 'wrong'::text, 'unanswered'::text, 'manual'::text, 'saved'::text]))),
-    CONSTRAINT review_items_status_check CHECK ((status = ANY (ARRAY['todo'::text, 'done'::text]))),
-    CONSTRAINT review_items_test_data_reason_check CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60))),
-    CONSTRAINT review_items_test_id_check CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))
-);
-
---
--- Name: TABLE review_items; Type: COMMENT; Schema: eos; Owner: -
---
-
-COMMENT ON TABLE eos.review_items IS 'Câu cần ôn (ReviewItem) do người dùng tự phân loại lỗi.';
 
 --
 -- Name: sync_batches; Type: TABLE; Schema: eos; Owner: -
@@ -2802,6 +3206,20 @@ SELECT
     NULL::boolean AS time_is_estimate;
 
 --
+-- Name: api_rate_counters api_rate_counters_pkey; Type: CONSTRAINT; Schema: eos; Owner: -
+--
+
+ALTER TABLE ONLY eos.api_rate_counters
+    ADD CONSTRAINT api_rate_counters_pkey PRIMARY KEY (bucket_key, window_start);
+
+--
+-- Name: change_counters change_counters_pkey; Type: CONSTRAINT; Schema: eos; Owner: -
+--
+
+ALTER TABLE ONLY eos.change_counters
+    ADD CONSTRAINT change_counters_pkey PRIMARY KEY (user_id);
+
+--
 -- Name: consent_records consent_records_pkey; Type: CONSTRAINT; Schema: eos; Owner: -
 --
 
@@ -2955,6 +3373,12 @@ ALTER TABLE ONLY eos.sync_receipts
 CREATE INDEX consent_user_type_idx ON eos.consent_records USING btree (user_id, consent_type, effective_at DESC, record_seq DESC);
 
 --
+-- Name: data_tombstones_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX data_tombstones_user_change_idx ON eos.data_tombstones USING btree (user_id, change_seq);
+
+--
 -- Name: devices_user_last_seen_idx; Type: INDEX; Schema: eos; Owner: -
 --
 
@@ -2967,6 +3391,12 @@ CREATE INDEX devices_user_last_seen_idx ON eos.devices USING btree (user_id, las
 CREATE UNIQUE INDEX exam_results_external_uq ON eos.exam_results USING btree (user_id, source_namespace, external_result_id) WHERE (external_result_id IS NOT NULL);
 
 --
+-- Name: exam_results_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX exam_results_user_change_idx ON eos.exam_results USING btree (user_id, change_seq);
+
+--
 -- Name: exam_results_user_first_seen_idx; Type: INDEX; Schema: eos; Owner: -
 --
 
@@ -2977,6 +3407,12 @@ CREATE INDEX exam_results_user_first_seen_idx ON eos.exam_results USING btree (u
 --
 
 CREATE INDEX exam_results_user_session_idx ON eos.exam_results USING btree (user_id, session_id) WHERE (session_id IS NOT NULL);
+
+--
+-- Name: knowledge_entries_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX knowledge_entries_user_change_idx ON eos.knowledge_entries USING btree (user_id, change_seq);
 
 --
 -- Name: knowledge_entry_tags_tag_idx; Type: INDEX; Schema: eos; Owner: -
@@ -3021,6 +3457,12 @@ CREATE INDEX learning_events_session_seq_idx ON eos.learning_events USING btree 
 CREATE INDEX learning_events_user_client_ts_idx ON eos.learning_events USING btree (user_id, client_ts);
 
 --
+-- Name: learning_notes_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX learning_notes_user_change_idx ON eos.learning_notes USING btree (user_id, change_seq);
+
+--
 -- Name: learning_notes_user_result_idx; Type: INDEX; Schema: eos; Owner: -
 --
 
@@ -3037,6 +3479,12 @@ CREATE INDEX learning_notes_user_session_idx ON eos.learning_notes USING btree (
 --
 
 CREATE UNIQUE INDEX learning_sessions_one_completed_exam_per_result ON eos.learning_sessions USING btree (user_id, result_id) WHERE ((kind = 'EXAM'::text) AND (status = 'COMPLETED'::text) AND (result_id IS NOT NULL));
+
+--
+-- Name: learning_sessions_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX learning_sessions_user_change_idx ON eos.learning_sessions USING btree (user_id, change_seq);
 
 --
 -- Name: learning_sessions_user_started_idx; Type: INDEX; Schema: eos; Owner: -
@@ -3061,6 +3509,12 @@ CREATE INDEX learning_time_intervals_user_kind_start_idx ON eos.learning_time_in
 --
 
 CREATE INDEX privacy_requests_user_idx ON eos.privacy_requests USING btree (user_id, requested_at DESC);
+
+--
+-- Name: review_items_user_change_idx; Type: INDEX; Schema: eos; Owner: -
+--
+
+CREATE INDEX review_items_user_change_idx ON eos.review_items USING btree (user_id, change_seq);
 
 --
 -- Name: review_items_user_session_idx; Type: INDEX; Schema: eos; Owner: -
@@ -3119,10 +3573,53 @@ CREATE OR REPLACE VIEW eos.v_time_completeness WITH (security_invoker='true') AS
 CREATE TRIGGER consent_append_only BEFORE UPDATE ON eos.consent_records FOR EACH ROW EXECUTE FUNCTION eos.trg_consent_append_only();
 
 --
+-- Name: data_tombstones data_tombstones_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER data_tombstones_change_seq BEFORE INSERT OR UPDATE ON eos.data_tombstones FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
+-- Name: exam_results exam_results_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER exam_results_change_seq BEFORE INSERT OR UPDATE ON eos.exam_results FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
+-- Name: knowledge_entries knowledge_entries_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER knowledge_entries_change_seq BEFORE INSERT OR UPDATE ON eos.knowledge_entries FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
+-- Name: learning_notes learning_notes_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER learning_notes_change_seq BEFORE INSERT OR UPDATE ON eos.learning_notes FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
+-- Name: learning_sessions learning_sessions_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER learning_sessions_change_seq BEFORE INSERT OR UPDATE ON eos.learning_sessions FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
 -- Name: profiles profiles_validate; Type: TRIGGER; Schema: eos; Owner: -
 --
 
 CREATE TRIGGER profiles_validate BEFORE INSERT OR UPDATE ON eos.profiles FOR EACH ROW EXECUTE FUNCTION eos.trg_profiles_validate();
+
+--
+-- Name: review_items review_items_change_seq; Type: TRIGGER; Schema: eos; Owner: -
+--
+
+CREATE TRIGGER review_items_change_seq BEFORE INSERT OR UPDATE ON eos.review_items FOR EACH ROW EXECUTE FUNCTION eos.trg_change_seq();
+
+--
+-- Name: change_counters change_counters_user_id_fkey; Type: FK CONSTRAINT; Schema: eos; Owner: -
+--
+
+ALTER TABLE ONLY eos.change_counters
+    ADD CONSTRAINT change_counters_user_id_fkey FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE;
 
 --
 -- Name: consent_records consent_records_user_id_device_id_fkey; Type: FK CONSTRAINT; Schema: eos; Owner: -
@@ -3307,10 +3804,22 @@ ALTER TABLE ONLY eos.sync_receipts
     ADD CONSTRAINT sync_receipts_user_id_batch_id_fkey FOREIGN KEY (user_id, batch_id) REFERENCES eos.sync_batches(user_id, batch_id) ON DELETE CASCADE;
 
 --
+-- Name: api_rate_counters; Type: ROW SECURITY; Schema: eos; Owner: -
+--
+
+ALTER TABLE eos.api_rate_counters ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: sync_batches batches_select_own; Type: POLICY; Schema: eos; Owner: -
 --
 
 CREATE POLICY batches_select_own ON eos.sync_batches FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
+
+--
+-- Name: change_counters; Type: ROW SECURITY; Schema: eos; Owner: -
+--
+
+ALTER TABLE eos.change_counters ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: consent_records; Type: ROW SECURITY; Schema: eos; Owner: -

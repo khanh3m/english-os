@@ -140,7 +140,7 @@ function U_clone(x) {
   return JSON.parse(JSON.stringify(x));
 }
 
-test('P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên mất tín hiệu — không cần quyền alarms', async () => {
+test('P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên mất tín hiệu — không phụ thuộc alarms (v0.3.0 dùng alarms chỉ cho đồng bộ)', async () => {
   const b = await boot();
   try {
     const t = await b.open({ url: URLS.examPractice, fixture: 'exam-practice' });
@@ -166,7 +166,8 @@ test('P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên 
     assert.equal(s.endReason, 'stale');
     assert.equal(s.endedAt, old);
     assert.equal(ov.overview.recent.find((r) => r.sessionId === s.sessionId).liveness, 'STALE');
-    assert.deepEqual(require('../../extension/manifest.json').permissions.sort(), ['sidePanel', 'storage']);
+    // v0.3.0: quyền alarms chỉ để đánh thức đồng bộ đám mây; quét phiên mất tín hiệu (ở trên) không dựa vào alarms.
+    assert.deepEqual(require('../../extension/manifest.json').permissions.sort(), ['alarms', 'sidePanel', 'storage']);
     // event mới từ tab khác cũng kích hoạt quét (sau 60 giây)
     b.sw.api.sweepState.lastAt = Date.now() - 61000;
     await b.open({ url: URLS.examPractice, fixture: 'exam-practice' });

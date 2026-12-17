@@ -1,4 +1,10 @@
-# Hướng dẫn cài đặt LAC AI Copilot v0.2.0
+# Hướng dẫn cài đặt LAC AI Copilot
+
+> **v0.3.0 (Phase 5):** dùng `phase5/INSTALL_GUIDE.md` trong gói cài (trong repo: `docs/phase5/INSTALL_GUIDE.md`) — gồm cập nhật từ v0.2.0
+> giữ dữ liệu, quyền mới `alarms` và phần đồng bộ đám mây tuỳ chọn (mặc định TẮT). Nội dung dưới đây là hướng dẫn v0.2.0, vẫn đúng cho các
+> bước cài đặt cơ bản (thay `0.2.0` bằng `0.3.0` trong tên file/thư mục).
+
+## Hướng dẫn v0.2.0
 
 Thời gian: khoảng 3 phút. Không cần tài khoản, máy chủ hay API key.
 

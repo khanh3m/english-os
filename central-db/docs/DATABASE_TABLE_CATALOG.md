@@ -1,6 +1,6 @@
-# DATABASE TABLE CATALOG — schema `eos` (v0.1.0)
+# DATABASE TABLE CATALOG — schema `eos` (v0.2.0)
 
-Danh mục 18 bảng: mục đích, khoá, lý do có mặt (thêm mới / gộp / tách từ IndexedDB), quyền. Danh sách cột đầy đủ ở cuối được sinh từ catalog
+Danh mục 20 bảng (18 từ v0.1.0 + 2 bảng nội bộ của migration 0010, Phase 5): mục đích, khoá, lý do có mặt (thêm mới / gộp / tách từ IndexedDB), quyền. Danh sách cột đầy đủ ở cuối được sinh từ catalog
 PostgreSQL thật (`node scripts/gen-contract-mapping.mjs`). Thực thể IndexedDB **bị bỏ**: `meta` (trạng thái cục bộ từng thiết bị), `settings`
 (không đồng bộ ở v0.1.0).
 
@@ -24,6 +24,8 @@ PostgreSQL thật (`node scripts/gen-contract-mapping.mjs`). Thực thể Indexe
 | `sync_receipts` | Kết quả từng mục của lô | `(user_id, batch_id, item_index)` | Mới (ack bền vững) | của mình | hàm ingest |
 | `data_tombstones` | Chặn tái tạo dữ liệu đã xoá | `(user_id, entity_type, entity_key)` | Mới | của mình | `delete_my_records` |
 | `privacy_requests` | Nhật ký xuất/xoá/thu hồi (chỉ số lượng) | `request_id` | Mới | của mình | hàm quyền riêng tư |
+| `change_counters` | Bộ đếm thay đổi đơn điệu theo người dùng (con trỏ kéo `change_seq`, `changeCursor` của `sync_status`) | `user_id` | Mới (0010) | **không** (không grant) | trigger `trg_change_seq` |
+| `api_rate_counters` | Đếm yêu cầu API theo người dùng + phạm vi + cửa sổ | `(bucket_key, window_start)` | Mới (0010) | **không** (không grant) | `api_rate_hit`; dọn bởi `run_maintenance` |
 
 Quy ước chung: UUID, FK tường minh, CHECK cho enum/độ dài/khoảng giá trị, `timestamptz` (UTC) cho mọi thời điểm, JSONB luôn có CHECK
 (kích thước + `eos.is_safe_json` hoặc trình kiểm tra riêng). `service_role` có toàn quyền bảng (BYPASSRLS) cho bảo trì phía máy chủ.
@@ -31,6 +33,33 @@ Quy ước chung: UUID, FK tường minh, CHECK cho enum/độ dài/khoảng gi�
 ## Cột (sinh tự động)
 
 <!-- GENERATED:COLUMNS -->
+
+### `eos.api_rate_counters` — RLS bật
+
+> Đếm yêu cầu API theo người dùng + phạm vi + cửa sổ thời gian. Chỉ hàm eos.api_rate_hit ghi.
+
+| Cột | Kiểu | Nullable | Default |
+|---|---|---|---|
+| `bucket_key` | text | không |  |
+| `window_start` | timestamptz | không |  |
+| `hits` | int4 | không | `0` |
+
+Khoá/ràng buộc: `api_rate_counters_pkey` PRIMARY KEY (bucket_key, window_start)
+
+Index: `api_rate_counters_pkey`
+
+### `eos.change_counters` — RLS bật
+
+> Bộ đếm thay đổi theo người dùng (con trỏ kéo dữ liệu). Không ai đọc/ghi trực tiếp.
+
+| Cột | Kiểu | Nullable | Default |
+|---|---|---|---|
+| `user_id` | uuid | không |  |
+| `last_seq` | int8 | không | `0` |
+
+Khoá/ràng buộc: `change_counters_pkey` PRIMARY KEY (user_id); `change_counters_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE
+
+Index: `change_counters_pkey`
 
 ### `eos.consent_records` — RLS bật
 
@@ -64,10 +93,11 @@ Index: `consent_records_pkey`, `consent_user_type_idx`
 | `deleted_at` | timestamptz | không | `now()` |
 | `reason` | text | không | `'user_request'::text` |
 | `request_id` | uuid | có |  |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `data_tombstones_pkey` PRIMARY KEY (user_id, entity_type, entity_key); `data_tombstones_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE
 
-Index: `data_tombstones_pkey`
+Index: `data_tombstones_pkey`, `data_tombstones_user_change_idx`
 
 ### `eos.db_meta` — RLS bật
 
@@ -138,10 +168,11 @@ Index: `devices_pkey`, `devices_user_id_device_id_key`, `devices_user_last_seen_
 | `revision` | int4 | không | `1` |
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `exam_results_pkey` PRIMARY KEY (user_id, result_uid); `exam_results_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `exam_results_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `exam_results_external_uq`, `exam_results_pkey`, `exam_results_user_first_seen_idx`, `exam_results_user_session_idx`
+Index: `exam_results_external_uq`, `exam_results_pkey`, `exam_results_user_change_idx`, `exam_results_user_first_seen_idx`, `exam_results_user_session_idx`
 
 ### `eos.knowledge_entries` — RLS bật
 
@@ -177,10 +208,11 @@ Index: `exam_results_external_uq`, `exam_results_pkey`, `exam_results_user_first
 | `revision` | int4 | không | `1` |
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `knowledge_entries_pkey` PRIMARY KEY (user_id, knowledge_id); `knowledge_entries_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `knowledge_entries_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `knowledge_entries_pkey`, `knowledge_user_source_session_idx`, `knowledge_user_title_key_idx`, `knowledge_user_type_idx`
+Index: `knowledge_entries_pkey`, `knowledge_entries_user_change_idx`, `knowledge_user_source_session_idx`, `knowledge_user_title_key_idx`, `knowledge_user_type_idx`
 
 ### `eos.knowledge_entry_tags` — RLS bật
 
@@ -271,10 +303,11 @@ Index: `learning_events_device_seq_idx`, `learning_events_pkey`, `learning_event
 | `revision` | int4 | không | `1` |
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `learning_notes_pkey` PRIMARY KEY (user_id, note_id); `learning_notes_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `learning_notes_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `learning_notes_pkey`, `learning_notes_user_result_idx`, `learning_notes_user_session_idx`
+Index: `learning_notes_pkey`, `learning_notes_user_change_idx`, `learning_notes_user_result_idx`, `learning_notes_user_session_idx`
 
 ### `eos.learning_session_instances` — RLS bật
 
@@ -355,10 +388,11 @@ Index: `learning_session_instances_pkey`
 | `revision` | int4 | không | `1` |
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `learning_sessions_pkey` PRIMARY KEY (user_id, session_id); `learning_sessions_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `learning_sessions_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `learning_sessions_one_completed_exam_per_result`, `learning_sessions_pkey`, `learning_sessions_user_started_idx`, `learning_sessions_user_test_idx`
+Index: `learning_sessions_one_completed_exam_per_result`, `learning_sessions_pkey`, `learning_sessions_user_change_idx`, `learning_sessions_user_started_idx`, `learning_sessions_user_test_idx`
 
 ### `eos.learning_time_intervals` — RLS bật
 
@@ -439,10 +473,11 @@ Index: `profiles_pkey`
 | `revision` | int4 | không | `1` |
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
 
 Khoá/ràng buộc: `review_items_pkey` PRIMARY KEY (user_id, review_item_id); `review_items_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `review_items_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `review_items_pkey`, `review_items_user_session_idx`, `review_items_user_updated_idx`
+Index: `review_items_pkey`, `review_items_user_change_idx`, `review_items_user_session_idx`, `review_items_user_updated_idx`
 
 ### `eos.sync_batches` — RLS bật
 

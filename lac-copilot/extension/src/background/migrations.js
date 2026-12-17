@@ -1,6 +1,6 @@
 /*
  * LAC AI Copilot — Migrations (v0.2.0, schema 1.2.0)
- * Chuyển đổi DỮ LIỆU (không đổi cấu trúc IndexedDB: DB_VERSION vẫn = 1) theo từng bước có id + phiên bản.
+ * Chuyển đổi DỮ LIỆU (v0.3.0 nâng DB_VERSION lên 2 chỉ để thêm store sổ sách đồng bộ; bản ghi học tập không đổi) theo từng bước có id + phiên bản.
  *
  * Nguyên tắc (Phase 3 §10):
  *  - KHÔNG xoá, KHÔNG reset dữ liệu. Mỗi bước chỉ BỔ SUNG trường mới cho bản ghi chưa có.

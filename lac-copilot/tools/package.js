@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Đóng gói 2 gói riêng (v0.1.1):
+ * Đóng gói 2 gói riêng (v0.1.1; v0.3.0 thêm thư mục phase5/ với tài liệu Phase 5 trong bản cài):
  *
  *  release/lac-copilot-v<ver>-install.zip   — BẢN CÀI cho người dùng
  *    lac-copilot-v<ver>/
@@ -49,6 +49,12 @@ const INSTALL_DOCS = [
   'SECURITY_PRIVACY_REPORT.md',
   'BACKEND_INTEGRATION_CONTRACT.md',
 ];
+// Phase 5 (v0.3.0): tài liệu ở ../docs/phase5 → thư mục phase5/ trong bản cài.
+const PHASE5_DIR = path.resolve(ROOT, '..', 'docs', 'phase5');
+const PHASE5_DOCS = [
+  'INSTALL_GUIDE.md', 'CHANGELOG.md', 'KNOWN_LIMITATIONS.md', 'PHASE5_REAL_WORLD_CHECKLIST.md', 'SYNC_ARCHITECTURE.md',
+  'SYNC_CONFLICT_MODEL.md', 'AUTHENTICATION_GUIDE.md', 'PHASE5_SECURITY_REPORT.md', 'PHASE5_TEST_REPORT.md', 'SUPABASE_SETUP_GUIDE.md',
+];
 // Thành phần BẮT BUỘC của gói source (để chạy lại test) — thiếu là dừng.
 const SOURCE_REQUIRED = [
   'package.json',
@@ -76,6 +82,7 @@ const refs = [manifest.background.service_worker, manifest.side_panel.default_pa
 for (const cs of manifest.content_scripts) refs.push(...cs.js);
 for (const r of refs) if (!fs.existsSync(path.join(EXT, r))) throw new Error('Thiếu file: ' + r);
 for (const d of SOURCE_REQUIRED) if (!fs.existsSync(path.join(ROOT, d))) throw new Error('Thiếu thành phần gói source: ' + d);
+for (const d of PHASE5_DOCS) if (!fs.existsSync(path.join(PHASE5_DIR, d))) throw new Error('Thiếu tài liệu Phase 5: ' + d);
 if (!pkg.devDependencies || !pkg.devDependencies.playwright) throw new Error('package.json thiếu devDependency playwright (E2E)');
 
 function zipDir(tmp, name, out) {
@@ -95,6 +102,8 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.mkdirSync(stage);
   fs.cpSync(EXT, path.join(stage, 'extension'), { recursive: true, filter: (src) => !/(^|[\\/])(\.DS_Store|Thumbs\.db)$/.test(src) });
   for (const d of INSTALL_DOCS) fs.copyFileSync(path.join(ROOT, d), path.join(stage, d));
+  fs.mkdirSync(path.join(stage, 'phase5'));
+  for (const d of PHASE5_DOCS) fs.copyFileSync(path.join(PHASE5_DIR, d), path.join(stage, 'phase5', d));
   const shots = path.join(ROOT, 'docs', 'screenshots');
   if (fs.existsSync(shots)) fs.cpSync(shots, path.join(stage, 'docs', 'screenshots'), { recursive: true });
   const out = path.join(OUT_DIR, `${NAME}-install.zip`);

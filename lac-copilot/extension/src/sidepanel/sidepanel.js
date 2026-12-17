@@ -26,6 +26,11 @@
     noteDrafts: {},
     reviewOpen: {},
     lastRenderKey: null,
+    cloud: null, // v0.3.0: trạng thái đồng bộ đám mây (không có token)
+    conflicts: [],
+    devices: null,
+    otp: { email: '', sent: false, busy: false },
+    cloudForm: false,
   };
 
   // ------------------------------------------------------------------ mascot
@@ -98,8 +103,13 @@
 
   async function load() {
     S.tabId = await resolveTabId();
-    const [tv, ov] = await Promise.all([send({ type: M.GET_TAB_VIEW, tabId: S.tabId }), send({ type: M.GET_OVERVIEW })]);
+    const [tv, ov, cs] = await Promise.all([send({ type: M.GET_TAB_VIEW, tabId: S.tabId }), send({ type: M.GET_OVERVIEW }), send({ type: M.CLOUD_STATUS })]);
     if (tv.ok) S.tabView = tv.view;
+    if (cs && cs.ok) S.cloud = cs.status;
+    if (S.view === 'data' && S.cloud && S.cloud.conflicts > 0) {
+      const c = await send({ type: M.CLOUD_CONFLICTS });
+      S.conflicts = c.ok ? c.items : [];
+    } else if (!S.cloud || !S.cloud.conflicts) S.conflicts = [];
     if (ov.ok) {
       S.overview = ov.overview;
       S.settings = ov.overview.settings;
@@ -134,8 +144,9 @@
       chip.textContent = 'Đang tạm dừng';
     } else {
       chip.className = 'chip ok';
-      chip.textContent = 'Đang đồng hành · lưu cục bộ';
+      chip.textContent = cloudActive() ? 'Đang đồng hành' : 'Đang đồng hành · lưu cục bộ';
     }
+    renderSyncChip();
     const consent = document.getElementById('consent');
     consent.hidden = !!s.consentGiven;
     if (!s.consentGiven) {
@@ -168,6 +179,253 @@
         )
       );
     }
+  }
+
+  // ------------------------------------------------------------------ v0.3.0 — đồng bộ đám mây
+  // Màu chip: chỉ "Đã đồng bộ" mới xanh — không bao giờ xanh chỉ vì đã đăng nhập.
+  const SYNC_CHIP_CLASS = {
+    local_only: 'chip', signed_out: 'chip', connecting: 'chip blue', syncing: 'chip blue', synced: 'chip ok', offline: 'chip paused',
+    pending: 'chip sun', conflict: 'chip warn', paused: 'chip paused', reauth: 'chip warn',
+  };
+  function cloudActive() {
+    return !!(S.cloud && S.cloud.configured && S.cloud.state !== 'local_only' && S.cloud.state !== 'signed_out');
+  }
+  function renderSyncChip() {
+    const chip = document.getElementById('syncChip');
+    if (!chip) return;
+    const c = S.cloud;
+    if (!c || !c.configured) {
+      chip.hidden = true;
+      return;
+    }
+    chip.hidden = false;
+    chip.className = SYNC_CHIP_CLASS[c.state] || 'chip';
+    chip.textContent = c.label;
+    chip.title = 'Trạng thái đồng bộ đám mây — xem Cài đặt › Đồng bộ đám mây';
+    chip.setAttribute('data-sync-state', c.state);
+  }
+  async function cloudCall(msg, okText) {
+    const r = await send(msg);
+    if (!r.ok) toast(r.message || 'Không thực hiện được', 4500);
+    else if (okText) toast(okText);
+    await load();
+    return r;
+  }
+  function fmtAgo(t) {
+    return t ? fmtDateTime(t) : '—';
+  }
+
+  function cloudCard() {
+    const c = S.cloud || { configured: false };
+    const sw = (checked, label, desc, onchange, disabled) =>
+      el('label', { class: 'switch' }, el('input', { type: 'checkbox', checked, disabled, onchange }), el('span', {}, el('div', { text: label }), desc ? el('div', { class: 'muted small', text: desc }) : null));
+    const head = el('div', { class: 'card-head' }, el('h2', { text: 'Đồng bộ đám mây (ENGLISH OS)' }), c.configured ? el('span', { class: SYNC_CHIP_CLASS[c.state] || 'chip', id: 'cloud-state', text: c.label }) : null);
+    const intro = el('p', { class: 'muted small', text: 'Mặc định TẮT. Khi bạn đăng nhập ENGLISH OS và bật đồng bộ, dữ liệu học tập (thời gian, phiên, kết quả tổng hợp, ghi chú, kho kiến thức — không có nội dung câu hỏi/đáp án, không có thông tin STUDY4) được gửi tới máy chủ ENGLISH OS của bạn. Có thể tắt bất cứ lúc nào; dữ liệu trên máy luôn được giữ.' });
+    const parts = [head, intro];
+
+    if (!c.configured || S.cloudForm) {
+      const url = el('input', { type: 'url', placeholder: 'https://<mã-dự-án>.supabase.co', value: c.supabaseUrl || '', 'aria-label': 'Địa chỉ máy chủ', id: 'cloud-url' });
+      const key = el('input', { type: 'text', placeholder: 'Khoá publishable (sb_publishable_…)', 'aria-label': 'Khoá publishable', id: 'cloud-key', autocomplete: 'off' });
+      parts.push(
+        el('label', { class: 'field' }, 'Địa chỉ máy chủ', url),
+        el('label', { class: 'field' }, 'Khoá publishable (công khai theo thiết kế)', key),
+        el('p', { class: 'muted small', text: 'KHÔNG dán khoá bí mật, service-role, mật khẩu database hay access token vào đây — extension sẽ từ chối.' }),
+        el('button', {
+          class: 'btn primary',
+          id: 'cloud-save',
+          text: 'Lưu & cấp quyền truy cập máy chủ',
+          onclick: () => {
+            const u = String(url.value || '').trim().replace(/\/+$/, '');
+            // Phải gọi permissions.request NGAY trong thao tác người dùng (không await trước đó).
+            const ask = chrome.permissions && chrome.permissions.request ? chrome.permissions.request({ origins: [u + '/*'] }).catch(() => false) : Promise.resolve(false);
+            ask.then(async (granted) => {
+              if (!granted) return toast('Chưa cấp quyền truy cập máy chủ — đồng bộ vẫn tắt.', 4000);
+              S.cloudForm = false;
+              await cloudCall({ type: M.CLOUD_CONFIGURE, supabaseUrl: u, publishableKey: key.value }, 'Đã lưu cấu hình máy chủ');
+            });
+          },
+        })
+      );
+      return el('div', { class: 'card', id: 'cloud-card' }, parts);
+    }
+
+    if (!c.permission) {
+      parts.push(el('p', { class: 'small', text: 'Extension chưa có quyền truy cập máy chủ đã cấu hình.' }), el('button', {
+        class: 'btn primary',
+        text: 'Cấp quyền truy cập máy chủ',
+        onclick: () => {
+          chrome.permissions.request({ origins: [c.supabaseUrl + '/*'] }).then(() => load(), () => load());
+        },
+      }));
+    }
+
+    if (!c.signedIn) {
+      if (c.state === 'reauth') parts.push(el('p', { class: 'small warn-text', text: 'Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Dữ liệu trên máy vẫn được giữ; hãy đăng nhập lại để đồng bộ tiếp.' }));
+      const email = el('input', { type: 'email', placeholder: 'email@example.com', value: S.otp.email, 'aria-label': 'Email', id: 'cloud-email', autocomplete: 'email' });
+      parts.push(el('label', { class: 'field' }, 'Email tài khoản ENGLISH OS (không phải tài khoản STUDY4)', email));
+      if (!S.otp.sent) {
+        parts.push(el('button', {
+          class: 'btn primary',
+          id: 'cloud-send-otp',
+          text: 'Gửi mã đăng nhập',
+          disabled: S.otp.busy,
+          onclick: async () => {
+            S.otp.email = email.value;
+            S.otp.busy = true;
+            const r = await send({ type: M.CLOUD_REQUEST_OTP, email: email.value });
+            S.otp.busy = false;
+            if (r.ok) {
+              S.otp.sent = true;
+              toast('Đã gửi mã 6 số tới ' + r.emailMasked, 4000);
+            } else toast(r.message || 'Không gửi được mã', 4500);
+            render();
+          },
+        }));
+      } else {
+        const code = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: '6 chữ số', 'aria-label': 'Mã xác nhận', id: 'cloud-otp', autocomplete: 'one-time-code' });
+        const label = el('input', { type: 'text', maxlength: '60', placeholder: 'Ví dụ: Máy ở nhà', 'aria-label': 'Tên thiết bị', id: 'cloud-device-label' });
+        parts.push(
+          el('label', { class: 'field' }, 'Mã xác nhận trong email', code),
+          el('label', { class: 'field' }, 'Tên thiết bị (để bạn nhận ra; không dùng số serial/MAC)', label),
+          el('div', { class: 'row' }, el('button', {
+            class: 'btn primary',
+            id: 'cloud-verify',
+            text: 'Đăng nhập',
+            onclick: async () => {
+              const r = await send({ type: M.CLOUD_VERIFY_OTP, email: S.otp.email, code: code.value, deviceLabel: label.value });
+              if (r.ok) {
+                S.otp = { email: '', sent: false, busy: false };
+                toast('Đã đăng nhập ' + r.emailMasked + '. Đồng bộ vẫn TẮT cho tới khi bạn bật.', 4500);
+              } else toast(r.message || 'Không đăng nhập được', 4500);
+              load();
+            },
+          }), el('button', { class: 'btn', text: 'Nhập lại email', onclick: () => ((S.otp.sent = false), render()) }))
+        );
+      }
+      parts.push(el('button', { class: 'btn small', text: 'Đổi máy chủ', onclick: () => ((S.cloudForm = true), render()) }));
+      return el('div', { class: 'card', id: 'cloud-card' }, parts);
+    }
+
+    const a = c.account || { consent: {} };
+    const p = c.pending || {};
+    if (c.notice && c.notice.kind === 'server_data_deleted') {
+      parts.push(el('div', { class: 'warn-box small', id: 'cloud-notice' }, el('p', { text: `Dữ liệu học tập trên máy chủ đã được xoá toàn bộ (${fmtAgo(c.notice.clearedAt)}). Dữ liệu cũ trên máy này được GIỮ nhưng sẽ không tự gửi lại; chỉ dữ liệu mới được đồng bộ.` }), el('button', { class: 'btn small', text: 'Đã hiểu', onclick: () => cloudCall({ type: M.CLOUD_DISMISS_NOTICE }) })));
+    }
+    if (a.deviceRevoked) parts.push(el('p', { class: 'small warn-text', text: 'Thiết bị này đã bị thu hồi quyền đồng bộ. Dữ liệu trên máy vẫn được giữ nguyên. Đăng xuất rồi đăng nhập lại để đăng ký thiết bị mới.' }));
+    parts.push(
+      el('dl', { class: 'kv' },
+        el('dt', { text: 'Tài khoản' }), el('dd', { text: c.emailMasked || '—' }),
+        el('dt', { text: 'Thiết bị' }), el('dd', { text: a.deviceLabel || '—' }),
+        el('dt', { text: 'Lần đồng bộ gần nhất' }), el('dd', { id: 'cloud-last', text: c.lastRun ? `${fmtAgo(c.lastRun.finishedAt || c.lastRun.at)}${c.lastRun.error ? ' · ' + c.lastRun.error.message : ''}` : 'Chưa đồng bộ' }),
+        el('dt', { text: 'Chờ đồng bộ' }), el('dd', { id: 'cloud-pending', text: `${p.events || 0} sự kiện · ${p.entities || 0} bản ghi` }),
+        el('dt', { text: 'Chỉ trên máy' }), el('dd', { text: `${p.localOnly || 0} sự kiện (lịch sử trước khi bật / ngoài phạm vi)` }),
+        p.dead ? el('dt', { text: 'Lỗi vĩnh viễn' }) : null, p.dead ? el('dd', {}, `${p.dead} sự kiện `, el('button', { class: 'btn small', text: 'Thử lại', onclick: () => cloudCall({ type: M.CLOUD_RETRY_DEAD }, 'Đã đưa lại vào hàng đợi') })) : null
+      ),
+      sw(!!a.consent.activity, 'Đồng bộ hoạt động học tập', 'Phiên học, thời gian, sự kiện tiến độ, kết quả tổng hợp.', (e) => cloudCall({ type: M.CLOUD_SET_CONSENT, scope: 'activity', granted: e.target.checked }, e.target.checked ? 'Đã bật đồng bộ hoạt động' : 'Đã tắt — dừng gửi ngay')),
+      sw(!!a.consent.knowledge, 'Đồng bộ ghi chú & kho kiến thức', 'Ghi chú bạn tự viết, câu cần ôn, kho kiến thức (đồng bộ hai chiều giữa các thiết bị).', (e) => cloudCall({ type: M.CLOUD_SET_CONSENT, scope: 'knowledge', granted: e.target.checked }, e.target.checked ? 'Đã bật đồng bộ kiến thức' : 'Đã tắt — dừng gửi ngay')),
+      sw(!!a.includeHistory, 'Đưa cả lịch sử trên máy lên', 'Mặc định chỉ dữ liệu tạo SAU khi bật đồng bộ. Bật mục này để gửi cả dữ liệu cũ trên máy (không bao giờ gồm dữ liệu của tài khoản khác).', (e) => cloudCall({ type: M.CLOUD_SET_OPTIONS, includeHistory: e.target.checked })),
+      sw(!!a.paused, 'Tạm dừng đồng bộ', 'Giữ đăng nhập nhưng không gửi/nhận gì.', (e) => cloudCall({ type: M.CLOUD_SET_OPTIONS, paused: e.target.checked })),
+      el('div', { class: 'row', style: 'margin-top:6px' },
+        el('button', { class: 'btn primary', id: 'cloud-sync-now', text: 'Đồng bộ ngay', onclick: () => cloudCall({ type: M.CLOUD_SYNC_NOW }) }),
+        el('button', { class: 'btn', id: 'cloud-sign-out', text: 'Đăng xuất', onclick: () => cloudCall({ type: M.CLOUD_SIGN_OUT }, 'Đã đăng xuất. Dữ liệu trên máy vẫn được giữ.') })
+      )
+    );
+
+    const devBox = el('div', { id: 'cloud-devices' });
+    if (S.devices) {
+      devBox.append(el('table', { class: 't' }, el('tbody', {}, S.devices.map((d) => el('tr', {},
+        el('td', {}, el('div', { text: d.label + (d.deviceId === a.deviceId ? ' (máy này)' : '') }), el('div', { class: 'muted small', text: `${d.revokedAt ? 'đã thu hồi' : 'hoạt động'} · gần nhất ${fmtAgo(d.lastSeenAt && Date.parse(d.lastSeenAt))}` })),
+        el('td', {}, d.revokedAt ? null : el('button', { class: 'btn small', text: 'Thu hồi', onclick: async () => {
+          if (!confirm(`Thu hồi thiết bị "${d.label}"? Thiết bị đó sẽ dừng đồng bộ; dữ liệu đã có trên máy chủ giữ nguyên.`)) return;
+          await cloudCall({ type: M.CLOUD_REVOKE_DEVICE, deviceId: d.deviceId }, 'Đã thu hồi');
+          S.devices = null;
+          render();
+        } }))
+      )))));
+    }
+    const exp = c.exportJob;
+    parts.push(el('details', { class: 'privacy' }, el('summary', { text: 'Thiết bị, xuất & xoá dữ liệu trên máy chủ' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Xem thiết bị', onclick: async () => {
+        const r = await send({ type: M.CLOUD_DEVICES });
+        if (!r.ok) return toast(r.message || 'Không tải được', 4000);
+        S.devices = r.items;
+        render();
+      } })),
+      devBox,
+      el('h3', { text: 'Xuất dữ liệu đám mây' }),
+      el('p', { class: 'muted small', text: 'Khác với "Xuất JSON" (sao lưu dữ liệu trên máy): đây là bản sao toàn bộ dữ liệu của bạn trên máy chủ, tải theo từng trang và tiếp tục được nếu bị gián đoạn.' }),
+      el('div', { class: 'row' },
+        el('button', { class: 'btn small', id: 'cloud-export', text: exp && exp.status === 'running' ? `Đang xuất… ${exp.progress ? exp.progress.rows + ' dòng' : ''}` : 'Bắt đầu xuất', disabled: exp && exp.status === 'running', onclick: () => cloudCall({ type: M.CLOUD_EXPORT_START }, 'Đang xuất trong nền') }),
+        exp && exp.status === 'done' ? el('button', { class: 'btn small primary', text: 'Tải file', onclick: async () => {
+          const r = await send({ type: M.CLOUD_EXPORT_GET });
+          if (!r.ok || !r.bundle) return toast('Chưa có bản xuất');
+          download('english-os-cloud-export.json', JSON.stringify(r.bundle, null, 2));
+        } }) : null,
+        exp ? el('button', { class: 'btn small', text: 'Xoá bản xuất trên máy', onclick: () => cloudCall({ type: M.CLOUD_EXPORT_CLEAR }) }) : null
+      ),
+      exp && exp.error ? el('p', { class: 'small warn-text', text: exp.error.message }) : null,
+      el('h3', { text: 'Xoá dữ liệu trên máy chủ' }),
+      el('p', { class: 'muted small', text: 'Xoá toàn bộ dữ liệu học tập của bạn trên máy chủ (giữ tài khoản). KHÔNG xoá dữ liệu trên máy này. Các thiết bị khác sẽ dừng lại và xác nhận trước khi đồng bộ tiếp; dữ liệu đã xoá không tự quay lại. Xoá tài khoản là thao tác riêng (do quản trị máy chủ bật).' }),
+      el('button', { class: 'btn danger small', id: 'cloud-delete-all', text: 'Xoá toàn bộ dữ liệu trên máy chủ', onclick: async () => {
+        const ans = prompt('Gõ XOA MAY CHU để xác nhận xoá toàn bộ dữ liệu học tập trên máy chủ (dữ liệu trên máy này giữ nguyên):');
+        if (ans !== 'XOA MAY CHU') return toast('Đã huỷ');
+        await cloudCall({ type: M.CLOUD_DELETE_SERVER_ALL, confirm: 'DELETE_ALL_MY_LEARNING_DATA' }, 'Đã xoá dữ liệu trên máy chủ');
+      } })
+    ));
+    return el('div', { class: 'card', id: 'cloud-card' }, parts);
+  }
+
+  const CONFLICT_LABEL = {
+    revision_required: 'Bản này đã có trên máy chủ (từ thiết bị khác) với nội dung khác',
+    revision_conflict: 'Bản trên máy chủ đã được sửa ở thiết bị khác trong khi bạn cũng sửa',
+    remote_changed: 'Bản trên máy chủ đã được sửa ở thiết bị khác trong khi bạn cũng sửa',
+    stale_snapshot: 'Bản trên máy cũ hơn bản trên máy chủ',
+    status_regression: 'Trạng thái trên máy lùi so với máy chủ',
+    duplicate_knowledge: 'Trùng một mục kiến thức đã có trên máy chủ',
+    deleted_on_server: 'Bản này đã bị xoá trên máy chủ',
+  };
+  const TYPE_LABEL = { note: 'Ghi chú', review_item: 'Câu cần ôn', knowledge: 'Kiến thức', session: 'Phiên học', result: 'Kết quả' };
+  function entityText(type, r) {
+    if (!r) return '(không có)';
+    if (type === 'note') return r.text || '';
+    if (type === 'review_item') return [r.questionNumber != null ? 'Câu ' + r.questionNumber : null, r.errorCategory, r.status, r.note].filter(Boolean).join(' · ');
+    if (type === 'knowledge') return [r.title, r.note, (r.tags || []).join(', ')].filter(Boolean).join(' · ');
+    return r.testTitle || r.testId || '';
+  }
+
+  /** v0.3.0 — xung đột cần người dùng chọn (không bao giờ tự ghi đè). */
+  function conflictsCard() {
+    if (!S.conflicts || !S.conflicts.length) return null;
+    const act = (id, choice, merged) => cloudCall({ type: M.CLOUD_RESOLVE_CONFLICT, id, choice, merged }, 'Đã xử lý');
+    return el('div', { class: 'card warn-box', id: 'conflicts-card' },
+      el('h2', { text: `Cần xử lý xung đột (${S.conflicts.length})` }),
+      el('p', { class: 'muted small', text: 'LAC không tự chọn bản nào thắng. Chọn cách xử lý cho từng mục; các mục khác vẫn đồng bộ bình thường.' }),
+      S.conflicts.map((c) => el('div', { class: 'conflict', 'data-conflict': c.id },
+        el('div', { class: 'small' }, el('b', { text: TYPE_LABEL[c.type] || c.type }), ' — ', CONFLICT_LABEL[c.reason] || c.reason),
+        el('div', { class: 'muted small', text: 'Trên máy này: ' + entityText(c.type, c.local) }),
+        c.server ? el('div', { class: 'muted small', text: 'Trên máy chủ: ' + entityText(c.type, c.server) }) : null,
+        c.reason === 'deleted_on_server'
+          ? el('div', { class: 'row' },
+              el('button', { class: 'btn small', text: 'Xoá trên máy này', onclick: () => act(c.id, 'delete_local') }),
+              el('button', { class: 'btn small', text: 'Giữ chỉ trên máy này', onclick: () => act(c.id, 'keep_local') }))
+          : el('div', { class: 'row' },
+              el('button', { class: 'btn small', text: 'Giữ bản trên máy', onclick: () => act(c.id, 'local') }),
+              el('button', { class: 'btn small', text: 'Dùng bản máy chủ', onclick: () => act(c.id, 'server') }),
+              ['note', 'review_item', 'knowledge'].includes(c.type) && c.local && c.server
+                ? el('button', { class: 'btn small', text: 'Gộp cả hai', onclick: () => {
+                    const merged = mergeSuggestion(c.type, c.local, c.server);
+                    if (!confirm('Gộp thành:\n\n' + entityText(c.type, merged) + '\n\nDùng bản gộp này?')) return;
+                    act(c.id, 'merge', merged);
+                  } })
+                : null)
+      ))
+    );
+  }
+  function mergeSuggestion(type, local, server) {
+    const join = (a, b) => (a && b && a !== b ? `${a}\n---\n${b}` : a || b || '');
+    if (type === 'note') return { ...server, ...local, text: join(local.text, server.text) };
+    if (type === 'review_item') return { ...server, ...local, note: join(local.note, server.note) || null };
+    return { ...server, ...local, note: join(local.note, server.note) || null, tags: [...new Set([...(local.tags || []), ...(server.tags || [])])].slice(0, 20) };
   }
 
   // ------------------------------------------------------------------ NOW view
@@ -862,8 +1120,8 @@
         'div',
         { class: 'card' },
         el('h2', { text: 'Dữ liệu trên máy của bạn' }),
-        el('div', { class: 'grid2', style: 'margin:8px 0' }, el('div', { class: 'stat' }, el('b', { text: String(q.total || 0) }), el('span', { text: 'sự kiện đã lưu' })), el('div', { class: 'stat' }, el('b', { text: String(q.pending || 0) }), el('span', { text: 'chờ đồng bộ (chưa có máy chủ)' }))),
-        el('p', { class: 'muted small', text: 'LAC không gửi dữ liệu đi đâu: mọi thứ nằm trong trình duyệt này. Đồng bộ với ENGLISH OS chỉ có ở giai đoạn có máy chủ (chưa bật).' }),
+        el('div', { class: 'grid2', style: 'margin:8px 0' }, el('div', { class: 'stat' }, el('b', { text: String(q.total || 0) }), el('span', { text: 'sự kiện đã lưu' })), el('div', { class: 'stat' }, el('b', { text: String(cloudActive() && S.cloud.pending ? S.cloud.pending.total : q.pending || 0) }), el('span', { text: cloudActive() ? 'chờ đồng bộ lên máy chủ' : 'chưa đồng bộ (đồng bộ đám mây đang tắt)' }))),
+        el('p', { class: 'muted small', id: 'data-sync-note', text: cloudActive() ? `Đồng bộ đám mây: ${S.cloud.label}. Dữ liệu vẫn luôn được giữ trên máy này.` : 'Mọi thứ nằm trong trình duyệt này. Đồng bộ với ENGLISH OS chỉ bắt đầu khi bạn đăng nhập và bật (Cài đặt › Đồng bộ đám mây).' }),
         validateBox()
       ),
       el(
@@ -902,6 +1160,7 @@
         ),
         pre
       ),
+      conflictsCard(),
       recentCard(), // lịch sử phiên gần đây (trạng thái tín hiệu + thời điểm cuối)
       el(
         'div',
@@ -937,7 +1196,7 @@
         'div',
         { class: 'card' },
         el('h3', { text: 'Xoá dữ liệu' }),
-        el('p', { class: 'muted small', text: 'Xoá toàn bộ phiên học, sự kiện, ghi chú và kho kiến thức trên máy này. Cài đặt được giữ lại.' }),
+        el('p', { class: 'muted small', text: 'Xoá toàn bộ phiên học, sự kiện, ghi chú và kho kiến thức trên máy này. Cài đặt được giữ lại. KHÔNG xoá dữ liệu trên máy chủ (xem Cài đặt › Đồng bộ đám mây).' }),
         el('button', {
           class: 'btn danger',
           text: 'Xoá toàn bộ dữ liệu cục bộ',
@@ -1019,11 +1278,12 @@
             { class: 'small' },
             el('li', { text: 'Có: thời gian học, loại trang, mã đề/kết quả, số câu đã chọn (không phải đáp án bạn chọn), câu đã đánh dấu, ghi chú bạn tự viết.' }),
             el('li', { text: 'Không: cookie, token, mật khẩu, thông tin tài khoản, nội dung câu hỏi, đáp án, transcript, lời giải, phím bạn gõ.' }),
-            el('li', { text: 'Không gửi gì ra ngoài: không máy chủ, không AI API, không đồng bộ tự động.' }),
+            el('li', { text: 'Mặc định không gửi gì ra ngoài. Chỉ khi bạn đăng nhập ENGLISH OS và bật đồng bộ (bên dưới), dữ liệu học tập mới được gửi tới máy chủ ENGLISH OS của bạn. Không AI API.' }),
             el('li', { text: 'Bạn có thể tạm dừng, rút lại đồng ý, xuất hoặc xoá dữ liệu bất cứ lúc nào (tab Dữ liệu).' })
           )
         )
       ),
+      cloudCard(),
       el(
         'div',
         { class: 'card' },
@@ -1079,7 +1339,7 @@
           el('dt', { text: 'Bộ selector STUDY4' }),
           el('dd', { text: LAC.SelectorConfig.selectorVersion }),
           el('dt', { text: 'Đồng bộ' }),
-          el('dd', { text: 'Tắt (chỉ lưu trên máy)' })
+          el('dd', { text: S.cloud && S.cloud.configured ? S.cloud.label : 'Tắt (chỉ lưu trên máy)' })
         )
       ),
       el(

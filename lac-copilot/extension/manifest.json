@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "LAC AI Copilot",
   "short_name": "LAC Copilot",
-  "version": "0.2.0",
-  "version_name": "0.2.0 (Phase 3 integration & QA)",
-  "description": "Trợ lý học TOEIC của ENGLISH OS – Learn with LAC trên STUDY4. Lưu cục bộ, không gửi dữ liệu ra ngoài.",
+  "version": "0.3.0",
+  "version_name": "0.3.0 (Phase 5 backend, auth & sync)",
+  "description": "Trợ lý học TOEIC của ENGLISH OS – Learn with LAC trên STUDY4. Mặc định lưu cục bộ; đồng bộ đám mây chỉ khi bạn đăng nhập và bật.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "assets/icons/icon-16.png",
@@ -12,7 +12,8 @@
     "48": "assets/icons/icon-48.png",
     "128": "assets/icons/icon-128.png"
   },
-  "permissions": ["storage", "sidePanel"],
+  "permissions": ["storage", "sidePanel", "alarms"],
+  "optional_host_permissions": ["https://*.supabase.co/*", "http://127.0.0.1:54321/*", "http://localhost:54321/*"],
   "background": {
     "service_worker": "src/background/service-worker.js"
   },
@@ -55,6 +56,6 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://*.supabase.co http://127.0.0.1:54321 http://localhost:54321"
   }
 }

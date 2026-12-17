@@ -1,5 +1,19 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.2.0 — 2026-12-17 (Phase 5, chỉ cục bộ — CHƯA áp dụng lên Supabase cloud)
+
+Migration tiến duy nhất `20261217000100_phase5_backend_support.sql`; 9 migration của 0.1.0 không đổi (runner kiểm checksum).
+
+### Thêm
+- Vai trò `eos_api` (NOLOGIN + NOINHERIT, chỉ thành viên `authenticated`) cho backend; LOGIN/mật khẩu đặt thủ công ngoài repo.
+- `change_seq` trên session/result/note/review_item/knowledge/bia mộ + bảng `change_counters` → kéo tăng dần theo người dùng.
+- `api_rate_counters` + `eos.api_rate_hit` (giới hạn tốc độ theo người dùng, cửa sổ cố định, nhất quán giữa các instance).
+- `batch_receipt` trả thêm `revisions`; hàm đọc `pull_entities`, `pull_tombstones`, `get_entity`, `sync_status` (kèm `changeCursor`);
+  chuyển đổi DB → định dạng client cho note/review_item/knowledge.
+- Xuất phân trang `export_manifest` / `export_page` theo `asOf` + thế hệ dữ liệu (`export_generation_changed`).
+- `eos.run_maintenance` (chỉ `service_role`): dọn biên nhận hết hạn + bộ đếm cũ.
+- Test: `060_phase5_support.test.sql` (48) → 208 pgTAP + 30 Node, 238/238 pass trên máy dev. Catalog: 20 bảng, 14 view, 88 hàm.
+
 ## 0.1.0 — 2026-12-17 (Phase 4, chỉ cục bộ, chưa phát hành production)
 
 Phiên bản database độc lập với extension (extension vẫn là lac-copilot v0.2.0, schema dữ liệu client 1.2.0).

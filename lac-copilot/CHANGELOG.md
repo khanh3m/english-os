@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0] — 2026-12-17 · Phase 5 (Backend, Authentication & Auto Sync)
+
+Chỉ kiểm thử cục bộ (unit + DOM + E2E Chromium + tích hợp với backend/DB thật trên stack cục bộ). **Chưa nối Supabase cloud, chưa kiểm thử trên
+STUDY4 thật.** Đồng bộ đám mây mặc định TẮT. Chi tiết: `../docs/phase5/CHANGELOG.md`, `../docs/phase5/SYNC_ARCHITECTURE.md`.
+
+### Thêm
+- `authStore.js`, `authClient.js` (OTP email, refresh single-flight), `apiClient.js`, `batchStore.js`, `cloudSync.js`, `syncPolicy.js`.
+- IndexedDB v2: kho `syncBatches`, `entitySync`, `conflicts`; "Xoá dữ liệu cục bộ" giữ `entitySync` (không nội dung) để dữ liệu đã xoá không bị kéo về lại.
+- Quyền `alarms`; `optional_host_permissions` cho `https://*.supabase.co/*` (+ stack thử nghiệm cục bộ); CSP `connect-src` giới hạn.
+- Side panel: thẻ "Đồng bộ đám mây (ENGLISH OS)", thẻ "Cần xử lý xung đột", chip trạng thái đồng bộ (chỉ xanh khi thật sự đã đồng bộ).
+
+### Sửa
+- Gửi `syncStatus` và `nextSequence` (bắt buộc theo DATA_SCHEMA); cửa sổ đóng tính cả mốc; bỏ qua kéo về khi không có thay đổi.
+
 ## [0.2.0] — 2026-12-16 · Phase 3 (Real-world Integration Testing & QA)
 
 Kiểm thử mức A (unit / mock DOM) và mức B (Chromium + trang STUDY4 giả lập). **Chưa kiểm thử trên STUDY4 thật (mức C)** —

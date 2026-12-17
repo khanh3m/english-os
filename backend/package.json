@@ -1,0 +1,24 @@
+{
+  "name": "english-os-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ENGLISH OS backend v0.1.0 — Supabase Edge Function eos-api (Phase 5). Chạy được trong Deno (edge-runtime) và Node (test).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:down": "node scripts/stack.mjs down",
+    "openapi": "node scripts/gen-openapi.mjs",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "edge:smoke": "node scripts/edge-smoke.mjs",
+    "gateway": "node scripts/gateway.mjs",
+    "bench": "node scripts/bench.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1",
+    "pg": "8.23.1"
+  }
+}

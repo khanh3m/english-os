@@ -1,7 +1,8 @@
-# LAC AI Copilot v0.2.0
+# LAC AI Copilot v0.3.0
 
 Tiện ích Chrome (Manifest V3) đồng hành cùng **ENGLISH OS – Learn with LAC** khi bạn luyện đề TOEIC trên STUDY4.
-Phiên bản 0.2.0 **chỉ lưu dữ liệu trên máy**. Không có máy chủ, không gọi AI API, không gửi dữ liệu ra ngoài.
+Phiên bản 0.3.0 mặc định **chỉ lưu dữ liệu trên máy**. Có thể bật đồng bộ đám mây ENGLISH OS (Supabase) **sau khi** đăng nhập và cấp hai đồng ý riêng —
+mặc định TẮT, chưa nối dự án cloud nào, chưa kiểm thử trên STUDY4 thật. Không gọi AI API. Xem `../docs/phase5/INSTALL_GUIDE.md`.
 
 > **v0.2.0 (Phase 3):** Compatibility Engine (TOEIC / IELTS / layout), nâng cấp dữ liệu có phiên bản, kiểm thử tích hợp & QA — xem [CHANGELOG.md](CHANGELOG.md) và [PHASE3_ACCEPTANCE_REPORT.md](PHASE3_ACCEPTANCE_REPORT.md).
 >
