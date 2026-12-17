@@ -56,7 +56,7 @@ select is((eos.delete_all_my_learning_data('DELETE_ALL_MY_LEARNING_DATA') ->> 'd
 select is((select count(*)::int from eos.knowledge_entries) + (select count(*)::int from eos.learning_events), 0, 'không còn dữ liệu học tập');
 select is((select count(*)::int from eos.consent_records) > 0 and (select count(*)::int from eos.devices) = 1, true, 'giữ hồ sơ, thiết bị, sổ đồng ý');
 select throws_ok($$select eos.ingest_event_batch(pg_temp.dev(), gen_random_uuid(), jsonb_build_array(eos_test.ev(gen_random_uuid(), 1)))$$,
-                 '40P02', 'eos:resync_required', 'thiết bị thế hệ cũ bị chặn → hàng đợi cũ không tái tạo dữ liệu đã xoá');
+                 'EOS10', 'eos:resync_required', 'thiết bị thế hệ cũ bị chặn → hàng đợi cũ không tái tạo dữ liệu đã xoá');
 select is(eos.acknowledge_data_generation(pg_temp.dev()), 2, 'thiết bị xác nhận thế hệ mới');
 
 -- Thu hồi thiết bị.

@@ -280,7 +280,7 @@ begin
     raise exception 'eos:consent_required' using errcode = '42501';
   end if;
   select data_generation into gen from eos.profiles where user_id = p_user_id;
-  if d.data_generation <> gen then raise exception 'eos:resync_required' using errcode = '40P02'; end if;
+  if d.data_generation <> gen then raise exception 'eos:resync_required' using errcode = 'EOS10'; end if;
   if p_batch_id is null then raise exception 'eos:invalid_batch' using errcode = '22023'; end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array' then raise exception 'eos:invalid_batch' using errcode = '22023'; end if;
   n := jsonb_array_length(p_items);

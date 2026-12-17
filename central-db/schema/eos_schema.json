@@ -1,0 +1,5562 @@
+{
+ "format": "english-os-central-db-schema",
+ "dbVersion": "0.1.0",
+ "schema": "eos",
+ "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
+ "meta": [
+  {
+   "key": "client_schema_major",
+   "value": "1"
+  },
+  {
+   "key": "client_schema_max_known",
+   "value": "1.2.0"
+  },
+  {
+   "key": "client_schema_min",
+   "value": "1.0.0"
+  },
+  {
+   "key": "db_version",
+   "value": "0.1.0"
+  },
+  {
+   "key": "sync_max_batch_bytes",
+   "value": "1048576"
+  },
+  {
+   "key": "sync_max_batch_events",
+   "value": "50"
+  },
+  {
+   "key": "sync_max_event_bytes",
+   "value": "65536"
+  },
+  {
+   "key": "sync_receipt_retention_days",
+   "value": "30"
+  }
+ ],
+ "migrations": [
+  {
+   "version": "20261216000100",
+   "name": "eos_foundation"
+  },
+  {
+   "version": "20261216000200",
+   "name": "identity_devices_consent"
+  },
+  {
+   "version": "20261216000300",
+   "name": "learning_store"
+  },
+  {
+   "version": "20261216000400",
+   "name": "results_knowledge"
+  },
+  {
+   "version": "20261216000500",
+   "name": "sync_privacy"
+  },
+  {
+   "version": "20261216000600",
+   "name": "rls_grants"
+  },
+  {
+   "version": "20261216000700",
+   "name": "ingestion"
+  },
+  {
+   "version": "20261216000800",
+   "name": "deletion_export"
+  },
+  {
+   "version": "20261216000900",
+   "name": "analytics_views"
+  }
+ ],
+ "tables": [
+  {
+   "table": "consent_records",
+   "comment": null,
+   "rls": true
+  },
+  {
+   "table": "data_tombstones",
+   "comment": "Chặn bản ghi đã xoá bị tái tạo bởi hàng đợi/thiết bị cũ. Xoá toàn bộ dữ liệu dùng data_generation thay vì tombstone từng dòng.",
+   "rls": true
+  },
+  {
+   "table": "db_meta",
+   "comment": "Phiên bản database (độc lập với phiên bản extension) và dải schema client được hỗ trợ.",
+   "rls": true
+  },
+  {
+   "table": "devices",
+   "comment": "Thiết bị (một cài đặt extension) của người học. Không phải sessionId/instanceId/tabId; không thu serial, MAC hay fingerprint.",
+   "rls": true
+  },
+  {
+   "table": "exam_results",
+   "comment": "Kết quả thi. Một kết quả STUDY4 = một bản ghi theo (user, namespace, resultId) → không đếm một kết quả thành nhiều bài.",
+   "rls": true
+  },
+  {
+   "table": "knowledge_entries",
+   "comment": "Kho kiến thức cá nhân (Knowledge) — nền tảng Learning Memory. Chỉ người dùng tạo; không sao chép đề/transcript/lời giải.",
+   "rls": true
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "comment": null,
+   "rls": true
+  },
+  {
+   "table": "knowledge_tags",
+   "comment": "Thẻ do người dùng đặt, dùng chung giữa nhiều mục kiến thức.",
+   "rls": true
+  },
+  {
+   "table": "learning_events",
+   "comment": "Kho event bất biến. Không bao giờ ghi đè khi gửi lại. client_ts là đồng hồ client (không tuyệt đối); received_at là đồng hồ máy chủ.",
+   "rls": true
+  },
+  {
+   "table": "learning_notes",
+   "comment": "Ghi chú cá nhân do người dùng tự viết (Note).",
+   "rls": true
+  },
+  {
+   "table": "learning_session_instances",
+   "comment": null,
+   "rls": true
+  },
+  {
+   "table": "learning_sessions",
+   "comment": "Ảnh chụp phiên học (Session) đã kiểm tra. tabId/tabIds/lastTabId KHÔNG được lưu (định danh tạm thời của Chrome).",
+   "rls": true
+  },
+  {
+   "table": "learning_time_intervals",
+   "comment": null,
+   "rls": true
+  },
+  {
+   "table": "privacy_requests",
+   "comment": null,
+   "rls": true
+  },
+  {
+   "table": "profiles",
+   "comment": "Hồ sơ người học tối thiểu. Không chứa email, số điện thoại hay định danh STUDY4.",
+   "rls": true
+  },
+  {
+   "table": "review_items",
+   "comment": "Câu cần ôn (ReviewItem) do người dùng tự phân loại lỗi.",
+   "rls": true
+  },
+  {
+   "table": "sync_batches",
+   "comment": "Biên nhận lô đồng bộ. Chỉ tồn tại khi giao dịch ingest đã COMMIT → ack chỉ có thật sau commit. Giữ có hạn (expires_at).",
+   "rls": true
+  },
+  {
+   "table": "sync_receipts",
+   "comment": "Kết quả từng mục trong lô. Không chứa payload — chỉ khoá, kết quả và mã lý do.",
+   "rls": true
+  }
+ ],
+ "columns": [
+  {
+   "table": "consent_records",
+   "column": "consent_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": "gen_random_uuid()",
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "consent_records",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "consent_records",
+   "column": "consent_type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "consent_records",
+   "column": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "consent_records",
+   "column": "policy_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "consent_records",
+   "column": "scope",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'{}'::jsonb",
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "consent_records",
+   "column": "effective_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "consent_records",
+   "column": "revoked_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "consent_records",
+   "column": "device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "consent_records",
+   "column": "recorded_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "clock_timestamp()",
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "consent_records",
+   "column": "record_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "data_tombstones",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "data_tombstones",
+   "column": "entity_type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "data_tombstones",
+   "column": "entity_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "data_tombstones",
+   "column": "deleted_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "data_tombstones",
+   "column": "reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'user_request'::text",
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "data_tombstones",
+   "column": "request_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "db_meta",
+   "column": "key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "db_meta",
+   "column": "value",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "db_meta",
+   "column": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "devices",
+   "column": "device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": "gen_random_uuid()",
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "devices",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "devices",
+   "column": "label",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "devices",
+   "column": "client_kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'lac-copilot-extension'::text",
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "devices",
+   "column": "extension_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "devices",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "devices",
+   "column": "data_generation",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "devices",
+   "column": "registered_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "devices",
+   "column": "last_seen_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "devices",
+   "column": "revoked_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "devices",
+   "column": "revoked_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "exam_results",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "exam_results",
+   "column": "result_uid",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": "gen_random_uuid()",
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "exam_results",
+   "column": "source_namespace",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'study4'::text",
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "exam_results",
+   "column": "external_result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "exam_results",
+   "column": "test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "exam_results",
+   "column": "test_title",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "exam_results",
+   "column": "mode_hint",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "exam_results",
+   "column": "origin",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "exam_results",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "exam_results",
+   "column": "candidate_session_ids",
+   "data_type": "ARRAY",
+   "udt_name": "_uuid",
+   "nullable": false,
+   "column_default": "'{}'::uuid[]",
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "exam_results",
+   "column": "review_session_ids",
+   "data_type": "ARRAY",
+   "udt_name": "_uuid",
+   "nullable": false,
+   "column_default": "'{}'::uuid[]",
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "exam_results",
+   "column": "linked_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "exam_results",
+   "column": "first_seen_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "exam_results",
+   "column": "summary",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "exam_results",
+   "column": "manual_summary",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "exam_results",
+   "column": "summary_status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "exam_results",
+   "column": "tag_stats",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "exam_results",
+   "column": "question_statuses",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "exam_results",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 19
+  },
+  {
+   "table": "exam_results",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 20
+  },
+  {
+   "table": "exam_results",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 21
+  },
+  {
+   "table": "exam_results",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 22
+  },
+  {
+   "table": "exam_results",
+   "column": "client_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 23
+  },
+  {
+   "table": "exam_results",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 24
+  },
+  {
+   "table": "exam_results",
+   "column": "revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 25
+  },
+  {
+   "table": "exam_results",
+   "column": "server_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 26
+  },
+  {
+   "table": "exam_results",
+   "column": "server_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 27
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "knowledge_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "title",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "''::text",
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "title_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": true,
+   "ordinal_position": 5
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "fields",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'{}'::jsonb",
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "note",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "''::text",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "error_category",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_qid",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_question_number",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_part_label",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "mastery_level",
+   "data_type": "smallint",
+   "udt_name": "int2",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "mastery_label",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "mastery_review_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "mastery_last_reviewed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "origin",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'user'::text",
+   "generated": false,
+   "ordinal_position": 19
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 20
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 21
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'1.0.0'::text",
+   "generated": false,
+   "ordinal_position": 22
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 23
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "client_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 24
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 25
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 26
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "server_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 27
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "server_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 28
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "column": "knowledge_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "column": "tag_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "column": "position",
+   "data_type": "smallint",
+   "udt_name": "int2",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "knowledge_tags",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "knowledge_tags",
+   "column": "tag_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": "gen_random_uuid()",
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "knowledge_tags",
+   "column": "label",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "knowledge_tags",
+   "column": "label_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": true,
+   "ordinal_position": 4
+  },
+  {
+   "table": "knowledge_tags",
+   "column": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_events",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "learning_events",
+   "column": "event_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "learning_events",
+   "column": "idempotency_key",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "learning_events",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "learning_events",
+   "column": "sequence",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_events",
+   "column": "global_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "learning_events",
+   "column": "imported_global_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "learning_events",
+   "column": "local_seq",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "learning_events",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "learning_events",
+   "column": "selector_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "learning_events",
+   "column": "event_type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "learning_events",
+   "column": "client_ts",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "learning_events",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "learning_events",
+   "column": "test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "learning_events",
+   "column": "result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "learning_events",
+   "column": "page_type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "learning_events",
+   "column": "instance_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "learning_events",
+   "column": "source",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "learning_events",
+   "column": "payload",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 19
+  },
+  {
+   "table": "learning_events",
+   "column": "content_hash",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 20
+  },
+  {
+   "table": "learning_events",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 21
+  },
+  {
+   "table": "learning_events",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 22
+  },
+  {
+   "table": "learning_events",
+   "column": "device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 23
+  },
+  {
+   "table": "learning_events",
+   "column": "batch_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 24
+  },
+  {
+   "table": "learning_events",
+   "column": "received_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 25
+  },
+  {
+   "table": "learning_notes",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "learning_notes",
+   "column": "note_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "learning_notes",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "learning_notes",
+   "column": "test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "learning_notes",
+   "column": "result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_notes",
+   "column": "scope",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "learning_notes",
+   "column": "qid",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "learning_notes",
+   "column": "question_number",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "learning_notes",
+   "column": "body",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "learning_notes",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "learning_notes",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "learning_notes",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "learning_notes",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "learning_notes",
+   "column": "client_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "learning_notes",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "learning_notes",
+   "column": "revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "learning_notes",
+   "column": "server_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "learning_notes",
+   "column": "server_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "instance_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "started_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "last_seen_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "ended_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "has_time",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "has_intervals",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "intervals_approximate",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "visible_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "learning_session_instances",
+   "column": "estimated_focused_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "learning_sessions",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "learning_sessions",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "learning_sessions",
+   "column": "kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "learning_sessions",
+   "column": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "learning_sessions",
+   "column": "start_kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_sessions",
+   "column": "end_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "learning_sessions",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "learning_sessions",
+   "column": "selector_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "learning_sessions",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "learning_sessions",
+   "column": "client_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "learning_sessions",
+   "column": "started_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "learning_sessions",
+   "column": "last_seen_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "learning_sessions",
+   "column": "ended_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "learning_sessions",
+   "column": "test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "learning_sessions",
+   "column": "test_title",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "learning_sessions",
+   "column": "mode",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "learning_sessions",
+   "column": "layout",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "learning_sessions",
+   "column": "part_ids",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "nullable": false,
+   "column_default": "'{}'::text[]",
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "learning_sessions",
+   "column": "exam_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 19
+  },
+  {
+   "table": "learning_sessions",
+   "column": "time_limit_min",
+   "data_type": "numeric",
+   "udt_name": "numeric",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 20
+  },
+  {
+   "table": "learning_sessions",
+   "column": "tracking_level",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 21
+  },
+  {
+   "table": "learning_sessions",
+   "column": "exam_started",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 22
+  },
+  {
+   "table": "learning_sessions",
+   "column": "reload_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 23
+  },
+  {
+   "table": "learning_sessions",
+   "column": "concurrent_with",
+   "data_type": "ARRAY",
+   "udt_name": "_uuid",
+   "nullable": false,
+   "column_default": "'{}'::uuid[]",
+   "generated": false,
+   "ordinal_position": 24
+  },
+  {
+   "table": "learning_sessions",
+   "column": "link_candidates",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'[]'::jsonb",
+   "generated": false,
+   "ordinal_position": 25
+  },
+  {
+   "table": "learning_sessions",
+   "column": "result_candidates",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'[]'::jsonb",
+   "generated": false,
+   "ordinal_position": 26
+  },
+  {
+   "table": "learning_sessions",
+   "column": "study4_restore_used",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 27
+  },
+  {
+   "table": "learning_sessions",
+   "column": "progress",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 28
+  },
+  {
+   "table": "learning_sessions",
+   "column": "marked_questions",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 29
+  },
+  {
+   "table": "learning_sessions",
+   "column": "current_part",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 30
+  },
+  {
+   "table": "learning_sessions",
+   "column": "parts_visited",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "nullable": false,
+   "column_default": "'{}'::text[]",
+   "generated": false,
+   "ordinal_position": 31
+  },
+  {
+   "table": "learning_sessions",
+   "column": "submit",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 32
+  },
+  {
+   "table": "learning_sessions",
+   "column": "result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 33
+  },
+  {
+   "table": "learning_sessions",
+   "column": "linked_exam_session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 34
+  },
+  {
+   "table": "learning_sessions",
+   "column": "review_pages",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "nullable": false,
+   "column_default": "'{}'::text[]",
+   "generated": false,
+   "ordinal_position": 35
+  },
+  {
+   "table": "learning_sessions",
+   "column": "compat",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 36
+  },
+  {
+   "table": "learning_sessions",
+   "column": "wall_clock_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 37
+  },
+  {
+   "table": "learning_sessions",
+   "column": "visible_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 38
+  },
+  {
+   "table": "learning_sessions",
+   "column": "hidden_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 39
+  },
+  {
+   "table": "learning_sessions",
+   "column": "interaction_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 40
+  },
+  {
+   "table": "learning_sessions",
+   "column": "audio_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 41
+  },
+  {
+   "table": "learning_sessions",
+   "column": "idle_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 42
+  },
+  {
+   "table": "learning_sessions",
+   "column": "estimated_focused_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 43
+  },
+  {
+   "table": "learning_sessions",
+   "column": "suspended_ms",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 44
+  },
+  {
+   "table": "learning_sessions",
+   "column": "time_is_estimate",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 45
+  },
+  {
+   "table": "learning_sessions",
+   "column": "intervals_approximate",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 46
+  },
+  {
+   "table": "learning_sessions",
+   "column": "time_extra",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 47
+  },
+  {
+   "table": "learning_sessions",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 48
+  },
+  {
+   "table": "learning_sessions",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 49
+  },
+  {
+   "table": "learning_sessions",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 50
+  },
+  {
+   "table": "learning_sessions",
+   "column": "revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 51
+  },
+  {
+   "table": "learning_sessions",
+   "column": "server_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 52
+  },
+  {
+   "table": "learning_sessions",
+   "column": "server_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 53
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "instance_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "interval_kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "starts_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "ends_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "learning_time_intervals",
+   "column": "approximate",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "privacy_requests",
+   "column": "request_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": "gen_random_uuid()",
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "privacy_requests",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "privacy_requests",
+   "column": "request_type",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "privacy_requests",
+   "column": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "privacy_requests",
+   "column": "requested_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "privacy_requests",
+   "column": "completed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "privacy_requests",
+   "column": "affected",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'{}'::jsonb",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "profiles",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "profiles",
+   "column": "display_name",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "profiles",
+   "column": "preferred_language",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'vi'::text",
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "profiles",
+   "column": "timezone",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'Asia/Ho_Chi_Minh'::text",
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "profiles",
+   "column": "learning_preferences",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": false,
+   "column_default": "'{}'::jsonb",
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "profiles",
+   "column": "data_generation",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "profiles",
+   "column": "data_cleared_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "profiles",
+   "column": "created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "profiles",
+   "column": "updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "review_items",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "review_items",
+   "column": "review_item_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "review_items",
+   "column": "session_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "review_items",
+   "column": "result_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "review_items",
+   "column": "test_id",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "review_items",
+   "column": "qid",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "review_items",
+   "column": "question_number",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "review_items",
+   "column": "part_label",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "review_items",
+   "column": "sources",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "nullable": false,
+   "column_default": "'{}'::text[]",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "review_items",
+   "column": "error_category",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "review_items",
+   "column": "note",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "''::text",
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "review_items",
+   "column": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "review_items",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "review_items",
+   "column": "test_data_reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "review_items",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "review_items",
+   "column": "client_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "review_items",
+   "column": "client_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
+  },
+  {
+   "table": "review_items",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 18
+  },
+  {
+   "table": "review_items",
+   "column": "revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "1",
+   "generated": false,
+   "ordinal_position": 19
+  },
+  {
+   "table": "review_items",
+   "column": "server_created_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 20
+  },
+  {
+   "table": "review_items",
+   "column": "server_updated_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 21
+  },
+  {
+   "table": "sync_batches",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "sync_batches",
+   "column": "batch_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "sync_batches",
+   "column": "device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "sync_batches",
+   "column": "batch_kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'events'::text",
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "sync_batches",
+   "column": "request_hash",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "sync_batches",
+   "column": "item_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "sync_batches",
+   "column": "accepted_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "sync_batches",
+   "column": "duplicate_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "sync_batches",
+   "column": "rejected_count",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": "0",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "sync_batches",
+   "column": "received_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "sync_batches",
+   "column": "expires_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "sync_receipts",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "sync_receipts",
+   "column": "batch_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "sync_receipts",
+   "column": "item_index",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "sync_receipts",
+   "column": "item_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "sync_receipts",
+   "column": "outcome",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "sync_receipts",
+   "column": "reason",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "sync_receipts",
+   "column": "retryable",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "sync_receipts",
+   "column": "ignored_fields",
+   "data_type": "ARRAY",
+   "udt_name": "_text",
+   "nullable": false,
+   "column_default": "'{}'::text[]",
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "sync_receipts",
+   "column": "current_revision",
+   "data_type": "integer",
+   "udt_name": "int4",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 9
+  }
+ ],
+ "constraints": [
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_check",
+   "type": "c",
+   "definition": "CHECK (((status = 'revoked'::text) = (revoked_at IS NOT NULL)))"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_consent_type_check",
+   "type": "c",
+   "definition": "CHECK ((consent_type = ANY (ARRAY['local_tracking'::text, 'remote_sync_activity'::text, 'remote_sync_knowledge'::text, 'optional_analytics'::text, 'ai_processing'::text])))"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (consent_id)"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_policy_version_check",
+   "type": "c",
+   "definition": "CHECK ((policy_version ~ '^[0-9A-Za-z._-]{1,40}$'::text))"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_scope_check",
+   "type": "c",
+   "definition": "CHECK (((jsonb_typeof(scope) = 'object'::text) AND (pg_column_size(scope) <= 2048) AND eos.is_safe_json(scope)))"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_status_check",
+   "type": "c",
+   "definition": "CHECK ((status = ANY (ARRAY['granted'::text, 'revoked'::text])))"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_user_id_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (device_id)"
+  },
+  {
+   "table": "eos.consent_records",
+   "name": "consent_records_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.data_tombstones",
+   "name": "data_tombstones_entity_key_check",
+   "type": "c",
+   "definition": "CHECK (((char_length(entity_key) >= 1) AND (char_length(entity_key) <= 80)))"
+  },
+  {
+   "table": "eos.data_tombstones",
+   "name": "data_tombstones_entity_type_check",
+   "type": "c",
+   "definition": "CHECK ((entity_type = ANY (ARRAY['session'::text, 'event'::text, 'result'::text, 'note'::text, 'review_item'::text, 'knowledge'::text])))"
+  },
+  {
+   "table": "eos.data_tombstones",
+   "name": "data_tombstones_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, entity_type, entity_key)"
+  },
+  {
+   "table": "eos.data_tombstones",
+   "name": "data_tombstones_reason_check",
+   "type": "c",
+   "definition": "CHECK ((reason ~ '^[a-z0-9_]{1,40}$'::text))"
+  },
+  {
+   "table": "eos.data_tombstones",
+   "name": "data_tombstones_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.db_meta",
+   "name": "db_meta_key_check",
+   "type": "c",
+   "definition": "CHECK ((key ~ '^[a-z_]{1,40}$'::text))"
+  },
+  {
+   "table": "eos.db_meta",
+   "name": "db_meta_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (key)"
+  },
+  {
+   "table": "eos.db_meta",
+   "name": "db_meta_value_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(value) <= 200))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_client_kind_check",
+   "type": "c",
+   "definition": "CHECK ((client_kind = 'lac-copilot-extension'::text))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_data_generation_check",
+   "type": "c",
+   "definition": "CHECK ((data_generation >= 1))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_extension_version_check",
+   "type": "c",
+   "definition": "CHECK ((extension_version ~ '^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$'::text))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_label_check",
+   "type": "c",
+   "definition": "CHECK ((((char_length(label) >= 1) AND (char_length(label) <= 60)) AND (label !~ '[[:cntrl:]<>]'::text)))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (device_id)"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_revoked_reason_check",
+   "type": "c",
+   "definition": "CHECK (((revoked_reason IS NULL) OR (char_length(revoked_reason) <= 120)))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_user_id_device_id_key",
+   "type": "u",
+   "definition": "UNIQUE (user_id, device_id)"
+  },
+  {
+   "table": "eos.devices",
+   "name": "devices_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_candidate_session_ids_check",
+   "type": "c",
+   "definition": "CHECK ((cardinality(candidate_session_ids) <= 5))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_check",
+   "type": "c",
+   "definition": "CHECK (((source_namespace = 'study4'::text) = (external_result_id IS NOT NULL)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_check1",
+   "type": "c",
+   "definition": "CHECK (((source_namespace <> 'study4'::text) OR (test_id IS NOT NULL)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_external_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((external_result_id IS NULL) OR eos.is_study4_id(external_result_id)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_manual_summary_check",
+   "type": "c",
+   "definition": "CHECK (((manual_summary IS NULL) OR (eos.result_summary_error(manual_summary) IS NULL)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_mode_hint_check",
+   "type": "c",
+   "definition": "CHECK (((mode_hint IS NULL) OR (mode_hint = ANY (ARRAY['PRACTICE'::text, 'FULL'::text]))))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_origin_check",
+   "type": "c",
+   "definition": "CHECK ((origin = ANY (ARRAY['submitted'::text, 'observed'::text, 'observed_review'::text, 'user_linked'::text, 'manual'::text, 'imported'::text])))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, result_uid)"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_question_statuses_check",
+   "type": "c",
+   "definition": "CHECK (((question_statuses IS NULL) OR ((jsonb_typeof(question_statuses) = 'object'::text) AND (pg_column_size(question_statuses) <= 262144))))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_review_session_ids_check",
+   "type": "c",
+   "definition": "CHECK ((cardinality(review_session_ids) <= 30))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_revision_check",
+   "type": "c",
+   "definition": "CHECK ((revision >= 1))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_source_namespace_check",
+   "type": "c",
+   "definition": "CHECK ((source_namespace = ANY (ARRAY['study4'::text, 'manual'::text])))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_summary_check",
+   "type": "c",
+   "definition": "CHECK ((eos.result_summary_error(summary) IS NULL))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_summary_status_check",
+   "type": "c",
+   "definition": "CHECK ((summary_status = ANY (ARRAY['not_collected'::text, 'collected'::text, 'manual'::text])))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_tag_stats_check",
+   "type": "c",
+   "definition": "CHECK (((tag_stats IS NULL) OR ((jsonb_typeof(tag_stats) = 'object'::text) AND (pg_column_size(tag_stats) <= 131072) AND eos.is_safe_json(tag_stats))))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_test_title_check",
+   "type": "c",
+   "definition": "CHECK (((test_title IS NULL) OR (char_length(test_title) <= 300)))"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.exam_results",
+   "name": "exam_results_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_error_category_check",
+   "type": "c",
+   "definition": "CHECK (((error_category IS NULL) OR (char_length(error_category) <= 40)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_fields_check",
+   "type": "c",
+   "definition": "CHECK ((eos.knowledge_fields_error(fields) IS NULL))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_mastery_label_check",
+   "type": "c",
+   "definition": "CHECK (((mastery_label IS NULL) OR (mastery_label = ANY (ARRAY['Mới gặp'::text, 'Đã xem'::text, 'Đang làm quen'::text, 'Khá quen'::text, 'Tự tin'::text, 'Vững vàng'::text]))))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_mastery_level_check",
+   "type": "c",
+   "definition": "CHECK (((mastery_level >= 0) AND (mastery_level <= 5)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_mastery_review_count_check",
+   "type": "c",
+   "definition": "CHECK (((mastery_review_count IS NULL) OR ((mastery_review_count >= 0) AND (mastery_review_count <= 1000000))))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_note_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(note) <= 3000))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_origin_check",
+   "type": "c",
+   "definition": "CHECK ((origin = 'user'::text))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, knowledge_id)"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_revision_check",
+   "type": "c",
+   "definition": "CHECK ((revision >= 1))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_source_part_label_check",
+   "type": "c",
+   "definition": "CHECK (((source_part_label IS NULL) OR (char_length(source_part_label) <= 80)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_source_qid_check",
+   "type": "c",
+   "definition": "CHECK (((source_qid IS NULL) OR eos.is_study4_id(source_qid)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_source_question_number_check",
+   "type": "c",
+   "definition": "CHECK (((source_question_number IS NULL) OR ((source_question_number >= 0) AND (source_question_number <= 1000000000))))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_source_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((source_result_id IS NULL) OR eos.is_study4_id(source_result_id)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_source_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((source_test_id IS NULL) OR eos.is_study4_id(source_test_id)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_title_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(title) <= 200))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_type_check",
+   "type": "c",
+   "definition": "CHECK ((type = ANY (ARRAY['vocabulary'::text, 'grammar'::text, 'collocation'::text, 'paraphrase'::text, 'tip'::text, 'errorPattern'::text, 'personalNote'::text])))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
+  },
+  {
+   "table": "eos.knowledge_entry_tags",
+   "name": "knowledge_entry_tags_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, knowledge_id, tag_id)"
+  },
+  {
+   "table": "eos.knowledge_entry_tags",
+   "name": "knowledge_entry_tags_position_check",
+   "type": "c",
+   "definition": "CHECK (((\"position\" >= 0) AND (\"position\" <= 9)))"
+  },
+  {
+   "table": "eos.knowledge_entry_tags",
+   "name": "knowledge_entry_tags_user_id_knowledge_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, knowledge_id) REFERENCES eos.knowledge_entries(user_id, knowledge_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_entry_tags",
+   "name": "knowledge_entry_tags_user_id_knowledge_id_position_key",
+   "type": "u",
+   "definition": "UNIQUE (user_id, knowledge_id, \"position\")"
+  },
+  {
+   "table": "eos.knowledge_entry_tags",
+   "name": "knowledge_entry_tags_user_id_tag_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, tag_id) REFERENCES eos.knowledge_tags(user_id, tag_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_tags",
+   "name": "knowledge_tags_label_check",
+   "type": "c",
+   "definition": "CHECK ((((char_length(label) >= 1) AND (char_length(label) <= 40)) AND (label !~ '[[:cntrl:]<>]'::text)))"
+  },
+  {
+   "table": "eos.knowledge_tags",
+   "name": "knowledge_tags_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, tag_id)"
+  },
+  {
+   "table": "eos.knowledge_tags",
+   "name": "knowledge_tags_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_tags",
+   "name": "knowledge_tags_user_id_label_key_key",
+   "type": "u",
+   "definition": "UNIQUE (user_id, label_key)"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_check",
+   "type": "c",
+   "definition": "CHECK ((idempotency_key = event_id))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_content_hash_check",
+   "type": "c",
+   "definition": "CHECK ((content_hash ~ '^[0-9a-f]{64}$'::text))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_event_type_check",
+   "type": "c",
+   "definition": "CHECK ((event_type = ANY (eos.event_types())))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_global_seq_check",
+   "type": "c",
+   "definition": "CHECK (((global_seq >= 1) AND (global_seq <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_imported_global_seq_check",
+   "type": "c",
+   "definition": "CHECK (((imported_global_seq IS NULL) OR ((imported_global_seq >= 0) AND (imported_global_seq <= '1000000000000'::bigint))))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_local_seq_check",
+   "type": "c",
+   "definition": "CHECK (((local_seq IS NULL) OR ((local_seq >= 0) AND (local_seq <= 1000000000))))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_page_type_check",
+   "type": "c",
+   "definition": "CHECK (((page_type IS NULL) OR (page_type = ANY (eos.page_types()))))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_payload_check",
+   "type": "c",
+   "definition": "CHECK ((eos.payload_error(payload) IS NULL))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, event_id)"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id)))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_selector_version_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(selector_version) <= 80))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_sequence_check",
+   "type": "c",
+   "definition": "CHECK (((sequence >= 1) AND (sequence <= 1000000000)))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_source_check",
+   "type": "c",
+   "definition": "CHECK (((source IS NULL) OR (source = ANY (ARRAY['content'::text, 'outbox'::text, 'background'::text, 'sidepanel'::text, 'import'::text]))))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_user_id_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, device_id) REFERENCES eos.devices(user_id, device_id)"
+  },
+  {
+   "table": "eos.learning_events",
+   "name": "learning_events_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_body_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(body) <= 5000))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, note_id)"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_qid_check",
+   "type": "c",
+   "definition": "CHECK (((qid IS NULL) OR eos.is_study4_id(qid)))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_question_number_check",
+   "type": "c",
+   "definition": "CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000))))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id)))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_revision_check",
+   "type": "c",
+   "definition": "CHECK ((revision >= 1))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_scope_check",
+   "type": "c",
+   "definition": "CHECK ((scope = ANY (ARRAY['session'::text, 'question'::text])))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.learning_notes",
+   "name": "learning_notes_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
+  },
+  {
+   "table": "eos.learning_session_instances",
+   "name": "learning_session_instances_estimated_focused_ms_check",
+   "type": "c",
+   "definition": "CHECK (((estimated_focused_ms IS NULL) OR ((estimated_focused_ms >= 0) AND (estimated_focused_ms <= '1000000000000'::bigint))))"
+  },
+  {
+   "table": "eos.learning_session_instances",
+   "name": "learning_session_instances_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, session_id, instance_id)"
+  },
+  {
+   "table": "eos.learning_session_instances",
+   "name": "learning_session_instances_user_id_session_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, session_id) REFERENCES eos.learning_sessions(user_id, session_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.learning_session_instances",
+   "name": "learning_session_instances_visible_ms_check",
+   "type": "c",
+   "definition": "CHECK (((visible_ms IS NULL) OR ((visible_ms >= 0) AND (visible_ms <= '1000000000000'::bigint))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_audio_ms_check",
+   "type": "c",
+   "definition": "CHECK (((audio_ms >= 0) AND (audio_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_check",
+   "type": "c",
+   "definition": "CHECK (((ended_at IS NULL) OR (started_at IS NULL) OR (ended_at >= started_at)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_compat_check",
+   "type": "c",
+   "definition": "CHECK ((eos.compat_error(compat) IS NULL))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_concurrent_with_check",
+   "type": "c",
+   "definition": "CHECK ((cardinality(concurrent_with) <= 200))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_current_part_check",
+   "type": "c",
+   "definition": "CHECK (((current_part IS NULL) OR (char_length(current_part) <= 80)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_end_reason_check",
+   "type": "c",
+   "definition": "CHECK (((end_reason IS NULL) OR (char_length(end_reason) <= 60)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_estimated_focused_ms_check",
+   "type": "c",
+   "definition": "CHECK (((estimated_focused_ms >= 0) AND (estimated_focused_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_exam_key_check",
+   "type": "c",
+   "definition": "CHECK (((exam_key IS NULL) OR (char_length(exam_key) <= 300)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_hidden_ms_check",
+   "type": "c",
+   "definition": "CHECK (((hidden_ms >= 0) AND (hidden_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_idle_ms_check",
+   "type": "c",
+   "definition": "CHECK (((idle_ms >= 0) AND (idle_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_interaction_ms_check",
+   "type": "c",
+   "definition": "CHECK (((interaction_ms >= 0) AND (interaction_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_kind_check",
+   "type": "c",
+   "definition": "CHECK ((kind = ANY (ARRAY['EXAM'::text, 'REVIEW'::text, 'VISIT'::text, 'PERSONAL'::text])))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_layout_check",
+   "type": "c",
+   "definition": "CHECK (((layout IS NULL) OR (char_length(layout) <= 40)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_link_candidates_check",
+   "type": "c",
+   "definition": "CHECK (((jsonb_typeof(link_candidates) = 'array'::text) AND (jsonb_array_length(link_candidates) <= 200) AND (pg_column_size(link_candidates) <= 32768) AND eos.is_safe_json(link_candidates)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_marked_questions_check",
+   "type": "c",
+   "definition": "CHECK (((marked_questions IS NULL) OR ((jsonb_typeof(marked_questions) = 'object'::text) AND (pg_column_size(marked_questions) <= 262144))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_mode_check",
+   "type": "c",
+   "definition": "CHECK (((mode IS NULL) OR (mode = ANY (ARRAY['PRACTICE'::text, 'FULL'::text]))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_part_ids_check",
+   "type": "c",
+   "definition": "CHECK (((cardinality(part_ids) <= 20) AND eos.all_match(part_ids, '^[0-9]{1,15}$'::text)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_parts_visited_check",
+   "type": "c",
+   "definition": "CHECK ((cardinality(parts_visited) <= 50))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, session_id)"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_progress_check",
+   "type": "c",
+   "definition": "CHECK (((progress IS NULL) OR ((jsonb_typeof(progress) = 'object'::text) AND (pg_column_size(progress) <= 2048) AND eos.is_safe_json(progress))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_reload_count_check",
+   "type": "c",
+   "definition": "CHECK (((reload_count >= 0) AND (reload_count <= 1000000)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_result_candidates_check",
+   "type": "c",
+   "definition": "CHECK (((jsonb_typeof(result_candidates) = 'array'::text) AND (jsonb_array_length(result_candidates) <= 5) AND (pg_column_size(result_candidates) <= 8192) AND eos.is_safe_json(result_candidates)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_review_pages_check",
+   "type": "c",
+   "definition": "CHECK (((cardinality(review_pages) <= 2) AND (review_pages <@ ARRAY['RESULT'::text, 'REVIEW'::text])))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_revision_check",
+   "type": "c",
+   "definition": "CHECK ((revision >= 1))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_selector_version_check",
+   "type": "c",
+   "definition": "CHECK (((selector_version IS NULL) OR (char_length(selector_version) <= 80)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_start_kind_check",
+   "type": "c",
+   "definition": "CHECK ((start_kind = ANY (ARRAY['NEW'::text, 'RELOAD'::text, 'BACK_FORWARD'::text, 'BFCACHE'::text, 'RESTORED_STATE'::text])))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_status_check",
+   "type": "c",
+   "definition": "CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUBMIT_PENDING'::text, 'COMPLETED'::text, 'INTERRUPTED'::text, 'ENDED'::text])))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_submit_check",
+   "type": "c",
+   "definition": "CHECK (((submit IS NULL) OR ((jsonb_typeof(submit) = 'object'::text) AND (pg_column_size(submit) <= 16384) AND eos.is_safe_json(submit))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_suspended_ms_check",
+   "type": "c",
+   "definition": "CHECK (((suspended_ms >= 0) AND (suspended_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_test_title_check",
+   "type": "c",
+   "definition": "CHECK (((test_title IS NULL) OR (char_length(test_title) <= 300)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_time_extra_check",
+   "type": "c",
+   "definition": "CHECK (((time_extra IS NULL) OR ((jsonb_typeof(time_extra) = 'object'::text) AND (pg_column_size(time_extra) <= 4096) AND eos.is_safe_json(time_extra))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_time_limit_min_check",
+   "type": "c",
+   "definition": "CHECK (((time_limit_min IS NULL) OR ((time_limit_min >= (0)::numeric) AND (time_limit_min <= (1000)::numeric))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_tracking_level_check",
+   "type": "c",
+   "definition": "CHECK (((tracking_level IS NULL) OR (tracking_level = ANY (ARRAY['full'::text, 'time_only'::text]))))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_visible_ms_check",
+   "type": "c",
+   "definition": "CHECK (((visible_ms >= 0) AND (visible_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_sessions",
+   "name": "learning_sessions_wall_clock_ms_check",
+   "type": "c",
+   "definition": "CHECK (((wall_clock_ms >= 0) AND (wall_clock_ms <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.learning_time_intervals",
+   "name": "learning_time_intervals_check",
+   "type": "c",
+   "definition": "CHECK ((ends_at >= starts_at))"
+  },
+  {
+   "table": "eos.learning_time_intervals",
+   "name": "learning_time_intervals_check1",
+   "type": "c",
+   "definition": "CHECK (((ends_at - starts_at) <= '24:00:00'::interval))"
+  },
+  {
+   "table": "eos.learning_time_intervals",
+   "name": "learning_time_intervals_interval_kind_check",
+   "type": "c",
+   "definition": "CHECK ((interval_kind = ANY (ARRAY['visible'::text, 'focus'::text])))"
+  },
+  {
+   "table": "eos.learning_time_intervals",
+   "name": "learning_time_intervals_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, session_id, instance_id, interval_kind, starts_at)"
+  },
+  {
+   "table": "eos.learning_time_intervals",
+   "name": "learning_time_intervals_user_id_session_id_instance_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, session_id, instance_id) REFERENCES eos.learning_session_instances(user_id, session_id, instance_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_affected_check",
+   "type": "c",
+   "definition": "CHECK (((jsonb_typeof(affected) = 'object'::text) AND (pg_column_size(affected) <= 2048) AND eos.is_safe_json(affected)))"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_check",
+   "type": "c",
+   "definition": "CHECK ((((status = 'completed'::text) = (completed_at IS NOT NULL)) OR (status = 'failed'::text)))"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (request_id)"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_request_type_check",
+   "type": "c",
+   "definition": "CHECK ((request_type = ANY (ARRAY['export'::text, 'delete_selected'::text, 'delete_all'::text, 'revoke_device'::text, 'delete_account'::text])))"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_status_check",
+   "type": "c",
+   "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'completed'::text, 'failed'::text])))"
+  },
+  {
+   "table": "eos.privacy_requests",
+   "name": "privacy_requests_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE SET NULL"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_data_generation_check",
+   "type": "c",
+   "definition": "CHECK ((data_generation >= 1))"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_display_name_check",
+   "type": "c",
+   "definition": "CHECK (((display_name IS NULL) OR (((char_length(display_name) >= 1) AND (char_length(display_name) <= 80)) AND (display_name !~ '[[:cntrl:]<>]'::text))))"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_learning_preferences_check",
+   "type": "c",
+   "definition": "CHECK (((jsonb_typeof(learning_preferences) = 'object'::text) AND (pg_column_size(learning_preferences) <= 4096) AND eos.is_safe_json(learning_preferences)))"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id)"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_preferred_language_check",
+   "type": "c",
+   "definition": "CHECK ((preferred_language ~ '^[a-z]{2}(-[A-Z]{2})?$'::text))"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_timezone_check",
+   "type": "c",
+   "definition": "CHECK (((char_length(timezone) >= 1) AND (char_length(timezone) <= 64)))"
+  },
+  {
+   "table": "eos.profiles",
+   "name": "profiles_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_error_category_check",
+   "type": "c",
+   "definition": "CHECK (((error_category IS NULL) OR (error_category = ANY (ARRAY['VOCABULARY'::text, 'GRAMMAR'::text, 'PARAPHRASE'::text, 'TRAP'::text, 'LISTENING_MISS'::text, 'READING_MISS'::text, 'TIME_PRESSURE'::text, 'CARELESS'::text, 'GUESS'::text, 'OTHER'::text]))))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_note_check",
+   "type": "c",
+   "definition": "CHECK ((char_length(note) <= 2000))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_part_label_check",
+   "type": "c",
+   "definition": "CHECK (((part_label IS NULL) OR (char_length(part_label) <= 80)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, review_item_id)"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_qid_check",
+   "type": "c",
+   "definition": "CHECK (((qid IS NULL) OR eos.is_study4_id(qid)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_question_number_check",
+   "type": "c",
+   "definition": "CHECK (((question_number IS NULL) OR ((question_number >= 0) AND (question_number <= 1000000000))))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_result_id_check",
+   "type": "c",
+   "definition": "CHECK (((result_id IS NULL) OR eos.is_study4_id(result_id)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_review_item_id_check",
+   "type": "c",
+   "definition": "CHECK (((char_length(review_item_id) <= 80) AND (review_item_id ~ '^[0-9A-Za-z-]{1,40}:[0-9A-Za-z]{1,20}$'::text)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_revision_check",
+   "type": "c",
+   "definition": "CHECK ((revision >= 1))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_sources_check",
+   "type": "c",
+   "definition": "CHECK (((cardinality(sources) <= 5) AND (sources <@ ARRAY['marked'::text, 'wrong'::text, 'unanswered'::text, 'manual'::text, 'saved'::text])))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_status_check",
+   "type": "c",
+   "definition": "CHECK ((status = ANY (ARRAY['todo'::text, 'done'::text])))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_test_data_reason_check",
+   "type": "c",
+   "definition": "CHECK (((test_data_reason IS NULL) OR (char_length(test_data_reason) <= 60)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_test_id_check",
+   "type": "c",
+   "definition": "CHECK (((test_id IS NULL) OR eos.is_study4_id(test_id)))"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.review_items",
+   "name": "review_items_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_accepted_count_check",
+   "type": "c",
+   "definition": "CHECK ((accepted_count >= 0))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_batch_kind_check",
+   "type": "c",
+   "definition": "CHECK ((batch_kind = ANY (ARRAY['events'::text, 'session'::text, 'result'::text, 'note'::text, 'review_item'::text, 'knowledge'::text])))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_check",
+   "type": "c",
+   "definition": "CHECK ((expires_at > received_at))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_duplicate_count_check",
+   "type": "c",
+   "definition": "CHECK ((duplicate_count >= 0))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_item_count_check",
+   "type": "c",
+   "definition": "CHECK (((item_count >= 0) AND (item_count <= 50)))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, batch_id)"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_rejected_count_check",
+   "type": "c",
+   "definition": "CHECK ((rejected_count >= 0))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_request_hash_check",
+   "type": "c",
+   "definition": "CHECK ((request_hash ~ '^[0-9a-f]{64}$'::text))"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_user_id_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.sync_batches",
+   "name": "sync_batches_user_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_check",
+   "type": "c",
+   "definition": "CHECK ((((outcome = 'rejected'::text) = (reason IS NOT NULL)) OR (outcome = 'unchanged'::text)))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_ignored_fields_check",
+   "type": "c",
+   "definition": "CHECK ((cardinality(ignored_fields) <= 60))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_item_index_check",
+   "type": "c",
+   "definition": "CHECK (((item_index >= 0) AND (item_index <= 49)))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_item_key_check",
+   "type": "c",
+   "definition": "CHECK (((item_key IS NULL) OR (char_length(item_key) <= 80)))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_outcome_check",
+   "type": "c",
+   "definition": "CHECK ((outcome = ANY (ARRAY['accepted'::text, 'duplicate'::text, 'unchanged'::text, 'rejected'::text])))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, batch_id, item_index)"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_reason_check",
+   "type": "c",
+   "definition": "CHECK (((reason IS NULL) OR (reason ~ '^[A-Za-z0-9_:.-]{1,120}$'::text)))"
+  },
+  {
+   "table": "eos.sync_receipts",
+   "name": "sync_receipts_user_id_batch_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, batch_id) REFERENCES eos.sync_batches(user_id, batch_id) ON DELETE CASCADE"
+  }
+ ],
+ "indexes": [
+  {
+   "table": "consent_records",
+   "name": "consent_records_pkey",
+   "definition": "CREATE UNIQUE INDEX consent_records_pkey ON eos.consent_records USING btree (consent_id)"
+  },
+  {
+   "table": "consent_records",
+   "name": "consent_user_type_idx",
+   "definition": "CREATE INDEX consent_user_type_idx ON eos.consent_records USING btree (user_id, consent_type, effective_at DESC, record_seq DESC)"
+  },
+  {
+   "table": "data_tombstones",
+   "name": "data_tombstones_pkey",
+   "definition": "CREATE UNIQUE INDEX data_tombstones_pkey ON eos.data_tombstones USING btree (user_id, entity_type, entity_key)"
+  },
+  {
+   "table": "db_meta",
+   "name": "db_meta_pkey",
+   "definition": "CREATE UNIQUE INDEX db_meta_pkey ON eos.db_meta USING btree (key)"
+  },
+  {
+   "table": "devices",
+   "name": "devices_pkey",
+   "definition": "CREATE UNIQUE INDEX devices_pkey ON eos.devices USING btree (device_id)"
+  },
+  {
+   "table": "devices",
+   "name": "devices_user_id_device_id_key",
+   "definition": "CREATE UNIQUE INDEX devices_user_id_device_id_key ON eos.devices USING btree (user_id, device_id)"
+  },
+  {
+   "table": "devices",
+   "name": "devices_user_last_seen_idx",
+   "definition": "CREATE INDEX devices_user_last_seen_idx ON eos.devices USING btree (user_id, last_seen_at DESC)"
+  },
+  {
+   "table": "exam_results",
+   "name": "exam_results_external_uq",
+   "definition": "CREATE UNIQUE INDEX exam_results_external_uq ON eos.exam_results USING btree (user_id, source_namespace, external_result_id) WHERE (external_result_id IS NOT NULL)"
+  },
+  {
+   "table": "exam_results",
+   "name": "exam_results_pkey",
+   "definition": "CREATE UNIQUE INDEX exam_results_pkey ON eos.exam_results USING btree (user_id, result_uid)"
+  },
+  {
+   "table": "exam_results",
+   "name": "exam_results_user_first_seen_idx",
+   "definition": "CREATE INDEX exam_results_user_first_seen_idx ON eos.exam_results USING btree (user_id, first_seen_at DESC)"
+  },
+  {
+   "table": "exam_results",
+   "name": "exam_results_user_session_idx",
+   "definition": "CREATE INDEX exam_results_user_session_idx ON eos.exam_results USING btree (user_id, session_id) WHERE (session_id IS NOT NULL)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_entries_pkey",
+   "definition": "CREATE UNIQUE INDEX knowledge_entries_pkey ON eos.knowledge_entries USING btree (user_id, knowledge_id)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_user_source_session_idx",
+   "definition": "CREATE INDEX knowledge_user_source_session_idx ON eos.knowledge_entries USING btree (user_id, source_session_id) WHERE (source_session_id IS NOT NULL)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_user_title_key_idx",
+   "definition": "CREATE INDEX knowledge_user_title_key_idx ON eos.knowledge_entries USING btree (user_id, type, title_key) WHERE (title_key <> ''::text)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_user_type_idx",
+   "definition": "CREATE INDEX knowledge_user_type_idx ON eos.knowledge_entries USING btree (user_id, type, client_updated_at DESC)"
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "name": "knowledge_entry_tags_pkey",
+   "definition": "CREATE UNIQUE INDEX knowledge_entry_tags_pkey ON eos.knowledge_entry_tags USING btree (user_id, knowledge_id, tag_id)"
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "name": "knowledge_entry_tags_tag_idx",
+   "definition": "CREATE INDEX knowledge_entry_tags_tag_idx ON eos.knowledge_entry_tags USING btree (user_id, tag_id)"
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "name": "knowledge_entry_tags_user_id_knowledge_id_position_key",
+   "definition": "CREATE UNIQUE INDEX knowledge_entry_tags_user_id_knowledge_id_position_key ON eos.knowledge_entry_tags USING btree (user_id, knowledge_id, \"position\")"
+  },
+  {
+   "table": "knowledge_tags",
+   "name": "knowledge_tags_pkey",
+   "definition": "CREATE UNIQUE INDEX knowledge_tags_pkey ON eos.knowledge_tags USING btree (user_id, tag_id)"
+  },
+  {
+   "table": "knowledge_tags",
+   "name": "knowledge_tags_user_id_label_key_key",
+   "definition": "CREATE UNIQUE INDEX knowledge_tags_user_id_label_key_key ON eos.knowledge_tags USING btree (user_id, label_key)"
+  },
+  {
+   "table": "learning_events",
+   "name": "learning_events_device_seq_idx",
+   "definition": "CREATE INDEX learning_events_device_seq_idx ON eos.learning_events USING btree (user_id, device_id, global_seq)"
+  },
+  {
+   "table": "learning_events",
+   "name": "learning_events_pkey",
+   "definition": "CREATE UNIQUE INDEX learning_events_pkey ON eos.learning_events USING btree (user_id, event_id)"
+  },
+  {
+   "table": "learning_events",
+   "name": "learning_events_session_seq_idx",
+   "definition": "CREATE INDEX learning_events_session_seq_idx ON eos.learning_events USING btree (user_id, session_id, sequence)"
+  },
+  {
+   "table": "learning_events",
+   "name": "learning_events_user_client_ts_idx",
+   "definition": "CREATE INDEX learning_events_user_client_ts_idx ON eos.learning_events USING btree (user_id, client_ts)"
+  },
+  {
+   "table": "learning_notes",
+   "name": "learning_notes_pkey",
+   "definition": "CREATE UNIQUE INDEX learning_notes_pkey ON eos.learning_notes USING btree (user_id, note_id)"
+  },
+  {
+   "table": "learning_notes",
+   "name": "learning_notes_user_result_idx",
+   "definition": "CREATE INDEX learning_notes_user_result_idx ON eos.learning_notes USING btree (user_id, result_id) WHERE (result_id IS NOT NULL)"
+  },
+  {
+   "table": "learning_notes",
+   "name": "learning_notes_user_session_idx",
+   "definition": "CREATE INDEX learning_notes_user_session_idx ON eos.learning_notes USING btree (user_id, session_id)"
+  },
+  {
+   "table": "learning_session_instances",
+   "name": "learning_session_instances_pkey",
+   "definition": "CREATE UNIQUE INDEX learning_session_instances_pkey ON eos.learning_session_instances USING btree (user_id, session_id, instance_id)"
+  },
+  {
+   "table": "learning_sessions",
+   "name": "learning_sessions_one_completed_exam_per_result",
+   "definition": "CREATE UNIQUE INDEX learning_sessions_one_completed_exam_per_result ON eos.learning_sessions USING btree (user_id, result_id) WHERE ((kind = 'EXAM'::text) AND (status = 'COMPLETED'::text) AND (result_id IS NOT NULL))"
+  },
+  {
+   "table": "learning_sessions",
+   "name": "learning_sessions_pkey",
+   "definition": "CREATE UNIQUE INDEX learning_sessions_pkey ON eos.learning_sessions USING btree (user_id, session_id)"
+  },
+  {
+   "table": "learning_sessions",
+   "name": "learning_sessions_user_started_idx",
+   "definition": "CREATE INDEX learning_sessions_user_started_idx ON eos.learning_sessions USING btree (user_id, started_at DESC)"
+  },
+  {
+   "table": "learning_sessions",
+   "name": "learning_sessions_user_test_idx",
+   "definition": "CREATE INDEX learning_sessions_user_test_idx ON eos.learning_sessions USING btree (user_id, test_id) WHERE (test_id IS NOT NULL)"
+  },
+  {
+   "table": "learning_time_intervals",
+   "name": "learning_time_intervals_pkey",
+   "definition": "CREATE UNIQUE INDEX learning_time_intervals_pkey ON eos.learning_time_intervals USING btree (user_id, session_id, instance_id, interval_kind, starts_at)"
+  },
+  {
+   "table": "learning_time_intervals",
+   "name": "learning_time_intervals_user_kind_start_idx",
+   "definition": "CREATE INDEX learning_time_intervals_user_kind_start_idx ON eos.learning_time_intervals USING btree (user_id, interval_kind, starts_at)"
+  },
+  {
+   "table": "privacy_requests",
+   "name": "privacy_requests_pkey",
+   "definition": "CREATE UNIQUE INDEX privacy_requests_pkey ON eos.privacy_requests USING btree (request_id)"
+  },
+  {
+   "table": "privacy_requests",
+   "name": "privacy_requests_user_idx",
+   "definition": "CREATE INDEX privacy_requests_user_idx ON eos.privacy_requests USING btree (user_id, requested_at DESC)"
+  },
+  {
+   "table": "profiles",
+   "name": "profiles_pkey",
+   "definition": "CREATE UNIQUE INDEX profiles_pkey ON eos.profiles USING btree (user_id)"
+  },
+  {
+   "table": "review_items",
+   "name": "review_items_pkey",
+   "definition": "CREATE UNIQUE INDEX review_items_pkey ON eos.review_items USING btree (user_id, review_item_id)"
+  },
+  {
+   "table": "review_items",
+   "name": "review_items_user_session_idx",
+   "definition": "CREATE INDEX review_items_user_session_idx ON eos.review_items USING btree (user_id, session_id)"
+  },
+  {
+   "table": "review_items",
+   "name": "review_items_user_updated_idx",
+   "definition": "CREATE INDEX review_items_user_updated_idx ON eos.review_items USING btree (user_id, client_updated_at DESC)"
+  },
+  {
+   "table": "sync_batches",
+   "name": "sync_batches_device_idx",
+   "definition": "CREATE INDEX sync_batches_device_idx ON eos.sync_batches USING btree (user_id, device_id, received_at DESC)"
+  },
+  {
+   "table": "sync_batches",
+   "name": "sync_batches_expires_idx",
+   "definition": "CREATE INDEX sync_batches_expires_idx ON eos.sync_batches USING btree (expires_at)"
+  },
+  {
+   "table": "sync_batches",
+   "name": "sync_batches_pkey",
+   "definition": "CREATE UNIQUE INDEX sync_batches_pkey ON eos.sync_batches USING btree (user_id, batch_id)"
+  },
+  {
+   "table": "sync_receipts",
+   "name": "sync_receipts_pkey",
+   "definition": "CREATE UNIQUE INDEX sync_receipts_pkey ON eos.sync_receipts USING btree (user_id, batch_id, item_index)"
+  }
+ ],
+ "policies": [
+  {
+   "table": "consent_records",
+   "name": "consent_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "data_tombstones",
+   "name": "tombstones_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "db_meta",
+   "name": "db_meta_read",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "true",
+   "with_check": null
+  },
+  {
+   "table": "devices",
+   "name": "devices_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "exam_results",
+   "name": "results_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "name": "entry_tags_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "knowledge_tags",
+   "name": "tags_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "learning_events",
+   "name": "events_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "learning_notes",
+   "name": "notes_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "learning_session_instances",
+   "name": "instances_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "learning_sessions",
+   "name": "sessions_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "learning_time_intervals",
+   "name": "intervals_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "privacy_requests",
+   "name": "privacy_requests_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "profiles",
+   "name": "profiles_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "profiles",
+   "name": "profiles_update_own",
+   "cmd": "UPDATE",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": "(user_id = ( SELECT auth.uid() AS uid))"
+  },
+  {
+   "table": "review_items",
+   "name": "review_items_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "sync_batches",
+   "name": "batches_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
+   "table": "sync_receipts",
+   "name": "receipts_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  }
+ ],
+ "views": [
+  {
+   "view": "v_completed_exam_sessions",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_consent_current",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_error_category_frequency",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_knowledge_added_daily",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_knowledge_duplicates",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_learning_time_daily",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_learning_time_monthly",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_learning_time_weekly",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_practice_accuracy",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_practice_accuracy_summary",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_review_activity_daily",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_time_completeness",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_time_intervals_by_day",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_time_union_by_day",
+   "options": "security_invoker=true"
+  }
+ ],
+ "functions": [
+  {
+   "name": "acknowledge_data_generation",
+   "args": "p_device_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "all_match",
+   "args": "p text[], p_pattern text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "apply_snapshot",
+   "args": "p_user_id uuid, p_device_id uuid, p_type text, p_row jsonb, p_base_revision integer, OUT outcome text, OUT reason text, OUT current_revision integer",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "assert_active_device",
+   "args": "p_user_id uuid, p_device_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "batch_receipt",
+   "args": "p_user_id uuid, p_batch_id uuid, p_replayed boolean",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "begin_sync_batch",
+   "args": "p_user_id uuid, p_device_id uuid, p_batch_id uuid, p_kind text, p_items jsonb, p_consent text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "classify_schema_version",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "compat_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "delete_all_my_learning_data",
+   "args": "p_confirm text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "delete_my_account_data",
+   "args": "p_confirm text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "delete_my_records",
+   "args": "p_entity_type text, p_keys text[]",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "ensure_profile",
+   "args": "p_user_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "entity_table",
+   "args": "p_type text, OUT tbl text, OUT key_col text, OUT consent text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "event_allowed_keys",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "event_types",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "export_my_data",
+   "args": "",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_bool",
+   "args": "o jsonb, k text, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_enum",
+   "args": "o jsonb, k text, p_values text[], p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_int",
+   "args": "o jsonb, k text, p_min numeric, p_max numeric, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_ms",
+   "args": "o jsonb, k text, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_num",
+   "args": "o jsonb, k text, p_min numeric, p_max numeric",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_object_keys",
+   "args": "o jsonb, p_path text, p_allowed text[]",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_s4id",
+   "args": "o jsonb, k text, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_text",
+   "args": "o jsonb, k text, p_max integer, p_required boolean, p_pattern text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_text_array",
+   "args": "o jsonb, k text, p_max_items integer, p_max_len integer, p_pattern text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_uuid",
+   "args": "o jsonb, k text, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "f_uuid_array",
+   "args": "o jsonb, k text, p_max_items integer",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "field_status_values",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "filter_top_keys",
+   "args": "o jsonb, p_allowed text[], p_schema_version text, OUT filtered jsonb, OUT ignored text[]",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "finish_sync_batch",
+   "args": "p_user_id uuid, p_batch_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "has_active_consent",
+   "args": "p_user_id uuid, p_type text",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "ingest_entity_snapshots",
+   "args": "p_device_id uuid, p_batch_id uuid, p_entity_type text, p_records jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "ingest_event_batch",
+   "args": "p_device_id uuid, p_batch_id uuid, p_events jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "is_client_uuid",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "is_forbidden_key",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "is_safe_json",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "is_safe_key",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "is_schema_version",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "is_study4_id",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "item_key",
+   "args": "p jsonb, k text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "json_ms",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "json_text",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "json_text_array",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "jsonb_sha256",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_fields_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_title_key",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "map_event",
+   "args": "p_ev jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_intervals",
+   "args": "a jsonb, p_path text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_knowledge",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_note",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_result",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_review_item",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_session",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "map_time_stats",
+   "args": "t jsonb, p_path text, p_required boolean",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "meta_int",
+   "args": "p_key text",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "ms_to_ts",
+   "args": "p numeric",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "page_types",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "payload_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "purge_expired_sync_batches",
+   "args": "p_now timestamp with time zone",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "record_consent",
+   "args": "p_type text, p_granted boolean, p_policy_version text, p_scope jsonb, p_device_id uuid",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "register_device",
+   "args": "p_label text, p_extension_version text, p_schema_version text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "reject",
+   "args": "p_reason text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "replace_knowledge_tags",
+   "args": "p_user_id uuid, p_knowledge_id uuid, p_tags jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "replace_session_children",
+   "args": "p_user_id uuid, p_session_id uuid, p_children jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "require_user",
+   "args": "",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "result_summary_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "revoke_device",
+   "args": "p_device_id uuid, p_reason text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "safe_json_error",
+   "args": "p jsonb, p_depth integer",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "trg_consent_append_only",
+   "args": "",
+   "security_definer": false,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "trg_profiles_validate",
+   "args": "",
+   "security_definer": false,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "try_timestamptz",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "upsert_my_profile",
+   "args": "p_display_name text, p_timezone text, p_preferred_language text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  }
+ ],
+ "tableGrants": [
+  {
+   "table": "consent_records",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "consent_records",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "data_tombstones",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "data_tombstones",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "db_meta",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "db_meta",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "devices",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "devices",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "exam_results",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "exam_results",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "knowledge_entries",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "knowledge_entries",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "knowledge_entry_tags",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "knowledge_tags",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "knowledge_tags",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "learning_events",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "learning_events",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "learning_notes",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "learning_notes",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "learning_session_instances",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "learning_session_instances",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "learning_sessions",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "learning_sessions",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "learning_time_intervals",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "learning_time_intervals",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "privacy_requests",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "privacy_requests",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "profiles",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "profiles",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "review_items",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "review_items",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "sync_batches",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "sync_batches",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "sync_receipts",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "sync_receipts",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "v_completed_exam_sessions",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_completed_exam_sessions",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_consent_current",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_consent_current",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
+   "table": "v_error_category_frequency",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_error_category_frequency",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_knowledge_added_daily",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_knowledge_added_daily",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_knowledge_duplicates",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_knowledge_duplicates",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_daily",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_daily",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_monthly",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_monthly",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_weekly",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_learning_time_weekly",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_practice_accuracy",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_practice_accuracy",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_practice_accuracy_summary",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_practice_accuracy_summary",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_review_activity_daily",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_review_activity_daily",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_completeness",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_completeness",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_intervals_by_day",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_intervals_by_day",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_union_by_day",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_time_union_by_day",
+   "grantee": "service_role",
+   "privileges": "SELECT"
+  }
+ ]
+}
