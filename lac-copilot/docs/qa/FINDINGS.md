@@ -140,3 +140,13 @@ qua Playwright. FE2 mong không có console error nhưng nhận 404 sau khi các
 Mở lại trang gốc localhost:8787 trên B, quan sát Network.responseReceived qua CDP thấy GET /favicon.ico 404.
 Không thấy lỗi đăng nhập hay dữ liệu do request này. Đề xuất khai báo icon nội bộ hoặc xử lý riêng đường dẫn
 favicon, giữ 404 cho file ngoài allowlist. Chạy FE2 và FE4 làm regression. Độc lập với FE3 bị policy chặn.
+
+## Tái kiểm Development · f1450473c2784e990909ec4e1e88d0b207f831f7
+
+[Biên bản và các bước tái hiện](IPV-02-03-f145047.md). Không mở ID mới.
+
+- QA-01 và QA-02 vẫn FIXED — VERIFIED trên 0.3.1. Probe nâng cấp từ 3b61dc5 giữ nguyên 32 bản ghi và làm sạch email cũ sau hai lượt khởi động trong Node.
+- QA-03 OPEN — CONFIRMED. 18/19 event được nhận, event có t/z thường còn ở máy dưới trạng thái dead.
+- QA-04 OPEN — CONFIRMED. Benchmark trên PostgreSQL Debian ghi nhãn Docker.
+- QA-05 OPEN — CONFIRMED. FE2 console 404 và launcher trả 404 cho favicon.
+- Chrome cập nhật tại chỗ BLOCKED khi chờ service worker. Windows native NOT TESTED. SF1–4 PASS trong Linux.
