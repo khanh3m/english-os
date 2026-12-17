@@ -602,3 +602,12 @@ mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên má
   V3.7 HTML không đổi (`e0b50920…eaf5`).
 - ✅ (15:25 UTC) Người dùng xác nhận gói mới chạy được V3.7 trên Windows thật → bản sửa `serve-frontend.mjs` đã được xác nhận trên Windows.
   Đăng nhập V3.7 + xem lịch sử (phần còn lại của S8): ⏸ chưa thấy dấu hiệu phía máy chủ (chỉ có lượt `read` theo chu kỳ của extension; số dòng không đổi).
+
+### 16.3 S8 — V3.7 Connected đăng nhập và đọc lịch sử (Computer Use trên máy người dùng; Claude kiểm phía máy chủ 15:33 UTC)
+- `auth.sessions`: phiên Auth mới lúc **15:29:32 UTC** (đăng nhập OTP thứ 2, từ V3.7) — tổng 2 phiên (extension + V3.7).
+- Bộ đếm API đã xác thực: 15:29 (2 `read`), **15:30 (28 `read`)**, 15:31 (6 `read`) → V3.7 gọi `/v1/*` bằng JWT hợp lệ từ origin `http://127.0.0.1:8787`
+  (CORS cho phép; nếu CORS chặn, trình duyệt không gửi được yêu cầu có header `authorization`, máy chủ không đếm).
+- 15:30: **6 yêu cầu `write`**. V3.7 chỉ gửi yêu cầu ghi khi người dùng bấm nút; `eos.profiles.updated_at` = 15:30:14 → là `PATCH /v1/me`
+  (nút "Lưu hồ sơ"). Không có đồng ý mới (`consent_records` vẫn 1), không thu hồi thiết bị, không xoá (`data_tombstones`/`privacy_requests` = 0).
+- Số dòng dữ liệu học tập không đổi: phiên 2, sự kiện 7, kết quả 1.
+- Hiển thị "Mock TOEIC Test A" trên trang lịch sử và Console không lỗi: ⏸ chờ báo cáo/ảnh chụp của Computer Use (máy chủ không thấy được giao diện).
