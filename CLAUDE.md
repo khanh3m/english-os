@@ -1,0 +1,54 @@
+# CLAUDE.md — ENGLISH OS – Learn with LAC
+
+Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
+
+## Cấu trúc repo
+| Đường dẫn | Là gì | Trạng thái |
+|---|---|---|
+| `english-os-v3.6-animated-lac.html` | Ứng dụng baseline (V3.6) | **Không sửa, không thay thế.** SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89` |
+| `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
+| `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.2.0** (schema dữ liệu client 1.2.0) | Phase 3 — CONDITIONAL PASS, **chưa kiểm thử trên STUDY4 thật** |
+| `central-db/` | ENGLISH OS Central Database **v0.1.0** (PostgreSQL/Supabase-compatible) | Phase 4 — **chỉ cục bộ** |
+
+## Ranh giới phase
+- Phase 2/2.1/3: extension thu thập dữ liệu học tập **cục bộ** (IndexedDB), không gửi ra ngoài.
+- Phase 4: database trung tâm, RLS, hàm nhập/xoá/xuất, test — **không** có backend HTTP, **không** đồng bộ từ xa, **không** production.
+- Phase 5 (chưa bắt đầu): backend + adapter đồng bộ theo `central-db/docs/PHASE5_BACKEND_CONTRACT.md`. Không làm việc của Phase 5 khi chưa có yêu cầu.
+- Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
+
+## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
+- Schema `eos`, không mở qua PostgREST. RLS trên mọi bảng; `authenticated` chỉ SELECT dòng `user_id = auth.uid()`; **mọi ghi** qua hàm
+  `SECURITY DEFINER` có `set search_path = ''` và tên đầy đủ schema; `anon` không có quyền gì.
+- Danh tính = `auth.uid()` (Supabase Auth). **Không bao giờ** tin `user_id` trong payload client; không dùng định danh tài khoản STUDY4 làm định danh người dùng.
+- Event chỉ-thêm, idempotency ở DB `(user_id, event_id)`; trùng → `duplicate`; cùng id khác nội dung → `event_conflict` (không ghi đè).
+- Ack chỉ được tạo **sau khi giao dịch commit**.
+- Unknown giữ `NULL`, không bao giờ thành 0. Không lưu điểm quy đổi chưa xác minh.
+
+## Quyền sở hữu dữ liệu và quyền riêng tư
+- Mặc định **không** cấp đồng ý; đồng bộ hoạt động và đồng bộ kiến thức là hai đồng ý riêng; sổ đồng ý chỉ-thêm.
+- Không thu thập cookie, token, mật khẩu, email, userId STUDY4, nội dung phím gõ, hidden input nhạy cảm; không gọi API riêng tư của STUDY4.
+- Xoá dữ liệu cục bộ **không** tự xoá dữ liệu máy chủ; dữ liệu đã xoá **không** tự khôi phục.
+- Test chỉ dùng **dữ liệu tổng hợp**. Không xử lý dữ liệu học tập thật trong test tự động.
+
+## Quy tắc migration
+- Migration ở `central-db/supabase/migrations/`, tên `YYYYMMDDHHMMSS_<mô_tả>.sql`, mỗi file một giao dịch.
+- **Không sửa migration đã áp dụng** (runner kiểm checksum) — luôn viết migration tiến mới.
+- Không giải quyết sự cố migration bằng cách reset database có dữ liệu. `reset` chỉ dành cho database test `eos_*`.
+- Mỗi bảng mới: bật RLS, policy SELECT theo chủ sở hữu, không grant ghi trực tiếp, cập nhật test nhóm A/B và tài liệu catalog
+  (`node scripts/gen-contract-mapping.mjs`, `npm run schema:export`).
+
+## Bí mật và GitHub
+- Không commit `.env`, khoá service-role, mật khẩu thật, access token, dump database hay bản xuất dữ liệu cá nhân.
+- Không đưa khoá service-role vào extension/trình duyệt.
+- Không tạo dự án Supabase production, không deploy, không dùng hạ tầng trả phí khi chưa có phê duyệt rõ ràng của người dùng.
+- Làm việc trên nhánh tính năng; PR xếp chồng theo phase (`claude/zen-darwin-ww7sa7` ← `feature/phase3-integration` ← `feature/phase4-central-database`).
+- **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
+
+## Kiểm thử
+- Extension: `cd lac-copilot && npm test` (unit + DOM + E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (160 pgTAP + 30 Node).
+- Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.
+
+## Trung thực khi báo cáo
+- **Không bịa** kết quả test, số đo hiệu năng, triển khai hay thao tác GitHub. Ghi rõ: đã chạy thật / chỉ kiểm tra tĩnh / chưa kiểm thử / chờ phê duyệt.
+- Không tuyên bố đã kiểm thử trên STUDY4 khi chỉ chạy fixture/mock. Không tuyên bố sẵn sàng production.
