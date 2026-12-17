@@ -18,6 +18,11 @@ function audit(bundle) {
   if (!validate(bundle)) return ['schema:' + validate.errors[0].keyword];
   const { data, counts } = bundle;
   const issues = new Set();
+  const seq = new Set();
+  for (const event of data.events) {
+    if (seq.has(event.globalSeq)) issues.add('events:duplicate-globalSeq');
+    seq.add(event.globalSeq);
+  }
   const sessions = new Set(data.sessions.map(s => s.sessionId));
   for (const [name, key] of Object.entries(keys)) {
     const rows = data[name];

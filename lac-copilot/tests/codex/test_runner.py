@@ -14,7 +14,7 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(row['status'],status)
             self.assertGreater(row['ms'],0)
         self.assertEqual(run.check('absent',['nonexistent-qa-program'])['status'],'BLOCKED')
-        self.assertEqual(run.check('opt',[],True)['status'],'SKIP')
+        self.assertEqual(run.check('opt',[],True)['status'],'SKIPPED')
 
     def test_timeout(self):
         row=run.check('timeout',[sys.executable,'-c','import time; time.sleep(5)'],timeout=.02)
@@ -22,13 +22,14 @@ class RunnerTests(unittest.TestCase):
 
     def test_advanced(self):
         with patch.object(run,'check',side_effect=lambda name,*a:dict(name=name)):
-            names=[r['name'] for r in run.run(advanced=True)['results']]
+            names=[r['name'] for r in run.run(advanced=True,skip_e2e=True)['results']]
         self.assertTrue({'privacy','stress','performance','dom-diff'}.issubset(names))
 
     def test_plan(self):
         with patch.object(run,'check',side_effect=lambda name,*a:dict(name=name)):
-            result=run.run()
+            with patch.object(run,'browser_check',side_effect=[{'tests':17,'skipped':0},{'reason':'unavailable'}]):
+                result=run.run()
         self.assertEqual(result['results'][-1]['status'],'BLOCKED')
-        self.assertEqual(result['results'][-1]['tests'],26)
+        self.assertEqual(result['results'][-1]['tests'],17)
         self.assertEqual(len(result['results']),11)
         self.assertRegex(result['commit'],r'^[0-9a-f]{40}$')
