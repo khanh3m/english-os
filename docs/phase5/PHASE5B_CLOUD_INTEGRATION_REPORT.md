@@ -501,3 +501,51 @@ Dữ liệu: `lac-copilot/tests/fixtures/sample-import-39997781.json` (SHA-256 `
 | S9 | Tắt "Đưa cả lịch sử trên máy lên"; (khuyến nghị) "Xoá toàn bộ dữ liệu trên máy chủ" để tài khoản sạch trước STUDY4 thật | `learning_* ` = 0, `data_tombstones`/`privacy_requests` tăng |
 
 Kiểm thử STUDY4 thật (E7) **chỉ** bắt đầu sau khi S1–S9 đạt **và** người dùng phê duyệt rõ ràng việc đồng bộ dữ liệu học tập thật.
+
+## 15. Tiến độ S1–S4 và bản sửa lỗi extension v0.3.1 (2026-12-17)
+
+### 15.1 S1–S4 (người dùng qua Computer Use; Claude kiểm phía máy chủ, chỉ đếm, 14:14 UTC)
+Người dùng báo: extension đã kết nối Supabase, đăng nhập Email OTP thành công, bật "Đồng bộ hoạt động học tập"; đồng bộ kiến thức và
+"Đưa cả lịch sử trên máy lên" vẫn tắt; lần đồng bộ đầu không có bản ghi học tập.
+
+| `auth.users` | `profiles` | `devices` | `consent_records` | `sync_batches` | `learning_*` / `exam_results` / ghi chú / kiến thức |
+|---|---|---|---|---|---|
+| 1 (không đổi — đăng nhập bằng tài khoản đã có) | **1** | **1** | **1** | 0 | 0 |
+
+→ E3/E4 phía máy chủ đạt: `/v1/me` có xác thực đã tạo hồ sơ, đăng ký thiết bị, ghi đồng ý. **Chưa** có dữ liệu học tập nào trên máy chủ.
+
+### 15.2 Hai finding QA (Codex) — đã tái hiện và sửa trong extension v0.3.1
+| Mã | Lỗi (tái hiện thật trên v0.3.0) | Sửa | Test |
+|---|---|---|---|
+| QA-01 | `schemaValidator.validDateTime` = regex + `Date.parse`; V8 "cuộn" ngày nên `2026-02-30`, `2025-02-29`, `2026-04-31`, `T24:00:00` đều hợp lệ | Kiểm từng thành phần theo lịch Gregory (năm nhuận 4/100/400), giờ 00–23, phút/giây 00–59 (không giây nhuận, như trước), lệch múi giờ ≤ 23:59; rồi mới `Date.parse` | 5 test mới + đối chiếu Ajv date-time chặt độc lập; file nhập lỗi → `schema_invalid`, DB giữ nguyên từng byte; 29/02/2024 nhập được |
+| QA-02 | `Diagnostics.scrub` chỉ che URL + số ≥ 5 chữ số → email, refresh token, JWT, khoá `sb_…` lọt vào `chrome.storage.local` | `Util.scrubSensitive` (email kể cả `%40`, Bearer/JWT, `access_token`/`refresh_token`/`otp`/`apikey`/`password`=…, khoá `sb_publishable_`/`sb_secret_`, URL, số ≥ 5 chữ số, chuỗi mờ ≥ 32 ký tự trừ UUID); áp cho `recordError`, `recordIngest`, lỗi migration (meta), đầu ra `report()`; mục lỗi chỉ giữ `{at, where, message}`; **làm sạch lỗi cũ ở mỗi lần service worker khởi động** (idempotent) | 7 test mới; E2E cập nhật v0.3.0 → v0.3.1 xác nhận email/refresh token cũ trong chẩn đoán bị xoá sau cập nhật |
+
+- Không cần migration lược đồ: chẩn đoán nằm ở `chrome.storage.local`; IndexedDB vẫn v2; schema dữ liệu client vẫn 1.2.0; quyền, CSP không đổi.
+- Backend, database, CORS, secrets **không** đổi; **không** deploy lại (chỉ sửa extension).
+- Phiên bản 0.3.1 (manifest, constants, package). Đường cập nhật giữ ID: chép đè nội dung `lac-copilot-v0.3.1/extension` vào **đúng thư mục đang cài** → ↻ Tải lại (`docs/phase5/INSTALL_GUIDE.md` §A0).
+
+### 15.3 Kiểm thử (đã chạy thật trong container)
+| Bộ | Kết quả |
+|---|---|
+| `npm test` extension (unit + DOM + E2E Chromium/Playwright 1.63.0) | **252/252** (186 + 27 + 39), 0 skip, 0 fail; ảnh `docs/screenshots` khôi phục bằng `git checkout` |
+| E2E cập nhật không gỡ cài đặt | v0.1.0 / v0.1.1 / v0.2.0 / **v0.3.0** → v0.3.1: cùng extension ID, dữ liệu cũ nguyên vẹn, dữ liệu hợp lệ |
+| Unit chạy từ **gói source đã giải nén** (ngoài kho git) | 185/186 + 1 skip có sẵn từ trước (kiểm SHA V3.6 cần file V3.6 ngoài gói — đặt `LAC_BASELINE_FILE`) |
+| Backend 48 test (gồm EXT/FE chạy mã extension thật trên stack) và central-db | ⏸ **không chạy được** trong container này (không có Docker daemon). Thay đổi chỉ ở mã extension không gọi mạng (validator, chẩn đoán); hợp đồng API không đổi |
+| Trạng thái đăng nhập/đồng ý được giữ khi cập nhật trên Chrome thật | ⏸ chưa kiểm — cần người dùng xác nhận sau khi cập nhật (E2E chỉ kiểm dữ liệu học tập + ID) |
+
+### 15.4 Gói bàn giao (SHA-256 trong `release/phase5b/SHA256SUMS.txt`)
+| File | Đường dẫn trong repo | SHA-256 |
+|---|---|---|
+| `sample-import-39997781.json` (2 phiên / 7 sự kiện / 1 kết quả, mọi bản ghi `testData=true`, `testDataReason=synthetic_phase5b_acceptance`; sinh bằng `node lac-copilot/tools/make-handoff-sample.js` từ fixture) | `lac-copilot/tests/fixtures/phase5b/` | `0bb4ee78…dcd08` |
+| `english-os-v3.7-connected-handoff.zip` (V3.7 + V3.6 + `serve-frontend.mjs`; nội dung khớp repo) | `release/phase5b/` | `a5b2db34…c69a5` |
+| `PHASE5B_CLOUD_INTEGRATION_REPORT.md` | `docs/phase5/` | — (tài liệu sống) |
+| `lac-copilot-v0.3.1-install.zip` (`extension/` khớp từng byte mã nguồn) | `lac-copilot/release/` | `fa5dea82…37fd2` |
+| `lac-copilot-v0.3.1-source.zip` | `lac-copilot/release/` | `629023a8…b057` |
+
+Ghi chú: fixture gốc `tests/fixtures/sample-import-39997781.json` (không có cờ, để test cơ chế tự gắn cờ khi nhập) giữ nguyên. File gửi ở §14.3 là bản
+fixture đó (cờ được gắn khi nhập); bản bàn giao mới mang cờ sẵn trong file.
+
+### 15.5 Tiếp theo
+1. Người dùng cập nhật extension lên v0.3.1 theo §A0 (giữ ID `jpejhdfjddhkdiheomkndkgghfoepodn`), xác nhận vẫn đăng nhập.
+2. Tiếp S5–S9 (§14.3) với file JSON bàn giao mới. Claude đếm phía máy chủ sau S6, S7, S9.
+3. STUDY4 thật (E7): **chỉ** sau khi S5–S9 đạt và người dùng phê duyệt rõ ràng.

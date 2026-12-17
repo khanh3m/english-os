@@ -60,10 +60,26 @@
     return false;
   }
 
+  // v0.3.1 (QA-01): Date.parse tự "cuộn" ngày không tồn tại (30/02 → 02/03, 24:00 → ngày hôm sau) nên trước đây
+  // 2026-02-30, 2025-02-29, 2026-04-31 và T24:00:00 đều lọt qua. Hợp đồng date-time của LAC = RFC 3339 §5.6 như
+  // Date#toISOString sinh ra: giờ 00–23, phút 00–59, giây 00–59 (không giây nhuận — Date.parse vốn đã từ chối :60),
+  // độ lệch múi giờ ±00:00–23:59. Kiểm từng thành phần theo lịch Gregory rồi mới tin Date.parse.
+  const DATE_TIME_PARTS = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
+  function isLeapYear(y) {
+    return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  }
+  function daysInMonth(y, m) {
+    return m === 2 ? (isLeapYear(y) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31;
+  }
   function validDateTime(s) {
-    if (!DATE_TIME.test(s)) return false;
-    const t = Date.parse(s);
-    return Number.isFinite(t);
+    if (typeof s !== 'string' || !DATE_TIME.test(s)) return false;
+    const p = DATE_TIME_PARTS.exec(s);
+    if (!p) return false;
+    const [y, mo, d, h, mi, se] = p.slice(1, 7).map(Number);
+    if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return false;
+    if (h > 23 || mi > 59 || se > 59) return false;
+    if (p[7] !== undefined && (Number(p[7]) > 23 || Number(p[8]) > 59)) return false;
+    return Number.isFinite(Date.parse(s));
   }
 
   class SchemaValidator {

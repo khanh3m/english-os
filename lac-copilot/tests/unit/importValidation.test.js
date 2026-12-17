@@ -24,10 +24,19 @@ function safeRequire(m) {
 function ajv() {
   const a = new Ajv({ allErrors: true, strict: false });
   if (addFormats) addFormats(a);
-  else a.addFormat('date-time', { validate: (s) => /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/.test(s) && Number.isFinite(Date.parse(s)) });
+  else a.addFormat('date-time', { validate: strictDateTime });
   return a.compile(SCHEMA);
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
+/** v0.3.1 (QA-01): kiểm date-time ĐỘC LẬP với validator nhúng — dựng lại ngày bằng Date.UTC và so từng thành phần (bắt 30/02, 24:00). */
+function strictDateTime(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi, se));
+  const same = t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d && t.getUTCHours() === h && t.getUTCMinutes() === mi && t.getUTCSeconds() === se;
+  return same && (m[8] === undefined || (Number(m[8]) <= 23 && Number(m[9]) <= 59));
+}
 
 /** Dữ liệu phong phú: phiên làm bài + nộp + kết quả + ứng viên mơ hồ + khoảng thời gian + ghi chú + câu cần ôn + kiến thức + nhập tay. */
 async function seed(b) {
@@ -296,4 +305,24 @@ test('validator nhúng và Ajv cho cùng kết luận trên 400 biến thể ng�
   }
   assert.deepEqual(disagreements, [], 'validator nhúng phải đồng ý với Ajv');
   assert.ok(invalid > 100, 'đa số biến thể phải không hợp lệ (đảm bảo phép thử có ý nghĩa): ' + invalid);
+});
+
+test('v0.3.1 QA-01: validator nhúng và Ajv (date-time chặt, độc lập) cùng kết luận cho ngày không tồn tại / năm nhuận', async () => {
+  const Own = require('../../extension/src/shared/schemaValidator.js');
+  const own = new Own(SCHEMA);
+  const v = ajv();
+  const cases = [
+    ['2026-02-30T08:00:00.000Z', false],
+    ['2025-02-29T08:00:00.000Z', false],
+    ['2026-04-31T08:00:00.000Z', false],
+    ['2026-12-15T24:00:00.000Z', false],
+    ['2024-02-29T08:00:00.000Z', true],
+    ['2026-12-15T23:59:59.999Z', true],
+  ];
+  for (const [ts, expected] of cases) {
+    const bun = await bundle();
+    bun.data.events[0].timestamp = ts;
+    assert.equal(own.validate(bun).valid, expected, `validator nhúng: ${ts}`);
+    assert.equal(v(bun), expected, `Ajv: ${ts}`);
+  }
 });

@@ -15,10 +15,10 @@ const files = walk(path.join(EXT, 'src')).filter((f) => /\.(js|html)$/.test(f));
 const src = (f) => fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const rel = (f) => path.relative(EXT, f);
 
-test('manifest: MV3 hợp lệ, phiên bản 0.3.0, mọi file tham chiếu tồn tại', () => {
+test('manifest: MV3 hợp lệ, phiên bản 0.3.1, mọi file tham chiếu tồn tại', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, 'LAC AI Copilot');
-  assert.equal(manifest.version, '0.3.0');
+  assert.equal(manifest.version, '0.3.1');
   assert.equal(require('../../extension/src/shared/constants.js').EXTENSION_VERSION, manifest.version, 'hằng số phiên bản khớp manifest');
   const refs = [manifest.background.service_worker, manifest.side_panel.default_path, ...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon || {})];
   for (const cs of manifest.content_scripts) refs.push(...cs.js, ...(cs.css || []));

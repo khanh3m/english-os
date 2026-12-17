@@ -130,6 +130,33 @@
     return h > 0 ? `${h} giờ ${String(m).padStart(2, '0')} phút` : `${m} phút ${String(sec).padStart(2, '0')} giây`;
   }
 
+  /**
+   * v0.3.1 (QA-02) — làm sạch chuỗi chẩn đoán (thông báo lỗi, lý do từ chối) TRƯỚC khi lưu/hiển thị.
+   * Che: token (Bearer, JWT, cặp khoá=giá trị như access_token/refresh_token/otp/apikey/password), khoá Supabase sb_…,
+   * email (kể cả dạng mã hoá %40), URL, dãy số ≥ 5 chữ số (mã OTP 6 số, resultId…), chuỗi mờ ≥ 32 ký tự (trừ UUID).
+   * Giữ: mã lỗi kỹ thuật (event_conflict, invalid_field:x, HTTP 401, tên lỗi), UUID (định danh kỹ thuật, không phải danh tính).
+   * Idempotent: làm sạch lại kết quả đã làm sạch không đổi gì → dùng được để làm sạch dữ liệu chẩn đoán cũ.
+   */
+  const UUID_ANY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const SCRUB_RULES = [
+    [/\bBearer\s+[^\s,;"'<>]+/gi, 'Bearer <token>'],
+    [/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/g, '<jwt>'],
+    [/\bsb_(?:publishable|secret)_[A-Za-z0-9_-]+/gi, '<key>'],
+    [
+      /\b(access_token|refresh_token|id_token|provider_token|provider_refresh_token|token_hash|token|otp|apikey|api_key|password|passwd|secret|authorization)(["']?\s*[:=]\s*["']?)(?!<|Bearer\s+<)[^\s,;&"'}<>]+/gi,
+      '$1$2<redacted>',
+    ],
+    [/[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/gi, '<email>'],
+    [/\b(?:https?|chrome-extension):\/\/\S+/gi, '<url>'],
+    [/\b\d{5,}\b/g, '<n>'],
+    [/[A-Za-z0-9_-]{32,}/g, (m) => (UUID_ANY.test(m) ? m : '<opaque>')],
+  ];
+  function scrubSensitive(input, maxLen = 300) {
+    let s = String(input == null ? '' : input).slice(0, 4000);
+    for (const [re, rep] of SCRUB_RULES) s = s.replace(re, rep);
+    return s.slice(0, maxLen);
+  }
+
   const Util = {
     uuid,
     isUuid,
@@ -150,6 +177,7 @@
     throttle,
     todayKey,
     formatDuration,
+    scrubSensitive,
   };
 
   LAC.Util = Util;

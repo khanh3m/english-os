@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.1] — 2026-12-17 · Phase 5B (sửa lỗi QA, giữ nguyên ID và dữ liệu khi cập nhật)
+
+Chỉ sửa extension; backend, database, CORS và secrets **không** đổi. Không đổi quyền, không đổi IndexedDB (vẫn v2), schema dữ liệu client vẫn 1.2.0.
+Đã kiểm thử: unit + DOM + E2E Chromium (gồm cập nhật v0.3.0 → v0.3.1 không gỡ cài đặt). **Chưa kiểm thử trên STUDY4 thật.**
+
+### Sửa
+- **QA-01** `shared/schemaValidator.js` — `format: date-time` kiểm theo lịch Gregory thay vì tin `Date.parse` (V8 tự "cuộn" ngày):
+  từ chối 30/02, 29/02 năm không nhuận (kể cả 2100), 31/04 và mọi ngày 31 của tháng 30 ngày, giờ 24:00, phút/giây > 59, lệch múi giờ > 23:59;
+  chấp nhận 29/02 năm nhuận. File nhập có ngày không tồn tại bị từ chối toàn bộ (`schema_invalid`), dữ liệu có sẵn giữ nguyên.
+- **QA-02** `background/diagnostics.js` (+ `shared/util.js` `scrubSensitive`, `background/migrations.js`) — lỗi chẩn đoán được làm sạch
+  trước khi lưu: email (kể cả `%40`), Bearer/JWT, `access_token`/`refresh_token`/`otp`/`apikey`/`password`=…, khoá `sb_publishable_`/`sb_secret_`,
+  URL, số ≥ 5 chữ số (OTP), chuỗi mờ ≥ 32 ký tự; giữ mã lỗi kỹ thuật và UUID. Áp cho `recordError`, `recordIngest`, lỗi migration và
+  báo cáo chẩn đoán. Lỗi cũ do v0.3.0 lưu được làm sạch lại ở mỗi lần service worker khởi động (idempotent, chỉ `chrome.storage.local`).
+
+### Test
+- `tests/unit/qaV031Regression.test.js` (12), đối chiếu validator nhúng ↔ Ajv date-time chặt (`importValidation.test.js`),
+  E2E cập nhật v0.3.0 → v0.3.1 (giữ ID + dữ liệu, làm sạch chẩn đoán cũ).
+
 ## [0.3.0] — 2026-12-17 · Phase 5 (Backend, Authentication & Auto Sync)
 
 Chỉ kiểm thử cục bộ (unit + DOM + E2E Chromium + tích hợp với backend/DB thật trên stack cục bộ). **Chưa nối Supabase cloud, chưa kiểm thử trên

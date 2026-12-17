@@ -5,7 +5,7 @@ Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-centra
 
 | Thành phần | Trước | Sau |
 |---|---|---|
-| Extension LAC Copilot | 0.2.0 (IndexedDB v1) | **0.3.0** (IndexedDB v2, schema dữ liệu client 1.2.0 không đổi) |
+| Extension LAC Copilot | 0.2.0 (IndexedDB v1) | **0.3.0** (IndexedDB v2, schema dữ liệu client 1.2.0 không đổi) → **0.3.1** (Phase 5B: sửa QA-01 date-time, QA-02 làm sạch chẩn đoán — xem `lac-copilot/CHANGELOG.md`) |
 | Central Database | 0.1.0 (9 migration) | **0.2.0** (+ migration tiến 0010) |
 | Backend `eos-api` | — | **0.1.0** |
 | Trang ENGLISH OS | V3.6 (không đổi, SHA `6f6f8724…ae89`) | **V3.7 Connected** (file mới, SHA `e0b50920…eaf5`) |

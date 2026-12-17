@@ -7,7 +7,7 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.3.0';
+  const EXTENSION_VERSION = '0.3.1';
   /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích. */
   const SCHEMA_VERSION = '1.2.0';
 

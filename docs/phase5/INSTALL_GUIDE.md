@@ -1,23 +1,31 @@
-# Hướng dẫn cài đặt — LAC Copilot v0.3.0 và ENGLISH OS V3.7 Connected
+# Hướng dẫn cài đặt — LAC Copilot v0.3.1 và ENGLISH OS V3.7 Connected
 
 > Không cần tài khoản hay máy chủ để dùng như trước: **đồng bộ đám mây mặc định TẮT**. Phần "Đồng bộ (tuỳ chọn)" chỉ dùng được sau khi
 > dự án Supabase dev được thiết lập theo `SUPABASE_SETUP_GUIDE.md` — việc này **chưa được thực hiện**.
 
-## A. Extension LAC Copilot v0.3.0
+## A. Extension LAC Copilot v0.3.1
 
 ### Yêu cầu
-- Google Chrome ≥ 116 trên máy tính. File `lac-copilot-v0.3.0-install.zip`.
+- Google Chrome ≥ 116 trên máy tính. File `lac-copilot-v0.3.1-install.zip` (v0.3.1 = v0.3.0 + sửa lỗi QA-01/QA-02; thư mục bên trong là `lac-copilot-v0.3.1/extension`).
+
+### A0. Đang dùng v0.3.0 — cập nhật lên v0.3.1 GIỮ ID, đăng nhập và dữ liệu
+1. `chrome://extensions` → bật **Developer mode** → ghi lại **ID** và **đường dẫn** thư mục đang cài (dòng "Loaded from" / "Đã tải từ").
+2. Giải nén `lac-copilot-v0.3.1-install.zip` ra chỗ tạm. Chép **toàn bộ nội dung** của `lac-copilot-v0.3.1/extension` **đè vào đúng thư mục ở bước 1**
+   (chọn "Replace" khi được hỏi). **Không** Load unpacked thư mục `lac-copilot-v0.3.1/extension` mới — ID sẽ đổi.
+3. Bấm ↻ **Tải lại** trên thẻ. **Không** bấm Remove.
+4. Kiểm tra: phiên bản **0.3.1**, ID **giống bước 1**; side panel → Cài đặt › Đồng bộ đám mây vẫn đăng nhập, đồng ý giữ nguyên.
+   Không có thay đổi IndexedDB (vẫn v2); lỗi chẩn đoán cũ được làm sạch khi service worker khởi động.
 
 ### A1. Đang dùng v0.2.0 (hoặc 0.1.x) — cập nhật GIỮ dữ liệu
 1. Side panel → **Dữ liệu** → **Xuất JSON** (sao lưu). Ghi lại **ID** tiện ích ở `chrome://extensions`.
-2. Giải nén zip ra chỗ tạm. Chép **toàn bộ nội dung** `lac-copilot-v0.3.0/extension` **đè vào thư mục `extension` đang được Chrome dùng**
+2. Giải nén zip ra chỗ tạm. Chép **toàn bộ nội dung** `lac-copilot-v0.3.1/extension` **đè vào thư mục `extension` đang được Chrome dùng**
    (đường dẫn hiện trên thẻ tiện ích khi bật Developer mode).
 3. Bấm ↻ **Tải lại** trên thẻ. **Không** bấm Remove, **không** Load unpacked thư mục mới (ID sẽ đổi và dữ liệu cũ nằm ở bản cũ).
-4. Kiểm tra: phiên bản **0.3.0**, ID **giống bước 1**, dữ liệu cũ còn nguyên. Cơ sở dữ liệu cục bộ tự nâng lên phiên bản 2 (thêm 3 kho cho đồng bộ),
+4. Kiểm tra: phiên bản **0.3.1**, ID **giống bước 1**, dữ liệu cũ còn nguyên. Cơ sở dữ liệu cục bộ tự nâng lên phiên bản 2 (thêm 3 kho cho đồng bộ),
    không sửa dữ liệu cũ (kiểm bằng `updateCompat.e2e.test.js`).
 
 ### A2. Cài mới
-1. Giải nén vào nơi cố định (ví dụ `Documents/lac-copilot-v0.3.0`). Không xoá/di chuyển sau khi cài.
+1. Giải nén vào nơi cố định (ví dụ `Documents/lac-copilot-v0.3.1`). Không xoá/di chuyển sau khi cài.
 2. `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục `extension` (chứa `manifest.json`).
 3. Ghim biểu tượng LAC, mở side panel, bấm **Bắt đầu đồng hành**.
 

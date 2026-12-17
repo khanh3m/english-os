@@ -7,7 +7,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 |---|---|---|
 | `english-os-v3.6-animated-lac.html` | Ứng dụng baseline (V3.6) | **Không sửa, không thay thế.** SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89` |
 | `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
-| `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.3.0** (schema dữ liệu client 1.2.0; IndexedDB v2) | Phase 5 — auth/đồng ý/đồng bộ lô bền, **chưa kiểm thử trên STUDY4 thật, chưa nối cloud** |
+| `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.3.1** (schema dữ liệu client 1.2.0; IndexedDB v2) | Phase 5 — auth/đồng ý/đồng bộ lô bền; v0.3.1 sửa QA-01 (date-time) + QA-02 (làm sạch chẩn đoán). Đã đăng nhập/đăng ký thiết bị trên dev; **chưa kiểm thử đồng bộ đầu-cuối, chưa kiểm thử trên STUDY4 thật** |
 | `central-db/` | ENGLISH OS Central Database **v0.2.0** (PostgreSQL/Supabase-compatible, 10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev `english-os-dev` (Phase 5B, 2026-12-17) |
 | `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); **chưa kiểm thử đầu-cuối** |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
@@ -52,7 +52,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && npm test` (unit + DOM + E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
+- Extension: `cd lac-copilot && npm test` (252: unit + DOM + E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
 - Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (208 pgTAP + 36 Node).
 - Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (48, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.

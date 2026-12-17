@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "LAC AI Copilot",
   "short_name": "LAC Copilot",
-  "version": "0.3.0",
-  "version_name": "0.3.0 (Phase 5 backend, auth & sync)",
+  "version": "0.3.1",
+  "version_name": "0.3.1 (Phase 5B QA fixes)",
   "description": "Trợ lý học TOEIC của ENGLISH OS – Learn with LAC trên STUDY4. Mặc định lưu cục bộ; đồng bộ đám mây chỉ khi bạn đăng nhập và bật.",
   "minimum_chrome_version": "116",
   "icons": {

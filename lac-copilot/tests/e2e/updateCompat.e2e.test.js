@@ -17,7 +17,8 @@ const { execFileSync } = require('child_process');
 const { launch, URL } = require('../helpers/e2e.js');
 const { ROOT, EXT } = require('../helpers/env.js');
 
-const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc', '0.2.0': 'aad77aa' };
+// v0.3.1: thêm v0.3.0 (= 3b61dc5, gói phát hành Phase 5) — đúng đường cập nhật của máy nghiệm thu Phase 5B.
+const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc', '0.2.0': 'aad77aa', '0.3.0': '3b61dc5' };
 const CURRENT = require('../../extension/manifest.json').version;
 
 // git archive <tree>:<path> chạy từ thư mục con chỉ lấy phần dưới thư mục đó → luôn chạy từ gốc kho.
@@ -75,6 +76,13 @@ for (const [ver, commit] of Object.entries(OLD)) {
       assert.equal(before.knowledge.length, 1);
       const preCompat = ver.startsWith('0.1.');
       if (preCompat) assert.ok(before.sessions.every((s) => !s.compat), 'dữ liệu bản cũ chưa có compat');
+      // v0.3.1 (QA-02): bản v0.3.0 có thể đã lưu lỗi chẩn đoán chứa email/token (scrub cũ chỉ che URL + số dài).
+      const legacyDiag = ver === '0.3.0';
+      if (legacyDiag) {
+        await b.swEval(() => self.__LAC_SW__.diag.recordError('cloud:CLOUD_SEND_OTP', new Error('Gửi mã thất bại cho legacy.user@example.com, refresh_token=v1.LegacyTok')));
+        const raw = await b.swEval(async () => JSON.stringify(await chrome.storage.local.get('diagnostics')));
+        assert.ok(raw.includes('legacy.user@example.com'), 'tiền đề: v0.3.0 lưu email trong chẩn đoán');
+      }
 
       await b.close();
 
@@ -134,6 +142,17 @@ for (const [ver, commit] of Object.entries(OLD)) {
         assert.deepEqual(b.external, [], 'không có request ra ngoài (đồng bộ đám mây mặc định tắt)');
         const cs = await b.swEval(() => self.__LAC_SW__.cloud.status());
         assert.equal(cs.state, 'local_only');
+        if (legacyDiag) {
+          let diag = '';
+          for (let i = 0; i < 30; i++) {
+            diag = await b.swEval(async () => JSON.stringify(await chrome.storage.local.get('diagnostics')));
+            if (!diag.includes('@example.com')) break;
+            await new Promise((r) => setTimeout(r, 200));
+          }
+          assert.ok(!diag.includes('legacy.user@example.com'), 'email cũ trong chẩn đoán đã được làm sạch sau cập nhật');
+          assert.ok(!diag.includes('v1.LegacyTok'), 'refresh token cũ đã được làm sạch');
+          assert.ok(diag.includes('cloud:CLOUD_SEND_OTP'), 'giữ vị trí lỗi kỹ thuật');
+        }
       } finally {
         await b.close();
       }

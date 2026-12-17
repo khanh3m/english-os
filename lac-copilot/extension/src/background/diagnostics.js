@@ -7,13 +7,32 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
   const C = LAC.Constants || require('../shared/constants.js');
+  const U = LAC.Util || require('../shared/util.js');
+  const SCRUB_VERSION = 2; // 1 = v0.3.0 (chỉ URL + số dài); 2 = v0.3.1 (thêm email, token, OTP, khoá)
 
-  /** Loại bỏ URL/đường dẫn/số dài khỏi thông điệp lỗi trước khi lưu. */
+  /**
+   * Làm sạch thông điệp lỗi trước khi lưu (v0.3.1, QA-02): ngoài URL và số dài như trước, che cả email, access/refresh
+   * token, JWT, OTP, khoá Supabase — xem Util.scrubSensitive. Giữ mã lỗi kỹ thuật để còn chẩn đoán được.
+   */
   function scrub(msg) {
-    return String(msg || '')
-      .replace(/https?:\/\/\S+/g, '<url>')
-      .replace(/\b\d{5,}\b/g, '<n>')
-      .slice(0, 300);
+    return U.scrubSensitive(msg || '', 300);
+  }
+  function scrubWhere(where) {
+    return U.scrubSensitive(where, 60);
+  }
+  /** Một mục lỗi chỉ giữ đúng 3 trường {at, where, message}, đã làm sạch (bỏ mọi trường lạ có thể chứa dữ liệu cá nhân). */
+  function cleanEntry(e) {
+    const x = e && typeof e === 'object' ? e : { message: e };
+    return { at: Number.isFinite(x.at) ? x.at : null, where: scrubWhere(x.where == null ? '' : x.where), message: scrub(x.message) };
+  }
+  /**
+   * Làm sạch bản chẩn đoán ĐÃ LƯU (dữ liệu do v0.3.0 trở về trước ghi, khi scrub chưa che email/token).
+   * Idempotent, chỉ đụng tới errors[] trong chrome.storage.local — không đổi IndexedDB, không cần migration lược đồ.
+   */
+  function sanitizeStored(d) {
+    if (d && Array.isArray(d.errors)) d.errors = d.errors.map(cleanEntry);
+    if (d) d.scrubVersion = SCRUB_VERSION;
+    return d;
   }
 
   class Diagnostics {
@@ -31,7 +50,8 @@
       return this.storage.updateDiagnostics((d) => {
         d.swStarts = (d.swStarts || 0) + 1;
         d.lastSwStartAt = this.now();
-        return d;
+        // v0.3.1: mỗi lần khởi động làm sạch lại lỗi đã lưu (≤ 50 mục) — xoá email/token còn sót từ bản cũ khi cập nhật.
+        return sanitizeStored(d);
       });
     }
 
@@ -39,7 +59,7 @@
       return this.storage
         .updateDiagnostics((d) => {
           d.errors = d.errors || [];
-          d.errors.push({ at: this.now(), where: String(where).slice(0, 60), message: scrub(err && (err.code || err.message || err)) });
+          d.errors.push(cleanEntry({ at: this.now(), where, message: err && (err.code || err.message || err) }));
           return d;
         })
         .catch(() => {});
@@ -56,7 +76,7 @@
           if (dropped) d.droppedStaleEpoch = (d.droppedStaleEpoch || 0) + dropped;
           if (res && res.rejected && res.rejected.length) {
             d.errors = d.errors || [];
-            for (const r of res.rejected.slice(0, 5)) d.errors.push({ at: this.now(), where: 'ingest', message: scrub(r.reason) });
+            for (const r of res.rejected.slice(0, 5)) d.errors.push(cleanEntry({ at: this.now(), where: 'ingest', message: r && r.reason }));
           }
           return d;
         })
@@ -97,7 +117,7 @@
           rejected: d.rejected || 0,
         },
         queue: this.queue ? await this.queue.stats() : null,
-        migrations: this.migrations ? await this.migrations.summary().catch(() => null) : null,
+        migrations: this.migrations ? cleanMigrations(await this.migrations.summary().catch(() => null)) : null,
         sync: this.sync ? { adapter: this.sync.adapter.id, lastRun: this.sync.lastRun } : null,
         tab: tab
           ? {
@@ -113,12 +133,20 @@
             }
           : null,
         storageEstimate,
-        errors: (d.errors || []).slice(-20),
+        // Làm sạch cả ở đầu ra (phòng thủ nhiều lớp): bản báo cáo có thể được người dùng sao chép/gửi đi.
+        errors: (d.errors || []).slice(-20).map(cleanEntry),
       };
     }
   }
 
+  function cleanMigrations(m) {
+    if (m && m.lastError && typeof m.lastError === 'object') m.lastError = { ...m.lastError, message: scrub(m.lastError.message) };
+    return m;
+  }
+
   Diagnostics.scrub = scrub;
+  Diagnostics.sanitizeStored = sanitizeStored;
+  Diagnostics.SCRUB_VERSION = SCRUB_VERSION;
   LAC.Diagnostics = Diagnostics;
   if (typeof module !== 'undefined' && module.exports) module.exports = Diagnostics;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

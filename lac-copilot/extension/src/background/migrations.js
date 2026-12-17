@@ -15,6 +15,7 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
   const C = LAC.Constants || (typeof require === 'function' ? require('../shared/constants.js') : null);
+  const U = LAC.Util || (typeof require === 'function' ? require('../shared/util.js') : null);
   const Compat = LAC.Compatibility || (typeof require === 'function' ? require('../shared/compatibility.js') : null);
 
   const META_KEY = 'migrations';
@@ -114,7 +115,9 @@
           await this.db.write([{ store: 'meta', type: 'put', value: finished }]);
           st = finished;
         } catch (e) {
-          const msg = String((e && e.message) || e).slice(0, 200);
+          // v0.3.1 (QA-02): làm sạch trước khi lưu vào meta (thông điệp lỗi có thể chứa email/token/URL).
+          const raw = String((e && e.message) || e);
+          const msg = U.scrubSensitive(raw, 200);
           out.error = msg;
           try {
             const cur = await this.state();
