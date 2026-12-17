@@ -657,3 +657,14 @@ thiết bị xác nhận thế hệ mới → không đồng bộ lại dữ li�
 
 Phạm vi: môi trường **dev**, dữ liệu **tổng hợp**. Chưa: dữ liệu STUDY4 thật (E7), V3.7 hiển thị dữ liệu thật (E8), rút đồng ý (E9),
 cập nhật/kiểm thử trên Chrome thật với đồng bộ kiến thức, cron dọn dẹp, production.
+
+## 17. E7–E9 — kiểm thử với STUDY4 thật (phê duyệt 2026-12-17)
+
+- Người dùng **phê duyệt** đồng bộ dữ liệu từ STUDY4 thật lên `english-os-dev` theo phạm vi E7–E9 (§16 cuối / tin nhắn), và yêu cầu
+  **Claude Computer Use thao tác bài luyện trên STUDY4 thay người dùng** (người dùng không có thời gian).
+- Claude đã nêu trước khi người dùng quyết định:
+  - điều khoản STUDY4 (mục 4, 13.2(h)) hạn chế công cụ tự động;
+  - dữ liệu khi đó là phiên STUDY4 thật trên tài khoản của người dùng nhưng **không phản ánh việc học của người dùng**.
+- Cách ghi nhận trong báo cáo: "đã kiểm thử trên STUDY4 thật — thao tác bởi Computer Use", **không** gọi là dữ liệu học tập của người dùng.
+- Giới hạn đặt ra: 1 bài luyện ngắn; "Thu thập dữ liệu kết quả (thử nghiệm)" giữ TẮT; không đồng bộ kiến thức; không đưa lịch sử cũ.
+- Claude chỉ đếm/đọc cờ kỹ thuật phía máy chủ.
