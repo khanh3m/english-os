@@ -668,3 +668,40 @@ cập nhật/kiểm thử trên Chrome thật với đồng bộ kiến thức, 
 - Cách ghi nhận trong báo cáo: "đã kiểm thử trên STUDY4 thật — thao tác bởi Computer Use", **không** gọi là dữ liệu học tập của người dùng.
 - Giới hạn đặt ra: 1 bài luyện ngắn; "Thu thập dữ liệu kết quả (thử nghiệm)" giữ TẮT; không đồng bộ kiến thức; không đưa lịch sử cũ.
 - Claude chỉ đếm/đọc cờ kỹ thuật phía máy chủ.
+
+### 17.1 E7 — kết quả phía máy chủ (đã chạy thật, chỉ đọc; đếm lúc 15:52:54 UTC)
+
+Bài luyện trên STUDY4 thật do **Computer Use thao tác** (không phải việc học của người dùng). Claude chỉ đọc số đếm và cờ kỹ thuật,
+không đọc payload, đáp án hay nội dung đề.
+
+| Hạng mục | Kết quả |
+|---|---|
+| `learning_sessions` | 2, cả hai `test_data=false`, tạo 15:48:08 và 15:48:55 (sau delete-all 15:37). EXAM `COMPLETED/submitted` (≈48,6 s); REVIEW `ENDED/tab_closed` (≈39,3 s) |
+| `learning_events` | 12, cả 12 `test_data=false`, thời điểm client từ 15:47:17 đến 15:48:46. Loại: SESSION_STARTED 1, PAGE_ENTERED 2, QUESTION_ANSWERED 3, SUBMIT_INTENT 1, SUBMIT_DIALOG_OPENED 1, SUBMIT_NAVIGATION 1, EXAM_SUBMITTED 1, PAGE_LEFT 2 |
+| `exam_results` | 1, `test_data=false`, `origin=submitted`, `mode_hint=PRACTICE`, có liên kết phiên; **`summary_status=not_collected`**, đúng vì "Thu thập dữ liệu kết quả (thử nghiệm)" tắt |
+| `learning_time_intervals` | 4 |
+| `sync_batches` | 8 lô (events 2/3/3/3/1, session 1/1, result 1) từ 15:47:26 đến 15:48:55; tổng 15 mục được chấp nhận, **0 trùng, 0 bị từ chối** |
+| Dữ liệu kiến thức | `knowledge_entries`, `learning_notes`, `review_items` đều 0 |
+| `profiles` / `devices` | data_generation 2 (không đổi); thiết bị `last_seen_at` 15:48:55 |
+
+**Nhận xét:**
+- Đồng bộ chạy **tự động gần thời gian thực** (lô đầu 15:47:26, khoảng 9 giây sau khi bắt đầu bài), không cần chờ "Đồng bộ ngay".
+- `devices.extension_version` vẫn là `0.3.0`. Cột này chỉ được ghi trong `register_device` (insert), và thiết bị đăng ký khi còn chạy v0.3.0.
+  Đây là **hạn chế đã biết**, không phải lỗi bản cập nhật. Đề xuất cập nhật phiên bản khi ingest được ghi lại cho sau Phase 5B; chưa sửa.
+
+**Ngoài phạm vi E7 — thay đổi sổ đồng ý lúc 15:50–15:51** (7 lần ghi `write`, khớp 7 bản ghi mới):
+
+| seq | Thời điểm (UTC) | Loại | Trạng thái |
+|---|---|---|---|
+| 2 | 15:50:05 | remote_sync_activity | revoked |
+| 3 | 15:50:21 | remote_sync_activity | granted |
+| 4 | 15:50:21 | remote_sync_knowledge | **granted** |
+| 5 | 15:50:23 | remote_sync_activity | granted |
+| 6 | 15:50:23 | remote_sync_knowledge | **granted** |
+| 7 | 15:51:48 | remote_sync_knowledge | revoked |
+| 8 | 15:51:50 | remote_sync_activity | revoked |
+
+- Đồng bộ kiến thức đã được **cấp tạm khoảng 1,5 phút**, trái với giới hạn §17. Không có lô nào sau 15:48:55, và dữ liệu kiến thức vẫn bằng 0.
+- Trạng thái cuối: **cả hai đồng ý đều đã thu hồi**.
+- Chưa xác minh được ai hoặc thao tác nào gây ra các thay đổi này; đang chờ người dùng/Computer Use xác nhận.
+- E9 (thu hồi rồi không còn lô mới) cần thêm **một lần thử "Đồng bộ ngay" sau thu hồi** để kết luận.
