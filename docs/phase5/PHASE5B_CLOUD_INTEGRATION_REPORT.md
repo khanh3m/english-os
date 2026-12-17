@@ -434,3 +434,20 @@ PAT không có quyền ghi secret, và người dùng yêu cầu không ghi đè
 3. E10: thu hồi PAT deploy; `check` phải trả 401.
 4. Ngoài phạm vi, cần phê duyệt riêng: cron `eos-maintenance-daily`, tắt đăng ký mới (E5 do người dùng làm), production.
 
+
+## 13. Bàn giao bản cài phục vụ nghiệm thu (đã kiểm thật, 2026-12-17)
+
+Người dùng báo (qua Computer Use) máy nghiệm thu **chưa** cài LAC AI Copilot → cài mới (không phải nâng cấp).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `lac-copilot-v0.3.0-install.zip` chứa bản sửa mới nhất | ✅ Thư mục `extension/` trong zip **khớp từng byte** với `lac-copilot/extension/` ở HEAD. Gói đóng ở `3b61dc5`, sau 2 bản sửa `07ef948` (session thiếu `nextSequence`) và `90cff36` (lượt rảnh 5 → 1 request); không có commit nào sửa extension sau đó. SHA-256 `cad093d0…c413f` khớp `release/phase5/SHA256SUMS.txt` |
+| Tài liệu kèm trong zip | ⚠ 2 file cũ hơn repo: `phase5/PHASE5_TEST_REPORT.md` (sửa tổng test ở `4a4cade`) và `phase5/SUPABASE_SETUP_GUIDE.md` (TLS ghim CA ở `59d5f8f`). Không ảnh hưởng chức năng; bản đúng ở `docs/phase5/` trên GitHub. Zip **không** đóng lại để giữ SHA đã phát hành |
+| `manifest.json` có trường `key` | ❌ **Không.** Extension ID khi Load unpacked được Chrome suy từ **đường dẫn tuyệt đối** của thư mục → khác giữa các máy/đường dẫn. Trên một máy, ID ổn định nếu không di chuyển/đổi tên thư mục |
+| V3.7 khớp mã nguồn | ✅ `node frontend/build-v37.mjs` dựng lại ra đúng `e0b50920…2b08eaf5` |
+| Gói chạy giao diện | `english-os-v3.7-connected-handoff.zip` (V3.7 + V3.6 + `backend/scripts/serve-frontend.mjs`, giữ bố cục thư mục, có SHA256SUMS). Đã chạy thử: `GET /` → 200, nội dung trùng SHA V3.7. Chỉ cần Node ≥ 20, không cần `npm install` |
+| Khớp GitHub | ✅ blob của zip extension, V3.7 và `serve-frontend.mjs` tại `fa3f4a4` khớp file cục bộ (`gh api contents`) |
+
+Ghi chú CORS: V3.7 hiện chỉ gọi được eos-api khi mở ở `http://localhost:8787` (secret hiện chỉ cho phép origin này, §12.3). Khi người dùng gửi Extension ID,
+giá trị đề xuất cho `EOS_ALLOWED_ORIGINS` (người dùng tự đặt trên Dashboard): `http://127.0.0.1:8787,http://localhost:8787,chrome-extension://<ID>`.
+Trạng thái: ⏸ **chờ người dùng gửi Extension ID.** Không chạy migration, không deploy lại, không ghi secret.
