@@ -15,7 +15,7 @@
 | 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. ⚠ `EOS_ALLOWED_ORIGINS` thiếu `http://127.0.0.1:8787` (§12.3) |
 | 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. Nhận OTP thật: chưa được Claude kiểm (`auth.users` = 1, §12.4) |
 | 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false`; smoke 4/5 đạt, CORS `127.0.0.1` ✖ do giá trị secret (§12) |
-| 10 | Kiểm thử đầu-cuối thật | 📋 Kế hoạch (§11) — chưa làm; cần người dùng thao tác (E1–E10) |
+| 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ⏳ E10 (thu hồi PAT deploy) chờ người dùng |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
 | 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
 
@@ -725,3 +725,40 @@ Người dùng báo "xong E8 và E9" nhưng chưa gửi kèm báo cáo của Com
   Cần thông báo hiển thị trên popup (bước 5) để kết luận phía client.
 - E8: máy chủ chỉ xác nhận có lượt đọc lúc 15:54. Việc V3.7 hiển thị phiên thật cần báo cáo của Computer Use (bước 2).
 - Vẫn chờ câu trả lời bước 0: ai đã đổi đồng ý lúc 15:50–15:51.
+
+### 17.3 Báo cáo Computer Use (bản đã sửa, người dùng dán) và kết luận E7–E9
+
+Nguồn: báo cáo Computer Use do người dùng dán vào phiên, 2026-12-17. Claude đối chiếu với số liệu máy chủ ở §17.1–17.2.
+
+**Bước 0 — thay đổi sổ đồng ý lúc 15:50–15:51**
+- Computer Use **không** đổi công tắc đồng ý nào.
+- **Người dùng** xác nhận đã tự thực hiện các thay đổi sau:
+  - seq 4 và seq 6 (bật "Đồng bộ ghi chú & kho kiến thức");
+  - seq 7 và seq 8 (thu hồi cả hai đồng ý; đây chính là bước 4 của E9).
+- Chưa được xác nhận riêng: seq 2, seq 3 và seq 5 (activity revoked rồi granted). Nhiều khả năng cũng là người dùng bật tắt trong Side Panel.
+- Đây là thao tác của chính người dùng, nên không phải vi phạm giới hạn §17. Trong thời gian đồng bộ kiến thức bật, không có dữ liệu kiến thức nào lên máy chủ (0 dòng).
+
+| Mục | Phía client (Computer Use) | Phía máy chủ (Claude, chỉ đọc) | Kết luận |
+|---|---|---|---|
+| **E7** | v0.3.1, đúng ID. Trước khi làm bài: activity BẬT; kiến thức, lịch sử và thu thập kết quả TẮT. Bài TOEIC Listening Part 1 miễn phí, khoảng 15:47–15:48. Side Panel ghi nhận 2 phiên; "Đồng bộ ngay" báo "Đã đồng bộ", 0 bản ghi chờ | 2 phiên, 12 sự kiện, 1 kết quả, tất cả `test_data=false`. 8 lô, 15 mục được chấp nhận, 0 bị từ chối. `summary_status=not_collected` | ✅ **Đạt** |
+| **E8** | V3.7 Lịch sử lúc khoảng 15:54: 2 phiên (22:47 EXAM·COMPLETED, 22:48 REVIEW·ENDED); 1 kết quả submitted, điểm "—"; thời gian học 1 phút; kiến thức, câu ôn, ghi chú đều 0 | `read` = 7 lúc 15:54; 0 `write` (không bấm "Lưu hồ sơ") | ✅ **Đạt** |
+| **E9** | Hai đồng ý đã TẮT. "Đồng bộ ngay" lúc khoảng 15:55–15:56: không có toast, trạng thái "Chỉ lưu trên thiết bị", đồng bộ gần nhất 22:51, chờ 0 | 0 `sync`, 0 `write` sau 15:51:50. Không có lô mới sau 15:48:55; sổ đồng ý không thêm bản ghi | ✅ **Đạt** |
+
+**Ghi chú:**
+- Báo cáo đầu tiên của Computer Use ghi "Đồng bộ hoạt động còn BẬT". Kết luận này đọc từ bản sao cục bộ cũ, và Computer Use đã rút lại.
+- Đã kiểm tĩnh đường dừng `no_consent` trong mã nguồn:
+  - `cloudSync.js:376` trả `{state:'local_only', reason:'no_consent'}` khi cả hai đồng ý tắt;
+  - `syncPolicy.js:48` chặn theo từng phạm vi.
+  
+  Điều này khớp với việc máy chủ không nhận yêu cầu nào.
+- Điểm "—" và `not_collected` là đúng thiết kế: khi chưa thu thập kết quả thì giữ giá trị chưa biết, không quy về 0.
+
+**Phạm vi khẳng định:** Đây là một bài luyện ngắn **trên STUDY4 thật, do Computer Use thao tác** thay người dùng. Dữ liệu này không phản ánh việc học thật.
+Kết quả cho thấy chuỗi thu thập → đồng bộ → đọc V3.7 → thu hồi đồng ý hoạt động trên môi trường **dev**. Kết quả **không** chứng minh sẵn sàng production.
+
+**Còn lại:**
+- **E10:** người dùng thu hồi PAT deploy trên Dashboard; sau đó Claude chạy `remote-deploy.mjs check` và mong đợi nhận 401.
+- Đề xuất, chờ người dùng quyết:
+  - xoá toàn bộ dữ liệu E7 (không phải việc học thật);
+  - tắt "Allow new users to sign up";
+  - ghi `extension_version` khi ingest (để sau Phase 5B).
