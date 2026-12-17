@@ -51,6 +51,7 @@ Có thể gửi project ref và URL trong chat. **Không** gửi mật khẩu, P
 ## 3. Cấu hình Auth (Dashboard → Authentication)
 
 1. **Email provider:** bật Email. Đăng nhập bằng **OTP 6 số**, không mật khẩu.
+   - Đặt **Email OTP Length = 6**. Dự án mới có thể mặc định 8 (đã gặp ở `english-os-dev`), trong khi extension v0.3.0 và V3.7 chỉ nhận 6 chữ số.
 2. **Template email:** OTP chỉ được gửi khi template có `{{ .Token }}`. Theo tài liệu chính thức, cần sửa **cả hai** template:
    - **Magic link or OTP:** thêm `<p>Mã đăng nhập ENGLISH OS: {{ .Token }}</p>`.
    - **Confirm sign up:** thêm cùng dòng đó, vì người dùng mới nhận template này.

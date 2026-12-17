@@ -22,7 +22,7 @@
 1. Người dùng xác nhận project ref thuộc dự án **`english-os-dev`**, region **eu-west-1**, gói Free, **không** phải production.
 2. Đã có bản sao lưu logic **hoặc** xác nhận database trống. Free không có sao lưu tự động.
    - Nếu `eos` đã có dữ liệu thật, phải dừng và hỏi lại.
-3. Cục bộ: `cd central-db && npm test` đạt toàn bộ (208 pgTAP + 30 Node), và các test backend đạt (`backend/`).
+3. Cục bộ: `cd central-db && npm test` đạt toàn bộ (208 pgTAP + 36 Node, gồm nhóm R diễn tập request từ xa), và các test backend đạt (`backend/`).
 4. Đã chạy thử trên database có schema `auth` **thật của GoTrue**, không dùng shim:
    - `node backend/scripts/stack.mjs up` áp 10 migration vào DB `eos_stack`, nơi GoTrue v2.199.0 đã tạo `auth.users`/`auth.uid()`.
    - Kết quả (2026-12-17, chạy thật): 10/10 migration áp thành công **sau khi** cấp cho `postgres` quyền trên bảng `auth.*`, giống catalog của image Supabase.
@@ -118,3 +118,9 @@ select count(*) from supabase_migrations.schema_migrations where version like '2
 - Không có "down migration".
 - Nếu cần gỡ một tính năng của 0010 khi đã có dữ liệu: viết migration tiến để vô hiệu hoá (revoke execute, drop function không còn dùng). Dữ liệu người dùng giữ nguyên.
 - Nếu dự án dev **chưa có dữ liệu thật** và người dùng yêu cầu rõ ràng: có thể xoá schema `eos` bằng tay. Bước này cần phê duyệt riêng, không nằm trong kế hoạch mặc định.
+
+## Phụ lục — Công cụ thực thi (Phase 5B)
+
+- `cd central-db && NODE_USE_ENV_PROXY=1 node scripts/remote.mjs preflight|status|verify`: chỉ đọc.
+- `... remote.mjs apply --confirm jtcpsngwjogwugbesmiu`: ghi; chỉ chạy sau khi người dùng phê duyệt.
+- Cách bọc giao dịch, probe nguyên tử và khoá chặn áp lại được mô tả trong `PHASE5B_CLOUD_INTEGRATION_REPORT.md` §4.

@@ -18,6 +18,8 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - Phase 4: database trung tâm, RLS, hàm nhập/xoá/xuất, test — **không** có backend HTTP, **không** đồng bộ từ xa, **không** production.
 - Phase 5: backend `eos-api` + auth OTP + đồng bộ — **đã cài đặt và test trên stack cục bộ**; dự án Supabase dev `english-os-dev` (eu-west-1)
   **chưa** được migration/deploy. Mọi thao tác remote (migration, secret, deploy, cron) cần phê duyệt rõ ràng của người dùng.
+- Phase 5B (nhánh `feature/phase5b-supabase-cloud`): công cụ `central-db/scripts/remote.mjs` (preflight/status/verify chỉ đọc; `apply` cần
+  `--confirm <ref>` và phê duyệt). Nhật ký: `docs/phase5/PHASE5B_CLOUD_INTEGRATION_REPORT.md`. PAT do proxy gắn, không có trong repo/env.
 - Phase 6: chưa bắt đầu. Không làm việc của Phase 6 khi chưa có yêu cầu.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
@@ -51,7 +53,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 
 ## Kiểm thử
 - Extension: `cd lac-copilot && npm test` (unit + DOM + E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (208 pgTAP + 30 Node).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (208 pgTAP + 36 Node).
 - Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (45, gồm EXT/FE chạy mã extension thật + Chromium) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.

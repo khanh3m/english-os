@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+// ENGLISH OS — công cụ migration TỪ XA qua Supabase Management API (Phase 5B).
+//
+//   node scripts/remote.mjs preflight            # chỉ đọc: xác minh dự án + database + lịch sử migration
+//   node scripts/remote.mjs status               # chỉ đọc: so sánh file migration với lịch sử trên máy chủ
+//   node scripts/remote.mjs apply --confirm <ref> [--to <version>]   # GHI: chỉ chạy khi người dùng đã phê duyệt
+//   node scripts/remote.mjs verify               # chỉ đọc: kiểm tra sau khi áp (REMOTE_MIGRATION_PLAN §5)
+//
+// Xác thực: KHÔNG đọc/ghi/in token. Trong Claude Code Cloud, proxy mạng tự gắn PAT đã lưu cho api.supabase.com
+// (giá trị "proxy-injected" bên dưới chỉ là chỗ giữ, proxy ghi đè header). Ngoài cloud, đặt SUPABASE_ACCESS_TOKEN.
+// Chạy với NODE_USE_ENV_PROXY=1 để fetch đi qua HTTPS_PROXY.
+//
+// Không bao giờ: reset, drop schema, sửa migration đã áp, xoá dòng lịch sử. Không áp supabase-compat-shim.sql.
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIGRATIONS = path.join(ROOT, 'supabase', 'migrations');
+const API = 'https://api.supabase.com';
+
+// Dự án dev duy nhất được phép (xác nhận bởi người dùng). Đổi giá trị này = thay đổi phạm vi → cần phê duyệt mới.
+const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 'eu-west-1' };
+const EXPECTED_DB_VERSION = '0.2.0';
+const EXPECTED_TABLES = 20;
+
+const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
+if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
+const AUTH = `Bearer ${process.env.SUPABASE_ACCESS_TOKEN || 'proxy-injected'}`;
+
+function die(msg, code = 1) {
+  console.error(`✖ ${msg}`);
+  process.exit(code);
+}
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
+
+export function listMigrations(dir = MIGRATIONS) {
+  return fs
+    .readdirSync(dir)
+    .filter((f) => /^\d{14}_[a-z0-9_]+\.sql$/.test(f))
+    .sort()
+    .map((f) => {
+      const sql = fs.readFileSync(path.join(dir, f), 'utf8');
+      return { file: f, version: f.slice(0, 14), name: f.slice(15, -4), sql, sha: sha256(sql) };
+    });
+}
+
+async function api(method, p, body) {
+  const res = await fetch(API + p, {
+    method,
+    headers: { authorization: AUTH, 'content-type': 'application/json', accept: 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    /* giữ text */
+  }
+  if (!res.ok) {
+    const msg = (json && (json.message || json.error)) || text.slice(0, 500);
+    const err = new Error(`${method} ${p} → HTTP ${res.status}: ${typeof msg === 'string' ? msg : JSON.stringify(msg)}`);
+    err.status = res.status;
+    throw err;
+  }
+  return json;
+}
+
+// Chỉ đọc: endpoint read-only chạy bằng supabase_read_only_user trong giao dịch read only.
+const ro = (query) => api('POST', `/v1/projects/${REF}/database/query/read-only`, { query, disable_statement_timeout: false });
+// Ghi: chỉ dùng trong apply (sau phê duyệt).
+const rw = (query) => api('POST', `/v1/projects/${REF}/database/query`, { query, read_only: false });
+
+async function checkProject() {
+  const p = await api('GET', `/v1/projects/${REF}`);
+  const ok = p.ref === EXPECTED.ref && p.name === EXPECTED.name && p.region === EXPECTED.region;
+  console.log(`Dự án: ${p.name} (${p.ref}) · vùng ${p.region} · trạng thái ${p.status} · Postgres ${p.database?.version ?? '?'}`);
+  if (!ok) die('Dự án không khớp tên/ref/vùng đã xác nhận — DỪNG.');
+  if (p.status !== 'ACTIVE_HEALTHY') die(`Dự án không ở trạng thái ACTIVE_HEALTHY (${p.status}) — DỪNG.`);
+  return p;
+}
+
+async function remoteHistory() {
+  const [r] = await ro(`select
+      to_regclass('supabase_migrations.schema_migrations') is not null as has_hist,
+      to_regclass('supabase_migrations.eos_migration_checksums') is not null as has_sums,
+      (select count(*) from pg_catalog.pg_namespace where nspname = 'eos')::int as eos`);
+  let hist = [];
+  let sums = [];
+  if (r.has_hist) hist = await ro('select version, name from supabase_migrations.schema_migrations order by version');
+  if (r.has_sums) sums = await ro('select version, sha256, applied_at from supabase_migrations.eos_migration_checksums order by version');
+  return { eosExists: r.eos > 0, hasHist: r.has_hist, hasSums: r.has_sums, hist, sums };
+}
+
+// So khớp lịch sử: trả về danh sách pending hoặc dừng nếu lệch.
+function reconcile(files, h) {
+  const sums = new Map(h.sums.map((s) => [s.version, s.sha256]));
+  const histV = new Set(h.hist.map((x) => x.version));
+  const fileV = new Set(files.map((f) => f.version));
+  for (const f of files) {
+    if (sums.has(f.version) && sums.get(f.version) !== f.sha) die(`Checksum ${f.file} khác bản đã áp — không sửa migration đã áp; viết migration tiến mới. DỪNG.`);
+    if (histV.has(f.version) !== sums.has(f.version)) die(`Lịch sử ${f.version} không nhất quán giữa schema_migrations và eos_migration_checksums. DỪNG.`);
+  }
+  for (const v of sums.keys()) if (!fileV.has(v)) die(`Máy chủ có migration ${v} không có trong repo. DỪNG.`);
+  const foreign = h.hist.filter((x) => !fileV.has(x.version));
+  if (foreign.length) console.log(`⚠ schema_migrations có ${foreign.length} dòng không thuộc ENGLISH OS: ${foreign.map((x) => x.version).join(', ')}`);
+  const pending = files.filter((f) => !sums.has(f.version));
+  // Áp phải liên tục: không được có migration đã áp nằm sau một migration chưa áp.
+  const firstPending = pending[0]?.version;
+  if (firstPending && [...sums.keys()].some((v) => v > firstPending)) die('Có migration đã áp nằm sau migration chưa áp — lịch sử lệch. DỪNG.');
+  if (h.eosExists && sums.size === 0) die('Schema eos đã tồn tại nhưng không có lịch sử migration ENGLISH OS — DỪNG (không ghi đè).');
+  return pending;
+}
+
+async function preflight() {
+  await checkProject();
+  const [r] = await ro(`select
+      current_database() as db, pg_catalog.version() as version,
+      (select count(*) from auth.users)::int as auth_users,
+      (select pg_catalog.json_agg(json_build_object('role', rolname, 'login', rolcanlogin, 'inherit', rolinherit) order by rolname)
+         from pg_catalog.pg_roles where rolname in ('anon','authenticated','service_role','eos_api')) as roles,
+      (select m.admin_option from pg_catalog.pg_auth_members m join pg_catalog.pg_roles r on r.oid = m.roleid
+         join pg_catalog.pg_roles u on u.oid = m.member where u.rolname = 'postgres' and r.rolname = 'authenticated') as postgres_admin_on_authenticated,
+      pg_catalog.has_table_privilege('postgres', 'auth.users', 'references') as postgres_references_auth_users,
+      (select rolcreaterole from pg_catalog.pg_roles where rolname = 'postgres') as postgres_createrole,
+      (select pg_catalog.json_agg(p.proname order by p.proname) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'auth' and p.proname in ('uid','jwt','role')) as auth_funcs,
+      (select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'eos')::int as eos_relations`);
+  console.log(`Database: ${r.db} · ${r.version.split(' on ')[0]}`);
+  console.log(`auth.users: ${r.auth_users} · auth.{${(r.auth_funcs || []).join(',')}}`);
+  console.log(`Vai trò: ${JSON.stringify(r.roles)}`);
+  console.log(`postgres: admin_option trên authenticated = ${r.postgres_admin_on_authenticated} · REFERENCES auth.users = ${r.postgres_references_auth_users} · CREATEROLE = ${r.postgres_createrole}`);
+  const h = await remoteHistory();
+  console.log(`Schema eos: ${h.eosExists ? `CÓ (${r.eos_relations} relation)` : 'chưa có'} · bảng lịch sử: ${h.hasHist ? h.hist.length + ' dòng' : 'chưa có'} · checksum: ${h.hasSums ? h.sums.length + ' dòng' : 'chưa có'}`);
+  const files = listMigrations();
+  const pending = reconcile(files, h);
+  const stops = [];
+  if (r.postgres_admin_on_authenticated !== true) stops.push('postgres không có ADMIN OPTION trên authenticated');
+  if (r.postgres_references_auth_users !== true) stops.push('postgres không có REFERENCES trên auth.users');
+  if (r.postgres_createrole !== true) stops.push('postgres không có CREATEROLE (cần để tạo eos_api)');
+  if (!['uid'].every((f) => (r.auth_funcs || []).includes(f))) stops.push('thiếu auth.uid()');
+  if (stops.length) die(`Điều kiện dừng: ${stops.join('; ')}`);
+  console.log(`✔ Pre-flight đạt. Migration chờ áp: ${pending.length}/${files.length}.`);
+  return { files, pending };
+}
+
+async function status() {
+  await checkProject();
+  const h = await remoteHistory();
+  const sums = new Map(h.sums.map((s) => [s.version, s]));
+  for (const f of listMigrations()) {
+    const s = sums.get(f.version);
+    console.log(`${s ? (s.sha256 === f.sha ? 'applied ' : 'MODIFIED') : 'pending '}  ${f.file}  sha256:${f.sha.slice(0, 12)}${s ? '  ' + s.applied_at : ''}`);
+  }
+}
+
+function dollarTag(sql) {
+  for (;;) {
+    const tag = `$eosmig_${crypto.randomBytes(6).toString('hex')}$`;
+    if (!sql.includes(tag)) return tag;
+  }
+}
+
+// Một request = một giao dịch ngầm định (nhiều câu lệnh trong một Query message, không có BEGIN/COMMIT tường minh):
+// lỗi ở bất kỳ câu nào → Postgres rollback toàn bộ. Tính nguyên tử được kiểm bằng probe trước khi áp.
+export function buildMigrationRequest(m) {
+  const tag = dollarTag(m.sql);
+  return [
+    `do ${tag} begin if exists (select 1 from supabase_migrations.eos_migration_checksums where version = ${lit(m.version)}) then raise exception 'EOS_ALREADY_APPLIED ${m.version}'; end if; end ${tag};`,
+    m.sql,
+    ';',
+    `insert into supabase_migrations.schema_migrations (version, statements, name) values (${lit(m.version)}, array[${tag}${m.sql}${tag}], ${lit(m.name)});`,
+    `insert into supabase_migrations.eos_migration_checksums (version, sha256) values (${lit(m.version)}, ${lit(m.sha)});`,
+  ].join('\n');
+}
+
+async function probeAtomicity() {
+  // Ghi thử một bảng tạm trong schema lịch sử rồi gây lỗi trong CÙNG request; nếu bảng còn → request không nguyên tử → DỪNG.
+  const probe = `eos_atomicity_probe_${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    await rw(`create table supabase_migrations.${probe} (x int);\nselect 1/0;`);
+    die('Probe không báo lỗi như mong đợi — DỪNG.');
+  } catch (e) {
+    if (!/division by zero|22012/i.test(e.message)) throw e;
+  }
+  const [r] = await ro(`select to_regclass('supabase_migrations.${probe}') is null as rolled_back`);
+  if (!r.rolled_back) die(`Request KHÔNG nguyên tử (bảng ${probe} còn lại; cần xoá tay bằng SQL Editor) — DỪNG, không áp migration.`);
+  console.log('✔ Probe: một request = một giao dịch (lỗi → rollback toàn bộ).');
+}
+
+async function apply(confirm, to) {
+  if (confirm !== EXPECTED.ref) die(`apply cần --confirm ${EXPECTED.ref} (phê duyệt rõ ràng của người dùng).`);
+  const { pending } = await preflight();
+  const todo = pending.filter((m) => !to || m.version <= to);
+  if (!todo.length) return console.log('Không có migration nào cần áp.');
+  const [who] = await rw("select current_user as u, current_setting('transaction_read_only') as ro");
+  if (who.u !== 'postgres' || who.ro !== 'off') die(`Endpoint ghi chạy bằng "${who.u}" (read_only=${who.ro}), cần "postgres". PAT có thể thiếu quyền database write — DỪNG.`);
+  console.log('✔ Endpoint ghi chạy bằng postgres.');
+  await rw(`create schema if not exists supabase_migrations;
+    create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
+    create table if not exists supabase_migrations.eos_migration_checksums (
+      version text primary key, sha256 text not null, applied_at timestamptz not null default now());`);
+  await probeAtomicity();
+  for (const m of todo) {
+    const t0 = Date.now();
+    try {
+      await rw(buildMigrationRequest(m));
+    } catch (e) {
+      die(`Migration ${m.file} THẤT BẠI (đã rollback, không có gì của file này được ghi): ${e.message}\nDừng. Sửa bằng migration tiến mới; không reset/drop.`);
+    }
+    const [c] = await ro(`select sha256 from supabase_migrations.eos_migration_checksums where version = ${lit(m.version)}`);
+    if (!c || c.sha256 !== m.sha) die(`Không xác nhận được lịch sử của ${m.file} sau khi áp — DỪNG.`);
+    console.log(`  ✔ ${m.file}  (${Date.now() - t0} ms)`);
+  }
+  console.log(`Đã áp ${todo.length} migration.`);
+}
+
+async function verify() {
+  await checkProject();
+  const [r] = await ro(`select
+      (select value from eos.db_meta where key = 'db_version') as db_version,
+      (select count(*) from pg_catalog.pg_tables where schemaname = 'eos')::int as tables,
+      (select count(*) from pg_catalog.pg_tables where schemaname = 'eos' and not rowsecurity)::int as tables_without_rls,
+      (select pg_catalog.json_agg(tablename order by tablename) from pg_catalog.pg_tables where schemaname = 'eos') as table_names,
+      (select count(*) from pg_catalog.pg_policies where schemaname = 'eos')::int as policies,
+      pg_catalog.has_schema_privilege('anon', 'eos', 'usage') as anon_usage,
+      pg_catalog.has_schema_privilege('authenticated', 'eos', 'usage') as authenticated_usage,
+      (select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'eos' and c.relkind in ('r', 'p', 'v', 'm') and (
+         pg_catalog.has_table_privilege('authenticated', c.oid, 'INSERT') or
+         pg_catalog.has_table_privilege('authenticated', c.oid, 'UPDATE') or
+         pg_catalog.has_table_privilege('authenticated', c.oid, 'DELETE')))::int as authenticated_direct_write_tables,
+      (select count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'eos' and c.relkind in ('r', 'p', 'v', 'm') and
+         pg_catalog.has_table_privilege('anon', c.oid, 'SELECT'))::int as anon_select_tables,
+      (select count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+         where n.nspname = 'eos' and p.prosecdef and not ('search_path=""' = any(coalesce(p.proconfig, '{}'))))::int as definer_without_empty_search_path,
+      (select pg_catalog.json_build_object('login', rolcanlogin, 'inherit', rolinherit, 'super', rolsuper, 'bypassrls', rolbypassrls, 'createrole', rolcreaterole)
+         from pg_catalog.pg_roles where rolname = 'eos_api') as eos_api,
+      (select pg_catalog.json_agg(r.rolname order by r.rolname) from pg_catalog.pg_auth_members m join pg_catalog.pg_roles r on r.oid = m.roleid
+         join pg_catalog.pg_roles u on u.oid = m.member where u.rolname = 'eos_api') as eos_api_member_of,
+      (select count(*) from supabase_migrations.schema_migrations where version like '2026121%')::int as history_rows,
+      (select count(*) from supabase_migrations.eos_migration_checksums)::int as checksum_rows`);
+  const pg = await api('GET', `/v1/projects/${REF}/postgrest`);
+  const exposed = String(pg.db_schema || '').split(',').map((s) => s.trim());
+  const checks = [
+    ['db_version = 0.2.0', r.db_version === EXPECTED_DB_VERSION, r.db_version],
+    [`${EXPECTED_TABLES} bảng trong eos`, r.tables === EXPECTED_TABLES, r.tables],
+    ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],
+    ['anon không có USAGE trên eos', r.anon_usage === false, r.anon_usage],
+    ['anon không SELECT được bảng/view nào', r.anon_select_tables === 0, r.anon_select_tables],
+    ['authenticated không ghi trực tiếp bảng/view nào', r.authenticated_direct_write_tables === 0, r.authenticated_direct_write_tables],
+    ['mọi hàm SECURITY DEFINER có search_path rỗng', r.definer_without_empty_search_path === 0, r.definer_without_empty_search_path],
+    ['eos_api NOLOGIN NOINHERIT (trước bước đặt mật khẩu)', r.eos_api && r.eos_api.login === false && r.eos_api.inherit === false, JSON.stringify(r.eos_api)],
+    ['eos_api không super/bypassrls/createrole', r.eos_api && !r.eos_api.super && !r.eos_api.bypassrls && !r.eos_api.createrole, JSON.stringify(r.eos_api)],
+    ['eos_api chỉ là thành viên authenticated', JSON.stringify(r.eos_api_member_of) === '["authenticated"]', JSON.stringify(r.eos_api_member_of)],
+    ['10 dòng lịch sử 2026121%', r.history_rows === 10, r.history_rows],
+    ['10 dòng checksum', r.checksum_rows === 10, r.checksum_rows],
+    ['eos KHÔNG mở qua Data API', !exposed.includes('eos'), pg.db_schema],
+  ];
+  let fail = 0;
+  for (const [name, ok, val] of checks) {
+    if (!ok) fail++;
+    console.log(`${ok ? '✔' : '✖'} ${name}  (${val})`);
+  }
+  console.log(`Bảng: ${(r.table_names || []).join(', ')}`);
+  console.log(`Policy RLS: ${r.policies} · authenticated USAGE trên eos: ${r.authenticated_usage}`);
+  if (fail) die(`${fail} kiểm tra thất bại.`);
+  console.log(`✔ Tất cả ${checks.length} kiểm tra đạt.`);
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+const arg = (k) => {
+  const i = rest.indexOf(k);
+  return i >= 0 ? rest[i + 1] : null;
+};
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const run = { preflight, status, verify, apply: () => apply(arg('--confirm'), arg('--to')) }[cmd];
+  if (!run) die('Dùng: preflight | status | verify | apply --confirm <ref> [--to <version>]', 2);
+  run().catch((e) => die(e.message));
+}

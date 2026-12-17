@@ -14,7 +14,10 @@
     "test:sql": "node scripts/db.mjs test-sql",
     "test:node": "node --test --test-concurrency=1 \"tests/node/*.test.js\"",
     "test": "node scripts/db.mjs test-all",
-    "schema:export": "node scripts/db.mjs export-schema"
+    "schema:export": "node scripts/db.mjs export-schema",
+    "remote:preflight": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/remote.mjs preflight",
+    "remote:status": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/remote.mjs status",
+    "remote:verify": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/remote.mjs verify"
   },
   "dependencies": {
     "pg": "8.23.1"
