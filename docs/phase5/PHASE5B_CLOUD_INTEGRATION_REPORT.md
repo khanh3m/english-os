@@ -705,3 +705,23 @@ không đọc payload, đáp án hay nội dung đề.
 - Trạng thái cuối: **cả hai đồng ý đều đã thu hồi**.
 - Chưa xác minh được ai hoặc thao tác nào gây ra các thay đổi này; đang chờ người dùng/Computer Use xác nhận.
 - E9 (thu hồi rồi không còn lô mới) cần thêm **một lần thử "Đồng bộ ngay" sau thu hồi** để kết luận.
+
+### 17.2 E8 + E9 — kiểm phía máy chủ (đã chạy thật, chỉ đọc; 15:57:52 UTC)
+
+Người dùng báo "xong E8 và E9" nhưng chưa gửi kèm báo cáo của Computer Use. Phía máy chủ ghi nhận như sau:
+
+| Hạng mục | So với 15:52:54 |
+|---|---|
+| Số dòng 14 bảng `eos` | **Không đổi** (sessions 2, events 12, results 1, batches 8, receipts 15, consent 8, knowledge 0) |
+| `sync_batches` | Lô cuối vẫn là 15:48:55, **không có lô mới** sau khi thu hồi đồng ý lúc 15:51:50 |
+| `consent_records` | Không có bản ghi mới (record_seq tối đa vẫn là 8, cả hai đồng ý đang ở trạng thái thu hồi) |
+| `api_rate_counters` | Chỉ có `read` = 7 lúc 15:54 (khớp với V3.7 đọc Lịch sử ở E8); **0 `sync`, 0 `write`** sau 15:51 |
+| `profiles.updated_at` / thiết bị | Không đổi (không bấm "Lưu hồ sơ"; thiết bị không bị thu hồi) |
+| Phiên đăng nhập mới | 0 |
+
+**Kết luận tạm:**
+- E9 phía máy chủ **đạt**: sau khi thu hồi đồng ý, không có yêu cầu đồng bộ nào đến máy chủ.
+- Máy chủ không phân biệt được hai trường hợp: extension chặn ngay tại máy khi bấm "Đồng bộ ngay", hay nút chưa được bấm.
+  Cần thông báo hiển thị trên popup (bước 5) để kết luận phía client.
+- E8: máy chủ chỉ xác nhận có lượt đọc lúc 15:54. Việc V3.7 hiển thị phiên thật cần báo cáo của Computer Use (bước 2).
+- Vẫn chờ câu trả lời bước 0: ai đã đổi đồng ý lúc 15:50–15:51.
