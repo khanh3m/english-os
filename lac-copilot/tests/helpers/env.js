@@ -8,7 +8,7 @@ const EXT = path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
 const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
-const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncEngine', 'jsonExport', 'diagnostics', 'views'];
+const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync'];
 
 function loadAll() {
   for (const m of SHARED) require(path.join(SRC, 'shared', m + '.js'));

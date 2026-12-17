@@ -15,10 +15,10 @@ const files = walk(path.join(EXT, 'src')).filter((f) => /\.(js|html)$/.test(f));
 const src = (f) => fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const rel = (f) => path.relative(EXT, f);
 
-test('manifest: MV3 hợp lệ, phiên bản 0.2.0, mọi file tham chiếu tồn tại', () => {
+test('manifest: MV3 hợp lệ, phiên bản 0.3.0, mọi file tham chiếu tồn tại', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, 'LAC AI Copilot');
-  assert.equal(manifest.version, '0.2.0');
+  assert.equal(manifest.version, '0.3.0');
   assert.equal(require('../../extension/src/shared/constants.js').EXTENSION_VERSION, manifest.version, 'hằng số phiên bản khớp manifest');
   const refs = [manifest.background.service_worker, manifest.side_panel.default_path, ...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon || {})];
   for (const cs of manifest.content_scripts) refs.push(...cs.js, ...(cs.css || []));
@@ -34,9 +34,11 @@ test('manifest: MV3 hợp lệ, phiên bản 0.2.0, mọi file tham chiếu tồ
   assert.ok(!/<script>[^<]/.test(html), 'không có inline script (CSP)');
 });
 
-test('manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chặn kết nối mạng', () => {
-  assert.deepEqual([...manifest.permissions].sort(), ['sidePanel', 'storage']);
+test('manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chỉ cho phép máy chủ đồng bộ (v0.3.0)', () => {
+  assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'sidePanel', 'storage']);
+  // Không có quyền host bắt buộc: máy chủ đồng bộ là quyền TUỲ CHỌN, người dùng cấp khi tự bật đồng bộ.
   assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual([...manifest.optional_host_permissions].sort(), ['http://127.0.0.1:54321/*', 'http://localhost:54321/*', 'https://*.supabase.co/*']);
   assert.equal(manifest.optional_permissions, undefined);
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.equal(manifest.externally_connectable, undefined);
@@ -44,15 +46,42 @@ test('manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chặn k�
     assert.deepEqual(cs.matches.sort(), ['https://study4.com/tests/*', 'https://www.study4.com/tests/*']);
     assert.equal(cs.all_frames, false);
   }
-  assert.match(manifest.content_security_policy.extension_pages, /connect-src 'none'/);
+  const csp = manifest.content_security_policy.extension_pages;
+  const connect = /connect-src ([^;]+)/.exec(csp)[1].trim().split(/\s+/).sort();
+  assert.deepEqual(connect, ["'self'", 'http://127.0.0.1:54321', 'http://localhost:54321', 'https://*.supabase.co']);
+  assert.ok(!/study4/i.test(csp), 'không bao giờ kết nối tới STUDY4');
+  assert.match(csp, /script-src 'self'/);
 });
 
-test('mã nguồn: không gọi mạng, không đọc cookie/localStorage, không eval', () => {
-  const banned = [/\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /sendBeacon/, /EventSource/, /document\.cookie/, /\blocalStorage\b/, /\bsessionStorage\b/, /\beval\s*\(/, /new Function\s*\(/, /chrome\.cookies/, /importScripts\(\s*['"]https?:/];
+// v0.3.0: CHỈ hai module của service worker được gọi mạng (fetch) — authClient (Supabase Auth) và apiClient (eos-api).
+const NETWORK_MODULES = ['src/background/authClient.js', 'src/background/apiClient.js'];
+
+test('mã nguồn: chỉ authClient/apiClient gọi mạng; không đọc cookie/localStorage, không eval', () => {
+  const banned = [/XMLHttpRequest/, /WebSocket/, /sendBeacon/, /EventSource/, /document\.cookie/, /\blocalStorage\b/, /\bsessionStorage\b/, /\beval\s*\(/, /new Function\s*\(/, /chrome\.cookies/, /importScripts\(\s*['"]https?:/];
   for (const f of files) {
     const s = src(f);
     for (const re of banned) assert.ok(!re.test(s), `${rel(f)} chứa ${re}`);
+    if (!NETWORK_MODULES.includes(rel(f).replace(/\\/g, '/'))) assert.ok(!/\bfetch\s*\(/.test(s), `${rel(f)} gọi fetch`);
   }
+  // Mạng chỉ chạy trong service worker: content script và side panel không import các module mạng.
+  for (const cs of manifest.content_scripts) for (const j of cs.js) assert.ok(!NETWORK_MODULES.includes(j), j);
+  const html = fs.readFileSync(path.join(EXT, manifest.side_panel.default_path), 'utf8');
+  assert.ok(!/authClient|apiClient|cloudSync/.test(html), 'side panel không nạp module mạng');
+  for (const m of NETWORK_MODULES) {
+    const s = fs.readFileSync(path.join(EXT, m), 'utf8');
+    assert.match(s, /credentials: 'omit'/, `${m}: không gửi cookie`);
+    assert.ok(!/console\.(log|info|debug)/.test(s), `${m}: không ghi log`);
+    assert.ok(!/[?&](access_token|token)=/.test(s), `${m}: không đặt token trong URL`);
+  }
+});
+
+test('token chỉ nằm trong IndexedDB riêng của service worker (không ở chrome.storage mà content script đọc được)', () => {
+  const ac = src(path.join(EXT, 'src/background/authClient.js'));
+  assert.ok(!/chrome\.storage/.test(ac));
+  assert.ok(!/chrome\.storage/.test(src(path.join(EXT, 'src/background/authStore.js'))));
+  assert.ok(!/chrome\.storage/.test(src(path.join(EXT, 'src/background/cloudSync.js'))));
+  const content = files.filter((f) => /src[\\/]content[\\/]/.test(f));
+  for (const f of content) assert.ok(!/lac-auth|indexedDB/.test(src(f)), `${rel(f)} không chạm IndexedDB/lac-auth`);
 });
 
 test('content script: không đọc phím người dùng gõ, không đọc giá trị input (trừ time_limit), không dùng innerHTML để đọc', () => {

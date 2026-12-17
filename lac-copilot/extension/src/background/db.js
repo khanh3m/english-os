@@ -8,7 +8,8 @@
   const LAC = (root.LAC = root.LAC || {});
 
   const DB_NAME = 'lac-copilot';
-  const DB_VERSION = 1;
+  // v2 (extension 0.3.0): thêm store sổ sách đồng bộ đám mây — KHÔNG đổi store/bản ghi dữ liệu học tập (schema client vẫn 1.2.0).
+  const DB_VERSION = 2;
   const STORES = {
     events: {
       keyPath: 'eventId',
@@ -38,8 +39,15 @@
     },
     knowledge: { keyPath: 'knowledgeId', indexes: [['byType', 'type']] },
     meta: { keyPath: 'key', indexes: [] },
+    // Lô đồng bộ BỀN: batchId + payload nguyên văn được lưu TRƯỚC khi gửi → thử lại luôn dùng cùng batchId và cùng nội dung.
+    syncBatches: { keyPath: 'batchId', indexes: [['byStatus', 'status']] },
+    // Revision máy chủ + băm nội dung đã đồng bộ của từng thực thể, theo tài khoản (id = accountId|type|key).
+    entitySync: { keyPath: 'id', indexes: [['byAccount', 'accountId']] },
+    // Xung đột/việc cần người dùng quyết (revision, đã xoá trên máy chủ, trùng kiến thức).
+    conflicts: { keyPath: 'id', indexes: [['byAccount', 'accountId']] },
   };
 
+  const KEEP_ON_CLEAR = Object.freeze(['entitySync']);
   const reqP = (req) =>
     new Promise((resolve, reject) => {
       req.onsuccess = () => resolve(req.result);
@@ -144,8 +152,12 @@
       });
     }
 
-    async clearAll() {
-      await this.write(Object.keys(STORES).map((store) => ({ store, type: 'clear' })));
+    /**
+     * Xoá toàn bộ dữ liệu cục bộ. v0.3.0: GIỮ "entitySync" (chỉ khoá + revision + băm, không có nội dung học tập) để bản ghi
+     * đã xoá trên máy không bị kéo về lại từ máy chủ một cách âm thầm. Lô đồng bộ (có nội dung) và xung đột đều bị xoá.
+     */
+    async clearAll({ keep = KEEP_ON_CLEAR } = {}) {
+      await this.write(Object.keys(STORES).filter((s) => !keep.includes(s)).map((store) => ({ store, type: 'clear' })));
     }
 
     async close() {
@@ -162,6 +174,7 @@
   Db.DB_NAME = DB_NAME;
   Db.DB_VERSION = DB_VERSION;
   Db.STORES = STORES;
+  Db.KEEP_ON_CLEAR = KEEP_ON_CLEAR;
   LAC.Db = Db;
   if (typeof module !== 'undefined' && module.exports) module.exports = Db;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

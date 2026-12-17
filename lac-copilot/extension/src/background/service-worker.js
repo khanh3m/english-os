@@ -20,7 +20,13 @@ importScripts(
   './eventQueue.js',
   './sessionTracker.js',
   './migrations.js',
+  './syncPolicy.js',
+  './batchStore.js',
   './syncEngine.js',
+  './authStore.js',
+  './authClient.js',
+  './apiClient.js',
+  './cloudSync.js',
   './jsonExport.js',
   './diagnostics.js',
   './views.js'
@@ -38,11 +44,18 @@ importScripts(
   const storage = new LAC.StorageService({ db });
   const queue = new LAC.EventQueue({ db });
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
-  const sync = new LAC.SyncEngine({ queue });
+  const batches = new LAC.BatchStore({ db });
+  const sync = new LAC.SyncEngine({ queue, batches });
+  // v0.3.0 — đồng bộ đám mây: token ở IndexedDB riêng "lac-auth" (không ở chrome.storage, nơi content script đọc được).
+  const authStore = new LAC.AuthStore();
+  const auth = new LAC.AuthClient({ store: authStore });
+  const api = new LAC.ApiClient({ auth });
   const migrations = new LAC.Migrations({ db });
   const diag = new LAC.Diagnostics({ storage, queue, sync, selectorVersion, migrations });
   const exclusive = U.createMutex();
+  const cloud = new LAC.CloudSync({ db, storage, queue, store: authStore, auth, api, engine: sync, batches, exclusive, onChange: () => broadcast(null) });
   const manifest = chrome.runtime.getManifest();
+  const SYNC_ALARM = 'lac-sync';
   const STUDY4_ORIGINS = ['https://study4.com/', 'https://www.study4.com/'];
 
   // ------------------------------------------------------------------ helpers
@@ -55,8 +68,26 @@ importScripts(
     }
   }
 
+  /**
+   * Một lượt đồng bộ: CloudSync khi đã đăng nhập + bật đồng ý; ngược lại đường cũ LocalOnlyAdapter (không có yêu cầu mạng).
+   * Hai đường chạy tuần tự (không chồng lượt).
+   */
+  let syncChain = Promise.resolve();
+  function runSync(reason) {
+    const next = syncChain.then(async () => {
+      const r = await cloud.run(reason);
+      if (r && (r.state === 'local_only' || r.state === 'signed_out' || r.state === 'paused' || r.state === 'reauth')) {
+        const legacy = await sync.syncOnce();
+        return { ...r, local: legacy };
+      }
+      return r;
+    });
+    syncChain = next.catch(() => {});
+    return next;
+  }
+
   const scheduleSync = U.debounce(() => {
-    sync.syncOnce().catch((e) => diag.recordError('sync', e));
+    runSync('change').catch((e) => diag.recordError('sync', e));
   }, 5000);
 
   // v0.1.1: phát hiện phiên mất tín hiệu không chỉ khi SW khởi động mà cả khi mở Side Panel và khi nhận event mới
@@ -130,9 +161,29 @@ importScripts(
       await drainOutboxes();
       await queue.prune({ syncedOlderThanDays: 30 });
     })
-      .then(() => sync.syncOnce())
+      .then(() => ensureAlarm())
+      .then(() => runSync('boot:' + reason))
+      .then(() => cloud.continueExport().catch((e) => diag.recordError('cloudExport', e)))
       .catch((e) => diag.recordError('boot:' + reason, e));
   }
+
+  // chrome.alarms (≥ 1 phút theo Chrome; dùng 5 phút): đánh thức service worker để thử lại — KHÔNG giữ service worker sống bằng mẹo.
+  async function ensureAlarm() {
+    if (!chrome.alarms) return;
+    const a = await chrome.alarms.get(SYNC_ALARM);
+    if (!a) await chrome.alarms.create(SYNC_ALARM, { periodInMinutes: 5, delayInMinutes: 1 });
+  }
+  if (chrome.alarms && chrome.alarms.onAlarm) {
+    chrome.alarms.onAlarm.addListener((alarm) => {
+      if (alarm && alarm.name === SYNC_ALARM) {
+        runSync('alarm')
+          .then(() => cloud.continueExport())
+          .catch((e) => diag.recordError('alarm', e));
+      }
+    });
+  }
+  if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(() => boot('startup'));
+  if (typeof self.addEventListener === 'function') self.addEventListener('online', () => runSync('online').catch((e) => diag.recordError('online', e)));
 
   chrome.runtime.onInstalled.addListener(() => {
     if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
@@ -330,9 +381,83 @@ importScripts(
         }
       }
       case M.SYNC_NOW:
-        return { ok: true, result: await sync.syncOnce() };
+        return { ok: true, result: await runSync('manual') };
       default:
+        if (typeof msg.type === 'string' && msg.type.startsWith('LAC_CLOUD_')) {
+          if (!fromExt) return { ok: false, error: 'extension_only' };
+          return handleCloud(msg);
+        }
         return { ok: false, error: 'unknown_type' };
+    }
+  }
+
+  /** Lệnh đồng bộ đám mây — chỉ trang extension. Lỗi trả mã + thông điệp tiếng Việt an toàn (không có token). */
+  async function handleCloud(msg) {
+    try {
+      switch (msg.type) {
+        case M.CLOUD_STATUS:
+          return { ok: true, status: await cloud.status() };
+        case M.CLOUD_CONFIGURE:
+          return { ok: true, ...(await cloud.configure({ supabaseUrl: msg.supabaseUrl, publishableKey: msg.publishableKey })) };
+        case M.CLOUD_REQUEST_OTP:
+          return { ok: true, ...(await cloud.requestOtp(msg.email)) };
+        case M.CLOUD_VERIFY_OTP: {
+          const r = await cloud.verifyOtp(msg.email, msg.code, { deviceLabel: msg.deviceLabel });
+          return { ok: true, userId: r.userId, emailMasked: r.emailMasked };
+        }
+        case M.CLOUD_SIGN_OUT:
+          await cloud.signOut();
+          return { ok: true };
+        case M.CLOUD_SET_CONSENT: {
+          const consent = await cloud.setConsent(msg.scope, msg.granted === true);
+          if (msg.granted === true) scheduleSync();
+          return { ok: true, consent };
+        }
+        case M.CLOUD_SET_OPTIONS:
+          if (typeof msg.includeHistory === 'boolean') await cloud.setIncludeHistory(msg.includeHistory);
+          if (typeof msg.paused === 'boolean') await cloud.setPaused(msg.paused);
+          if (typeof msg.deviceLabel === 'string') await cloud.registerDevice(msg.deviceLabel);
+          scheduleSync();
+          return { ok: true };
+        case M.CLOUD_SYNC_NOW:
+          return { ok: true, result: await runSync('manual') };
+        case M.CLOUD_DEVICES:
+          return { ok: true, items: await cloud.devices() };
+        case M.CLOUD_REVOKE_DEVICE:
+          return { ok: true, ...(await cloud.revokeDevice(msg.deviceId)) };
+        case M.CLOUD_CONFLICTS:
+          return { ok: true, items: await cloud.conflicts() };
+        case M.CLOUD_RESOLVE_CONFLICT: {
+          const r = await cloud.resolveConflict(msg.id, msg.choice, msg.merged);
+          broadcast(null);
+          scheduleSync();
+          return { ok: true, ...r };
+        }
+        case M.CLOUD_RETRY_DEAD: {
+          const n = await exclusive(() => cloud.retryDead());
+          scheduleSync();
+          return { ok: true, requeued: n };
+        }
+        case M.CLOUD_DELETE_SERVER_ALL:
+          return { ok: true, result: await cloud.deleteServerAll(msg.confirm) };
+        case M.CLOUD_EXPORT_START:
+          cloud.startExport().catch((e) => diag.recordError('cloudExport', e));
+          return { ok: true, started: true };
+        case M.CLOUD_EXPORT_GET:
+          return { ok: true, bundle: await cloud.exportBundle() };
+        case M.CLOUD_EXPORT_CLEAR:
+          await cloud.clearExport();
+          return { ok: true };
+        case M.CLOUD_DISMISS_NOTICE:
+          await cloud.dismissNotice();
+          return { ok: true };
+        default:
+          return { ok: false, error: 'unknown_type' };
+      }
+    } catch (e) {
+      const info = LAC.CloudSync.errInfo(e);
+      if (info.code !== 'invalid_code' && info.code !== 'invalid_email') diag.recordError('cloud:' + msg.type, { message: info.code });
+      return { ok: false, error: info.code, message: info.message, retryAfter: (e && e.retryAfter) || null };
     }
   }
 
@@ -347,5 +472,5 @@ importScripts(
   // Chạy ngay mỗi lần service worker khởi động (cài mới, mở trình duyệt, hoặc được đánh thức sau khi bị dừng).
   boot('sw_start');
   // Phục vụ kiểm thử E2E (không lộ dữ liệu ra ngoài extension).
-  self.__LAC_SW__ = { db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState };
+  self.__LAC_SW__ = { db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState, cloud, authStore, batches, runSync };
 })();

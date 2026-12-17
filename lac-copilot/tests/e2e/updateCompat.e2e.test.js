@@ -1,9 +1,9 @@
 'use strict';
 /*
- * E2E v0.2.0 — Cập nhật KHÔNG gỡ cài đặt trong Chromium thật (Playwright, headless), trên MOCK FIXTURE.
- *  1. Lấy mã extension phiên bản cũ từ git (v0.1.0 = b14868e, v0.1.1 = 3d5ebdc) ra một thư mục tạm.
+ * E2E (v0.2.0, mở rộng ở v0.3.0) — Cập nhật KHÔNG gỡ cài đặt trong Chromium thật (Playwright, headless), trên MOCK FIXTURE.
+ *  1. Lấy mã extension phiên bản cũ từ git (v0.1.0 = b14868e, v0.1.1 = 3d5ebdc, v0.2.0 = aad77aa) ra một thư mục tạm.
  *  2. Mở Chromium với profile tạm, nạp bản cũ, tạo dữ liệu (phiên làm bài + mục kiến thức).
- *  3. Đóng Chromium, THAY mã trong CÙNG thư mục bằng v0.2.0 (giữ nguyên extension ID + IndexedDB), mô phỏng
+ *  3. Đóng Chromium, THAY mã trong CÙNG thư mục bằng bản hiện tại (v0.3.0; IndexedDB v1 → v2 chỉ THÊM store đồng bộ) (giữ nguyên extension ID + IndexedDB), mô phỏng
  *     bước "Tải lại" (đăng ký lại service worker — xem chú thích bên dưới), mở lại cùng profile. Không gỡ cài đặt.
  *  4. Kiểm tra: đúng phiên bản mới, dữ liệu cũ còn nguyên, migration đã chạy, dữ liệu hợp lệ theo DATA_SCHEMA 1.2.0.
  * Cần kho git có các commit trên; nếu chạy từ gói mã nguồn (không có .git) test được BỎ QUA kèm lý do — không tính là đạt.
@@ -17,7 +17,8 @@ const { execFileSync } = require('child_process');
 const { launch, URL } = require('../helpers/e2e.js');
 const { ROOT, EXT } = require('../helpers/env.js');
 
-const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc' };
+const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc', '0.2.0': 'aad77aa' };
+const CURRENT = require('../../extension/manifest.json').version;
 
 // git archive <tree>:<path> chạy từ thư mục con chỉ lấy phần dưới thư mục đó → luôn chạy từ gốc kho.
 let TOP = null;
@@ -50,7 +51,7 @@ function replaceWithCurrent(dir) {
 
 for (const [ver, commit] of Object.entries(OLD)) {
   const skip = gitAvailable(commit) ? false : `không có commit ${commit} (chạy ngoài kho git) — không kiểm được cập nhật từ v${ver}`;
-  test(`cập nhật v${ver} → v0.2.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ`, { skip, timeout: 120000 }, async () => {
+  test(`cập nhật v${ver} → v${CURRENT} không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ`, { skip, timeout: 120000 }, async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `lac-upd-${ver}-`));
     const extDir = path.join(tmp, 'ext');
     const profile = path.join(tmp, 'profile');
@@ -72,7 +73,8 @@ for (const [ver, commit] of Object.entries(OLD)) {
       for (const st of ['sessions', 'events', 'knowledge', 'results']) before[st] = await b.all(st);
       assert.ok(before.sessions.some((s) => s.kind === 'EXAM'), 'bản cũ đã tạo phiên làm bài');
       assert.equal(before.knowledge.length, 1);
-      assert.ok(before.sessions.every((s) => !s.compat), 'dữ liệu bản cũ chưa có compat');
+      const preCompat = ver.startsWith('0.1.');
+      if (preCompat) assert.ok(before.sessions.every((s) => !s.compat), 'dữ liệu bản cũ chưa có compat');
 
       await b.close();
 
@@ -90,7 +92,10 @@ for (const [ver, commit] of Object.entries(OLD)) {
       b = await launch({ extPath: extDir, userDataDir: profile });
       try {
         assert.equal(b.extId, oldId, 'cùng extension ID → cùng IndexedDB');
-        assert.equal(await b.swEval(() => chrome.runtime.getManifest().version), '0.2.0');
+        assert.equal(await b.swEval(() => chrome.runtime.getManifest().version), CURRENT);
+        assert.equal(await b.swEval(() => self.LAC.Db.DB_VERSION), 2);
+        const stores = await b.swEval(async () => [...(await self.__LAC_SW__.db.open()).objectStoreNames]);
+        for (const st of ['syncBatches', 'entitySync', 'conflicts']) assert.ok(stores.includes(st), 'store mới ' + st);
         // chờ boot() chạy xong migration
         let mig = null;
         for (let i = 0; i < 30; i++) {
@@ -109,6 +114,10 @@ for (const [ver, commit] of Object.entries(OLD)) {
         assert.equal(after.sessions.length, before.sessions.length);
         for (const s of before.sessions) {
           const n = after.sessions.find((x) => x.sessionId === s.sessionId);
+          if (!preCompat) {
+            assert.deepEqual(n, s, 'phiên v0.2.0 giữ nguyên hoàn toàn');
+            continue;
+          }
           const { compat, ...rest } = n;
           assert.deepEqual(rest, s, 'các trường cũ của phiên giữ nguyên');
           if (s.kind !== 'PERSONAL') assert.equal(compat.source, 'migration');
@@ -122,7 +131,9 @@ for (const [ver, commit] of Object.entries(OLD)) {
         assert.equal(v.valid, true, JSON.stringify(v.details));
         assert.deepEqual(v.migrations.pending, []);
         await panel.close();
-        assert.deepEqual(b.external, [], 'không có request ra ngoài');
+        assert.deepEqual(b.external, [], 'không có request ra ngoài (đồng bộ đám mây mặc định tắt)');
+        const cs = await b.swEval(() => self.__LAC_SW__.cloud.status());
+        assert.equal(cs.state, 'local_only');
       } finally {
         await b.close();
       }

@@ -84,8 +84,8 @@
       return list.sort((a, b) => a.sequence - b.sequence);
     }
 
-    /** Event sẵn sàng đồng bộ: pending, hoặc failed đã tới hạn retry. */
-    async due(limit = 50) {
+    /** Event sẵn sàng đồng bộ: pending, hoặc failed đã tới hạn retry. `filter` (v0.3.0) lọc TRƯỚC khi cắt theo limit. */
+    async due(limit = 50, filter = null) {
       const now = this.now();
       const pending = await this.db.getAllByIndex('events', 'bySyncStatus', SS.PENDING);
       const failed = (await this.db.getAllByIndex('events', 'bySyncStatus', SS.FAILED)).filter(
@@ -93,6 +93,7 @@
       );
       return pending
         .concat(failed)
+        .filter((e) => !filter || filter(e))
         .sort((a, b) => a.globalSeq - b.globalSeq)
         .slice(0, limit);
     }
@@ -142,6 +143,19 @@
           e.syncStatus = SS.FAILED;
           e.nextAttemptAt = now + backoff(e.syncAttempts);
         }
+      });
+    }
+
+    /**
+     * v0.3.0: trả event về "pending" KHÔNG tính một lần thử (chờ đăng nhập lại / chờ đồng ý / lô bị bỏ để gửi lại với batchId mới).
+     * Không đụng event đã synced/dead.
+     */
+    markPending(eventIds) {
+      return this._update(eventIds, (e) => {
+        if (e.syncStatus === SS.SYNCED || e.syncStatus === SS.DEAD) return;
+        e.syncStatus = SS.PENDING;
+        e.inflightAt = null;
+        e.attemptId = null;
       });
     }
 
