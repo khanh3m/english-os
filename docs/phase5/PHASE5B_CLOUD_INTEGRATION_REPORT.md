@@ -458,3 +458,46 @@ Trạng thái: ⏸ **chờ người dùng gửi Extension ID.** Không chạy mi
 - Giá trị cần đặt (người dùng tự đặt trên Dashboard → Edge Functions → Secrets → `EOS_ALLOWED_ORIGINS`):
   `http://127.0.0.1:8787,http://localhost:8787,chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn`
 - ⏸ Chờ người dùng xác nhận đã đặt → Claude chạy lại `remote-deploy.mjs smoke` + preflight từ origin extension.
+
+## 14. Smoke sau khi sửa CORS + chuẩn bị kiểm thử đầu-cuối (2026-12-17)
+
+### 14.1 Smoke backend và CORS (đã chạy thật, ~13:43 UTC)
+Người dùng (qua Computer Use) đặt `EOS_ALLOWED_ORIGINS`; 3 secret còn lại không đổi. Claude **không** ghi secret.
+- Digest `EOS_ALLOWED_ORIGINS` (do `GET /secrets` trả) **khớp** SHA-256 của chuỗi `http://127.0.0.1:8787,http://localhost:8787,chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn`.
+  Tên secret: `EOS_ALLOWED_ORIGINS, EOS_DB_CA_CERT, EOS_DB_URL, EOS_ENABLE_ACCOUNT_DELETION`.
+- `remote-deploy.mjs smoke`: **5/5 đạt** — `/health` 200 v0.1.0; `/health?deep=1` `database: ok`; `/v1/me` không token 401; token sai 401; preflight `127.0.0.1:8787` 204.
+- Ma trận CORS (preflight `OPTIONS /v1/me` với `POST` + `authorization,content-type`, và `GET /health`):
+
+| Origin | Kết quả |
+|---|---|
+| `http://127.0.0.1:8787` | ✅ cho phép (allow-origin đúng origin; methods `GET, POST, PATCH, DELETE, OPTIONS`) |
+| `http://localhost:8787` | ✅ cho phép |
+| `chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn` | ✅ cho phép |
+| `https://evil.example.com` | ✅ từ chối (không có allow-origin) |
+| `http://127.0.0.1:8788` (sai cổng) | ✅ từ chối |
+| `chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` (ID khác) | ✅ từ chối |
+| `null` | ✅ từ chối |
+| `http://localhost:8787/` (thừa `/`) | ✅ từ chối (so khớp chính xác, không wildcard) |
+
+### 14.2 Mốc trước kiểm thử đầu-cuối (chỉ đếm, 13:44 UTC)
+`auth.users` = 1; 14 bảng `eos.*` (profiles, devices, consent_records, sync_batches, sync_receipts, learning_events, learning_sessions,
+learning_time_intervals, exam_results, learning_notes, review_items, knowledge_entries, data_tombstones, privacy_requests) = **0**.
+
+### 14.3 Kịch bản đồng bộ bằng dữ liệu tổng hợp (S1–S9) — ⏸ chờ người dùng thao tác
+Dữ liệu: `lac-copilot/tests/fixtures/sample-import-39997781.json` (SHA-256 `c8426be3…a829f5`) — đề giả "Mock TOEIC Test A" (`testId 900001`),
+2 phiên, 7 sự kiện, 1 kết quả; khi nhập, LAC tự gắn `testData=true`. Mốc tạo 2026-12-15 → nằm **ngoài** cửa sổ đồng bộ, chỉ được gửi khi bật
+"Đưa cả lịch sử trên máy lên". Vì máy mới cài, lịch sử trên máy chỉ gồm dữ liệu tổng hợp này **với điều kiện** chưa mở trang đề STUDY4.
+
+| Bước | Người dùng | Claude kiểm (chỉ đếm) |
+|---|---|---|
+| S1 | Không mở `study4.com/tests/*` cho tới khi kết thúc S9. Tab **Dữ liệu** phải trống | — |
+| S2 | Cài đặt › Đồng bộ đám mây: URL `https://jtcpsngwjogwugbesmiu.supabase.co` + khoá publishable → Lưu & cấp quyền | — |
+| S3 | Email → Gửi mã → nhập 6 số + tên thiết bị → Đăng nhập | `auth.users`, `eos.profiles` = 1, `eos.devices` = 1 |
+| S4 | Bật **chỉ** "Đồng bộ hoạt động học tập" | `eos.consent_records` ≥ 1 |
+| S5 | Dữ liệu › Nhập JSON → file mẫu. Kiểm: 2 phiên, đánh dấu dữ liệu thử nghiệm | — |
+| S6 | Bật "Đưa cả lịch sử trên máy lên" → Đồng bộ ngay | `learning_sessions` = 2, `exam_results` = 1, `learning_events` = 7 (kỳ vọng — sẽ ghi số thật) |
+| S7 | Đồng bộ ngay lần 2 | số dòng **không** tăng (idempotent) |
+| S8 | V3.7 ở `http://127.0.0.1:8787` → đăng nhập (OTP thứ 2) → xem lịch sử | lịch sử hiện đề giả; CORS đạt |
+| S9 | Tắt "Đưa cả lịch sử trên máy lên"; (khuyến nghị) "Xoá toàn bộ dữ liệu trên máy chủ" để tài khoản sạch trước STUDY4 thật | `learning_* ` = 0, `data_tombstones`/`privacy_requests` tăng |
+
+Kiểm thử STUDY4 thật (E7) **chỉ** bắt đầu sau khi S1–S9 đạt **và** người dùng phê duyệt rõ ràng việc đồng bộ dữ liệu học tập thật.
