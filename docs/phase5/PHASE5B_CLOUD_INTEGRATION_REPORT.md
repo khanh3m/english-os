@@ -15,7 +15,7 @@
 | 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. ⚠ `EOS_ALLOWED_ORIGINS` thiếu `http://127.0.0.1:8787` (§12.3) |
 | 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. Nhận OTP thật: chưa được Claude kiểm (`auth.users` = 1, §12.4) |
 | 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false`; smoke 4/5 đạt, CORS `127.0.0.1` ✖ do giá trị secret (§12) |
-| 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ⏳ E10 (thu hồi PAT deploy) chờ người dùng |
+| 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ✅ E10 PAT đã thu hồi, Management API trả 401 (§17.4) |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
 | 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
 
@@ -762,3 +762,31 @@ Kết quả cho thấy chuỗi thu thập → đồng bộ → đọc V3.7 → t
   - xoá toàn bộ dữ liệu E7 (không phải việc học thật);
   - tắt "Allow new users to sign up";
   - ghi `extension_version` khi ingest (để sau Phase 5B).
+
+### 17.4 E10 — thu hồi PAT deploy (đã chạy thật)
+
+**Thao tác trên Dashboard** (Computer Use thực hiện, có phê duyệt của người dùng; giờ do Computer Use báo):
+- 16:04:14 UTC: thu hồi PAT `english-os-phase5-deploy`, token dùng để deploy. Chỉ ghi tiền tố/hậu tố, không ghi giá trị.
+- 16:04:31 UTC: thu hồi thêm một PAT trùng tên, chưa từng dùng.
+- Danh sách Access Tokens còn **0** token.
+
+**Claude kiểm tra** (đã chạy thật, khoảng 16:04:5x UTC):
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `node backend/scripts/remote-deploy.mjs check` | ✖ `GET /v1/projects/jtcpsngwjogwugbesmiu → HTTP 401: JWT could not be decoded`, **đúng như mong đợi** |
+| `GET /v1/projects/{ref}` qua proxy | 401 |
+| `GET …/functions/v1/eos-api/health` (công khai, không cần PAT) | 200 `status: ok` |
+| `GET …/eos-api/health?deep=1` | 200 `database: ok`; backend vẫn chạy, chỉ quyền quản trị bị cắt |
+
+**Hệ quả:**
+- Phiên Claude Cloud **không còn** quyền Management API, kể cả truy vấn chỉ-đọc.
+- Muốn deploy hoặc kiểm tra lại thì người dùng tạo PAT mới và lưu qua biểu mẫu network secret của môi trường. Không dán PAT vào chat.
+- Network secret cũ cho `api.supabase.com` vẫn nằm trong môi trường `english-os` nhưng đã vô hiệu. Người dùng có thể xoá nó trong cài đặt môi trường.
+
+**Chưa làm, chờ người dùng quyết:**
+- xoá dữ liệu bài E7;
+- tắt "Allow new users to sign up";
+- ghi `extension_version` khi ingest (để sau Phase 5B).
+
+Nếu người dùng xoá dữ liệu E7 bằng V3.7 hoặc extension, Claude **không** xác minh được phía máy chủ khi chưa có PAT mới.
