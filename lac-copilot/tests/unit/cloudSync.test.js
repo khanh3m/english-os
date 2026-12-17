@@ -398,6 +398,40 @@ test('kiến thức: gửi kèm revision; sửa ở máy khác → máy này (ch
   assert.equal((await a.cloud.conflicts()).length, 0);
 });
 
+test('tiết kiệm lượt gọi: changeCursor không đổi → bỏ qua kéo về; thay đổi từ máy khác → kéo lại', async () => {
+  const server = new FakeEos();
+  const now = clock();
+  const a = env({ server, now });
+  await ready(a, { activity: false, knowledge: true, email: 'cc@example.test' });
+  const kid = await addKnowledge(a, 'carry out');
+  await a.cloud.run('push');                     // đẩy → bộ đếm máy chủ tăng → lượt này vẫn kéo (giá trị đầu lượt cũ)
+  await a.cloud.run('settle');                   // kéo hoàn chỉnh với changeCursor hiện tại → ghi nhận
+  const pulls = () => server.requests('/v1/sync/changes/').length + server.requests('/v1/sync/tombstones').length;
+  const before = pulls();
+  const statusBefore = server.requests('/v1/sync/status').length;
+  const idle = await a.cloud.run('idle');
+  assert.equal(idle.pullSkipped, true);
+  assert.equal(pulls(), before, 'không gọi changes/tombstones khi không có gì mới');
+  assert.equal(server.requests('/v1/sync/status').length, statusBefore + 1, 'lượt rảnh chỉ còn 1 yêu cầu trạng thái');
+  assert.equal((await a.cloud.status()).state, 'synced');
+  // Máy B sửa → bộ đếm tăng → A kéo lại và nhận thay đổi.
+  const b = env({ server, now });
+  await ready(b, { activity: false, knowledge: true, email: 'cc@example.test' });
+  await b.cloud.run('pull');
+  const onB = await b.db.get('knowledge', kid);
+  await b.db.write([{ store: 'knowledge', type: 'put', value: { ...onB, note: 'sửa ở B', updatedAt: now() } }]);
+  await b.cloud.run('push');
+  const r = await a.cloud.run('after-b');
+  assert.notEqual(r.pullSkipped, true);
+  assert.equal((await a.db.get('knowledge', kid)).note, 'sửa ở B');
+  // Bia mộ cũng làm bộ đếm tăng → không bị bỏ sót.
+  await a.cloud.run('settle2');
+  await b.cloud.deleteServerRecord('knowledge', kid);
+  const r2 = await a.cloud.run('after-delete');
+  assert.notEqual(r2.pullSkipped, true);
+  assert.equal((await a.cloud.conflicts())[0].reason, 'deleted_on_server');
+});
+
 test('xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ" giữ sổ entitySync (không nội dung)', async () => {
   const server = new FakeEos();
   const now = clock();

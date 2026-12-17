@@ -149,6 +149,7 @@ class FakeEos {
       return resp(200, {
         dataGeneration: S.generation, device: d ? { deviceId: d.deviceId, revoked: d.revoked, dataGeneration: d.generation } : null,
         resyncRequired: !!(d && !d.revoked && d.generation < S.generation), consent: { ...S.consent }, serverCounts: { events: S.events.size },
+        changeCursor: S.seq, // như eos.sync_status: bộ đếm thay đổi đơn điệu theo người dùng
       });
     }
     if (method === 'POST' && p === '/v1/sync/acknowledge-generation') {

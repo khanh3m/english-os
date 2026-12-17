@@ -92,6 +92,9 @@ test('EXT1 luồng đầy đủ: OTP → thiết bị → đồng ý → đẩy 
   assert.equal(r2.state, 'ok');
   assert.deepEqual(await x.cloud.conflicts(), []);
   assert.equal((await x.cloud.status()).state, 'synced');
+  // Lượt rảnh trên máy chủ thật: changeCursor không đổi → không gọi changes/tombstones.
+  const r3 = await x.cloud.run('idle');
+  assert.equal(r3.pullSkipped, true, 'lượt rảnh bỏ qua kéo về');
   assert.equal((await x.cloud.status()).label, 'Đã đồng bộ');
   assert.ok(await x.db.get('knowledge', knowledgeId));
 });

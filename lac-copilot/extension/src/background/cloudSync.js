@@ -428,8 +428,24 @@
           if (stop) return this._handleStop(s.userId, run, stop);
         }
         if (ctx.consent.knowledge) {
-          for (const type of PULL_TYPES) run.pulled[type] = await this._pull(type, s.userId);
-          run.tombstones = await this._pullTombstones(s.userId);
+          // Tiết kiệm lượt gọi: changeCursor (bộ đếm thay đổi đơn điệu theo người dùng trên máy chủ) không đổi kể từ lượt kéo
+          // HOÀN CHỈNH trước → không có gì mới để kéo, bỏ qua 4 yêu cầu. Dùng giá trị đọc ở ĐẦU lượt (bảo thủ: thay đổi trong lượt,
+          // kể cả do chính máy này đẩy, làm bộ đếm lớn hơn → lượt sau kéo lại).
+          const seen = (await this._account(s.userId)).pullSeenCursor;
+          const cc = Number(st.changeCursor);
+          if (Number.isFinite(cc) && seen === cc) {
+            run.pullSkipped = true;
+          } else {
+            let complete = true;
+            for (const type of PULL_TYPES) {
+              run.pulled[type] = await this._pull(type, s.userId);
+              complete = complete && run.pulled[type].complete;
+            }
+            const t = await this._pullTombstones(s.userId);
+            run.tombstones = t.count;
+            complete = complete && t.complete;
+            if (complete && Number.isFinite(cc)) await this.store.updateAccount(s.userId, (x) => ({ ...x, pullSeenCursor: cc }));
+          }
         }
         await this.batches.prune(7).catch(() => 0);
         const backoff = [run.events, ...Object.values(run.entities)].find((r) => r && ['offline', 'rate_limited', 'error', 'waiting'].includes(r.status));
@@ -510,7 +526,7 @@
       });
       await this.store.updateAccount(userId, (a) => ({
         ...a, generationCutoff: Math.max(cutoff, a.generationCutoff || 0), dataGeneration: st && Number.isFinite(Number(st.dataGeneration)) ? Number(st.dataGeneration) : a.dataGeneration,
-        pull: {}, tombstoneCursor: 0, notice: { kind: 'server_data_deleted', at: this.now(), clearedAt: cutoff },
+        pull: {}, tombstoneCursor: 0, pullSeenCursor: null, notice: { kind: 'server_data_deleted', at: this.now(), clearedAt: cutoff },
       }));
       const a = await this._account(userId);
       await this.api.request('POST', '/v1/sync/acknowledge-generation', { deviceId: a.deviceId });
@@ -682,6 +698,7 @@
       let cursor = (a.pull && Number.isFinite(a.pull[type]) && a.pull[type]) || 0;
       let applied = 0;
       let conflicts = 0;
+      let complete = false;
       for (let page = 0; page < MAX_PULL_PAGES_PER_RUN; page++) {
         const r = await this.api.request('GET', `/v1/sync/changes/${type}?after=${cursor}&limit=100`);
         const res = await this.exclusive(() => this._applyPulled(type, userId, a.deviceId, r.items || []));
@@ -689,10 +706,10 @@
         conflicts += res.conflicts;
         cursor = Number.isFinite(Number(r.nextCursor)) ? Number(r.nextCursor) : cursor;
         await this.store.updateAccount(userId, (x) => ({ ...x, pull: { ...(x.pull || {}), [type]: cursor } }));
-        if (!r.hasMore) break;
+        if (!r.hasMore) { complete = true; break; }
         a = await this._account(userId);
       }
-      return { applied, conflicts, cursor };
+      return { applied, conflicts, cursor, complete };
     }
 
     /**
@@ -749,6 +766,7 @@
       let a = await this._account(userId);
       let cursor = Number.isFinite(a.tombstoneCursor) ? a.tombstoneCursor : 0;
       let n = 0;
+      let complete = false;
       for (let page = 0; page < MAX_PULL_PAGES_PER_RUN; page++) {
         const r = await this.api.request('GET', `/v1/sync/tombstones?after=${cursor}&limit=200`);
         for (const t of r.items || []) {
@@ -765,10 +783,10 @@
         }
         cursor = Number.isFinite(Number(r.nextCursor)) ? Number(r.nextCursor) : cursor;
         await this.store.updateAccount(userId, (x) => ({ ...x, tombstoneCursor: cursor }));
-        if (!r.hasMore) break;
+        if (!r.hasMore) { complete = true; break; }
         a = await this._account(userId);
       }
-      return n;
+      return { count: n, complete };
     }
 
     // ================================================================ xung đột
