@@ -9,7 +9,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 | `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
 | `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.3.0** (schema dữ liệu client 1.2.0; IndexedDB v2) | Phase 5 — auth/đồng ý/đồng bộ lô bền, **chưa kiểm thử trên STUDY4 thật, chưa nối cloud** |
 | `central-db/` | ENGLISH OS Central Database **v0.2.0** (PostgreSQL/Supabase-compatible, 10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev `english-os-dev` (Phase 5B, 2026-12-17) |
-| `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — **chưa deploy** |
+| `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); **chưa kiểm thử đầu-cuối** |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
 | `docs/phase5/` | Tài liệu Phase 5 (kiến trúc, API, xác thực, đồng bộ, bảo mật, test, checklist) | |
 
@@ -17,7 +17,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - Phase 2/2.1/3: extension thu thập dữ liệu học tập **cục bộ** (IndexedDB), không gửi ra ngoài.
 - Phase 4: database trung tâm, RLS, hàm nhập/xoá/xuất, test — **không** có backend HTTP, **không** đồng bộ từ xa, **không** production.
 - Phase 5: backend `eos-api` + auth OTP + đồng bộ — **đã cài đặt và test trên stack cục bộ**; dự án Supabase dev `english-os-dev` (eu-west-1)
-  **đã** áp 10 migration (Phase 5B), **chưa** deploy function / đặt secret / cấu hình eos_api. Mọi thao tác remote (migration, secret, deploy, cron) cần phê duyệt rõ ràng của người dùng.
+  **đã** áp 10 migration; eos_api + 4 Edge Function secret do người dùng đặt; **đã** deploy `eos-api` v1 (smoke 4/5 — CORS `127.0.0.1` chờ sửa secret). Chưa kiểm thử đầu-cuối, chưa cron. Mọi thao tác remote (migration, secret, deploy, cron) cần phê duyệt rõ ràng của người dùng.
 - Phase 5B (nhánh `feature/phase5b-supabase-cloud`): công cụ `central-db/scripts/remote.mjs` (preflight/status/verify chỉ đọc; `apply` cần
   `--confirm <ref>` và phê duyệt); `backend/scripts/remote-deploy.mjs` (check/smoke chỉ đọc; `deploy --confirm <ref>` cần phê duyệt). Nhật ký: `docs/phase5/PHASE5B_CLOUD_INTEGRATION_REPORT.md`. PAT do proxy gắn, không có trong repo/env.
 - Phase 6: chưa bắt đầu. Không làm việc của Phase 6 khi chưa có yêu cầu.

@@ -8,14 +8,14 @@
 | # | Hạng mục | Trạng thái |
 |---|---|---|
 | 1 | Xác minh dự án | ✅ Đã chạy thật qua Management API (xem §1) |
-| 2–3 | Xác thực an toàn, không dán secret | ✅ PAT lưu bằng biểu mẫu network secret của môi trường cloud; Claude không thấy giá trị |
+| 2–3 | Xác thực an toàn, không dán secret | ✅ PAT lưu bằng biểu mẫu network secret của môi trường cloud; Claude không thấy giá trị. PAT deploy mới (13:1x UTC) đã kiểm phạm vi (§12.1) |
 | 4 | Pre-flight chỉ đọc | ✅ Đã chạy thật — **đạt**, database trống (xem §3) |
 | 5 | Kế hoạch 10 migration | ✅ Đã trình bày (§4); người dùng **đã phê duyệt** (chỉ phạm vi 10 migration) |
 | 6 | Áp migration + xác minh 20 bảng/RLS/quyền | ✅ **Đã áp thật 10/10** (2026-12-17 08:25 UTC); verify 12/12 đạt + 1 mục cần xác nhận tay (§4.8) |
-| 7 | eos_api + Edge Function secrets | 📋 Hướng dẫn sẵn (§9); người dùng tự làm trên Dashboard. Mật khẩu eos_api **chưa** đặt |
-| 8 | Auth Email OTP | 🟡 Người dùng báo đã sửa (OTP 6 số, template, SMTP Gmail) — **chưa kiểm độc lập**; sẽ kiểm bằng `remote-deploy.mjs check`. Chưa thử nhận OTP thật |
-| 9 | Deploy eos-api | 📋 Kế hoạch + công cụ sẵn (§10) — ⛔ **chờ phê duyệt** và PAT mới |
-| 10 | Kiểm thử đầu-cuối thật | 📋 Kế hoạch (§11) — chưa làm |
+| 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. ⚠ `EOS_ALLOWED_ORIGINS` thiếu `http://127.0.0.1:8787` (§12.3) |
+| 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. Nhận OTP thật: chưa được Claude kiểm (`auth.users` = 1, §12.4) |
+| 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false`; smoke 4/5 đạt, CORS `127.0.0.1` ✖ do giá trị secret (§12) |
+| 10 | Kiểm thử đầu-cuối thật | 📋 Kế hoạch (§11) — chưa làm; cần người dùng thao tác (E1–E10) |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
 | 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
 
@@ -178,7 +178,8 @@ Có 13 kiểm tra, tất cả phải đạt:
 - Đối chiếu thêm (chỉ đọc):
   - 14 view và 88 hàm trong `eos`, khớp catalog v0.2.0; 19 policy RLS.
   - `public` vẫn 0 relation; `auth.users` = 0; `eos.profiles` = 0; `eos.learning_events` = 0. Không có dữ liệu nào được tải lên.
-- ⚠ **Cần xác nhận tay:** "eos không nằm trong Exposed schemas của Data API".
+- ✅ (cập nhật 13:1x UTC) Đã kiểm độc lập bằng PAT deploy: `GET /postgrest` → `db_schema = public,graphql_public`, **không** có `eos`.
+- (Lịch sử) **Cần xác nhận tay:** "eos không nằm trong Exposed schemas của Data API".
   - Token ghi không có quyền đọc cấu hình Data API (HTTP 403).
   - Trước khi áp, giá trị là `public, graphql_public` (§3), và migration SQL không thay đổi cấu hình Data API.
   - Người dùng xác nhận trên Dashboard → Project Settings → Data API → Exposed schemas.
@@ -208,19 +209,23 @@ Có 13 kiểm tra, tất cả phải đạt:
 | 2026-12-17 | `database/query` + `database/query/read-only`: chỉ chạy SELECT trên catalog (pre-flight) | đọc | 201, chạy bằng `supabase_read_only_user` |
 | 2026-12-17 08:25 | `database/query` (ghi, bằng postgres): tạo bảng lịch sử, probe nguyên tử (rollback), 10 migration | ghi — **đã phê duyệt** | 10/10 đạt |
 | 2026-12-17 08:26 | `remote.mjs verify` + đối chiếu số đối tượng | đọc | 12/12 đạt; 1 mục cần xác nhận tay |
-| — | Secret, auth config, deploy, cron, mật khẩu eos_api | ghi | **chưa thực hiện** (chưa được phê duyệt) |
+| 2026-12-17 ~13:1x | Thử lại credential cũ → `401 Invalid access token`; lưu PAT deploy mới qua biểu mẫu bảo mật | — | 200 |
+| 2026-12-17 ~13:1x | Kiểm phạm vi PAT (§12.1); `remote-deploy.mjs check` | đọc | 12/12 đạt (gồm 3 mục không chặn) |
+| 2026-12-17 ~13:19 | `remote-deploy.mjs deploy --confirm jtcpsngwjogwugbesmiu` (Supabase CLI 3.6.0, `--use-api`) | ghi — **đã phê duyệt** | function `eos-api` v1 ACTIVE |
+| 2026-12-17 ~13:19 | smoke + thử thêm `/v1/me`, CORS, đếm mốc | đọc | 4/5 smoke đạt; CORS `127.0.0.1` ✖ (§12.3) |
+| — | Secret, auth config, cron, migration | ghi | **không thực hiện** (ngoài phạm vi; secret do người dùng đặt trên Dashboard) |
 
 ## 7. Thao tác trên Dashboard do người dùng thực hiện (người dùng báo, 2026-12-17)
 
 | Thao tác | Người dùng báo | Claude kiểm độc lập |
 |---|---|---|
 | Thu hồi 3 PAT của Phase 5 | xong | ✅ Một phần: token còn lưu trong môi trường cloud bị từ chối với `401 Invalid access token` (đã chạy thật) |
-| Data API không mở `eos` | xong | ⏸ Sẽ kiểm bằng `remote-deploy.mjs check` (cần quyền Data API config: read) |
-| Email OTP Length 8 → 6 | xong | ⏸ Sẽ kiểm bằng `check` (cần quyền Auth config: read) |
-| Custom SMTP bằng Gmail | xong | ⏸ `check` chỉ kiểm có/không có `smtp_host`; không đọc tài khoản hay mật khẩu SMTP |
-| Template Magic link và Confirm sign up có `{{ .Token }}` | xong | ⏸ Sẽ kiểm bằng `check` |
-| Nhận OTP thật | **chưa** | — |
-| Mật khẩu `eos_api` | **chưa** | — |
+| Data API không mở `eos` | xong | ✅ `db_schema = public,graphql_public` |
+| Email OTP Length 8 → 6 | xong | ✅ `mailer_otp_length = 6` |
+| Custom SMTP bằng Gmail | xong | ✅ có `smtp_host` (không đọc tài khoản/mật khẩu); `rate_limit_email_sent = 30` |
+| Template Magic link và Confirm sign up có `{{ .Token }}` | xong | ✅ cả hai có |
+| Nhận OTP thật | (chưa báo) | ❔ `auth.users` = 1 (pre-flight = 0) → đã có một tài khoản; Claude không đọc nội dung |
+| Mật khẩu `eos_api` + 4 Edge Function secret | xong | ✅ `rolcanlogin = true`; secret có: `EOS_ALLOWED_ORIGINS`, `EOS_DB_CA_CERT`, `EOS_DB_URL`, `EOS_ENABLE_ACCOUNT_DELETION`; deep health `database: ok` |
 
 Ghi chú về SMTP Gmail:
 - Email OTP sẽ được gửi **từ tài khoản Gmail của người dùng**.
@@ -366,3 +371,66 @@ Người dùng thao tác trên máy và Chrome của mình (có thể dùng phi�
 Lưu ý:
 - E7 là lần đầu dữ liệu học tập thật lên máy chủ. Báo cáo sẽ ghi "đã kiểm thử trên STUDY4 thật" **chỉ khi** E7 thật sự chạy trên STUDY4.
 - Đồng bộ từ xa chỉ được ghi nhận là "đã kiểm thử đầu-cuối trên dev" sau khi E3–E9 đạt; vẫn **không** phải production.
+
+## 12. Kết quả deploy `eos-api` (đã chạy thật, 2026-12-17)
+
+### 12.1 Credential và phạm vi PAT deploy
+- Credential cũ trong môi trường `english-os` trả `401 Invalid access token` (đã thử lại thật). Người dùng lưu PAT deploy mới qua biểu mẫu
+  network secret của môi trường (host `api.supabase.com`); giá trị không đi qua chat, không nằm trong repo/biến môi trường.
+- Phạm vi quan sát được (đã chạy thật):
+
+| Gọi | Kết quả | Ý nghĩa |
+|---|---|---|
+| `GET /v1/projects/jtcpsngwjogwugbesmiu` | 200 — `english-os-dev` · eu-west-1 · ACTIVE_HEALTHY | đúng dự án |
+| `GET /v1/organizations`, `GET /v1/projects` | 403 | không có quyền tổ chức / liệt kê dự án |
+| `GET …/api-keys`, `GET …/database/migrations` | 403 | không đọc được API key, không có quyền migration |
+| `POST …/database/query` (chỉ `select current_user`) | `supabase_read_only_user`, `transaction_read_only = on` | **không** ghi được database |
+| `GET …/secrets`, `…/config/auth`, `…/postgrest`, `…/functions`, `…/database/query/read-only` | 200/201 | đủ cho `check` |
+| `POST …/functions/deploy` | thành công | Edge Functions: write |
+
+→ Khớp quyền tối thiểu §10.1. **Thu hồi PAT này** sau kiểm thử đầu-cuối (E10).
+
+### 12.2 Deploy
+- `remote-deploy.mjs check`: 12/12 mục đạt (9 chặn + 3 không chặn). Function `eos-api` chưa tồn tại trước đó.
+- `remote-deploy.mjs deploy --confirm jtcpsngwjogwugbesmiu` với Supabase CLI 3.6.0 (cài tạm trong thư mục scratchpad, không thêm vào repo):
+  - Tải lên 10 tệp: `eos-api/index.ts`, `eos-api/deno.json`, `_shared/eos/{app,auth,config,db,errors,ratelimit,routes,validate}.js`. Bundle phía máy chủ (`--use-api`).
+  - Kết quả: `eos-api` **version 1**, `ACTIVE`, `verify_jwt = false` (chủ ý, ADR-0002).
+  - CLI cố gửi telemetry tới `eu.i.posthog.com` — bị proxy chặn (host không được mở), không ảnh hưởng deploy.
+- Không đặt/sửa secret, không đổi Auth, không chạy migration, không tạo cron.
+
+### 12.3 Smoke và kiểm thử endpoint (đã chạy thật, URL `https://jtcpsngwjogwugbesmiu.supabase.co/functions/v1/eos-api`)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `GET /health` | ✅ 200 `{"status":"ok","service":"eos-api","version":"0.1.0"}` |
+| `GET /health?deep=1` | ✅ 200 `database: ok` — **lần đầu xác nhận thật** kết nối `eos_api` qua Transaction pooler với TLS ghim CA (`EOS_DB_CA_CERT`, `rejectUnauthorized: true`); giới hạn ở §8 đã được giải quyết |
+| `GET /v1/me` không token | ✅ 401 `auth_required` |
+| `GET /v1/me` token sai (`not-a-jwt`) | ✅ 401 |
+| `GET /v1/me` JWT ES256 chữ ký giả | ✅ 401 `auth_invalid` |
+| `GET /v1/me` với JWT thật | ⏸ chưa kiểm — cần người dùng đăng nhập OTP (E3/E4) |
+| CORS preflight từ `http://localhost:8787` | ✅ `access-control-allow-origin: http://localhost:8787` |
+| CORS preflight từ `http://127.0.0.1:8787` | ✖ không có `access-control-allow-origin` |
+
+**Nguyên nhân CORS ✖:** mã so khớp chính xác từng origin trong `EOS_ALLOWED_ORIGINS`. Giá trị đang đặt cho phép `http://localhost:8787` nhưng **không** có
+`http://127.0.0.1:8787` (digest secret cũng không khớp chuỗi khuyến nghị của §9.4). Không phải lỗi mã nguồn; Claude **không** sửa secret (ngoài phạm vi,
+PAT không có quyền ghi secret, và người dùng yêu cầu không ghi đè secret hiện có).
+
+**Cách xử lý (người dùng, Dashboard → Edge Functions → Secrets → `EOS_ALLOWED_ORIGINS`):** đặt `http://127.0.0.1:8787,http://localhost:8787`
+(sau khi cài extension thêm `,chrome-extension://<ID>`). Secret Edge Function có hiệu lực không cần deploy lại; sau đó chạy lại
+`NODE_USE_ENV_PROXY=1 node backend/scripts/remote-deploy.mjs smoke` để đóng mục này. Tạm thời có thể mở V3.7 ở `http://localhost:8787`.
+
+### 12.4 Mốc dữ liệu trước kiểm thử đầu-cuối (chỉ đếm, chỉ đọc)
+
+| `auth.users` | `eos.profiles` | `eos.devices` | `eos.consent_records` | `eos.learning_events` | `eos.learning_sessions` |
+|---|---|---|---|---|---|
+| 1 | 0 | 0 | 0 | 0 | 0 |
+
+- `auth.users` = 1 (pre-flight = 0): đã có một tài khoản Auth được tạo trên Dashboard hoặc qua OTP; chưa gọi `/v1/me` có xác thực nên chưa có hồ sơ `eos`.
+- **Đồng bộ từ xa vẫn chưa được kiểm thử đầu-cuối**; chưa có dữ liệu học tập nào trên máy chủ.
+
+### 12.5 Việc còn lại của Phase 5B (theo thứ tự)
+1. Người dùng sửa `EOS_ALLOWED_ORIGINS` (§12.3) → Claude chạy lại `smoke`.
+2. E1–E9 của §11 (người dùng thao tác Chrome/OTP; Claude đếm phía máy chủ). E7 dùng dữ liệu học tập thật → cần người dùng cho phép riêng ở bước đó.
+3. E10: thu hồi PAT deploy; `check` phải trả 401.
+4. Ngoài phạm vi, cần phê duyệt riêng: cron `eos-maintenance-daily`, tắt đăng ký mới (E5 do người dùng làm), production.
+
