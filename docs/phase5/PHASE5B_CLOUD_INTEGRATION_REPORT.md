@@ -559,3 +559,24 @@ fixture đó (cờ được gắn khi nhập); bản bàn giao mới mang cờ s
   - 15:12 (2) và 15:13 (5) yêu cầu `read` sau khi cập nhật → extension **vẫn đăng nhập**, phiên làm mới được.
   - Không có yêu cầu `sync`; mọi bảng dữ liệu học tập vẫn 0.
 - Phiên bản 0.3.1 hiển thị trên `chrome://extensions`: ⏸ chờ người dùng xác nhận bằng mắt (máy chủ không phân biệt được).
+
+## 16. Đồng bộ đầu-cuối bằng dữ liệu tổng hợp trên `english-os-dev` (đã chạy thật, 2026-12-17)
+
+Người dùng (Chrome thật, extension v0.3.1, ID `jpejhdfjddhkdiheomkndkgghfoepodn`) làm S5 (nhập `sample-import-39997781.json` bản bàn giao,
+mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên máy lên" → Đồng bộ ngay). Claude kiểm phía máy chủ (chỉ đọc, chỉ đếm/cờ kỹ thuật, 15:15 UTC):
+
+| Bảng | Trước (15:13) | Sau S6 | Kỳ vọng | Cờ `test_data` |
+|---|---|---|---|---|
+| `eos.learning_sessions` | 0 | **2** | 2 | 2/2 |
+| `eos.learning_events` | 0 | **7** | 7 | 7/7 |
+| `eos.exam_results` | 0 | **1** | 1 | 1/1 |
+| `eos.sync_batches` | 0 | 3 | — | — |
+| `eos.sync_receipts` | 0 | 10 | 7 + 2 + 1 | — |
+| ghi chú / câu cần ôn / kiến thức | 0 | 0 | 0 (chưa bật đồng ý kiến thức) | — |
+
+- Lô đồng bộ (15:15:23–15:15:27 UTC): `events` 7/7 nhận, `session` 2/2 nhận, `result` 1/1 nhận; **0 trùng, 0 bị từ chối**.
+- Mã đề trên máy chủ chỉ có `900001` (đề giả) → không có dữ liệu học tập thật.
+- Yêu cầu API đã xác thực: 3 lượt `sync` lúc 15:15; `devices.last_seen_at` = 15:15:27 (cập nhật khi nhập lô).
+- → **Đồng bộ extension → eos-api → database chạy thật đầu-cuối trên môi trường dev với dữ liệu tổng hợp** (auth OTP thật, CORS origin extension,
+  TLS pooler ghim CA, RLS/hàm SECURITY DEFINER). Chưa phải production; **chưa** kiểm thử với dữ liệu STUDY4 thật.
+- Còn lại: S7 (idempotent), S8 (V3.7 đọc lịch sử), S9 (dọn dẹp).
