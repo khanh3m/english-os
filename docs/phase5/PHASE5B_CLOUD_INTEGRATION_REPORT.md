@@ -580,3 +580,10 @@ mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên má
 - → **Đồng bộ extension → eos-api → database chạy thật đầu-cuối trên môi trường dev với dữ liệu tổng hợp** (auth OTP thật, CORS origin extension,
   TLS pooler ghim CA, RLS/hàm SECURITY DEFINER). Chưa phải production; **chưa** kiểm thử với dữ liệu STUDY4 thật.
 - Còn lại: S7 (idempotent), S8 (V3.7 đọc lịch sử), S9 (dọn dẹp).
+
+### 16.1 S7 — đồng bộ lại (đã chạy thật, kiểm 15:17 UTC)
+- Người dùng bấm "Đồng bộ ngay" lần 2. Số dòng **không đổi** (phiên 2, sự kiện 7, kết quả 1, `sync_batches` 3, `sync_receipts` 10).
+- Bộ đếm API: lúc 15:17 chỉ có 2 yêu cầu `read`, **0** yêu cầu `sync` → extension biết mọi bản ghi đã đồng bộ (băm nội dung khớp sổ `entitySync`,
+  sự kiện đã `synced`) nên không gửi lại.
+- Giới hạn: lần này **không** đi qua nhánh khử trùng phía máy chủ (`duplicate`), vì client không gửi lại. Nhánh đó đã được kiểm trên stack cục bộ
+  (pgTAP + backend test), chưa kiểm trên cloud.
