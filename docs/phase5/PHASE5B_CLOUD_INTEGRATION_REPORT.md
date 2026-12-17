@@ -628,3 +628,32 @@ Kết luận S8: ✅ V3.7 trên Windows thật: đăng nhập OTP, CORS `127.0.0
 và loại dữ liệu thử nghiệm đúng hợp đồng. ⏸ Chưa kiểm V3.7 **hiển thị** một phiên/kết quả thật — sẽ kiểm ở E8 sau khi có dữ liệu STUDY4 thật (cần phê duyệt).
 Ghi chú: Computer Use báo không bấm xoá/thu hồi/đăng xuất; 6 yêu cầu `write` lúc 15:30 + `profiles.updated_at` 15:30:14 cho thấy hồ sơ đã được lưu
 (`PATCH /v1/me`, chỉ tên hiển thị/múi giờ) — người dùng kiểm lại tên hiển thị nếu cần.
+- ✅ Người dùng **chấp nhận S8** (2026-12-17) với kết luận trên; hiển thị dữ liệu thật trên V3.7 chuyển sang E8.
+
+### 16.5 S9 — dọn dẹp + xoá toàn bộ dữ liệu trên máy chủ (đã chạy thật, kiểm 15:38 UTC)
+Người dùng tắt "Đưa cả lịch sử trên máy lên" và bấm "Xoá toàn bộ dữ liệu trên máy chủ" trong extension (giữ tài khoản).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `eos.privacy_requests` | 1 dòng: `delete_all`, `completed`, 15:37:26 UTC, `affected` = sessions 2 · events 7 · results 1 · notes/knowledge/reviewItems 0 |
+| Dữ liệu học tập | `learning_sessions` / `learning_events` / `exam_results` / ghi chú / kiến thức = **0**; `sync_batches` = 0, `sync_receipts` = 0 |
+| Thế hệ dữ liệu | `profiles.data_generation` = 2, `data_cleared_at` = 15:37:26; thiết bị **đã xác nhận** thế hệ 2 lúc 15:37:32 (6 giây sau) |
+| Không gửi lại dữ liệu cũ | 0 yêu cầu `sync` sau khi xoá; số dòng giữ 0 (generationCutoff chặn bản ghi tạo trước thời điểm xoá) |
+| Giữ nguyên | `auth.users` 1, `profiles` 1, `devices` 1 (không thu hồi), đồng ý `remote_sync_activity` vẫn `granted` (sổ chỉ-thêm: 1 dòng) |
+| `data_tombstones` | 0 — `delete_all` dùng thế hệ dữ liệu, không tạo bia mộ từng bản ghi (bia mộ chỉ cho xoá từng bản ghi) |
+
+→ **Luồng xoá dữ liệu theo quyền riêng tư (EOS10) chạy thật đầu-cuối trên cloud**: extension → `POST /v1/privacy/delete-all` → giao dịch DB →
+thiết bị xác nhận thế hệ mới → không đồng bộ lại dữ liệu đã xoá.
+
+### 16.6 Tổng kết kiểm thử đầu-cuối bằng dữ liệu tổng hợp (S1–S9)
+| Bước | Nội dung | Kết quả |
+|---|---|---|
+| S1–S4 | Cài v0.3.0 → cấu hình Cloud → OTP thật (Gmail SMTP) → hồ sơ + thiết bị + đồng ý hoạt động | ✅ |
+| QA | v0.3.1 (QA-01, QA-02), cập nhật giữ ID + đăng nhập | ✅ |
+| S5–S6 | Nhập JSON tổng hợp → đồng bộ 2/7/1, 0 từ chối, cờ test_data đúng | ✅ |
+| S7 | Đồng bộ lại không tạo bản ghi, không gửi lô | ✅ |
+| S8 | V3.7 trên Windows (sau khi sửa `serve-frontend.mjs`): OTP, CORS, 7 endpoint; lịch sử loại testData đúng hợp đồng | ✅ (chấp nhận) |
+| S9 | Xoá toàn bộ dữ liệu máy chủ, giữ tài khoản, không đồng bộ lại | ✅ |
+
+Phạm vi: môi trường **dev**, dữ liệu **tổng hợp**. Chưa: dữ liệu STUDY4 thật (E7), V3.7 hiển thị dữ liệu thật (E8), rút đồng ý (E9),
+cập nhật/kiểm thử trên Chrome thật với đồng bộ kiến thức, cron dọn dẹp, production.
