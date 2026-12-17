@@ -1,0 +1,45 @@
+// Máy chủ tĩnh CỤC BỘ cho trang ENGLISH OS V3.7 (http://localhost:8787). Không mở bằng file://: trình duyệt cần một origin
+// thật để gọi Supabase Auth / eos-api (CORS cho phép http://localhost:8787 — xem EOS_ALLOWED_ORIGINS).
+// Chỉ lắng nghe 127.0.0.1. Chỉ phục vụ đúng 2 file HTML ở gốc repo; không liệt kê thư mục, không phục vụ file khác.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const FILES = {
+  '/': 'english-os-v3.7-connected-lac.html',
+  '/index.html': 'english-os-v3.7-connected-lac.html',
+  '/english-os-v3.7-connected-lac.html': 'english-os-v3.7-connected-lac.html',
+  '/v3.6': 'english-os-v3.6-animated-lac.html',
+};
+// Trang dùng script/style nội tuyến (giữ nguyên cấu trúc V3.6) → 'unsafe-inline'; kết nối mạng chỉ tới Supabase / stack cục bộ.
+export const CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+  "connect-src 'self' https://*.supabase.co http://127.0.0.1:54321 http://localhost:54321", "font-src 'self' data:",
+  "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'",
+].join('; ');
+
+export function startFrontend({ port = Number(process.env.PORT) || 8787, host = '127.0.0.1' } = {}) {
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://localhost');
+    const f = FILES[u.pathname];
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }); return res.end(); }
+    if (!f) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
+    const body = fs.readFileSync(path.join(ROOT, f));
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP,
+      'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY',
+      'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => resolve({ server, url: `http://localhost:${port}`, close: () => new Promise((r) => server.close(r)) }));
+  });
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const s = await startFrontend();
+  console.log(`ENGLISH OS V3.7: ${s.url}  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
+}
