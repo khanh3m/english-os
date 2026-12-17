@@ -600,3 +600,5 @@ mọi bản ghi `testData=true`) và S6 (bật "Đưa cả lịch sử trên má
 - Chưa chạy được trên Windows thật trong container → người dùng xác nhận ở lần chạy lại.
 - Gói `release/phase5b/english-os-v3.7-connected-handoff.zip` đóng lại (script đã sửa + `HUONG_DAN.txt`); SHA-256 mới trong `release/phase5b/SHA256SUMS.txt`.
   V3.7 HTML không đổi (`e0b50920…eaf5`).
+- ✅ (15:25 UTC) Người dùng xác nhận gói mới chạy được V3.7 trên Windows thật → bản sửa `serve-frontend.mjs` đã được xác nhận trên Windows.
+  Đăng nhập V3.7 + xem lịch sử (phần còn lại của S8): ⏸ chưa thấy dấu hiệu phía máy chủ (chỉ có lượt `read` theo chu kỳ của extension; số dòng không đổi).
