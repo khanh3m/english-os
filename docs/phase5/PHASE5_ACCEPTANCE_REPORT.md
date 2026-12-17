@@ -8,11 +8,12 @@
 
 | Level | Định nghĩa | Kết quả | Bằng chứng |
 |---|---|---|---|
-| **A** | Tự động, cục bộ: unit/DOM/E2E extension, pgTAP/Node DB, backend + tích hợp trên PostgreSQL/GoTrue thật, Chromium | **PASS** — 566/566 + edge smoke 7/7, 0 skip | `PHASE5_TEST_REPORT.md` |
+| **A** | Tự động, cục bộ: unit/DOM/E2E extension, pgTAP/Node DB, backend + tích hợp trên PostgreSQL/GoTrue thật, Chromium | **PASS** — 521/521 + edge smoke 7/7 (tổng 528), 0 skip | `PHASE5_TEST_REPORT.md` |
 | **B** | Dự án Supabase dev `english-os-dev` (eu-west-1): migration, deploy, đồng bộ thật giữa extension ↔ cloud ↔ V3.7 | **CHƯA CHẠY — chờ phê duyệt** | `SUPABASE_SETUP_GUIDE.md`, `REMOTE_MIGRATION_PLAN.md`, checklist bước 6–24 |
 | **C** | STUDY4 thật trên Chrome của người dùng | **CHƯA CHẠY — chờ người dùng** | checklist bước 1–5, 10 |
 
-Tổng 566 = extension 238 (173 + 27 + 38) + database 238 (208 + 30) + backend 45 (+ edge smoke 7 chạy riêng).
+Tổng 521 = extension 238 (173 + 27 + 38) + database 238 (208 + 30) + backend 45; cộng edge smoke 7 chạy riêng = 528.
+(Bản trước ghi nhầm "566" — lỗi cộng trong báo cáo, không phải số test; người dùng phát hiện ngày 2026-12-17, đã sửa.)
 
 ## 2. Đối chiếu yêu cầu brief
 
