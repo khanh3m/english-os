@@ -78,7 +78,7 @@ test('TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi g
   assert.equal(normalizePem(ca.trim().replace(/\n/g, '\\n')), ca.trim() + '\n');
   assert.equal(normalizePem(ca.replace(/\n/g, '\r\n')), ca.trim() + '\n');
   assert.throws(() => normalizePem('không phải chứng chỉ'), /không phải chứng chỉ PEM/);
-  assert.deepEqual(connectionConfig('postgresql://u:p@h/postgres?sslmode=require'), { connectionString: 'postgresql://u:p@h/postgres?sslmode=require' });
+  assert.deepEqual(connectionConfig('postgresql://u:p@127.0.0.1/postgres?sslmode=require'), { connectionString: 'postgresql://u:p@127.0.0.1/postgres?sslmode=require' }); // loopback không CA: giữ nguyên URL (máy chủ từ xa: TLS4)
 });
 
 test('TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối', async () => {
@@ -117,4 +117,19 @@ test('TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB
   assert.equal(pinned.body.database, 'ok');
   const unpinned = await run({});
   assert.equal(unpinned.status, 503);
+});
+
+test('TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy', async () => {
+  for (const u of ['postgresql://eos_api.ref:pw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres',
+    'postgresql://eos_api.ref:pw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=require',
+    'postgresql://eos_api.ref:pw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres?sslmode=disable']) {
+    assert.throws(() => connectionConfig(u), /EOS_DB_CA_CERT/);
+  }
+  assert.deepEqual(connectionConfig('postgresql://u:p@db.example.com:5432/postgres?sslmode=verify-full'),
+    { connectionString: 'postgresql://u:p@db.example.com:5432/postgres?sslmode=verify-full' });
+  assert.equal(connectionConfig(`${BASE}`).connectionString, BASE); // loopback: giữ hành vi cũ (stack cục bộ)
+  const db = createDb({ connectionString: 'postgresql://eos_api.ref:pw@aws-0-eu-west-1.pooler.supabase.com:6543/postgres' });
+  await assert.rejects(db.ping(), /EOS_DB_CA_CERT/);
+  await assert.rejects(db.withUser({ sub: '00000000-0000-4000-8000-000000000001' }, async () => 1), /EOS_DB_CA_CERT/);
+  await db.end();
 });

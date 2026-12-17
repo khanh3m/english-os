@@ -17,7 +17,9 @@ const API = 'https://api.supabase.com';
 const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 'eu-west-1' };
 const SLUG = 'eos-api';
 const FN_URL = `https://${EXPECTED.ref}.supabase.co/functions/v1/${SLUG}`;
-const REQUIRED_SECRETS = ['EOS_DB_URL', 'EOS_DB_CA_CERT', 'EOS_ALLOWED_ORIGINS'];
+const REQUIRED_SECRETS = ['EOS_DB_URL', 'EOS_ALLOWED_ORIGINS'];
+// Thiếu EOS_DB_CA_CERT không chặn deploy: db.js fail-closed (không kết nối kênh rõ) → /health?deep=1 = 503 cho tới khi đặt.
+const CA_SECRET = 'EOS_DB_CA_CERT';
 const PLACEHOLDER_TOKEN = 'sbp_' + '0'.repeat(40); // không phải token thật — proxy thay header
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
@@ -62,6 +64,8 @@ async function check() {
     const names = (await api('GET', `/v1/projects/${REF}/secrets`)).map((s) => s.name);
     const missing = REQUIRED_SECRETS.filter((n) => !names.includes(n));
     const eos = names.filter((n) => n.startsWith('EOS_')).sort();
+    out.push({ name: `Secret ${CA_SECRET} (TLS xác minh tới pooler)`, blocking: false, ok: names.includes(CA_SECRET),
+      detail: names.includes(CA_SECRET) ? 'có' : 'CHƯA có → backend từ chối kết nối DB (fail-closed), /health?deep=1 sẽ 503' });
     return { ok: missing.length === 0, detail: missing.length ? `thiếu: ${missing.join(', ')} · có: ${eos.join(', ') || '(không có EOS_*)'}` : `có: ${eos.join(', ')}` };
   }));
 

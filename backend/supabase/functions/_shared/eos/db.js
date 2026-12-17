@@ -18,8 +18,18 @@ export function normalizePem(pem) {
  * bỏ mọi tham số TLS trong URL. Không có `caCert` → giữ nguyên ngữ nghĩa của pg cho URL (sslmode=require của pg 8 = xác minh bằng
  * kho CA hệ thống; pooler Supabase dùng CA riêng nên sẽ bị từ chối — xem SUPABASE_SETUP_GUIDE §4).
  */
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
 export function connectionConfig(connectionString, caCert) {
-  if (!caCert) return { connectionString };
+  if (!caCert) {
+    // Fail-closed: tới máy chủ KHÔNG phải loopback mà không có CA ghim thì chỉ chấp nhận sslmode=verify-full (CA công khai).
+    // Thiếu sslmode → pg kết nối KHÔNG mã hoá (lộ mật khẩu eos_api); sslmode khác → không đúng ngữ nghĩa mong muốn.
+    const u = new URL(connectionString);
+    if (!LOOPBACK.has(u.hostname) && u.searchParams.get('sslmode') !== 'verify-full') {
+      throw new Error('db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc sslmode=verify-full');
+    }
+    return { connectionString };
+  }
   const u = new URL(connectionString);
   for (const k of URL_SSL_PARAMS) u.searchParams.delete(k);
   return { connectionString: u.toString(), ssl: { ca: normalizePem(caCert), rejectUnauthorized: true } };
@@ -27,7 +37,16 @@ export function connectionConfig(connectionString, caCert) {
 
 export function createDb({ connectionString, caCert, max = 3, statementTimeoutMs = 15000, connectionTimeoutMillis = 5000, idleTimeoutMillis = 10000 } = {}) {
   if (!connectionString) throw new Error('db: thiếu connectionString (EOS_DB_URL)');
-  const pool = new pg.Pool({ ...connectionConfig(connectionString, caCert), max, connectionTimeoutMillis, idleTimeoutMillis, application_name: 'eos-api' });
+  // Lỗi cấu hình TLS không làm hỏng khởi động (để /health nông vẫn trả lời); mọi thao tác DB sẽ ném lỗi → 503.
+  let pool;
+  let configError = null;
+  try {
+    pool = new pg.Pool({ ...connectionConfig(connectionString, caCert), max, connectionTimeoutMillis, idleTimeoutMillis, application_name: 'eos-api' });
+  } catch (e) {
+    configError = e;
+    console.error(`[eos-api] ${e.message}`);
+    pool = { connect: async () => { throw configError; }, end: async () => {}, on: () => {} };
+  }
   // Lỗi của kết nối rảnh trong pool không được làm sập tiến trình.
   pool.on('error', () => {});
 
