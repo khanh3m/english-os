@@ -1,0 +1,7 @@
+# Cấu hình Supabase CLI cho backend ENGLISH OS (chỉ phần Edge Function).
+# project_id chỉ là tên cục bộ, KHÔNG phải project ref của dự án cloud.
+project_id = "english-os-backend"
+
+[functions.eos-api]
+# Cố ý tắt cổng JWT của nền tảng: /health phải công khai; mọi route /v1/* tự xác minh JWT (jose + JWKS) — ADR-0002 §2.
+verify_jwt = false

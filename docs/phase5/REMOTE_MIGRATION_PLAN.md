@@ -25,6 +25,8 @@
 3. Cục bộ: `cd central-db && npm test` đạt toàn bộ (208 pgTAP + 30 Node), và các test backend đạt (`backend/`).
 4. Đã chạy thử trên database có schema `auth` **thật của GoTrue**, không dùng shim:
    - `node backend/scripts/stack.mjs up` áp 10 migration vào DB `eos_stack`, nơi GoTrue v2.199.0 đã tạo `auth.users`/`auth.uid()`.
+   - Kết quả (2026-12-17, chạy thật): 10/10 migration áp thành công **sau khi** cấp cho `postgres` quyền trên bảng `auth.*`, giống catalog của image Supabase.
+   - Phát hiện: FK `eos.profiles → auth.users` cần quyền `REFERENCES` trên `auth.users`. Image `supabase/postgres` đã cấp sẵn quyền này cho `postgres` ở database `postgres` (đã đối chiếu catalog). Kiểm tra lại bằng truy vấn 3.6 trước khi áp.
 5. Có kênh truy cập theo `SUPABASE_SETUP_GUIDE.md` §2: người dùng tự chạy (Cách A), hoặc Management API qua PAT lưu bằng form an toàn (Cách B).
 
 ## 3. Kiểm tra trước khi áp (chỉ đọc — kết quả an toàn để chia sẻ)
@@ -42,6 +44,8 @@ select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service
 select m.admin_option from pg_auth_members m
   join pg_roles r on r.oid = m.roleid and r.rolname = 'authenticated'
   join pg_roles u on u.oid = m.member and u.rolname = current_user;          -- cần true để chạy "grant authenticated to eos_api"
+-- 3.6 Quyền REFERENCES trên auth.users cho vai trò chạy migration (cần cho FK eos.profiles → auth.users)
+select has_table_privilege(current_user, 'auth.users', 'references');                       -- cần true
 -- 3.5 Tên trùng
 select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'eos';
 ```

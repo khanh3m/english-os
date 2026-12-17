@@ -1,0 +1,176 @@
+// eos-api: bộ định tuyến HTTP chạy được trong Deno (Supabase Edge Runtime) và Node ≥ 20 (test).
+// Chỉ dùng Web API chuẩn (Request/Response/URL/TextDecoder/crypto.randomUUID).
+import { ApiError, MESSAGES, toApiError } from './errors.js';
+import { bearerToken } from './auth.js';
+import { compileRoutes, ROUTES } from './routes.js';
+import { dbRateLimit, createIpLimiter, DEFAULT_LIMITS } from './ratelimit.js';
+
+export const VERSION = '0.1.0';
+const REQ_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
+const DEFAULT_MAX_BODY = 16 * 1024;
+const ALLOW_HEADERS = 'authorization, content-type, x-request-id, apikey, x-client-info';
+const ALLOW_METHODS = 'GET, POST, PATCH, DELETE, OPTIONS';
+const PATH_PREFIXES = ['/functions/v1/eos-api', '/eos-api'];
+
+MESSAGES.account_deletion_incomplete = 'Dữ liệu học tập đã được xoá nhưng chưa xoá xong tài khoản đăng nhập. Hãy thử lại.';
+
+export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetch, log = defaultLog, ipLimiter } = {}) {
+  const cfg = {
+    version: VERSION,
+    allowedOrigins: new Set(config.allowedOrigins || []),
+    limits: config.limits || DEFAULT_LIMITS,
+    accountDeletion: config.accountDeletion || { enabled: false },
+    trustForwardedFor: config.trustForwardedFor !== false,
+  };
+  const routes = compileRoutes(ROUTES);
+  const ipHit = ipLimiter || createIpLimiter(config.ipLimit || {});
+
+  async function handle(req) {
+    const started = Date.now();
+    const inId = req.headers.get('x-request-id');
+    const requestId = inId && REQ_ID_RE.test(inId) ? inId : crypto.randomUUID();
+    const origin = req.headers.get('origin');
+    const cors = origin && cfg.allowedOrigins.has(origin)
+      ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Expose-Headers': 'x-request-id, retry-after', Vary: 'Origin' }
+      : { Vary: 'Origin' };
+    let routePath = null;
+    let status = 500;
+    let errCode;
+    let sqlstate;
+    try {
+      const url = new URL(req.url);
+      let path = url.pathname;
+      for (const p of PATH_PREFIXES) if (path === p || path.startsWith(p + '/')) { path = path.slice(p.length) || '/'; break; }
+      if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
+
+      if (req.method === 'OPTIONS') {
+        status = 204;
+        const h = cors['Access-Control-Allow-Origin']
+          ? { ...cors, 'Access-Control-Allow-Methods': ALLOW_METHODS, 'Access-Control-Allow-Headers': ALLOW_HEADERS, 'Access-Control-Max-Age': '600' }
+          : cors;
+        return new Response(null, { status, headers: { ...h, 'X-Request-Id': requestId } });
+      }
+
+      ipHit(clientIp(req, cfg.trustForwardedFor));
+
+      const candidates = routes.filter((r) => r.re.test(path));
+      if (candidates.length === 0) throw new ApiError(404, 'not_found');
+      const route = candidates.find((r) => r.method === req.method);
+      if (!route) throw new ApiError(405, 'method_not_allowed', { headers: { Allow: [...new Set(candidates.map((r) => r.method))].join(', ') } });
+      routePath = route.path;
+      const m = route.re.exec(path);
+      const params = {};
+      route.names.forEach((n, i) => { try { params[n] = decodeURIComponent(m[i + 1]); } catch { params[n] = ''; } });
+
+      let claims = null;
+      if (route.auth !== false) {
+        if (url.searchParams.has('access_token') || url.searchParams.has('token')) throw new ApiError(400, 'invalid_request', { field: 'query', extra: { reason: 'token_in_url' } });
+        const token = bearerToken(req);
+        if (token == null) throw new ApiError(401, 'auth_required', { retry: 'reauth' });
+        if (token === '') throw new ApiError(401, 'auth_invalid', { retry: 'reauth' });
+        claims = await verify(token);
+      }
+
+      const body = ['POST', 'PATCH', 'PUT'].includes(req.method) ? await readJson(req, route.maxBody || DEFAULT_MAX_BODY) : null;
+
+      if (claims && route.scope) await dbRateLimit(db, claims, route.scope, cfg.limits);
+
+      const ctx = { claims, body, params, query: url.searchParams, config: cfg, db };
+      let data;
+      if (route.auth === false) {
+        data = await route.handler(ctx);
+      } else {
+        data = await db.withUser(claims, (q) => route.handler({ ...ctx, q }));
+        if (data === 'DELETE_ACCOUNT') data = await deleteAccount(claims);
+      }
+      status = route.status || 200;
+      return json(status, data, { ...cors, 'X-Request-Id': requestId });
+    } catch (e) {
+      const err = toApiError(e);
+      status = err.status;
+      errCode = err.code;
+      sqlstate = err.extra?.sqlstate;
+      if (status === 500 && !(e instanceof ApiError)) sqlstate = sqlstate || 'unclassified';
+      const body = { error: { code: err.code, message: MESSAGES[err.code] || MESSAGES.internal_error, retry: err.retry, requestId } };
+      if (err.field) body.error.field = err.field;
+      if (err.code === 'invalid_request' && err.extra?.reason) body.error.reason = err.extra.reason;
+      if (err.code === 'rate_limited' || err.code === 'service_unavailable') body.error.retryAfterSeconds = Number(err.headers['Retry-After']) || undefined;
+      const headers = { ...cors, ...err.headers, 'X-Request-Id': requestId };
+      if (status === 401) headers['WWW-Authenticate'] = 'Bearer';
+      return json(status, body, headers);
+    } finally {
+      // Một dòng log / request. KHÔNG có token, header Authorization, body, sub, email hay IP.
+      log({ requestId, method: req.method, route: routePath, status, ms: Date.now() - started, code: errCode, sqlstate });
+    }
+  }
+
+  // Xoá tài khoản hai pha: (1) dữ liệu eos trong giao dịch DB, COMMIT; (2) xoá người dùng Auth bằng Admin API (khoá chỉ ở máy chủ).
+  async function deleteAccount(claims) {
+    const dataResult = await db.withUser(claims, async (q) => (await q('select eos.delete_my_account_data($1) as r', ['DELETE_MY_ACCOUNT'])).rows[0].r);
+    const { supabaseUrl, serviceKey } = cfg.accountDeletion;
+    let ok = false;
+    try {
+      const res = await fetchImpl(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/admin/users/${encodeURIComponent(claims.sub)}`, {
+        method: 'DELETE', headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      });
+      ok = res.ok || res.status === 404;
+      await res.body?.cancel?.();
+    } catch { ok = false; }
+    if (!ok) throw new ApiError(503, 'account_deletion_incomplete', { retry: 'backoff', headers: { 'Retry-After': '60' } });
+    return { dataDeleted: true, authUserDeleted: true, data: dataResult };
+  }
+
+  return { handle, config: cfg };
+}
+
+function clientIp(req, trust) {
+  if (!trust) return 'unknown';
+  const xff = req.headers.get('x-forwarded-for');
+  return (xff ? xff.split(',')[0].trim() : req.headers.get('x-real-ip')) || 'unknown';
+}
+
+async function readJson(req, max) {
+  const len = req.headers.get('content-length');
+  if (len != null && /^\d+$/.test(len) && Number(len) > max) throw new ApiError(413, 'payload_too_large', { retry: 'split' });
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      try { await reader.cancel(); } catch { /* bỏ qua */ }
+      throw new ApiError(413, 'payload_too_large', { retry: 'split' });
+    }
+    chunks.push(value);
+  }
+  if (total === 0) return null;
+  const ct = req.headers.get('content-type') || '';
+  if (!/^application\/json\s*(;|$)/i.test(ct)) throw new ApiError(415, 'unsupported_media_type');
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { throw new ApiError(400, 'invalid_json'); }
+  try { return JSON.parse(text); } catch { throw new ApiError(400, 'invalid_json'); }
+}
+
+function json(status, data, headers) {
+  return new Response(JSON.stringify(data === undefined ? null : data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      ...headers,
+    },
+  });
+}
+
+function defaultLog(entry) {
+  console.log(JSON.stringify({ t: new Date().toISOString(), svc: 'eos-api', ...entry }));
+}
