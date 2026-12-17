@@ -36,7 +36,7 @@ create table eos.sync_receipts (
   -- eventId/khoá thực thể như client gửi (đã cắt ≤ 80 ký tự); NULL nếu client không gửi khoá đọc được.
   item_key      text check (item_key is null or char_length(item_key) <= 80),
   outcome       text not null check (outcome in ('accepted', 'duplicate', 'unchanged', 'rejected')),
-  reason        text check (reason is null or reason ~ '^[a-z0-9_:.-]{1,120}$'),
+  reason        text check (reason is null or reason ~ '^[A-Za-z0-9_:.-]{1,120}$'),
   retryable     boolean not null default false,
   ignored_fields text[] not null default '{}' check (cardinality(ignored_fields) <= 60),
   current_revision integer,

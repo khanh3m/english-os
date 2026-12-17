@@ -46,14 +46,14 @@ with ordered as (
   from islands group by user_id, interval_kind, local_day, island
 ), raw as (
   select user_id, interval_kind, local_day,
-         sum((extract(epoch from (ends_at - starts_at)) * 1000)::bigint) as sum_ms,
+         sum((extract(epoch from (ends_at - starts_at)) * 1000)::bigint)::bigint as sum_ms,
          count(distinct session_id) as sessions,
          count(distinct instance_id) as instances,
          bool_or(approximate) as approximate
   from eos.v_time_intervals_by_day group by user_id, interval_kind, local_day
 )
 select r.user_id, r.interval_kind, r.local_day,
-       (select sum((extract(epoch from (m.e - m.s)) * 1000)::bigint) from merged m
+       (select sum((extract(epoch from (m.e - m.s)) * 1000)::bigint)::bigint from merged m
          where m.user_id = r.user_id and m.interval_kind = r.interval_kind and m.local_day = r.local_day) as union_ms,
        r.sum_ms, r.sessions, r.instances, r.approximate
 from raw r;
@@ -76,14 +76,14 @@ group by u.user_id, u.local_day;
 
 create view eos.v_learning_time_weekly with (security_invoker = true) as
 select user_id, date_trunc('week', local_day)::date as week_start,
-       sum(visible_union_ms) as visible_union_ms, sum(focus_union_ms) as focus_union_ms,
-       sum(visible_overlap_ms) as visible_overlap_ms, count(*) as active_days, bool_or(approximate) as approximate
+       sum(visible_union_ms)::bigint as visible_union_ms, sum(focus_union_ms)::bigint as focus_union_ms,
+       sum(visible_overlap_ms)::bigint as visible_overlap_ms, count(*) as active_days, bool_or(approximate) as approximate
 from eos.v_learning_time_daily group by user_id, date_trunc('week', local_day);
 
 create view eos.v_learning_time_monthly with (security_invoker = true) as
 select user_id, date_trunc('month', local_day)::date as month_start,
-       sum(visible_union_ms) as visible_union_ms, sum(focus_union_ms) as focus_union_ms,
-       sum(visible_overlap_ms) as visible_overlap_ms, count(*) as active_days, bool_or(approximate) as approximate
+       sum(visible_union_ms)::bigint as visible_union_ms, sum(focus_union_ms)::bigint as focus_union_ms,
+       sum(visible_overlap_ms)::bigint as visible_overlap_ms, count(*) as active_days, bool_or(approximate) as approximate
 from eos.v_learning_time_daily group by user_id, date_trunc('month', local_day);
 
 -- Độ đầy đủ dữ liệu thời gian theo phiên: phiên không có khoảng thời gian (schema 1.0.0 hoặc instance thiếu time) KHÔNG

@@ -146,11 +146,13 @@ create table eos.consent_records (
   -- Chỉ có ở bản ghi status = 'revoked' (= thời điểm thu hồi).
   revoked_at     timestamptz,
   device_id      uuid,
-  recorded_at    timestamptz not null default now(),
+  recorded_at    timestamptz not null default clock_timestamp(),
+  -- Thứ tự ghi đơn điệu: phân định bản ghi mới nhất kể cả khi effective_at trùng nhau (cùng giao dịch).
+  record_seq     bigint generated always as identity,
   check ((status = 'revoked') = (revoked_at is not null)),
   foreign key (user_id, device_id) references eos.devices (user_id, device_id) on delete set null (device_id)
 );
-create index consent_user_type_idx on eos.consent_records (user_id, consent_type, effective_at desc, recorded_at desc);
+create index consent_user_type_idx on eos.consent_records (user_id, consent_type, effective_at desc, record_seq desc);
 
 create function eos.trg_consent_append_only() returns trigger
 language plpgsql set search_path = ''
@@ -171,7 +173,7 @@ language sql stable security definer set search_path = ''
 as $$
   select coalesce((select status = 'granted' from eos.consent_records
                    where user_id = p_user_id and consent_type = p_type
-                   order by effective_at desc, recorded_at desc limit 1), false)
+                   order by effective_at desc, record_seq desc limit 1), false)
 $$;
 revoke all on function eos.has_active_consent(uuid, text) from public, anon, authenticated;
 
@@ -198,7 +200,7 @@ select distinct on (c.user_id, c.consent_type)
   (select max(g.effective_at) from eos.consent_records g
     where g.user_id = c.user_id and g.consent_type = c.consent_type and g.status = 'granted') as last_granted_at
 from eos.consent_records c
-order by c.user_id, c.consent_type, c.effective_at desc, c.recorded_at desc;
+order by c.user_id, c.consent_type, c.effective_at desc, c.record_seq desc;
 
 -- ---------------------------------------------------------------------------------------------- grants
 revoke all on function eos.upsert_my_profile(text, text, text), eos.register_device(text, text, text),

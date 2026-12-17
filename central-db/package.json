@@ -12,7 +12,7 @@
     "db:reset": "node scripts/db.mjs reset",
     "db:status": "node scripts/db.mjs status",
     "test:sql": "node scripts/db.mjs test-sql",
-    "test:node": "node --test --test-concurrency=1 tests/node/",
+    "test:node": "node --test --test-concurrency=1 \"tests/node/*.test.js\"",
     "test": "node scripts/db.mjs test-all",
     "schema:export": "node scripts/db.mjs export-schema"
   },

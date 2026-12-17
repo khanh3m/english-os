@@ -36,4 +36,6 @@ begin
   end if;
 end $$;
 
-create extension if not exists pgcrypto;
+-- Supabase đặt extension trong schema "extensions". Migration của eos không cần extension nào (gen_random_uuid, sha256 là hàm lõi).
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
