@@ -126,7 +126,15 @@ html[data-theme=dark] .p6-hbar .track i{background:#338ced}
 .p6-grades .primary .p6-small{color:inherit;opacity:.8}
 .p6-toolbar label,.p6-adv label{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px}
 .p6-toolbar select,.p6-adv select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
-</style></head><body><div class="shell"><aside><div class="brand">◈ ENGLISH <b>OS</b></div><div class="muted" style="margin-top:6px">Learn with LAC</div><div class="nav" id="nav"><small>KHÔNG GIAN HỌC · PROTOTYPE PHASE 6</small><button data-page="home" class="active">▦　Hôm nay</button><button data-page="vocab">◈　Kho tri thức</button><button data-page="review">↻　Ôn tập thông minh</button><button data-page="daily">☷　Daily Discovery</button><button data-page="skills">▥　Tiến độ kho</button><button data-page="coach">✧　Trò chuyện với LAC</button><button data-page="play">♧　Góc giải trí</button><small>LAC COPILOT · MÔ PHỎNG</small><button data-page="study">◫　Side panel LAC (mô phỏng)</button></div><button class="theme-switch" id="themeSwitch" onclick="toggleTheme()">☾ Đổi giao diện</button><div class="bottom" style="margin-top:40px">● Prototype Phase 6 (WP-UX)<br> Dữ liệu minh hoạ · Không lưu · Không kết nối</div></aside><main class="main" id="main"></main></div><div id="toast" class="toast hidden"></div><script>
+/* V2 — a11y: tương phản chế độ tối, nút đang chọn, tab ở 280px, chip loại xuống dòng */
+.p6-chip.on .n{opacity:1;color:inherit}
+html[data-theme=dark] .p6-chip.on,html[data-theme=dark] .p6-seg button.on{color:#111b2d}
+html[data-theme=dark] .p6-demo-dot{color:#f6dc9a;border-color:#8a6d2a}
+.p6-w280 .p6-tabs{flex-wrap:wrap;overflow-x:visible}
+.p6-w280 .p6-tabs button{padding:6px 7px}
+.p6-sheet #p6-cap-types{flex-wrap:wrap;overflow-x:visible}
+.p6-tabs button:focus-visible,.p6-card:focus-visible,.p6-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body><div class="shell"><aside><div class="brand">◈ ENGLISH <b>OS</b></div><div class="muted" style="margin-top:6px">Learn with LAC</div><div class="nav" id="nav"><small>KHÔNG GIAN HỌC · PROTOTYPE PHASE 6</small><button data-page="home" class="active">▦　Hôm nay</button><button data-page="vocab">◈　Kho tri thức</button><button data-page="review">↻　Ôn tập thông minh</button><button data-page="daily">☷　Daily Discovery</button><button data-page="skills">▥　Tiến độ kho</button><button data-page="coach">✧　Trò chuyện với LAC</button><button data-page="play">♧　Góc giải trí</button><small>LAC COPILOT · MÔ PHỎNG</small><button data-page="study">◫　Side panel LAC (mô phỏng)</button></div><button class="theme-switch" id="themeSwitch" onclick="toggleTheme()">☾ Đổi giao diện</button><div class="bottom" style="margin-top:40px">● Prototype Phase 6 (WP-UX V2)<br> Dữ liệu minh hoạ · Không lưu · Không kết nối</div></aside><main class="main" id="main"></main></div><div id="toast" class="toast hidden"></div><script>
 const $=s=>document.querySelector(s), store=(k,v)=>localStorage.setItem('eos_'+k,JSON.stringify(v)), load=(k,d)=>{try{return JSON.parse(localStorage.getItem('eos_'+k))??d}catch{return d}};let words=load('words',[['allocate','Phân bổ','allocate a budget','Part 5 · Test 01','Cần ôn'],['reimburse','Hoàn trả chi phí','reimburse travel expenses','Part 7 · Test 01','Mới học'],['eligible for','Đủ điều kiện','eligible for a bonus','Part 5 · Test 02','Cần ôn'],['meet a deadline','Hoàn thành đúng hạn','meet a project deadline','Part 3 · Test 02','Đã nhớ'],['purchase','Mua','purchase = buy','Part 7 · Test 02','Đã nhớ']]);let current='home', idx=0, flipped=false;const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function toast(t){$('#toast').textContent=t;$('#toast').classList.remove('hidden');setTimeout(()=>$('#toast').classList.add('hidden'),2200)}function head(t,d){return `<div class="top"><div><div class="muted">ENGLISH OS / PERSONAL WORKSPACE</div><h1>${t}</h1><p>${d}</p></div><span class="tag">● DEMO · 16/12/2026</span></div>`}function metric(n,v,d){return `<div class="card"><div class="muted">${n}</div><div class="metric">${v}</div><div class="muted">${d}</div></div>`}function bar(n,v){return `<div class="line"><span>${n}</span><b>${v}%</b></div><div class="bar"><i style="width:${v}%"></i></div>`}function task(id,t){return `<div class="task"><label><input type="checkbox" ${load(id,false)?'checked':''} onchange="store('${id}',this.checked)"> ${t}</label></div>`}function goto(p){current=p;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render();window.scrollTo(0,0)}document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>goto(b.dataset.page));
 function home(){return head('Chào buổi sáng, Việt.','Học từ đề TOEIC, tích lũy kiến thức và phát triển tiếng Anh cho công việc.')+`<div class="card hero"><div><span class="pill">AI LEARNING INSIGHT</span><h2 style="margin-top:12px;font-size:23px">Ưu tiên Listening & Paraphrase</h2><p>Trong dữ liệu mẫu, bạn thường bỏ lỡ cách diễn đạt tương đương ở Part 3. Hôm nay hãy ôn lỗi cũ trước khi làm đề mới.</p></div><button class="primary" onclick="goto('review')">Bắt đầu ôn tập →</button></div><div class="grid four">${metric('Độ chính xác TOEIC','66%','132 / 200 câu · đề gần nhất')}${metric('Kho từ vựng',words.length,'Từ/cụm từ mẫu lưu cục bộ')}${metric('Câu cần chữa','68','Dữ liệu minh họa')}${metric('Chuỗi học tập','6 ngày','Dữ liệu minh họa')}</div><div class="grid two section"><div class="card"><h2>Tiến độ luyện đề</h2><div class="muted">Tỷ lệ đúng · 6 bài mẫu</div><svg class="chart" viewBox="0 0 450 150" preserveAspectRatio="none"><g stroke="#303b50"><path d="M0 30H450 M0 65H450 M0 100H450 M0 135H450"/></g><path d="M5 120 L90 96 L180 103 L270 67 L355 74 L445 36 L445 145 L5 145Z" fill="#8175dd" opacity=".13"/><path d="M5 120 L90 96 L180 103 L270 67 L355 74 L445 36" fill="none" stroke="#a395ff" stroke-width="3"/></svg><div class="line muted"><span>Test 01</span><span>Test 06</span></div></div><div class="card"><h2>Điểm cần cải thiện</h2>${bar('Listening · Paraphrase',42)}${bar('Grammar · Giới từ',55)}${bar('Reading · Tìm bằng chứng',73)}<button onclick="goto('skills')">Xem phân tích →</button></div></div><div class="grid two section"><div class="card"><h2>Nhiệm vụ hôm nay</h2>${task('t1','Ôn 10 từ vựng cũ')}${task('t2','Luyện 1 bài trên STUDY4')}${task('t3','Đọc 1 bài báo tiếng Anh')}${task('t4','Listening & shadowing 10 phút')}</div><div class="card"><h2>Daily English</h2><span class="pill">Marketing · Technology</span><p>Đọc nội dung về quảng cáo và luyện nghe chủ đề kinh doanh. Mỗi ngày một bài báo, một video phù hợp với năng lực.</p><button onclick="goto('daily')">Mở bản tin hôm nay →</button></div></div>`}
 function study(){return head('STUDY4 Copilot','Mô phỏng extension xuất hiện bên phải khi truy cập STUDY4.')+`<div class="study"><div class="left"><div class="line"><b style="font-size:23px;color:#3158a5">STUDY4</b><span class="muted">Practice / Review</span></div><h2 style="margin-top:24px">TOEIC Practice Test 01</h2><p>Part 5 · Chữa đề · Câu 105</p><div class="question"><b>105. The company has _____ implemented a new marketing strategy.</b><div class="option">A. success</div><div class="option wrong">B. successful　✕ Bạn chọn</div><div class="option correct">C. successfully　✓ Đáp án</div><div class="option">D. succeed</div><p>Giải thích: trạng từ bổ nghĩa cho động từ implemented.</p></div><div class="line"><span>132/200 câu đúng</span><span>←　105　→</span></div><p>Đây là câu hỏi minh họa do hệ thống tạo.</p></div><div class="right"><div class="line"><div><b style="font-size:19px;color:#6256d4">◈ TOEIC Copilot</b><div class="muted">● Ngữ cảnh: Part 5 · Chữa đề</div></div><button onclick="goto('home')">↗ Kho</button></div><div class="bubble" id="reply"><b>Phân tích câu 105</b><br>Bạn nhầm tính từ và trạng từ. <b>Successfully</b> bổ nghĩa cho implemented. Hãy xác định từ loại trước khi dịch.</div><button onclick="reply('Từ vựng: successfully — thành công; implement a strategy — triển khai chiến lược.')">Aa　Tổng hợp từ vựng</button><button onclick="reply('Ngữ pháp: trạng từ bổ nghĩa cho động từ. Ví dụ: effectively manage a campaign.')">▤　Phân tích ngữ pháp</button><button onclick="reply('Tip Part 5: xác định vị trí từ trống và từ loại của các đáp án trước khi dịch.')">✧　Rút ra Tips & Tricks</button><button class="primary" onclick="extract()">＋ Tổng hợp & lưu kiến thức mẫu</button><div style="flex:1"></div><input id="ask" placeholder="Hỏi về câu đang xem…"><button onclick="reply('Bản demo chưa kết nối AI API. Bạn có thể thử các hành động nhanh ở trên.')">Gửi câu hỏi →</button></div></div>`}function reply(t){$('#reply').textContent=t}function extract(){if(!words.some(w=>w[0]==='implement a strategy')){words.push(['implement a strategy','Triển khai chiến lược','implement a marketing strategy','Part 5 · Câu 105','Mới học']);store('words',words)}store('extracted',true);reply('Đã lưu cụm từ vào kho cục bộ. Ngữ pháp, tip và lỗi sai là dữ liệu mẫu có sẵn.');toast('Đã lưu vào Knowledge Bank')}
@@ -391,14 +399,14 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     return `sau ${d} ngày`;
   }
   const gchip = (t) => { const g = groupOf(t); return `<span class="p6-g" style="background:${g.bg}">${esc(TYPE_LABEL[t] || g.label)}</span>`; };
-  const lvl = (n) => `<span class="p6-lvl" aria-label="Mức ${n}/5: ${MASTERY[n]}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const lvl = (n) => `<span class="p6-lvl" role="img" aria-label="Mức ${n}/5: ${MASTERY[n]}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   const isDue = (it) => statusOf(it) !== 'archived' && srsOf(it).due <= NOW;
   const meaningOf = (it) => it.fields.meaning || it.fields.explanation || it.fields.text || (it.fields.right ? `Đúng: ${it.fields.right}` : '') || it.fields.pattern || '';
   const sessionLabel = (id) => (id && (SESSIONS[id] || (S.session && S.session.id === id && S.session) || (S.lastEnded && S.lastEnded.id === id && S.lastEnded)) || {}).label || '';
 
   // ------------------------------------------------------------------ băng rôn + bản đồ 7 màn hình
   function banner(legacy) {
-    return `<div class="p6-banner" role="note" aria-label="Thông báo dữ liệu minh hoạ"><b>DỮ LIỆU MINH HOẠ</b><span>Prototype Phase 6 (WP-UX) — không lưu, không kết nối máy chủ, không có AI thật.</span>
+    return `<div class="p6-banner" role="note" aria-label="Thông báo dữ liệu minh hoạ"><b>DỮ LIỆU MINH HOẠ</b><span>Prototype Phase 6 (WP-UX V2) — không lưu, không kết nối máy chủ, không có AI thật.</span>
       <span class="p6-map" aria-label="Bản đồ prototype">
         <button onclick="p6.jump('bank')">1 Kho tri thức</button><button onclick="p6.jump('capture')">2 Lưu nhanh</button><button onclick="p6.jump('detail')">3 Chi tiết</button><button onclick="p6.jump('summary')">4 Tóm tắt phiên</button><button onclick="p6.jump('review')">5 Ôn 5 phút</button><button onclick="p6.jump('progress')">6 Tiến độ</button>${S.settings.hideAI ? '' : `<button onclick="p6.jump('suggest')">7 Gợi ý / AI (concept)</button>`}
       </span>${legacy ? '<span class="p6-legacy">Trang này giữ nguyên prototype V3.6 (dữ liệu mẫu cũ). Các màn hình Phase 6 nằm ở Kho tri thức, Ôn tập thông minh, Tiến độ kho và Side panel LAC.</span>' : ''}</div>`;
@@ -422,7 +430,7 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
   }
   function card(it, ctx) {
     const o = ORIGIN[it.origin], senses = S.items.filter((x) => x !== it && x.type === it.type && nKey(x.type, x.title) === nKey(it.type, it.title)).length;
-    return `<button class="p6-card" onclick="p6.detail('${it.id}','${ctx}')" aria-label="Mở ${esc(it.title)}">
+    return `<button class="p6-card" data-p6-id="${it.id}" onclick="p6.detail('${it.id}','${ctx}')">
       <span class="p6-row between">${gchip(it.type)}<span title="${esc(o[1])}" aria-label="${esc(o[1])}">${o[0]}</span></span>
       <span class="t">${esc(it.title)}${it.senseKey ? `<span class="p6-sense">${esc(it.senseKey)}</span>` : ''}</span>
       <span class="m">${esc(meaningOf(it)).slice(0, 110)}</span>
@@ -598,10 +606,11 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     const it = byId(R.queue[R.i]);
     return `<div class="p6-row between"><span class="p6-small">Thẻ ${R.i + 1}/${R.queue.length}</span><button onclick="p6.endReview()">Dừng (đã lưu)</button></div>
       <div class="p6-progressbar" style="margin:6px 0 10px"><i style="width:${Math.round((R.i / R.queue.length) * 100)}%"></i></div>
-      <button class="p6-flash" onclick="p6.flip()" aria-label="Lật thẻ (phím cách)">${R.flipped
+      <button class="p6-flash" onclick="p6.flip()" aria-describedby="p6-flip-hint">${R.flipped
         ? `<span><span class="p6-small">${gchip(it.type)}</span><span class="t" style="display:block;font-size:18px;margin:8px 0">${esc(meaningOf(it))}</span>${it.fields.example ? `<i>${esc(it.fields.example)}</i>` : ''}</span>`
         : `<span><span class="p6-small">${gchip(it.type)}</span><span class="t" style="display:block;margin-top:8px">${esc(it.title)}</span>${it.senseKey ? `<span class="p6-sense">${esc(it.senseKey)}</span>` : ''}<span class="p6-small" style="display:block;margin-top:10px">Bấm để lật</span></span>`}</button>
-      <div class="p6-grades"><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('again')">Chưa nhớ <span class="p6-small">1</span></button><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('hard')">Hơi nhớ <span class="p6-small">2</span></button><button class="primary" ${R.flipped ? '' : 'disabled'} onclick="p6.grade('good')">Nhớ rồi <span class="p6-small">3</span></button></div>
+      <p id="p6-flip-hint" class="p6-small" style="margin:6px 0">Phím tắt: cách = lật thẻ · 1 / 2 / 3 = chấm</p>
+      <div class="p6-grades" role="group" aria-label="Chấm mức nhớ"><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('again')">Chưa nhớ <span class="p6-small">1</span></button><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('hard')">Hơi nhớ <span class="p6-small">2</span></button><button class="primary" ${R.flipped ? '' : 'disabled'} onclick="p6.grade('good')">Nhớ rồi <span class="p6-small">3</span></button></div>
       ${R.lastMsg ? `<p class="p6-small">${esc(R.lastMsg)}</p>` : ''}`;
   }
 
@@ -745,11 +754,11 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     const tabs = [['now', 'Bây giờ'], ['bank', 'Kho'], ['review', 'Ôn'], ['progress', 'Tiến độ'], ...(S.settings.hideAI ? [] : [['suggest', 'Gợi ý']]), ['settings', 'Cài đặt']];
     if (S.settings.hideAI && S.panelTab === 'suggest') S.panelTab = 'now';
     const body = { now: nowHtml, bank: () => bankView('panel'), review: reviewHtml, progress: () => progressBody(true), suggest: suggestHtml, settings: settingsHtml }[S.panelTab]();
-    const sheet = S.sheet ? `<div class="p6-sheet p6-ctx-panel" role="dialog" aria-modal="true">${S.sheet.kind === 'capture' ? captureHtml() : detailHtml(byId(S.sheet.id), 'panel')}</div>` : '';
-    return `<div class="p6-frame" style="width:${S.panelWidth}px" aria-label="Side panel LAC Copilot (mô phỏng)">
+    const sheet = S.sheet ? `<div class="p6-sheet p6-ctx-panel" role="dialog" aria-modal="true" aria-label="${S.sheet.kind === 'capture' ? 'Lưu nhanh' : 'Chi tiết mục'}">${S.sheet.kind === 'capture' ? captureHtml() : detailHtml(byId(S.sheet.id), 'panel')}</div>` : '';
+    return `<div class="p6-frame p6-w${S.panelWidth}" style="width:${S.panelWidth}px" role="region" aria-label="Side panel LAC Copilot (mô phỏng)">
       <div class="p6-fhead">${lacArt}<div><b>LAC Copilot</b><div class="p6-small">mô phỏng · v0.4 đề xuất</div></div></div>
-      <div class="p6-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.panelTab === k}" class="${S.panelTab === k ? 'on' : ''}" onclick="p6.tab('${k}')">${l}${k === 'now' && S.summaryUnread && S.settings.summaryNotify && !S.summaryOpen ? '<span class="p6-dot" aria-label="có tóm tắt phiên mới"></span>' : ''}</button>`).join('')}</div>
-      <div class="p6-fbody">${body}</div>
+      <div class="p6-tabs" role="tablist" aria-label="Mục của side panel" onkeydown="p6.tabKey(event)">${tabs.map(([k, l]) => `<button role="tab" id="p6-tab-${k}" aria-controls="p6-panel-body" aria-selected="${S.panelTab === k}" tabindex="${S.panelTab === k ? 0 : -1}" class="${S.panelTab === k ? 'on' : ''}" onclick="p6.tab('${k}',true)" data-tab="${k}">${l}${k === 'now' && S.summaryUnread && S.settings.summaryNotify && !S.summaryOpen ? '<span class="p6-dot" aria-label="có tóm tắt phiên mới"></span>' : ''}</button>`).join('')}</div>
+      <div class="p6-fbody" id="p6-panel-body" role="tabpanel" aria-labelledby="p6-tab-${S.panelTab}">${body}</div>
       ${S.sheet ? '' : `<button class="primary p6-fab" onclick="p6.capture('nút')">＋ Lưu nhanh</button>`}${sheet}</div>`;
   }
   function panelPage() {
@@ -794,11 +803,12 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     setF(ctx, k, v) { S.F[ctx][k] = v; render(); },
     quick(ctx, g) { Object.assign(S.F[ctx], fresh(), { group: g }); render(); },
     detail(id, ctx) {
+      S.returnFocus = id;
       if (ctx === 'dash') { S.modal = id; renderModal(); return; }
       S.sheet = { kind: 'detail', id }; render();
     },
     openInPanel(id) { S.modal = null; renderModal(); S.panelTab = 'bank'; S.sheet = { kind: 'detail', id }; goto('study'); },
-    close() { if (S.modal) { S.modal = null; renderModal(); return; } S.sheet = null; render(); },
+    close() { if (S.modal) { S.modal = null; renderModal(); } else { S.sheet = null; render(); } refocus(); },
     toggleEdit(on) { S.sheet.edit = on; render(); },
     saveEdit(id) { const it = byId(id); document.querySelectorAll('.p6-sheet input[data-k]').forEach((i) => { it.fields[i.dataset.k] = i.value; }); it.updatedAt = NOW; S.sheet.edit = false; render(); toast('Đã lưu thay đổi (chỉ trong prototype)'); },
     setStatus(id, st) { byId(id).statusSet = st || null; render(); toast(st === 'archived' ? 'Đã lưu trữ — vẫn còn trong kho' : st ? 'Đã đánh dấu đã thuộc' : 'Đã bỏ lưu trữ'); },
@@ -832,7 +842,13 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     accept(id) { acceptDraft(S.drafts.find((x) => x.id === id)); render(); toast('Đã thêm vào kho với nhãn 🔧'); },
     acceptSel() { const sel = S.drafts.filter((d) => d.sel && !d.dup); sel.forEach(acceptDraft); render(); toast(`Đã thêm ${sel.length} mục`); },
     reject(id) { const d = S.drafts.find((x) => x.id === id); S.rejected.push({ key: nKey(d.type, d.title), type: d.type, ruleId: d.ruleId }); (S.ruleStats[d.ruleId] = S.ruleStats[d.ruleId] || { a: 0, r: 0 }).r++; S.drafts = S.drafts.filter((x) => x !== d); render(); toast('Đã từ chối — LAC sẽ không gợi ý lại mục này'); },
-    tab(k) { S.panelTab = k; S.sheet = null; render(); },
+    tab(k, keepFocus) { S.panelTab = k; S.sheet = null; render(); if (keepFocus) { const t = document.getElementById('p6-tab-' + k); if (t) t.focus(); } },
+    tabKey(e) {
+      const ks = [...document.querySelectorAll('.p6-tabs [role=tab]')].map((b) => b.dataset.tab), i = ks.indexOf(S.panelTab);
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ks.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault(); this.tab(ks[(j + ks.length) % ks.length], true);
+    },
     width(w) { S.panelWidth = w; render(); },
     setting(k, v) { S.settings[k] = v; render(); },
     startSession(silent) { S.session = { id: 'C', label: 'Phiên minh hoạ C · Part 6', realStart: Date.now() }; if (!silent) { render(); lacReact('normal', 'Chúc bạn học vui! Mình ở đây nếu bạn muốn lưu gì.', 0); } },
@@ -840,10 +856,15 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
     openSummary() { S.summaryOpen = true; S.summaryUnread = false; render(); },
     closeSummary() { S.summaryOpen = false; S.summaryUnread = false; render(); },
   };
+  function refocus() {
+    const id = S.returnFocus; S.returnFocus = null;
+    const el = (id && document.querySelector(`.p6-card[data-p6-id="${id}"]`)) || document.querySelector('.p6-fab') || document.querySelector('#main h1');
+    if (el) { if (!el.hasAttribute('tabindex') && el.tagName === 'H1') el.setAttribute('tabindex', '-1'); el.focus(); }
+  }
   function renderModal() {
     let m = document.getElementById('p6-modal');
     if (!S.modal) { if (m) m.remove(); return; }
-    if (!m) { m = document.createElement('div'); m.id = 'p6-modal'; m.className = 'p6-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.onclick = (e) => { if (e.target === m) window.p6.close(); }; document.body.appendChild(m); }
+    if (!m) { m = document.createElement('div'); m.id = 'p6-modal'; m.className = 'p6-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Chi tiết mục (chỉ đọc)'); m.onclick = (e) => { if (e.target === m) window.p6.close(); }; document.body.appendChild(m); }
     m.innerHTML = `<div class="p6-dialog p6-ctx-dash">${detailHtml(byId(S.modal), 'dash')}</div>`;
     m.querySelector('button').focus();
   }
@@ -863,7 +884,10 @@ const lacGo=goto;goto=function(p){lacReact('normal','Cùng khám phá thêm mộ
   const p6PrevRender = render;
   render = function () {
     if (P6_PAGES[current]) {
+      // Giữ vị trí focus bàn phím qua lần vẽ lại (innerHTML thay toàn bộ DOM).
+      const ae = document.activeElement, sig = ae && ae !== document.body && $('#main').contains(ae) ? (ae.id ? '#' + CSS.escape(ae.id) : ae.getAttribute('onclick') ? `[onclick="${CSS.escape(ae.getAttribute('onclick'))}"]` : null) : null;
       $('#main').innerHTML = banner(false) + P6_PAGES[current]();
+      if (sig) { const el = $('#main').querySelector(sig); if (el) el.focus({ preventScroll: true }); }
       lacPaint();
       if (S.sheet && S.sheet.kind === 'capture' && !S.sheet.saved) { const t = document.getElementById('p6-cap-title'); if (t) t.focus(); }
     } else {

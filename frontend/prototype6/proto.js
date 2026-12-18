@@ -149,14 +149,14 @@
     return `sau ${d} ngày`;
   }
   const gchip = (t) => { const g = groupOf(t); return `<span class="p6-g" style="background:${g.bg}">${esc(TYPE_LABEL[t] || g.label)}</span>`; };
-  const lvl = (n) => `<span class="p6-lvl" aria-label="Mức ${n}/5: ${MASTERY[n]}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const lvl = (n) => `<span class="p6-lvl" role="img" aria-label="Mức ${n}/5: ${MASTERY[n]}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
   const isDue = (it) => statusOf(it) !== 'archived' && srsOf(it).due <= NOW;
   const meaningOf = (it) => it.fields.meaning || it.fields.explanation || it.fields.text || (it.fields.right ? `Đúng: ${it.fields.right}` : '') || it.fields.pattern || '';
   const sessionLabel = (id) => (id && (SESSIONS[id] || (S.session && S.session.id === id && S.session) || (S.lastEnded && S.lastEnded.id === id && S.lastEnded)) || {}).label || '';
 
   // ------------------------------------------------------------------ băng rôn + bản đồ 7 màn hình
   function banner(legacy) {
-    return `<div class="p6-banner" role="note" aria-label="Thông báo dữ liệu minh hoạ"><b>DỮ LIỆU MINH HOẠ</b><span>Prototype Phase 6 (WP-UX) — không lưu, không kết nối máy chủ, không có AI thật.</span>
+    return `<div class="p6-banner" role="note" aria-label="Thông báo dữ liệu minh hoạ"><b>DỮ LIỆU MINH HOẠ</b><span>Prototype Phase 6 (WP-UX V2) — không lưu, không kết nối máy chủ, không có AI thật.</span>
       <span class="p6-map" aria-label="Bản đồ prototype">
         <button onclick="p6.jump('bank')">1 Kho tri thức</button><button onclick="p6.jump('capture')">2 Lưu nhanh</button><button onclick="p6.jump('detail')">3 Chi tiết</button><button onclick="p6.jump('summary')">4 Tóm tắt phiên</button><button onclick="p6.jump('review')">5 Ôn 5 phút</button><button onclick="p6.jump('progress')">6 Tiến độ</button>${S.settings.hideAI ? '' : `<button onclick="p6.jump('suggest')">7 Gợi ý / AI (concept)</button>`}
       </span>${legacy ? '<span class="p6-legacy">Trang này giữ nguyên prototype V3.6 (dữ liệu mẫu cũ). Các màn hình Phase 6 nằm ở Kho tri thức, Ôn tập thông minh, Tiến độ kho và Side panel LAC.</span>' : ''}</div>`;
@@ -180,7 +180,7 @@
   }
   function card(it, ctx) {
     const o = ORIGIN[it.origin], senses = S.items.filter((x) => x !== it && x.type === it.type && nKey(x.type, x.title) === nKey(it.type, it.title)).length;
-    return `<button class="p6-card" onclick="p6.detail('${it.id}','${ctx}')" aria-label="Mở ${esc(it.title)}">
+    return `<button class="p6-card" data-p6-id="${it.id}" onclick="p6.detail('${it.id}','${ctx}')">
       <span class="p6-row between">${gchip(it.type)}<span title="${esc(o[1])}" aria-label="${esc(o[1])}">${o[0]}</span></span>
       <span class="t">${esc(it.title)}${it.senseKey ? `<span class="p6-sense">${esc(it.senseKey)}</span>` : ''}</span>
       <span class="m">${esc(meaningOf(it)).slice(0, 110)}</span>
@@ -356,10 +356,11 @@
     const it = byId(R.queue[R.i]);
     return `<div class="p6-row between"><span class="p6-small">Thẻ ${R.i + 1}/${R.queue.length}</span><button onclick="p6.endReview()">Dừng (đã lưu)</button></div>
       <div class="p6-progressbar" style="margin:6px 0 10px"><i style="width:${Math.round((R.i / R.queue.length) * 100)}%"></i></div>
-      <button class="p6-flash" onclick="p6.flip()" aria-label="Lật thẻ (phím cách)">${R.flipped
+      <button class="p6-flash" onclick="p6.flip()" aria-describedby="p6-flip-hint">${R.flipped
         ? `<span><span class="p6-small">${gchip(it.type)}</span><span class="t" style="display:block;font-size:18px;margin:8px 0">${esc(meaningOf(it))}</span>${it.fields.example ? `<i>${esc(it.fields.example)}</i>` : ''}</span>`
         : `<span><span class="p6-small">${gchip(it.type)}</span><span class="t" style="display:block;margin-top:8px">${esc(it.title)}</span>${it.senseKey ? `<span class="p6-sense">${esc(it.senseKey)}</span>` : ''}<span class="p6-small" style="display:block;margin-top:10px">Bấm để lật</span></span>`}</button>
-      <div class="p6-grades"><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('again')">Chưa nhớ <span class="p6-small">1</span></button><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('hard')">Hơi nhớ <span class="p6-small">2</span></button><button class="primary" ${R.flipped ? '' : 'disabled'} onclick="p6.grade('good')">Nhớ rồi <span class="p6-small">3</span></button></div>
+      <p id="p6-flip-hint" class="p6-small" style="margin:6px 0">Phím tắt: cách = lật thẻ · 1 / 2 / 3 = chấm</p>
+      <div class="p6-grades" role="group" aria-label="Chấm mức nhớ"><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('again')">Chưa nhớ <span class="p6-small">1</span></button><button ${R.flipped ? '' : 'disabled'} onclick="p6.grade('hard')">Hơi nhớ <span class="p6-small">2</span></button><button class="primary" ${R.flipped ? '' : 'disabled'} onclick="p6.grade('good')">Nhớ rồi <span class="p6-small">3</span></button></div>
       ${R.lastMsg ? `<p class="p6-small">${esc(R.lastMsg)}</p>` : ''}`;
   }
 
@@ -503,11 +504,11 @@
     const tabs = [['now', 'Bây giờ'], ['bank', 'Kho'], ['review', 'Ôn'], ['progress', 'Tiến độ'], ...(S.settings.hideAI ? [] : [['suggest', 'Gợi ý']]), ['settings', 'Cài đặt']];
     if (S.settings.hideAI && S.panelTab === 'suggest') S.panelTab = 'now';
     const body = { now: nowHtml, bank: () => bankView('panel'), review: reviewHtml, progress: () => progressBody(true), suggest: suggestHtml, settings: settingsHtml }[S.panelTab]();
-    const sheet = S.sheet ? `<div class="p6-sheet p6-ctx-panel" role="dialog" aria-modal="true">${S.sheet.kind === 'capture' ? captureHtml() : detailHtml(byId(S.sheet.id), 'panel')}</div>` : '';
-    return `<div class="p6-frame" style="width:${S.panelWidth}px" aria-label="Side panel LAC Copilot (mô phỏng)">
+    const sheet = S.sheet ? `<div class="p6-sheet p6-ctx-panel" role="dialog" aria-modal="true" aria-label="${S.sheet.kind === 'capture' ? 'Lưu nhanh' : 'Chi tiết mục'}">${S.sheet.kind === 'capture' ? captureHtml() : detailHtml(byId(S.sheet.id), 'panel')}</div>` : '';
+    return `<div class="p6-frame p6-w${S.panelWidth}" style="width:${S.panelWidth}px" role="region" aria-label="Side panel LAC Copilot (mô phỏng)">
       <div class="p6-fhead">${lacArt}<div><b>LAC Copilot</b><div class="p6-small">mô phỏng · v0.4 đề xuất</div></div></div>
-      <div class="p6-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${S.panelTab === k}" class="${S.panelTab === k ? 'on' : ''}" onclick="p6.tab('${k}')">${l}${k === 'now' && S.summaryUnread && S.settings.summaryNotify && !S.summaryOpen ? '<span class="p6-dot" aria-label="có tóm tắt phiên mới"></span>' : ''}</button>`).join('')}</div>
-      <div class="p6-fbody">${body}</div>
+      <div class="p6-tabs" role="tablist" aria-label="Mục của side panel" onkeydown="p6.tabKey(event)">${tabs.map(([k, l]) => `<button role="tab" id="p6-tab-${k}" aria-controls="p6-panel-body" aria-selected="${S.panelTab === k}" tabindex="${S.panelTab === k ? 0 : -1}" class="${S.panelTab === k ? 'on' : ''}" onclick="p6.tab('${k}',true)" data-tab="${k}">${l}${k === 'now' && S.summaryUnread && S.settings.summaryNotify && !S.summaryOpen ? '<span class="p6-dot" aria-label="có tóm tắt phiên mới"></span>' : ''}</button>`).join('')}</div>
+      <div class="p6-fbody" id="p6-panel-body" role="tabpanel" aria-labelledby="p6-tab-${S.panelTab}">${body}</div>
       ${S.sheet ? '' : `<button class="primary p6-fab" onclick="p6.capture('nút')">＋ Lưu nhanh</button>`}${sheet}</div>`;
   }
   function panelPage() {
@@ -552,11 +553,12 @@
     setF(ctx, k, v) { S.F[ctx][k] = v; render(); },
     quick(ctx, g) { Object.assign(S.F[ctx], fresh(), { group: g }); render(); },
     detail(id, ctx) {
+      S.returnFocus = id;
       if (ctx === 'dash') { S.modal = id; renderModal(); return; }
       S.sheet = { kind: 'detail', id }; render();
     },
     openInPanel(id) { S.modal = null; renderModal(); S.panelTab = 'bank'; S.sheet = { kind: 'detail', id }; goto('study'); },
-    close() { if (S.modal) { S.modal = null; renderModal(); return; } S.sheet = null; render(); },
+    close() { if (S.modal) { S.modal = null; renderModal(); } else { S.sheet = null; render(); } refocus(); },
     toggleEdit(on) { S.sheet.edit = on; render(); },
     saveEdit(id) { const it = byId(id); document.querySelectorAll('.p6-sheet input[data-k]').forEach((i) => { it.fields[i.dataset.k] = i.value; }); it.updatedAt = NOW; S.sheet.edit = false; render(); toast('Đã lưu thay đổi (chỉ trong prototype)'); },
     setStatus(id, st) { byId(id).statusSet = st || null; render(); toast(st === 'archived' ? 'Đã lưu trữ — vẫn còn trong kho' : st ? 'Đã đánh dấu đã thuộc' : 'Đã bỏ lưu trữ'); },
@@ -590,7 +592,13 @@
     accept(id) { acceptDraft(S.drafts.find((x) => x.id === id)); render(); toast('Đã thêm vào kho với nhãn 🔧'); },
     acceptSel() { const sel = S.drafts.filter((d) => d.sel && !d.dup); sel.forEach(acceptDraft); render(); toast(`Đã thêm ${sel.length} mục`); },
     reject(id) { const d = S.drafts.find((x) => x.id === id); S.rejected.push({ key: nKey(d.type, d.title), type: d.type, ruleId: d.ruleId }); (S.ruleStats[d.ruleId] = S.ruleStats[d.ruleId] || { a: 0, r: 0 }).r++; S.drafts = S.drafts.filter((x) => x !== d); render(); toast('Đã từ chối — LAC sẽ không gợi ý lại mục này'); },
-    tab(k) { S.panelTab = k; S.sheet = null; render(); },
+    tab(k, keepFocus) { S.panelTab = k; S.sheet = null; render(); if (keepFocus) { const t = document.getElementById('p6-tab-' + k); if (t) t.focus(); } },
+    tabKey(e) {
+      const ks = [...document.querySelectorAll('.p6-tabs [role=tab]')].map((b) => b.dataset.tab), i = ks.indexOf(S.panelTab);
+      const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ks.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault(); this.tab(ks[(j + ks.length) % ks.length], true);
+    },
     width(w) { S.panelWidth = w; render(); },
     setting(k, v) { S.settings[k] = v; render(); },
     startSession(silent) { S.session = { id: 'C', label: 'Phiên minh hoạ C · Part 6', realStart: Date.now() }; if (!silent) { render(); lacReact('normal', 'Chúc bạn học vui! Mình ở đây nếu bạn muốn lưu gì.', 0); } },
@@ -598,10 +606,15 @@
     openSummary() { S.summaryOpen = true; S.summaryUnread = false; render(); },
     closeSummary() { S.summaryOpen = false; S.summaryUnread = false; render(); },
   };
+  function refocus() {
+    const id = S.returnFocus; S.returnFocus = null;
+    const el = (id && document.querySelector(`.p6-card[data-p6-id="${id}"]`)) || document.querySelector('.p6-fab') || document.querySelector('#main h1');
+    if (el) { if (!el.hasAttribute('tabindex') && el.tagName === 'H1') el.setAttribute('tabindex', '-1'); el.focus(); }
+  }
   function renderModal() {
     let m = document.getElementById('p6-modal');
     if (!S.modal) { if (m) m.remove(); return; }
-    if (!m) { m = document.createElement('div'); m.id = 'p6-modal'; m.className = 'p6-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.onclick = (e) => { if (e.target === m) window.p6.close(); }; document.body.appendChild(m); }
+    if (!m) { m = document.createElement('div'); m.id = 'p6-modal'; m.className = 'p6-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Chi tiết mục (chỉ đọc)'); m.onclick = (e) => { if (e.target === m) window.p6.close(); }; document.body.appendChild(m); }
     m.innerHTML = `<div class="p6-dialog p6-ctx-dash">${detailHtml(byId(S.modal), 'dash')}</div>`;
     m.querySelector('button').focus();
   }
@@ -621,7 +634,10 @@
   const p6PrevRender = render;
   render = function () {
     if (P6_PAGES[current]) {
+      // Giữ vị trí focus bàn phím qua lần vẽ lại (innerHTML thay toàn bộ DOM).
+      const ae = document.activeElement, sig = ae && ae !== document.body && $('#main').contains(ae) ? (ae.id ? '#' + CSS.escape(ae.id) : ae.getAttribute('onclick') ? `[onclick="${CSS.escape(ae.getAttribute('onclick'))}"]` : null) : null;
       $('#main').innerHTML = banner(false) + P6_PAGES[current]();
+      if (sig) { const el = $('#main').querySelector(sig); if (el) el.focus({ preventScroll: true }); }
       lacPaint();
       if (S.sheet && S.sheet.kind === 'capture' && !S.sheet.saved) { const t = document.getElementById('p6-cap-title'); if (t) t.focus(); }
     } else {

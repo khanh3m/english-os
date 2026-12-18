@@ -103,3 +103,11 @@ html[data-theme=dark] .p6-hbar .track i{background:#338ced}
 .p6-grades .primary .p6-small{color:inherit;opacity:.8}
 .p6-toolbar label,.p6-adv label{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px}
 .p6-toolbar select,.p6-adv select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+/* V2 — a11y: tương phản chế độ tối, nút đang chọn, tab ở 280px, chip loại xuống dòng */
+.p6-chip.on .n{opacity:1;color:inherit}
+html[data-theme=dark] .p6-chip.on,html[data-theme=dark] .p6-seg button.on{color:#111b2d}
+html[data-theme=dark] .p6-demo-dot{color:#f6dc9a;border-color:#8a6d2a}
+.p6-w280 .p6-tabs{flex-wrap:wrap;overflow-x:visible}
+.p6-w280 .p6-tabs button{padding:6px 7px}
+.p6-sheet #p6-cap-types{flex-wrap:wrap;overflow-x:visible}
+.p6-tabs button:focus-visible,.p6-card:focus-visible,.p6-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

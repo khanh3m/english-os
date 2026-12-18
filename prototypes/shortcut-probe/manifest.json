@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "LAC Shortcut Probe (chỉ để kiểm phím tắt)",
+  "version": "0.1.0",
+  "description": "Công cụ kiểm xung đột phím tắt cho Quick Capture (Phase 6 WP-UX). Không quyền, không mạng, không đọc trang.",
+  "background": { "service_worker": "sw.js" },
+  "action": { "default_title": "LAC Shortcut Probe", "default_popup": "popup.html" },
+  "commands": {
+    "probe-l": { "suggested_key": { "default": "Alt+Shift+L", "mac": "Alt+Shift+L" }, "description": "Ứng viên 1: Alt+Shift+L" },
+    "probe-k": { "suggested_key": { "default": "Alt+Shift+K", "mac": "Alt+Shift+K" }, "description": "Ứng viên 2: Alt+Shift+K" },
+    "probe-y": { "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" }, "description": "Ứng viên 3: Ctrl+Shift+Y" }
+  }
+}

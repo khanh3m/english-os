@@ -120,3 +120,20 @@ Chrome không gán `suggested_key` nếu trùng phím tắt của trình duyệt
 | Ẩn mọi tính năng AI? | Cho phép | §2.5, §2.9 |
 | Design system | Giữ nguyên design system, mascot, animation, baseline V3.6 | đầu tài liệu, §4 |
 | Đánh giá năng lực | Không khi chưa đủ dữ liệu | §2.7 |
+
+## 6. Kết quả WP-UX (prototype V1 → V2, 2026-12-18)
+
+Nguồn: `prototypes/english-os-phase6-knowledge-prototype.html` và `docs/phase6/WPUX_REPORT.md`. PO duyệt V1 ngày 2026-12-18 nhưng không nêu góp ý riêng, nên các điểm lệch V1 đã liệt kê được coi là chấp nhận. Mục nào cần đổi, PO ghi ở vòng duyệt V2.
+
+| Chủ đề | Quyết định đưa vào WP1–WP8 | Thay cho / bổ sung |
+|---|---|---|
+| Gợi ý chờ duyệt (E0) | Duyệt gợi ý ở **tab "Gợi ý" của side panel**; V3.8 không có nút ghi | §2.5 (trước đặt trên trang Kho tri thức) |
+| Ôn 5 phút | Ôn tương tác ở **tab "Ôn" của side panel**; trang "Ôn tập thông minh" của V3.8 chỉ hiện lịch đến hạn | §2.8 |
+| Biểu đồ trạng thái | **Thanh xếp chồng ngang** + chú giải + "Xem dạng bảng"; thang một sắc độ đã kiểm (sáng `#84b9f3 #519ced #2370cd #0f4a96`, tối `#1b64be #338ced #6aabf1 #9dc8f7`, Lưu trữ xám) | §2.7 (trước là vòng) |
+| Nhãn menu | "Tiến độ kho" thay "Tiến độ & năng lực" (nhãn V3.8 chốt ở WP7) | §2.7 |
+| Side panel 280 px | Thanh tab **xuống dòng**, không cuộn khuất tab nào | §3 |
+| Chip loại trong Lưu nhanh | Đủ 9 chip, **xuống dòng** (không cuộn ngang) | §2.1 |
+| Bàn phím | Thanh tab theo mẫu ARIA tabs (roving tabindex; ← → Home End); giữ focus khi vẽ lại; đóng hộp thì focus về thẻ vừa mở; Esc đóng; phím cách / 1 / 2 / 3 trong Ôn | §3 |
+| Tiếp cận | Mỗi màn chạy axe-core (WCAG A/AA) cả sáng lẫn tối, 0 vi phạm là điều kiện xong của WP liên quan | §3, Acceptance |
+| Phím tắt | Chưa chốt. Phiếu kiểm `docs/phase6/WPUX_SHORTCUT_TEST_SHEET.md` + extension dò `prototypes/shortcut-probe/`; người dùng chạy trên máy thật trước WP3 | §3.1 |
+| Ghi chú kỹ thuật cho WP7 | V3.6 có hàm toàn cục `performance()` đè `window.performance`, và lớp `.bar` (`height:8px`). Mã V3.8 không được dùng `performance.now()` và không đặt tên lớp trùng | — |

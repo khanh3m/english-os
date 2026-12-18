@@ -20,7 +20,7 @@ export function replacements(css, js) {
     ['<button data-page="skills">▥　Tiến độ & năng lực</button>', '<button data-page="skills">▥　Tiến độ kho</button>'],
     ['<small>KẾT NỐI · CHƯA TÍCH HỢP</small><button data-page="study">◫　STUDY4 Copilot</button>',
       '<small>LAC COPILOT · MÔ PHỎNG</small><button data-page="study">◫　Side panel LAC (mô phỏng)</button>'],
-    ['● Prototype V3.6<br> Dữ liệu mẫu · Lưu cục bộ', '● Prototype Phase 6 (WP-UX)<br> Dữ liệu minh hoạ · Không lưu · Không kết nối'],
+    ['● Prototype V3.6<br> Dữ liệu mẫu · Lưu cục bộ', '● Prototype Phase 6 (WP-UX V2)<br> Dữ liệu minh hoạ · Không lưu · Không kết nối'],
     ['</style></head>', `\n${MARK_CSS}\n${css}</style></head>`],
     ['\nrender();</script></body></html>', `\n${MARK_JS}\n${js}\nrender();</script></body></html>`],
   ];
