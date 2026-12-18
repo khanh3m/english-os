@@ -1,6 +1,6 @@
 # Phase 6 — Product Requirements: Personal Knowledge Bank
 
-> Trạng thái: **bản nháp Discovery, chờ Product Owner duyệt**. Chưa có mã nào được viết.
+> Trạng thái: **PO chấp nhận định hướng (Phase 6A review, 2026-12-17)**, đã cập nhật theo quyết định Q1–Q4 và UX (§8, §9). Chưa có mã nào được viết.
 
 ## 1. Mục tiêu
 
@@ -19,25 +19,29 @@
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
-| R1 | 9 nhóm kiến thức: Vocabulary, Grammar, Collocation, Phrasal verb, Idiom, TOEIC tip, Common mistake, Personal note, Learning insight | P0 |
+| R1 | 9 **nhóm UI**: Vocabulary, Grammar, Collocation, Phrasal verb, Idiom, TOEIC tip, Common mistake, Personal note, Learning insight. Lưu trữ dùng **10 giá trị enum** (9 nhóm + `paraphrase` cũ hiển thị trong nhóm Vocabulary) — xem Architecture §2.1 | P0 |
 | R2 | Mỗi mục có: **nguồn gốc** (origin + provenance), **ngữ cảnh** (do người dùng cung cấp), **ngày tạo/sửa**, **trạng thái học**, **mức thành thạo**, **liên kết phiên học** (tuỳ chọn) | P0 |
-| R3 | Quick Capture: lưu một mục trong ≤ 3 thao tác từ side panel, menu chuột phải hoặc phím tắt | P0 |
+| R3 | Quick Capture **nhập thủ công**: lưu một mục trong ≤ 3 thao tác từ side panel hoặc phím tắt (đề xuất Alt+Shift+L, **phải kiểm xung đột**, UX §3.1). **Không** lấy nội dung từ vùng bôi đen trên STUDY4, **không** menu chuột phải theo vùng chọn ở 6B (Q2) | P0 |
 | R4 | Knowledge Detail: xem, sửa, đổi loại, gắn tag, liên kết phiên, xoá | P0 |
 | R5 | Search & Filter: theo từ khoá, loại, tag, trạng thái học, mức thành thạo, nguồn (người dùng/AI), phiên/bài thi | P0 |
 | R6 | Ôn tập nhẹ (SRS đơn giản, local-first): phiên ôn 5 phút, tự đánh giá "Chưa nhớ / Hơi nhớ / Nhớ rồi" | P1 |
-| R7 | Knowledge Progress: số mục theo trạng thái/loại, đường tích luỹ theo tuần, mục đến hạn ôn. **Không** chấm điểm TOEIC | P1 |
-| R8 | Session Learning Summary: sau mỗi phiên, hiện thời gian, kết quả (nếu có), số câu cần ôn, **các mục người dùng đã lưu trong phiên**, gợi ý "lưu điều bạn vừa học" | P1 |
-| R9 | AI Extraction Review: AI chỉ **đề xuất** từ nội dung **do người dùng cung cấp**; người dùng xác nhận, sửa hoặc từ chối từng đề xuất | P2 (sau quyết định ở AI_OPTIONS) |
+| R7 | Knowledge Progress: số mục theo trạng thái/loại, đường tích luỹ theo tuần, mục đến hạn ôn. **Không** chấm điểm TOEIC, **không** đánh giá năng lực khi chưa đủ dữ liệu (ngưỡng §6) | P1 |
+| R8 | Session Learning Summary: sau mỗi phiên, hiện thời gian, kết quả (nếu có), số câu cần ôn, **các mục người dùng đã lưu trong phiên**, gợi ý "lưu điều bạn vừa học". Chỉ là **thông báo nhẹ** (huy hiệu/dòng trong side panel), **không** tự bật cửa sổ hay chiếm màn hình | P1 |
+| R9 | Gợi ý tự động: 6B/6C chỉ dùng **bộ luật cục bộ (P1 + E0)**, miễn phí, không gọi mạng. Mọi gợi ý là **bản nháp** cục bộ; người dùng xác nhận, sửa hoặc từ chối từng mục. AI mô hình (E1/E2) chỉ ở dạng **concept** trong prototype WP-UX, không triển khai | P2 |
 | R10 | Đồng bộ cloud theo đồng ý `remote_sync_knowledge` sẵn có; mọi trường mới đi kèm | P0 |
 | R11 | Xoá theo quyền riêng tư: xoá một mục, xoá theo loại/khoảng thời gian, xoá toàn bộ; bia mộ đồng bộ; xoá cục bộ không tự xoá máy chủ (giữ nguyên tắc Phase 5) | P0 |
 | R12 | Xuất/nhập kho (JSON, CSV cho từ vựng) để người dùng sở hữu dữ liệu | P1 |
-| R13 | Dashboard V3.8: trang Kho tri thức dùng **dữ liệu thật** (thay dữ liệu mẫu), giữ design system V3.6 | P1 |
+| R13 | Dashboard V3.8: trang Kho tri thức dùng **dữ liệu thật**, **chỉ đọc** ở 6B (Q1); giữ design system, mascot, animation V3.6; baseline V3.6 không đổi | P1 |
+| R14 | Cài đặt "Ẩn mọi tính năng AI / gợi ý tự động": khi bật, không hiện nút, hàng chờ, nhãn hay thông báo liên quan AI ở mọi màn hình | P1 |
 
 ## 4. Ngoài phạm vi Phase 6
 
 - Tự động thu thập câu hỏi, đáp án, transcript, lời giải hoặc nội dung độc quyền của STUDY4.
 - Suy ra từ vựng, ngữ pháp hay điểm yếu chỉ từ metadata phiên (thời gian, đúng/sai theo câu).
 - Dịch vụ AI trả phí; production; ứng dụng di động; chia sẻ kho giữa người dùng; gamification có xếp hạng.
+- Ghi kiến thức từ web ở 6B (Q1) — chỉ mở sau khi nghiệm thu multi-device, xử lý xung đột và phục hồi ngoại tuyến (WP7).
+- Trích xuất từ vùng bôi đen trên STUDY4 (Q2) — chờ xác minh quyền sử dụng.
+- Nhập dữ liệu mẫu của prototype V3.6/V3.7 (Q4).
 
 ## 5. Nguyên tắc sản phẩm
 
@@ -56,6 +60,10 @@
 - Một "Learning insight" chỉ có hai cách hình thành:
   - (a) người dùng tự viết;
   - (b) AI tóm tắt từ **chính các mục kiến thức hoặc ghi chú người dùng đã xác nhận**, và được gắn nhãn "do AI tóm tắt, cần bạn xác nhận".
+- **Ngưỡng đủ dữ liệu** (quyết định UX của PO: không đánh giá năng lực khi chưa đủ dữ liệu):
+  - Mọi con số chỉ là thống kê mô tả ("bạn đã lưu 12 mục", "8 mục đến hạn").
+  - Câu mang tính nhận xét xu hướng (ví dụ "bạn ôn đều hơn tuần trước") chỉ hiện khi có ≥ 3 tuần có hoạt động **và** ≥ 20 lượt ôn; dưới ngưỡng thì hiện "LAC cần thêm dữ liệu để nhận xét".
+  - Không bao giờ hiện nhận xét về năng lực TOEIC, band điểm hay "điểm yếu".
 
 ## 7. Chỉ số thành công (đo trên dev với người dùng thử, không phải production)
 
@@ -68,11 +76,19 @@
 | Ôn tập | Số mục được ôn mỗi tuần; tỷ lệ "Nhớ rồi" ở lần ôn thứ 2 | Theo dõi |
 | Toàn vẹn | Số mục mất, trùng hoặc hồi sinh sau đồng bộ đa thiết bị | **0** |
 
-## 8. Câu hỏi mở cho Product Owner
+## 8. Quyết định của Product Owner (Phase 6A review, 2026-12-17)
 
-| # | Câu hỏi | Đề xuất mặc định |
+| # | Câu hỏi | Quyết định |
 |---|---|---|
-| Q1 | Web V3.8 có được **ghi** kiến thức (thành một "thiết bị" đồng bộ) hay chỉ đọc? | Chỉ đọc ở 6B; ghi ở 6C sau khi multi-device được nghiệm thu |
-| Q2 | Quick Capture trên trang STUDY4: cho phép lưu **cụm từ ngắn** người dùng bôi đen không? | Có, giới hạn ≤ 6 từ / 60 ký tự, **không** lưu câu chứa nó. Ngữ cảnh do người dùng tự gõ. Cần PO xác nhận về điều khoản STUDY4 |
-| Q3 | AI: chọn phương án nào ở `PHASE6_AI_EXTRACTION_OPTIONS.md`? | Bắt đầu với phương án 1 (người dùng tự lưu) + bộ chuẩn hoá theo luật. AI chỉ bật sau quyết định riêng |
-| Q4 | Có cần nhập kho từ V3.6 prototype (`localStorage`) không? | Không. Đó là dữ liệu mẫu |
+| Q1 | Web V3.8 ghi hay chỉ đọc? | **Chỉ đọc ở 6B.** Chỉ mở ghi sau khi nghiệm thu multi-device, conflict handling và offline recovery (WP7) |
+| Q2 | Quick Capture trên STUDY4? | **Chỉ nhập thủ công** ở giai đoạn hiện tại. Chưa trích xuất từ vùng bôi đen của STUDY4 khi chưa xác minh quyền sử dụng. Không thu thập câu hỏi, đáp án hoặc transcript |
+| Q3 | Phương án AI? | **P1 + E0**: xử lý theo luật, local-first, miễn phí |
+| Q4 | Nhập dữ liệu prototype V3.6/V3.7? | **Không** |
+
+## 9. Quyết định UX của Product Owner
+
+- Có thể đề xuất Alt+Shift+L nhưng phải kiểm tra xung đột phím tắt (UX §3.1).
+- Session Summary chỉ thông báo nhẹ, không tự bật gây gián đoạn (R8).
+- Cho phép ẩn toàn bộ tính năng AI (R14).
+- Giữ nguyên design system, mascot, animation và baseline V3.6 (R13, WP-UX).
+- Không đánh giá năng lực khi chưa có đủ dữ liệu (§6).

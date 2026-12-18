@@ -1,5 +1,7 @@
 # Phase 6A — Audit hiện trạng (Current State Audit)
 
+> Cập nhật 2026-12-17: PO chấp nhận định hướng Phase 6A; quyết định Q1–Q4 ghi ở PRD §8. Audit này phản ánh checkpoint `f145047` và không đổi nội dung phân loại.
+
 > Phạm vi: Discovery/Audit. Không thay đổi mã, cloud hay dữ liệu.
 > Mốc kiểm tra: nhánh `feature/phase6a-discovery`, tạo từ checkpoint Phase 5B `f145047` (2026-12-17).
 > Nguồn: đọc mã và schema trong repo, cùng các báo cáo `docs/phase5/*` và `PHASE5B_CLOUD_INTEGRATION_REPORT.md`.
@@ -96,7 +98,7 @@
 | G2 | `origin` chỉ có `user`; không có trạng thái duyệt, độ tin cậy hay provenance của AI | Bắt buộc trước khi có AI |
 | G3 | Không có trạng thái học hay lịch ôn (SRS); `mastery` do người dùng tự đặt | Cần cho Knowledge Progress |
 | G4 | Không có ngữ cảnh (câu ví dụ của chính người dùng) tách khỏi `fields` | Thiết kế trường `context` có kiểm soát |
-| G5 | Không có Quick Capture (chọn chữ, menu chuột phải, phím tắt) | UX chính của Phase 6 |
+| G5 | Không có Quick Capture (nút, phím tắt) | UX chính của Phase 6. Theo Q2: chỉ nhập thủ công, không lấy từ vùng chọn STUDY4 |
 | G6 | V3.7 chỉ **đọc** kiến thức trên máy chủ; web không có đường ghi | Cần quyết định web là thiết bị đồng bộ hay chỉ xem |
 | G7 | Chưa có Session Learning Summary | Chỉ dựng từ dữ liệu có thật (đếm, thời gian, mục do người dùng lưu) |
 | G8 | Chưa có AI | Xem `PHASE6_AI_EXTRACTION_OPTIONS.md` |

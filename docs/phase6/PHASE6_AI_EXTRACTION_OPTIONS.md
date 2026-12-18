@@ -3,6 +3,10 @@
 > Discovery, **không** đăng ký dịch vụ hay gọi API AI nào. Thông tin về nhà cung cấp lấy từ hiểu biết chung tại thời điểm viết.
 > Giá, gói miễn phí, điều khoản dữ liệu và độ sẵn có **phải được xác minh lại** ngay trước khi triển khai; tài liệu này không nêu con số giá cụ thể để tránh sai lệch.
 
+> **Quyết định PO (Phase 6A review, 2026-12-17): Q3 = P1 + E0** — xử lý theo luật, local-first, miễn phí.
+> E1/E2/P3 **không** nằm trong 6B/6C; chỉ còn là phương án tham khảo và **concept** trong prototype WP-UX (gắn nhãn "ý tưởng, chưa hoạt động").
+> Người dùng có thể **ẩn toàn bộ** tính năng AI/gợi ý tự động (PRD R14). Q2: không lấy nội dung từ vùng bôi đen trên STUDY4.
+
 ## 1. Ràng buộc nền
 
 - **C1.** Không tự động sao chép câu hỏi, đáp án, transcript, lời giải hay nội dung độc quyền của STUDY4. Extension hiện chỉ lưu **định danh** (`qid`, `testId`…). Phase 6 giữ nguyên nguyên tắc này.
@@ -15,13 +19,13 @@
 | | **P1 — Người dùng chủ động lưu** | **P2 — AI phân tích nội dung người dùng cung cấp** | **P3 — AI tổng hợp từ nguồn được phép** |
 |---|---|---|---|
 | Mô tả | Quick Capture, form theo loại, gợi ý trường bằng luật (không AI) | Người dùng dán đoạn văn, câu tự viết hoặc ghi chú → AI đề xuất các mục (từ, cụm, ngữ pháp, lỗi sai) | AI tóm tắt **chính kho kiến thức và ghi chú đã xác nhận** của người dùng thành "Learning insight", nhóm chủ đề, câu ví dụ mới |
-| Đầu vào | Người dùng gõ hoặc bôi đen cụm ngắn | Văn bản người dùng dán hoặc tự viết (≤ 4000 ký tự) | Dữ liệu của chính người dùng đã `confirmed` |
+| Đầu vào | Người dùng **tự gõ** (Q2: không lấy từ vùng bôi đen trên STUDY4) | Văn bản người dùng dán hoặc tự viết (≤ 4000 ký tự) | Dữ liệu của chính người dùng đã `confirmed` |
 | Chi phí vận hành | **0** | 0 (nếu chạy trên máy) → có phí (nếu dùng API từ xa) | Như P2 |
 | Độ chính xác | Cao nhất (do người dùng viết) | Trung bình–khá; phụ thuộc mô hình. Cần bước duyệt | Khá; rủi ro "bịa" insight → bắt buộc nhãn AI và nguồn trích về các mục gốc |
 | Mở rộng | Tốt (không phụ thuộc dịch vụ) | Phụ thuộc hạn mức provider | Như P2; tác vụ theo lô, ít thường xuyên |
 | Quyền riêng tư | Tốt nhất (cục bộ, đồng bộ theo đồng ý) | Tốt nếu chạy trên máy; nếu gửi ra ngoài cần `ai_processing` + xác nhận mỗi lần | Như P2. Dữ liệu là kho cá nhân, nhạy cảm hơn |
 | UX | Cần thao tác; phải rất nhanh | "Dán → nhận gợi ý → duyệt" | Thụ động, giá trị cao khi kho đủ lớn (≥ 50 mục) |
-| Rủi ro STUDY4 | Thấp (giới hạn cụm ≤ 6 từ, Q2) | Người dùng có thể dán nội dung STUDY4 → cảnh báo, không chặn kỹ thuật được hoàn toàn. Không có chức năng "gửi trang STUDY4 cho AI" | Thấp |
+| Rủi ro STUDY4 | Thấp (chỉ nhập thủ công, Q2) | Người dùng có thể dán nội dung STUDY4 → cảnh báo, không chặn kỹ thuật được hoàn toàn. Không có chức năng "gửi trang STUDY4 cho AI" | Thấp |
 
 ## 3. Các cách hiện thực "AI" có chi phí thấp
 
@@ -45,12 +49,12 @@ Chấm 1–5, càng cao càng tốt. Trọng số theo ưu tiên của dự án:
 | Trải nghiệm (15%) | 3 | 4 | 4 | 4 |
 | **Điểm** | **4,70** | **4,15** | **3,10** | **4,15** |
 
-**Khuyến nghị theo giai đoạn:**
-1. **6B:** P1 + E0. Quick Capture, form thông minh, chuẩn hoá và chặn trùng, gợi ý trường bằng luật. Giá trị ngay, chi phí 0, không rủi ro dữ liệu.
-2. **6C (có điều kiện):** P2 + E1.
-   - Chạy spike kỹ thuật 1–2 ngày trên máy người dùng để xác minh Chrome built-in AI có sẵn và chất lượng tiếng Anh → tiếng Việt.
-   - Đạt ngưỡng (tỷ lệ chấp nhận ≥ 60% trên bộ mẫu do người dùng tự viết) mới bật.
-3. **6D (sau khi PO duyệt chi phí và điều khoản):** P2/P3 + E2 qua backend. Đồng ý `ai_processing` riêng và xác nhận mỗi lần.
+**Lộ trình sau quyết định PO:**
+1. **6B và 6C: P1 + E0** (đã chọn). Quick Capture thủ công, form theo loại, chuẩn hoá và chặn trùng, gợi ý theo luật **chỉ trên văn bản người dùng gõ vào ô của LAC**. Chi phí 0, không gọi mạng.
+2. **E1 (Chrome built-in AI): hoãn.** Không có spike trong kế hoạch hiện tại. Muốn mở lại cần PO quyết định riêng; trước đó chỉ xuất hiện như concept trong prototype.
+3. **E2/P3: hoãn** tới khi PO duyệt chi phí, điều khoản dữ liệu và đồng ý `ai_processing`.
+
+**Độ tin cậy của gợi ý (refinement 5):** E0 không có xác suất. Gợi ý chỉ mang tín hiệu định tính `strong`/`weak` (Architecture §6.2); UI không hiện %. Điểm số mô hình (nếu sau này có) chỉ dùng để sắp thứ tự cho tới khi được hiệu chuẩn bằng dữ liệu chấp nhận/từ chối thật.
 
 ## 5. Thiết kế `POST /v1/ai/extract` (để dành cho 6D, chưa làm)
 
@@ -68,7 +72,7 @@ Chấm 1–5, càng cao càng tốt. Trọng số theo ưu tiên của dự án:
 ## 6. Kiểm soát chất lượng đầu ra AI
 
 1. **Kiểm cấu trúc:** loại hợp lệ, `title` ≤ 200, `fields` qua bộ lọc khoá nhạy cảm; bỏ đề xuất rỗng.
-2. **Neo vào đầu vào:** với P2, `title` phải xuất hiện, hoặc có lemma xuất hiện, trong văn bản người dùng đưa vào. Không neo được → hạ `confidence` và gắn nhãn "AI suy luận".
+2. **Neo vào đầu vào:** `title` phải xuất hiện, hoặc có lemma xuất hiện, trong văn bản người dùng đưa vào. Không neo được → tín hiệu `weak` và nhãn "cần bạn xem kỹ" (không dùng %).
 3. **Chặn trùng:** chạy chuẩn hoá N1–N4. Mục đã có thì đề xuất "cập nhật mục cũ" thay vì tạo mới.
-4. **Đề xuất bị từ chối:** ghi `normalizedKey + inputHash` cục bộ để không gợi ý lại.
+4. **Đề xuất bị từ chối:** ghi `normalizedKey + senseKey + inputHash + ruleId` cục bộ (store `rejectedSuggestions`) để không gợi ý lại; bản nháp và mục bị từ chối **không rời thiết bị** (Architecture §8).
 5. **P3 insight:** bắt buộc liệt kê `knowledgeId` nguồn. Không có nguồn → không hiển thị.
