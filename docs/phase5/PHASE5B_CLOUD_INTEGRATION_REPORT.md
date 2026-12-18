@@ -1,9 +1,11 @@
 # Phase 5B — Tích hợp Supabase Cloud: nhật ký và kế hoạch
 
 > Tài liệu sống, cập nhật sau mỗi mốc. Mỗi dòng ghi rõ **đã chạy thật / chỉ kiểm tra tĩnh / chưa làm / chờ phê duyệt**.
-> Không có giá trị bí mật nào trong tài liệu này. Đồng bộ từ xa **chưa** hoạt động.
+> Không có giá trị bí mật nào trong tài liệu này. Đồng bộ từ xa **chưa** được nghiệm thu cho sử dụng thật hay production: kết quả bên dưới chỉ là kiểm thử trên dự án **dev** với dữ liệu tổng hợp và 1 bài luyện do Computer Use thao tác.
 
-## 0. Trạng thái nhanh (2026-12-17)
+## 0. Trạng thái nhanh (cuối Phase 5B, cập nhật khi đóng 2026-12-18)
+
+**Kết luận:** Product Owner **chấp nhận Phase 5B trong phạm vi Development** tại checkpoint `f145047`. Không phải production. Việc tồn được chuyển sang `docs/phase6/PHASE5B_CLOSEOUT_CHECKLIST.md` trên nhánh `feature/phase6a-discovery` (§18).
 
 | # | Hạng mục | Trạng thái |
 |---|---|---|
@@ -12,12 +14,14 @@
 | 4 | Pre-flight chỉ đọc | ✅ Đã chạy thật — **đạt**, database trống (xem §3) |
 | 5 | Kế hoạch 10 migration | ✅ Đã trình bày (§4); người dùng **đã phê duyệt** (chỉ phạm vi 10 migration) |
 | 6 | Áp migration + xác minh 20 bảng/RLS/quyền | ✅ **Đã áp thật 10/10** (2026-12-17 08:25 UTC); verify 12/12 đạt + 1 mục cần xác nhận tay (§4.8) |
-| 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. ⚠ `EOS_ALLOWED_ORIGINS` thiếu `http://127.0.0.1:8787` (§12.3) |
-| 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. Nhận OTP thật: chưa được Claude kiểm (`auth.users` = 1, §12.4) |
-| 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false`; smoke 4/5 đạt, CORS `127.0.0.1` ✖ do giá trị secret (§12) |
+| 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. `EOS_ALLOWED_ORIGINS` đã được người dùng sửa (digest khớp 3 origin, §14.1); ma trận CORS 8/8 đúng |
+| 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. ✅ Đăng nhập bằng OTP thật qua Gmail SMTP: S3 (extension) và S8 (V3.7, phiên Auth 15:29:32 UTC) — người dùng thao tác, Claude kiểm phía máy chủ (§15.1, §16.3) |
+| 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false` (§12). Smoke **5/5** sau khi sửa CORS (§14.1, ~13:43 UTC) và lại 5/5 lúc 16:07 UTC (kiểm độc lập khi đóng 5B) |
 | 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ✅ E10 PAT đã thu hồi, Management API trả 401 (§17.4) |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
-| 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), cập nhật sau mỗi mốc |
+| 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), checkpoint `f145047`. **Chưa có PR** cho nhánh này (nội dung Draft PR đã chuẩn bị ở `docs/phase6/WP0_PHASE5B_DRAFT_PR.md` (nhánh `feature/phase6a-discovery`)); PR #1–#4 vẫn mở, chưa merge |
+| 13 | Thu hồi quyền quản trị | ✅ PAT deploy đã thu hồi; Management API trả 401; `eos-api` vẫn chạy (§17.4). Phiên Claude không còn quyền Management API |
+| 14 | Gói phát hành cuối 5B | ✅ Đóng gói lại khi đóng 5B từ `f145047` bằng `git archive` (tái tạo được), SHA256SUMS ở `release/phase5b/` (§18.2) |
 
 ## 1. Xác minh dự án (đã chạy thật)
 
@@ -428,7 +432,7 @@ PAT không có quyền ghi secret, và người dùng yêu cầu không ghi đè
 - `auth.users` = 1 (pre-flight = 0): đã có một tài khoản Auth được tạo trên Dashboard hoặc qua OTP; chưa gọi `/v1/me` có xác thực nên chưa có hồ sơ `eos`.
 - **Đồng bộ từ xa vẫn chưa được kiểm thử đầu-cuối**; chưa có dữ liệu học tập nào trên máy chủ.
 
-### 12.5 Việc còn lại của Phase 5B (theo thứ tự)
+### 12.5 Việc còn lại của Phase 5B (theo thứ tự) — *lịch sử; mục 1–3 đã xong (§14, §17), mục 4 chuyển sang checklist đóng (§18)*
 1. Người dùng sửa `EOS_ALLOWED_ORIGINS` (§12.3) → Claude chạy lại `smoke`.
 2. E1–E9 của §11 (người dùng thao tác Chrome/OTP; Claude đếm phía máy chủ). E7 dùng dữ liệu học tập thật → cần người dùng cho phép riêng ở bước đó.
 3. E10: thu hồi PAT deploy; `check` phải trả 401.
@@ -453,6 +457,8 @@ giá trị đề xuất cho `EOS_ALLOWED_ORIGINS` (người dùng tự đặt tr
 Trạng thái: ⏸ **chờ người dùng gửi Extension ID.** Không chạy migration, không deploy lại, không ghi secret.
 
 ### 13.1 Extension ID của máy nghiệm thu (người dùng gửi, 2026-12-17)
+
+> Ghi chú khi đóng 5B: bước "⏸ chờ người dùng xác nhận" bên dưới đã xong ở §14.1. Kế hoạch cố định ID: `docs/phase6/WP0_EXTENSION_ID_PLAN.md` (nhánh `feature/phase6a-discovery`).
 - ID: `jpejhdfjddhkdiheomkndkgghfoepodn` (hợp lệ: 32 ký tự a–p). ID suy từ đường dẫn thư mục cài → không di chuyển/đổi tên thư mục.
 - CORS trước khi sửa (đã chạy thật, preflight `OPTIONS /v1/me`): `chrome-extension://jpejhdfjddhkdiheomkndkgghfoepodn` ✖, `http://127.0.0.1:8787` ✖, `http://localhost:8787` ✔.
 - Giá trị cần đặt (người dùng tự đặt trên Dashboard → Edge Functions → Secrets → `EOS_ALLOWED_ORIGINS`):
@@ -545,7 +551,7 @@ Người dùng báo: extension đã kết nối Supabase, đăng nhập Email OT
 Ghi chú: fixture gốc `tests/fixtures/sample-import-39997781.json` (không có cờ, để test cơ chế tự gắn cờ khi nhập) giữ nguyên. File gửi ở §14.3 là bản
 fixture đó (cờ được gắn khi nhập); bản bàn giao mới mang cờ sẵn trong file.
 
-### 15.5 Tiếp theo
+### 15.5 Tiếp theo — *lịch sử; đã hoàn tất ở §16–§17*
 1. Người dùng cập nhật extension lên v0.3.1 theo §A0 (giữ ID `jpejhdfjddhkdiheomkndkgghfoepodn`), xác nhận vẫn đăng nhập.
 2. Tiếp S5–S9 (§14.3) với file JSON bàn giao mới. Claude đếm phía máy chủ sau S6, S7, S9.
 3. STUDY4 thật (E7): **chỉ** sau khi S5–S9 đạt và người dùng phê duyệt rõ ràng.
@@ -790,3 +796,20 @@ Kết quả cho thấy chuỗi thu thập → đồng bộ → đọc V3.7 → t
 - ghi `extension_version` khi ingest (để sau Phase 5B).
 
 Nếu người dùng xoá dữ liệu E7 bằng V3.7 hoặc extension, Claude **không** xác minh được phía máy chủ khi chưa có PAT mới.
+
+## 18. Đóng Phase 5B (WP0 của Phase 6, 2026-12-18)
+
+Phạm vi WP0 do PO cho phép: chỉ tài liệu và đóng gói. **Không** thao tác cloud, không xoá dữ liệu, không đổi secret, signup, consent, cron hay manifest; không merge PR; không yêu cầu PAT.
+
+### 18.1 Trạng thái cuối
+- PO chấp nhận Phase 5B trong phạm vi **Development** tại `f145047`.
+- Dự án `english-os-dev` (eu-west-1, gói Free): 10/10 migration; `eos-api` v1 ACTIVE với 4 secret; Auth OTP qua Gmail SMTP.
+- Kiểm thử đã chạy thật trên dev: S1–S9 (dữ liệu tổng hợp), E7–E9 (1 bài luyện STUDY4 thật do Computer Use thao tác), E10 (thu hồi PAT).
+- Trạng thái dữ liệu khi đóng (theo lần đếm cuối 15:57:52 UTC, §17.2 — sau đó Claude không còn quyền đọc): dữ liệu bài E7 **vẫn còn** trên dev; cả hai đồng ý đồng bộ **đang thu hồi**; `devices.extension_version` vẫn ghi `0.3.0`.
+
+### 18.2 Gói phát hành cuối (C12)
+- Tạo từ commit `f145047` bằng `git archive` → mỗi người có repo đều tái tạo được đúng từng byte. Danh sách, kích thước và SHA-256 ở `release/phase5b/SHA256SUMS.txt` và `release/phase5b/PHASE5B_RELEASE_MANIFEST.json`; cách kiểm ở `release/phase5b/README.md`.
+- Gói `lac-copilot` v0.3.1 giữ nguyên (mã extension không đổi sau commit `143db49` — đã kiểm bằng `git diff`).
+
+### 18.3 Việc tồn
+Toàn bộ chuyển sang `docs/phase6/PHASE5B_CLOSEOUT_CHECKLIST.md` (nhánh `feature/phase6a-discovery`), có phân loại: đã làm trong WP0 / trì hoãn có chủ đích / chờ phê duyệt của PO.
