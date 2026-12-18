@@ -2,7 +2,8 @@
 
 Nhánh `feature/phase6-wpux`. Ngày 2026-12-18. Thực hiện theo brief WP-UX V2 của PO (duyệt định hướng V1 tại `18237b2`, chưa nghiệm thu để bắt đầu WP1).
 
-> **Trạng thái: V2 xong, dừng chờ PO nghiệm thu.**
+> **Trạng thái: PO nghiệm thu V2 ngày 2026-12-18.** Chưa bắt đầu WP1: việc này cần PO cho phép riêng.
+> Ba câu hỏi ở §6 chưa có trả lời riêng, nên tạm giữ phương án của V2: câu nhắc nghỉ lấy từ V3.6; chế độ luyện cho thêm thẻ "ôn sớm"; "Nghe và đoán từ" chỉ là concept. PO có thể đổi các điểm này trước WP liên quan (WP3 với Lưu nhanh và mascot, WP5 với ôn tập).
 > - Chưa bắt đầu WP1, chưa viết mã production cho Phase 6B.
 > - Không merge PR, không đụng nhánh Codex, không chạy migration, không deploy Supabase, không đổi secret.
 > - Prototype không gọi mạng, không có AI thật, không phát âm thanh. Mọi dữ liệu là dữ liệu minh hoạ do dự án tự soạn.

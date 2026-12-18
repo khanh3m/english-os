@@ -123,7 +123,7 @@ Chrome không gán `suggested_key` nếu trùng phím tắt của trình duyệt
 
 ## 6. Kết quả WP-UX (prototype V1 → V2, 2026-12-18)
 
-Nguồn: V1 `prototypes/english-os-phase6-knowledge-prototype.html` + `docs/phase6/WPUX_REPORT.md`; V2 `prototypes/english-os-phase6-knowledge-prototype-v2.html` + `docs/phase6/WPUX_V2_REPORT.md` (V2 **chờ PO nghiệm thu**). PO duyệt V1 ngày 2026-12-18 nhưng không nêu góp ý riêng, nên các điểm lệch V1 đã liệt kê được coi là chấp nhận. Mục nào cần đổi, PO ghi ở vòng duyệt V2.
+Nguồn: V1 `prototypes/english-os-phase6-knowledge-prototype.html` + `docs/phase6/WPUX_REPORT.md`; V2 `prototypes/english-os-phase6-knowledge-prototype-v2.html` + `docs/phase6/WPUX_V2_REPORT.md` (PO **nghiệm thu V2** ngày 2026-12-18; ba câu hỏi mở ở §6 của báo cáo V2 tạm theo phương án V2). PO duyệt V1 ngày 2026-12-18 nhưng không nêu góp ý riêng, nên các điểm lệch V1 đã liệt kê được coi là chấp nhận. Mục nào cần đổi, PO ghi ở vòng duyệt V2.
 
 | Chủ đề | Quyết định đưa vào WP1–WP8 | Thay cho / bổ sung |
 |---|---|---|
