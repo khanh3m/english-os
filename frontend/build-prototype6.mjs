@@ -1,4 +1,4 @@
-// Dựng prototypes/english-os-phase6-knowledge-prototype.html từ V3.6 (KHÔNG sửa V3.6) + lớp prototype frontend/prototype6/proto.{css,js}.
+// Dựng prototypes/english-os-phase6-knowledge-prototype-v2.html từ V3.6 (KHÔNG sửa V3.6) + lớp prototype frontend/prototype6/proto.{css,js}.
 // WP-UX Phase 6: dữ liệu minh hoạ, không gọi mạng, không AI thật. Cùng cơ chế với build-v37.mjs:
 // chỉ áp các thay thế liệt kê dưới đây; mỗi chuỗi gốc phải xuất hiện đúng 1 lần (nếu không → dừng).
 import fs from 'node:fs';
@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = path.join(ROOT, 'english-os-v3.6-animated-lac.html');
-export const OUT = path.join(ROOT, 'prototypes/english-os-phase6-knowledge-prototype.html');
+export const OUT = path.join(ROOT, 'prototypes/english-os-phase6-knowledge-prototype-v2.html');
+// Bản V1 PO đã duyệt định hướng (commit 18237b2) — giữ nguyên làm mốc, không dựng lại.
+export const V1_FILE = path.join(ROOT, 'prototypes/english-os-phase6-knowledge-prototype.html');
+export const V1_SHA256 = 'e65e2eab132d15ed4156f782ba4cacc72bca38af986caafb848cd514fea7c193';
 export const BASELINE_SHA256 = '6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89';
 export const MARK_CSS = '/* ===== Phase 6 prototype CSS (WP-UX) ===== */';
 export const MARK_JS = '/* ===== Phase 6 prototype JS (WP-UX) ===== */';

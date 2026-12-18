@@ -1,0 +1,608 @@
+{
+ "at": "2026-12-18T06:12:19.275Z",
+ "prototypeSha256": "758c5d785b5df6d830f8ba20ba2be36c508c400fb01cb2360d1a8eaf4e27b49a",
+ "adjustedV1Checks": {
+  "Chi tiết dạng chỉ đọc trên dashboard": "tìm câu \"Trang web chỉ để xem\" thay cho nhãn kỹ thuật \"V3.8 chỉ đọc\" đã bỏ; thêm điều kiện không có nút Xoá",
+  "Đoán loại theo luật (take over → Phrasal verb)": "đọc giá trị ô chọn Loại (select) thay cho hàng chip",
+  "K2 Lưu nhanh ≤ 3 thao tác (mở → gõ → Enter)": "đọc số đo qua p6.metrics() vì dòng số đo đã rời khỏi giao diện người dùng",
+  "Xoá có hộp xác nhận nêu phạm vi đồng bộ": "tìm \"các thiết bị khác\" thay cho thuật ngữ kỹ thuật \"bia mộ\" đã bỏ",
+  "UX-2.5 Smart Review": "thêm điều kiện có nút \"Bắt đầu Flashcard\" trong bảng 6 chế độ",
+  "E0 tạo gợi ý từ đoạn mẫu tự viết": "nút đổi tên \"Gợi ý theo luật\" → \"Tìm gợi ý\"",
+  "Mục bị từ chối không được gợi ý lại": "nút đổi tên \"Gợi ý theo luật\" → \"Tìm gợi ý\"",
+  "Ít dữ liệu → \"LAC cần thêm dữ liệu\"": "nút quay lại đổi tên \"Đủ dữ liệu\" → \"Đã học 6 tuần\"",
+  "UX-5 side panel 280/400/600 px không tràn ngang (5 tab × 3 bề rộng)": "quét 6 tab (thêm tab Ôn) + Lưu nhanh × 3 bề rộng × sáng/tối"
+ },
+ "results": [
+  {
+   "id": "UX-1a V3.6 không đổi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-1b bản dựng khớp file đã commit",
+   "ok": true,
+   "detail": "758c5d785b5df6d830f8ba20ba2be36c508c400fb01cb2360d1a8eaf4e27b49a"
+  },
+  {
+   "id": "V2 bản V1 đã duyệt (18237b2) giữ nguyên để so sánh",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3a mã prototype không có API mạng / localStorage / URL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Smart Review: không gọi API âm thanh / micro trong bản dựng",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 câu nhắc nghỉ dùng nguyên văn câu đã chốt trong V3.6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — Kho tri thức",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.1 Knowledge Bank (dashboard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Q1 dashboard không có nút ghi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Tìm bỏ dấu (\"dia chi\" → address n.)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 tìm không thấy → thông báo rõ ràng",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Kho tri thức",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Kho tri thức",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Kho: chọn loại bằng ô chọn có số đếm (9 nhóm + Tất cả), không phải hàng chip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-01 bộ lọc \"Đến hạn hôm nay\" chỉ giữ mục đến hạn (không chỉ đổi thứ tự)",
+   "ok": true,
+   "detail": "33 mục → 22 (đúng 22); sắp xếp A–Z vẫn 22"
+  },
+  {
+   "id": "QA-UX-01 chip có aria-pressed; bỏ chọn trả lại đủ danh sách",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 mục thiếu nghĩa hiện \"Chờ bổ sung\" và lọc được",
+   "ok": true,
+   "detail": "quarterly, 🔧 gợi ý"
+  },
+  {
+   "id": "Chi tiết dạng chỉ đọc trên dashboard",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Chi tiết (dashboard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Chi tiết (dashboard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Esc đóng hộp chi tiết",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 bàn phím: đóng hộp xong, focus trở về thẻ vừa mở",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 focus nhìn thấy được khi đi bằng Tab (ô chọn, chip)",
+   "ok": true,
+   "detail": "SELECT/auto/1px · p6-chip /solid/2px"
+  },
+  {
+   "id": "UX-2.2 Quick Capture mở, con trỏ ở ô Thuật ngữ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — Side panel",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Lưu nhanh: chỉ 3 trường thiết yếu hiện sẵn, trường nâng cao thu gọn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Lưu nhanh: chọn loại bằng ô chọn 10 loại (không dùng hàng chip cuộn ngang)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Đoán loại theo luật (take over → Phrasal verb)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Trùng mục bị chặn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 mascot: trùng mục → LAC nghĩ (think)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Cùng thuật ngữ khác nghĩa → hỏi \"nghĩa mới hay cùng nghĩa\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 khi hỏi nghĩa, phần \"Thêm chi tiết\" tự mở để ghi từ loại",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "K2 Lưu nhanh ≤ 3 thao tác (mở → gõ → Enter)",
+   "ok": true,
+   "detail": "2 thao tác"
+  },
+  {
+   "id": "V2 lời thoại sau khi lưu: \"LAC cất vào kho rồi nè! 🌱\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 mascot: lưu xong → LAC vui (happy)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 lưu nhanh không nghĩa → \"Chờ bổ sung\" (có nút Bổ sung ngay)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 lưu có nghĩa → mục \"Mới\", vào lịch ôn ngay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 \"Lỗi thường gặp\" thiếu cách viết đúng → Chờ bổ sung",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 hàng ôn của 5 chế độ không có mục Chờ bổ sung / mặt sau trống",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 chi tiết mục Chờ bổ sung: không có \"Ôn ngay\" / \"Đánh dấu đã thuộc\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 gọi ôn mục Chờ bổ sung → mở ô bổ sung, không tạo thẻ ôn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02 bổ sung nghĩa → rời \"Chờ bổ sung\", vào lịch ôn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.3 Knowledge Detail + các nghĩa khác",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Chi tiết (side panel)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Chi tiết (side panel)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Xoá có hộp xác nhận nêu phạm vi đồng bộ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.4 Session Summary: chỉ chấm thông báo, không tự mở",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Tóm tắt phiên mở khi người dùng bấm",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-04 mỗi phiên minh hoạ có ID và nhãn riêng",
+   "ok": true,
+   "detail": "ses-2n, ses-2o, ses-2q"
+  },
+  {
+   "id": "QA-UX-04 tóm tắt phiên chỉ liệt kê mục của phiên vừa kết thúc",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-04 bộ lọc Phiên học tách được từng phiên",
+   "ok": true,
+   "detail": "6 lựa chọn; phiên 2 → 1 mục"
+  },
+  {
+   "id": "UX-2.5 Smart Review",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Smart Review: 6 chế độ, 5 \"Dùng thử được\" + 1 \"Concept — chưa hoạt động\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Smart Review: \"Nghe và đoán từ\" chỉ là concept, nút vô hiệu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Ôn: lật bằng phím cách, chấm bằng phím 3, lịch ôn tới hiện ra",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 mascot: \"Nhớ rồi\" → LAC vui (happy)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 mascot: \"Chưa nhớ\" → LAC hơi bối rối (oops), không trách",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Điền từ: câu có chỗ trống, Enter kiểm tra, đáp án đúng được chấp nhận",
+   "ok": true,
+   "detail": "reimburse"
+  },
+  {
+   "id": "V2 Điền từ: đáp án sai → hiện đáp án đúng, LAC bối rối nhẹ (oops)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Sửa lỗi sai: 2 phương án, chọn bằng phím 1, có phản hồi và nút Tiếp",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 Ghép từ và nghĩa: ghép đủ 4 cặp → hoàn thành, LAC ăn mừng (cheer)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 xong phiên ôn → LAC nghỉ (rest) với câu nhắc nghỉ đã chốt",
+   "ok": true,
+   "detail": "Nghỉ một chút, uống ngụm nước ăn miếng bánh và nghe 1 bản nhạc rồi quay lại nhé !!!"
+  },
+  {
+   "id": "V2 Ôn hỗn hợp 5 phút: ≤ 10 thẻ đến hạn, trộn ≥ 2 dạng",
+   "ok": true,
+   "detail": "flash,flash,flash,flash,flash,flash,cloze,flash,cloze,flash"
+  },
+  {
+   "id": "QA-UX-02 lật cả hàng flashcard: không thẻ nào có mặt sau trống",
+   "ok": true,
+   "detail": "10 thẻ"
+  },
+  {
+   "id": "UX-2.6 Knowledge Progress",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 giữ thanh tiến độ ngang (thanh trạng thái xếp chồng nằm ngang)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Đủ dữ liệu → có nhận xét mô tả",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Tiến độ kho",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Tiến độ kho",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Biểu đồ cột: chiều cao cột theo dữ liệu (không bị CSS baseline đè)",
+   "ok": true,
+   "detail": "54,74,109,91,127,237,25,110,161,102,68,187"
+  },
+  {
+   "id": "Ít dữ liệu → \"LAC cần thêm dữ liệu\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 mascot: dữ liệu còn ít → LAC tò mò (curious)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.7 Gợi ý chờ duyệt + concept AI có băng rôn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "E0 tạo gợi ý từ đoạn mẫu tự viết",
+   "ok": true,
+   "detail": "7 gợi ý"
+  },
+  {
+   "id": "Gợi ý trùng kho được đánh dấu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Gợi ý",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Gợi ý",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Từ chối → giảm 1 gợi ý",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Mục bị từ chối không được gợi ý lại",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-03 sửa gợi ý thành mục đã có rồi duyệt → không thêm trùng",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-03 duyệt hàng loạt hai gợi ý sửa thành cùng tên → chỉ thêm 1 mục",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-03 mục thêm vào kho sau khi tạo gợi ý → duyệt vẫn bỏ qua trùng",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-03 tên gợi ý rỗng sau khi sửa → bị từ chối, không thêm",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-02/03 chấp nhận gợi ý chưa có nghĩa → Chờ bổ sung",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-03 mục bị bỏ qua được báo cho người dùng",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-05 \"look forward to\" + danh từ / cụm danh từ / V-ing → không gợi ý (12 câu)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-05 \"look forward to\" + động từ nguyên mẫu → vẫn gợi ý (5 câu)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-05 từ vừa là danh từ vừa là động từ chỉ ở mức \"Cần xem kỹ\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "QA-UX-05 giao diện: \"look forward to the meeting\" không sinh gợi ý lỗi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "K13 Ẩn AI: mất tab Gợi ý và nút bản đồ số 7",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 số đo QA chỉ nằm trong mục thu gọn \"Dành cho người duyệt prototype\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Cài đặt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 bàn phím: tab đổi bằng → / End / Home / ← (vòng), focus theo tab",
+   "ok": true,
+   "detail": "bank/bank settings/settings now/now settings/settings"
+  },
+  {
+   "id": "V2 bàn phím: lọc bằng Enter trên chip, focus vẫn ở chip đó sau khi vẽ lại",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 bàn phím: chỉ tab đang chọn có tabindex=0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 bố cục 280 px: thấy đủ 6 tab, không tab nào bị khuất",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 bố cục 280 px: bộ lọc Kho xuống dòng, không có hàng chip cuộn ngang",
+   "ok": true,
+   "detail": "0 / wrap / visible"
+  },
+  {
+   "id": "UX-5 side panel 280/400/600 px không tràn ngang (5 tab × 3 bề rộng)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"home\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"daily\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"coach\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"play\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Chủ đề tối bật qua nút V3.6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Chủ đề tối: thanh trạng thái dùng bảng màu tối",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 độ đọc: không có chữ < 11 px trên 7 màn hình Phase 6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 nút \"Tắt chuyển động\" dừng cả biểu cảm mới (cheer)",
+   "ok": true,
+   "detail": "tắt: none · bật: lacJump"
+  },
+  {
+   "id": "V2 mascot: 7 trạng thái chỉ dùng keyframe có sẵn của V3.6",
+   "ok": true,
+   "detail": "{\"normal\":\"lacFloat\",\"happy\":\"lacJump\",\"think\":\"lacTilt\",\"rest\":\"lacFloat\",\"cheer\":\"lacJump\",\"oops\":\"lacWiggle\",\"curious\":\"lacTilt\"}"
+  },
+  {
+   "id": "Trang side panel ở cửa sổ 900px không tràn ngang",
+   "ok": true,
+   "detail": "0px"
+  },
+  {
+   "id": "V2 web Ôn tập chỉ đọc: 6 chế độ có nhãn, không có nút bắt đầu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 không có nhãn kỹ thuật / số đo QA — Ôn tập (web)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V2 a11y axe-core 4.14.1: 0 vi phạm trên 38 trạng thái (19 × sáng/tối)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3c không có request ra ngoài file://",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Console/page không lỗi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Prototype không tạo khoá localStorage riêng (chỉ khoá V3.6 có sẵn khi mở trang V3.6)",
+   "ok": true,
+   "detail": "eos_discoveryDayV34, eos_theme_playful_v34"
+  },
+  {
+   "id": "V2 giảm chuyển động (hệ điều hành): LAC đứng yên ở mọi biểu cảm",
+   "ok": true,
+   "detail": "none,none,none,none,none,none"
+  },
+  {
+   "id": "V2 extension dò phím tắt: nạp được, 3 ứng viên được gán (Chromium Linux, hồ sơ sạch)",
+   "ok": true,
+   "detail": "Ứng viên 1: Alt+Shift+L → Alt+Shift+L | Ứng viên 2: Alt+Shift+K → Alt+Shift+K | Ứng viên 3: Ctrl+Shift+Y → Ctrl+Shift+Y"
+  },
+  {
+   "id": "V2 extension dò: không xin quyền, không host permission",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "V1 đủ 47 kiểm của V1 được chạy lại và đạt (9 kiểm đổi cách đo)",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "skipped": []
+}

@@ -1,6 +1,6 @@
 {
- "at": "2026-12-18T05:38:59.613Z",
- "prototypeSha256": "e2a2d9ba831c36cb5f29911cfe6c6a4105a8bbe5c4f2f7114c2ffee8b8895fd3",
+ "at": "2026-12-18T05:17:37.216Z",
+ "prototypeSha256": "e65e2eab132d15ed4156f782ba4cacc72bca38af986caafb848cd514fea7c193",
  "results": [
   {
    "id": "UX-1a V3.6 không đổi",
@@ -10,7 +10,7 @@
   {
    "id": "UX-1b bản dựng khớp file đã commit",
    "ok": true,
-   "detail": "e2a2d9ba831c36cb5f29911cfe6c6a4105a8bbe5c4f2f7114c2ffee8b8895fd3"
+   "detail": "e65e2eab132d15ed4156f782ba4cacc72bca38af986caafb848cd514fea7c193"
   },
   {
    "id": "UX-3a mã prototype không có API mạng / localStorage / URL",
@@ -54,11 +54,6 @@
   },
   {
    "id": "Esc đóng hộp chi tiết",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "id": "V2 bàn phím: đóng hộp xong, focus trở về thẻ vừa mở",
    "ok": true,
    "detail": ""
   },
@@ -188,31 +183,6 @@
    "detail": ""
   },
   {
-   "id": "V2 bàn phím: tab đổi bằng → / End / Home / ← (vòng), focus theo tab",
-   "ok": true,
-   "detail": "bank/bank settings/settings now/now settings/settings"
-  },
-  {
-   "id": "V2 bàn phím: lọc bằng Enter trên chip, focus vẫn ở chip đó sau khi vẽ lại",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "id": "V2 bàn phím: chỉ tab đang chọn có tabindex=0",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "id": "V2 bố cục 280 px: thấy đủ 6 tab, không tab nào bị khuất",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "id": "V2 bố cục 280 px: 9 chip loại trong Lưu nhanh xuống dòng, không cuộn khuất",
-   "ok": true,
-   "detail": "tràn 0px, 9 chip"
-  },
-  {
    "id": "UX-5 side panel 280/400/600 px không tràn ngang (5 tab × 3 bề rộng)",
    "ok": true,
    "detail": ""
@@ -253,11 +223,6 @@
    "detail": "0px"
   },
   {
-   "id": "V2 a11y axe-core 4.14.1: 0 vi phạm trên 26 trạng thái (13 × sáng/tối)",
-   "ok": true,
-   "detail": ""
-  },
-  {
    "id": "UX-3c không có request ra ngoài file://",
    "ok": true,
    "detail": ""
@@ -271,17 +236,6 @@
    "id": "Prototype không tạo khoá localStorage riêng (chỉ khoá V3.6 có sẵn khi mở trang V3.6)",
    "ok": true,
    "detail": "eos_discoveryDayV34"
-  },
-  {
-   "id": "V2 extension dò phím tắt: nạp được, 3 ứng viên được gán (Chromium Linux, hồ sơ sạch)",
-   "ok": true,
-   "detail": "Ứng viên 1: Alt+Shift+L → Alt+Shift+L | Ứng viên 2: Alt+Shift+K → Alt+Shift+K | Ứng viên 3: Ctrl+Shift+Y → Ctrl+Shift+Y"
-  },
-  {
-   "id": "V2 extension dò: không xin quyền, không host permission",
-   "ok": true,
-   "detail": ""
   }
- ],
- "skipped": []
+ ]
 }

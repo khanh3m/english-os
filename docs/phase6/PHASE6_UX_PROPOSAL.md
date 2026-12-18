@@ -123,7 +123,7 @@ Chrome không gán `suggested_key` nếu trùng phím tắt của trình duyệt
 
 ## 6. Kết quả WP-UX (prototype V1 → V2, 2026-12-18)
 
-Nguồn: `prototypes/english-os-phase6-knowledge-prototype.html` và `docs/phase6/WPUX_REPORT.md`. PO duyệt V1 ngày 2026-12-18 nhưng không nêu góp ý riêng, nên các điểm lệch V1 đã liệt kê được coi là chấp nhận. Mục nào cần đổi, PO ghi ở vòng duyệt V2.
+Nguồn: V1 `prototypes/english-os-phase6-knowledge-prototype.html` + `docs/phase6/WPUX_REPORT.md`; V2 `prototypes/english-os-phase6-knowledge-prototype-v2.html` + `docs/phase6/WPUX_V2_REPORT.md` (V2 **chờ PO nghiệm thu**). PO duyệt V1 ngày 2026-12-18 nhưng không nêu góp ý riêng, nên các điểm lệch V1 đã liệt kê được coi là chấp nhận. Mục nào cần đổi, PO ghi ở vòng duyệt V2.
 
 | Chủ đề | Quyết định đưa vào WP1–WP8 | Thay cho / bổ sung |
 |---|---|---|
@@ -132,8 +132,17 @@ Nguồn: `prototypes/english-os-phase6-knowledge-prototype.html` và `docs/phase
 | Biểu đồ trạng thái | **Thanh xếp chồng ngang** + chú giải + "Xem dạng bảng"; thang một sắc độ đã kiểm (sáng `#84b9f3 #519ced #2370cd #0f4a96`, tối `#1b64be #338ced #6aabf1 #9dc8f7`, Lưu trữ xám) | §2.7 (trước là vòng) |
 | Nhãn menu | "Tiến độ kho" thay "Tiến độ & năng lực" (nhãn V3.8 chốt ở WP7) | §2.7 |
 | Side panel 280 px | Thanh tab **xuống dòng**, không cuộn khuất tab nào | §3 |
-| Chip loại trong Lưu nhanh | Đủ 9 chip, **xuống dòng** (không cuộn ngang) | §2.1 |
+| Chọn loại trong Lưu nhanh | **Ô chọn 10 loại** kèm dòng "LAC đoán theo chữ bạn gõ" (V2 theo yêu cầu PO; thay hàng chip) | §2.1 |
 | Bàn phím | Thanh tab theo mẫu ARIA tabs (roving tabindex; ← → Home End); giữ focus khi vẽ lại; đóng hộp thì focus về thẻ vừa mở; Esc đóng; phím cách / 1 / 2 / 3 trong Ôn | §3 |
 | Tiếp cận | Mỗi màn chạy axe-core (WCAG A/AA) cả sáng lẫn tối, 0 vi phạm là điều kiện xong của WP liên quan | §3, Acceptance |
 | Phím tắt | Chưa chốt. Phiếu kiểm `docs/phase6/WPUX_SHORTCUT_TEST_SHEET.md` + extension dò `prototypes/shortcut-probe/`; người dùng chạy trên máy thật trước WP3 | §3.1 |
 | Ghi chú kỹ thuật cho WP7 | V3.6 có hàm toàn cục `performance()` đè `window.performance`, và lớp `.bar` (`height:8px`). Mã V3.8 không được dùng `performance.now()` và không đặt tên lớp trùng | — |
+| Trạng thái "Chờ bổ sung" (V2, QA-UX-02) | Mục thiếu nội dung ôn theo loại (`REVIEW_SPEC`) → **Chờ bổ sung**: không vào hàng ôn, không có flashcard mặt sau trống, có "Bổ sung ngay". Màu tím (sáng `#9b6fe0`, tối `#a77ff0`, đã kiểm validate_palette) | §2.1, §2.3, §2.7, §2.8 |
+| Kho (V2) | Ô chọn "Loại" có số đếm; chip bật/tắt "Đến hạn hôm nay" (lọc thật, QA-UX-01) và "Chờ bổ sung"; "Lọc thêm" (trạng thái, nguồn, tag, phiên); sắp xếp riêng; thẻ chỉ một nhãn trạng thái | §2.2, §2.6 |
+| Lưu nhanh (V2) | 3 trường thiết yếu (Thuật ngữ, Loại, Nghĩa); "Thêm chi tiết" thu gọn (từ loại, ví dụ, phiên); lời thoại "LAC cất vào kho rồi nè! 🌱" | §2.1 |
+| Gợi ý (V2, QA-UX-03/05) | Kiểm hợp lệ và trùng **tại lúc chấp nhận** (kể cả sau khi sửa, duyệt hàng loạt); luật "look forward to" chỉ báo với động từ nguyên mẫu rõ ràng | §2.5 |
+| Phiên học (V2, QA-UX-04) | Mỗi phiên một ID riêng; tóm tắt chỉ liệt kê mục của phiên đó | §2.4 |
+| Smart Review (V2) | 6 chế độ ở tab "Ôn": Flashcard, Điền từ, Sửa lỗi, Ghép từ–nghĩa, Ôn hỗn hợp 5 phút (dùng thử được); **Nghe và đoán từ = concept** (không gọi API âm thanh). Web vẫn chỉ đọc | §2.8 |
+| Mascot (V2) | Thêm mood `cheer` / `oops` / `curious` chỉ bằng mặt + keyframe có sẵn của V3.6; tắt được bằng nút V3.6 và reduced motion | §1 |
+| Câu nhắc nghỉ (V2) | Dùng nguyên văn câu "Góc nghỉ" của V3.6 — **chờ PO xác nhận** cách hiểu "câu đã chốt" | §1 |
+| Nhãn kỹ thuật (V2) | Không hiện mã luật, tên phiên bản, thuật ngữ nội bộ, số đo QA trên giao diện người dùng; số đo nằm ở Cài đặt → "Dành cho người duyệt prototype" | §2.9 |

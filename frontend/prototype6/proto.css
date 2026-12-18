@@ -4,13 +4,12 @@
 .p6-banner .p6-map{display:flex;flex-wrap:wrap;gap:6px}
 .p6-banner .p6-map button{padding:5px 10px;font-size:12px;border-radius:20px;background:var(--panel);color:var(--accent);border:1px solid var(--line)}
 .p6-banner .p6-legacy{flex-basis:100%;color:var(--sub)}
-.p6-demo-dot{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--sun);color:#76500b;border:1px solid #e9c66f;vertical-align:middle}
+.p6-tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;background:var(--sun);color:#76500b;border:1px solid #e9c66f;vertical-align:middle}
 .p6-note{padding:12px 16px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:14px;margin-bottom:16px}
 .p6-note b{color:var(--accent)}
 .p6-toolbar{display:grid;gap:10px;margin-bottom:14px}
 .p6-search{width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .p6-chips{display:flex;gap:6px;flex-wrap:wrap}
-.p6-ctx-panel .p6-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
 .p6-chip{white-space:nowrap;padding:6px 11px;border-radius:20px;font-size:12.5px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .p6-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .p6-chip .n{opacity:.75;margin-left:4px}
@@ -106,8 +105,76 @@ html[data-theme=dark] .p6-hbar .track i{background:#338ced}
 /* V2 — a11y: tương phản chế độ tối, nút đang chọn, tab ở 280px, chip loại xuống dòng */
 .p6-chip.on .n{opacity:1;color:inherit}
 html[data-theme=dark] .p6-chip.on,html[data-theme=dark] .p6-seg button.on{color:#111b2d}
-html[data-theme=dark] .p6-demo-dot{color:#f6dc9a;border-color:#8a6d2a}
+html[data-theme=dark] .p6-tag{color:#f6dc9a;border-color:#8a6d2a}
 .p6-w280 .p6-tabs{flex-wrap:wrap;overflow-x:visible}
 .p6-w280 .p6-tabs button{padding:6px 7px}
-.p6-sheet #p6-cap-types{flex-wrap:wrap;overflow-x:visible}
 .p6-tabs button:focus-visible,.p6-card:focus-visible,.p6-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* V2 (PO) — bộ lọc xuống dòng, không có hàng chip cuộn ngang */
+.p6-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.p6-sel{display:inline-flex;align-items:center;gap:6px;color:var(--sub);font-size:12.5px}
+.p6-sel select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:100%}
+.p6-ctx-panel .p6-filters .p6-sel{flex-basis:100%}
+.p6-ctx-panel .p6-filters .p6-sel select{flex:1}
+.p6-listhead{margin:0 0 8px}
+.p6-link{background:none;border:0;padding:2px 4px;color:var(--accent);text-decoration:underline;font-size:12.5px;cursor:pointer}
+.p6-pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.p6-pill.due{background:var(--lav);color:var(--lavink);font-weight:600}
+.p6-pill.todo{background:#efe8fd;color:#4d3796;font-weight:600}
+html[data-theme=dark] .p6-pill.todo{background:#3a2f63;color:#e4dcff}
+.p6-box.todo{background:#f5f0ff;border-color:#c9b6f2}
+html[data-theme=dark] .p6-box.todo{background:#2a2447;border-color:#5d4c9c}
+.p6-box.ok{background:#e7f6ee;border-color:#9fd3b5}
+html[data-theme=dark] .p6-box.ok{background:#1d3a2c;border-color:#3f7a5a}
+.p6-card .m i{font-style:normal;color:var(--sub)}
+details.p6-more{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+details.p6-more>summary{cursor:pointer;font-weight:650;color:var(--ink)}
+details.p6-more[open]>summary{margin-bottom:8px}
+details.p6-more .p6-field{margin:8px 0}
+.p6-check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:8px 0}
+.p6-field{margin:8px 0}
+.p6-mascot{display:grid;place-items:center;margin:6px 0}
+.p6-mascot svg.lac-art{width:120px;height:auto;max-height:110px}
+.p6-say{text-align:center;font-weight:650;color:var(--accent);margin:4px 0 8px;min-height:1.4em}
+/* Smart Review */
+.p6-modes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin:12px 0}
+.p6-ctx-panel .p6-modes,.p6-frame .p6-modes{grid-template-columns:1fr}
+.p6-w600 .p6-modes{grid-template-columns:1fr 1fr}
+.p6-mode{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.p6-mode.concept{border-style:dashed;background:repeating-linear-gradient(135deg,var(--panel),var(--panel) 10px,var(--bg) 10px,var(--bg) 20px)}
+.p6-mode button[disabled]{opacity:.6;cursor:not-allowed}
+.p6-badge{font-size:11.5px;padding:2px 8px;border-radius:10px;font-weight:650;white-space:nowrap}
+.p6-badge.live{background:#e1f3e9;color:#17603a}
+.p6-badge.concept{background:#5b4a9c;color:#fff}
+html[data-theme=dark] .p6-badge.live{background:#1d3a2c;color:#bdebd0}
+.p6-sentence{font-size:17px;line-height:1.6;margin:10px 0}
+.p6-sentence .blank{display:inline-block;min-width:70px;padding:0 6px;border-bottom:2px solid var(--accent);color:var(--accent);font-weight:700;text-align:center}
+.p6-grades.two{grid-template-columns:1fr}
+.p6-grades button.ok,.p6-match button.ok{background:#e1f3e9;color:#17603a;border-color:#9fd3b5;opacity:1}
+.p6-grades button.bad{background:#fde8e8;color:#9b1c1c;opacity:1}
+html[data-theme=dark] .p6-grades button.ok,html[data-theme=dark] .p6-match button.ok{background:#1d3a2c;color:#bdebd0}
+html[data-theme=dark] .p6-grades button.bad{background:#4a2326;color:#ffd5d5}
+.p6-match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p6-match>div{display:grid;gap:8px;align-content:start}
+.p6-match button{text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px}
+.p6-match button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.p6-w280 .p6-match{grid-template-columns:1fr}
+.p6-seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.p6-link:focus-visible,.p6-mode button:focus-visible,.p6-match button:focus-visible,details.p6-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* Mascot LAC — biểu cảm mới chỉ ghép mặt và keyframe CÓ SẴN của V3.6 (không thêm animation mới).
+   cheer = mặt vui + lacJump ×3 · oops = mặt nghĩ + lacWiggle ×2 · curious = mặt nghĩ + lacTilt ×1 */
+.lac-art[data-mood=cheer] .lac-normal,.lac-art[data-mood=oops] .lac-normal,.lac-art[data-mood=curious] .lac-normal{display:none}
+.lac-art[data-mood=cheer] .lac-happy,.lac-art[data-mood=oops] .lac-think,.lac-art[data-mood=curious] .lac-think{display:inline}
+.lac-art[data-mood=cheer] .lac-motion{animation:lacJump .65s ease-in-out 3}
+.lac-art[data-mood=oops] .lac-motion{animation:lacWiggle .8s ease-in-out 2}
+.lac-art[data-mood=curious] .lac-motion{animation:lacTilt 1.5s ease-in-out 1}
+html[data-lac-motion=off] .lac-art[data-mood] *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.lac-art[data-mood] *{animation:none!important}}
+.p6-insight{display:flex;gap:12px;align-items:center}
+.p6-insight .p6-mascot{margin:0;flex:none}
+.p6-insight .p6-mascot svg.lac-art{width:72px;max-height:66px}
+.p6-frame .p6-mode{padding:10px 12px}
+.p6-frame .p6-mode p{margin:2px 0 6px!important}
+.p6-frame .p6-mode button{padding:7px 12px;font-size:13.5px}
