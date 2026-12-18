@@ -1,0 +1,241 @@
+{
+ "at": "2026-12-18T05:17:37.216Z",
+ "prototypeSha256": "e65e2eab132d15ed4156f782ba4cacc72bca38af986caafb848cd514fea7c193",
+ "results": [
+  {
+   "id": "UX-1a V3.6 không đổi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-1b bản dựng khớp file đã commit",
+   "ok": true,
+   "detail": "e65e2eab132d15ed4156f782ba4cacc72bca38af986caafb848cd514fea7c193"
+  },
+  {
+   "id": "UX-3a mã prototype không có API mạng / localStorage / URL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — Kho tri thức",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.1 Knowledge Bank (dashboard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Q1 dashboard không có nút ghi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Tìm bỏ dấu (\"dia chi\" → address n.)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Kho tri thức",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Chi tiết dạng chỉ đọc trên dashboard",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Chi tiết (dashboard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Esc đóng hộp chi tiết",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.2 Quick Capture mở, con trỏ ở ô Thuật ngữ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — Side panel",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Đoán loại theo luật (take over → Phrasal verb)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Trùng mục bị chặn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Cùng thuật ngữ khác nghĩa → hỏi \"nghĩa mới hay cùng nghĩa\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "K2 Lưu nhanh ≤ 3 thao tác (mở → gõ → Enter)",
+   "ok": true,
+   "detail": "2 thao tác"
+  },
+  {
+   "id": "UX-2.3 Knowledge Detail + các nghĩa khác",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Chi tiết (side panel)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Xoá có hộp xác nhận nêu phạm vi đồng bộ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.4 Session Summary: chỉ chấm thông báo, không tự mở",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Tóm tắt phiên mở khi người dùng bấm",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.5 Smart Review",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Ôn: lật bằng phím cách, chấm bằng phím 3, lịch ôn tới hiện ra",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.6 Knowledge Progress",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Đủ dữ liệu → có nhận xét mô tả",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Tiến độ kho",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Biểu đồ cột: chiều cao cột theo dữ liệu (không bị CSS baseline đè)",
+   "ok": true,
+   "detail": "102,134,203,169,237,237,30,127,187,117,79,40"
+  },
+  {
+   "id": "Ít dữ liệu → \"LAC cần thêm dữ liệu\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-2.7 Gợi ý chờ duyệt + concept AI có băng rôn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "E0 tạo gợi ý từ đoạn mẫu tự viết",
+   "ok": true,
+   "detail": "7 gợi ý"
+  },
+  {
+   "id": "Gợi ý trùng kho được đánh dấu",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-4 không có % / nhận xét năng lực — Gợi ý",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Từ chối → giảm 1 gợi ý",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Mục bị từ chối không được gợi ý lại",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "K13 Ẩn AI: mất tab Gợi ý và nút bản đồ số 7",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-5 side panel 280/400/600 px không tràn ngang (5 tab × 3 bề rộng)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"home\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"daily\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"coach\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "UX-3b nhãn \"Dữ liệu minh hoạ\" — trang V3.6 \"play\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Chủ đề tối bật qua nút V3.6",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Chủ đề tối: thanh trạng thái dùng bảng màu tối",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Trang side panel ở cửa sổ 900px không tràn ngang",
+   "ok": true,
+   "detail": "0px"
+  },
+  {
+   "id": "UX-3c không có request ra ngoài file://",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Console/page không lỗi",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "id": "Prototype không tạo khoá localStorage riêng (chỉ khoá V3.6 có sẵn khi mở trang V3.6)",
+   "ok": true,
+   "detail": "eos_discoveryDayV34"
+  }
+ ]
+}
