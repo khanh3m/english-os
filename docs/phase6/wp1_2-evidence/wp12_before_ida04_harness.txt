@@ -1,0 +1,10 @@
+[FAIL] P04-01-CONCURRENT-FIRST-INSERT-NONRETRYABLE — Reproduced on round 1: 2-device concurrent push of same new sessionId returned retryable=false ({"index":0,"reason":"constraint:learning_sessions_pkey","eventId":"78ee11f3-27c7-49f0-952a-334393778e73","retryable":false})
+[FAIL] P04-02-APPLY-SNAPSHOT-SILENT-CHILD-DROP — tagsUpdate(ackedAsUnchanged=true, storedTags=[old-tag]) | intervalsUpdate(ackedAsUnchanged=true, storedFocusIntervals=1, expected=2)
+[PASS] P04-03-CONCURRENT-DEVICE-CAP-BYPASS — Started at 19/20, fired 8 concurrent register_device -> 1/8 succeeded -> totalActive=20 (cap=20)
+[FAIL] P04-04-RESULT-SUMMARY-BOUNDS-ANALYTICS — accepted=1, v_practice_accuracy=(overall=150.00%, attempted=150.00%, reported=999%), pooled=150.00%
+[FAIL] P04-05-TESTDATA-LEAK-AND-DUP-VIEW-HOMOGRAPH — flaggedSessionViews(completed=0, dailyTime=0) vs leakedChildViews(accuracy=1, reviewActivity=1) | v_knowledge_duplicates falsely flags distinct-senseKey+testData homographs: [{"type":"vocabulary","title_key":"bank","entries":"2"}]
+[FAIL] P04-06-ACCOUNT-DELETE-RATE-COUNTER-RESIDUE — After delete_my_account_data(), remaining rows in eos.api_rate_counters containing deleted user_id=1
+[FAIL] P04-07-CODEX-QA03-QA04-STILL-OPEN — CODEX-QA-03(canonical=1, lowercaseRejected=invalid_field:timestamp/retryable=false, missingSecAccepted=1) | CODEX-QA-04(perf.mjs hardcoded Docker image literal=true)
+[PASS] P04-08-RLS-SQLI-DST-AND-BACKUP-ROUNDTRIP — sqlDst25hMs=1800000(vs JS views.js 0ms), ubSeesA=0, anonExec=0, sqliBlocked=3/3, pgDumpRestoreDiffs=0
+
+IDA-04 PROBE SUMMARY: total=8 PASS=2 FAIL=6

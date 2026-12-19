@@ -1,0 +1,11 @@
+[PASS] P03-01-FLAG-TESTDATA-ORPHAN-BACKUP — decfbc8: sessions=0, leakedEvents=0, importErr=null | aad77aa: sessions=0, leakedEvents=2, importErr=orphan_event
+[WP1.2 harness] P03-02 partA saveManualResult rejected = missing_test_id
+[PASS] P03-02-MANUAL-RESULT-POISON-AND-BLOCKER — schemaPoison=none | realSubmitWithLowerResultId: examStatus=COMPLETED, resultOrigin=submitted, candidates=0
+[PASS] P03-03-TIMEACCUMULATOR-CLOCK-ROLLBACK — beforeFocusedMs=60000, during3mRollbackDeltaMs=180000 (lost=0ms), lastInteractionTsDraggedBack=true, after10sRecoveryInteractionDeltaMs=60000
+[PASS] P03-04-VIEWS-MIDNIGHT-DST-TESTDATA — midnightContradiction=(sessions=1,sumFocusedMs=2700000,uniqueFocusedMs=1800000) | dst25hFallBack=(countedMs=1800000/actualMs=1800000) | knowledgeCountIncludesTestData=1 (expected 1 real)
+[PASS] P03-05-SUBMIT-PENDING-ORPHAN-STATE — afterTabRemoved(42): status=INTERRUPTED, instEndedAt=1767225605000 | afterSameTabNewExam: s1Status=INTERRUPTED
+[PASS] P03-06-QA01-AND-ORPHAN-REVIEWLOG — QA-01(aad77aa feb30=true, nonLeapFeb29=true -> decfbc8 all5CasesPass=true) | decfbc8 orphanReviewLogAccepted=0 (counts.reviewLog=rejected, importErr=orphan_review_log)
+[PASS] P03-07-MIGRATIONS-INTERRUPT-RESUME — r1(done=false,migrated=2,cursorSaved=true), r2(done=true,migrated=5), r3(ran=0), allMigrated=true
+[PASS] P03-08-COMPATIBILITY-DEGRADATION — all 3 non-TOEIC/v2/ambiguous cases degraded safely
+
+IDA-03 PROBE SUMMARY: total=8 PASS=8 FAIL=0

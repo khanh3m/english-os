@@ -2,6 +2,21 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### WP1.2 — Ổn định hoá sau kiểm toán độc lập (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3)
+- **IDA-02-002** `db.js` / `authStore.js`: đóng và mở lại kết nối sau `onversionchange` hoặc handle bị đóng bất ngờ (không còn `InvalidStateError` vĩnh viễn).
+- **IDA-02-003** `storageService.js` / `authStore.update`: khoá tuần tự cho đọc–sửa–ghi (10/10 cập nhật đồng thời được giữ).
+- **IDA-03-001** `flagTestData` lan cờ xuống event/ghi chú/mục ôn/kết quả; gỡ cờ chỉ gỡ phần được gắn vì phiên; `buildBundle` phòng thủ lớp 2.
+- **IDA-03-002** `saveManualResult` async + kiểm `testId`/`resultId`/số liệu (`missing_test_id`…); kết quả nhập tay không làm lệch mốc nhận diện
+  kết quả thật; kết quả cũ hơn mốc có bằng chứng nộp mạnh → ứng viên chờ xác nhận (đổi đặc tả `resultMatching`).
+- **IDA-03-003/004/005** đồng hồ lùi không mất thời gian học; DST 25 giờ + phiên qua nửa đêm; `knowledgeCount` bỏ testData; phiên
+  `SUBMIT_PENDING` được kết thúc đúng khi đóng tab / mở đề mới cùng tab.
+- **IDA-01-002…006, IDA-02-004…007, IDA-01-001**: route không cần `/` cuối; miền điểm 0..100 và `.incorrect`; `querySelector` an toàn;
+  `readTimeLimitMin` rỗng → null; `/tests/analytics/` lỗi/đăng xuất; `scrubSensitive` mở rộng; `ts` ngoài miền không ném `RangeError`;
+  `deepMerge` chặn `__proto__`; đọc khi cold start chờ `bootReady`; `study4_dom_probe.js` không chép value nhạy cảm.
+- **IDA-05-002 (EOS10)** `SyncPolicy.resyncCutoff` hiệu chỉnh lệch đồng hồ theo `serverTime` của `/v1/me` (bảo thủ khi không đo được);
+  bản ghi đã đồng bộ ở thế hệ cũ → `localOnly` (`before_server_deletion`); không xoá dữ liệu local.
+- Test: `wp1_2D1` (26), `wp1_2D3` (5) → **255 unit + 27 DOM + 40 E2E = 322**.
+
 ### WP1.1 — Remediation (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0)
 - **F-02** `reviewLog.js`: `MAX_INTERVAL_DAYS = 3650` (`KnowledgeLimits.maxIntervalDays`, đồng nhất SQL) áp cho good/hard sau phép tính
   số an toàn; vector dài 19/20/25/100/10 000 lượt dùng chung với SQL (`tools/gen-srs-long-vectors.js`).

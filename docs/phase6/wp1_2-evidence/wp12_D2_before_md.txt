@@ -1,0 +1,111 @@
+TAP version 13
+# Subtest: MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+not ok 1 - MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+  ---
+  duration_ms: 153.192071
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:39:1'
+  failureType: 'testCodeFailure'
+  error: 'vòng 0: constraint:learning_sessions_pkey'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:66:18)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+ok 2 - MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+  ---
+  duration_ms: 124.956607
+  type: 'test'
+  ...
+# Subtest: MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+ok 3 - MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+  ---
+  duration_ms: 125.667582
+  type: 'test'
+  ...
+# Subtest: MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+not ok 4 - MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+  ---
+  duration_ms: 70.106124
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:136:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chỉ đổi thẻ (cùng updatedAt) → accepted, không phải unchanged
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:141:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+ok 5 - MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+  ---
+  duration_ms: 95.46775
+  type: 'test'
+  ...
+# Subtest: MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+ok 6 - MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+  ---
+  duration_ms: 121.741971
+  type: 'test'
+  ...
+# Subtest: MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+ok 7 - MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+  ---
+  duration_ms: 122.168689
+  type: 'test'
+  ...
+# Subtest: MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+not ok 8 - MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+  ---
+  duration_ms: 395.130353
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:218:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    6 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 6
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/tests/node/wp1_2_multidevice.test.js:228:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+ok 9 - MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+  ---
+  duration_ms: 120.284501
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 6
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1396.588722

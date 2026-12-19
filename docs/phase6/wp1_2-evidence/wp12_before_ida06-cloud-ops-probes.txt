@@ -1,0 +1,7 @@
+[FAIL] P06-01-TLS-DUPLICATE-SSLMODE-BYPASS — duplicateSslmode(?sslmode=verify-full&sslmode=disable): guardAccepted=true, pgParsedSsl=false (DOWNGRADED TO CLEARTEXT!) | simpleBlocked=2/2 | uppercaseParamRetained=true(pgParsedSsl=undefined)
+[FAIL] P06-02-REMOTE-DEPLOY-HARDCODED-020-BLOCKER — hardcoded(r.v === '0.2.0' && r.n === 10)=true (will hard-block deploy after G1 0011!) | offlineGuardrails(badRefExit=1, noConfirmExit=1, ok=true)
+[FAIL] P06-03-REMOTE-MJS-VERIFY-AND-TX-GUARD — assertsEosApiNologin(F-03a)=false | pg17VerifyQuery(authDirectWriteTables=0, definerBadSearchPath=0) | allowsExplicitBeginCommit=true | badRefExit=1
+[FAIL] P06-04-SERVE-FRONTEND-SECURITY-AND-QA05 — traversal404=6/6, post405=true, loopbackOnly=true, hasCSP=true, CODEX-QA-05(/favicon.ico status=404)
+[PASS] P06-05-PHASE5B-RELEASE-CHECKSUMS-AND-V36 — SHA256SUMS.txt=8/8 OK, mismatches=[], v36BaselineIntact=true
+
+IDA-06 PROBE SUMMARY: total=5 PASS=1 FAIL=4

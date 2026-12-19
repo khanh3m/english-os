@@ -1,0 +1,9 @@
+[PASS] P03-01-FLAG-TESTDATA-ORPHAN-BACKUP — decfbc8: sessions=0, leakedEvents=0, importErr=null | aad77aa: sessions=0, leakedEvents=2, importErr=orphan_event
+TrackerError: missing_test_id
+    at /tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/sessionTracker.js:1368:94
+    at runNextTicks (node:internal/process/task_queues:64:5)
+    at process.processImmediate (node:internal/timers:452:9)
+    at async SessionTracker._userEvent (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/sessionTracker.js:1156:22)
+    at async run (file:///tmp/claude-0/s/463108422496/scratchpad/runA/english-os/scripts/ida/ida03-tracking-probes.mjs:141:5) {
+  code: 'missing_test_id'
+}

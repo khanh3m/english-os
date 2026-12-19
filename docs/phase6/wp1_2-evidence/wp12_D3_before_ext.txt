@@ -1,0 +1,109 @@
+TAP version 13
+# Subtest: D3-1: resyncCutoff hiệu chỉnh lệch đồng hồ (nhanh / chậm), cộng sai số khứ hồi theo hướng an toàn
+not ok 1 - D3-1: resyncCutoff hiệu chỉnh lệch đồng hồ (nhanh / chậm), cộng sai số khứ hồi theo hướng an toàn
+  ---
+  duration_ms: 3.451136
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:57:1'
+  failureType: 'testCodeFailure'
+  error: 'resyncCutoff is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:61:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: D3-2: không đo được lệch (máy chủ cũ không có serverTime, khứ hồi > 60 s, dữ liệu mâu thuẫn) → bảo thủ: mốc = giờ máy
+not ok 2 - D3-2: không đo được lệch (máy chủ cũ không có serverTime, khứ hồi > 60 s, dữ liệu mâu thuẫn) → bảo thủ: mốc = giờ máy
+  ---
+  duration_ms: 0.244031
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:71:1'
+  failureType: 'testCodeFailure'
+  error: 'resyncCutoff is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:74:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: D3-3 (IDA-05-002): thiết bị nhanh 15 phút — event tạo TRƯỚC mốc xoá không quay lại máy chủ; event tạo SAU mốc vẫn được gửi
+not ok 3 - D3-3 (IDA-05-002): thiết bị nhanh 15 phút — event tạo TRƯỚC mốc xoá không quay lại máy chủ; event tạo SAU mốc vẫn được gửi
+  ---
+  duration_ms: 61.924259
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:81:1'
+  failureType: 'testCodeFailure'
+  error: 'dữ liệu thế hệ cũ không bị hồi sinh dù đồng hồ máy nhanh'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:98:32)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3-4: máy chủ cũ không trả serverTime → bảo thủ: mọi bản ghi đang có chỉ còn trên máy (không xoá); dữ liệu tạo SAU khi xác nhận vẫn gửi
+not ok 4 - D3-4: máy chủ cũ không trả serverTime → bảo thủ: mọi bản ghi đang có chỉ còn trên máy (không xoá); dữ liệu tạo SAU khi xác nhận vẫn gửi
+  ---
+  duration_ms: 12.108311
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:107:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    không gửi gì thuộc trạng thái trước khi xác nhận
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:120:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: D3-5: kiến thức đã lên máy chủ ở thế hệ cũ → entitySync localOnly (before_server_deletion), không gửi lại kể cả khi sửa; mục mới vẫn gửi
+not ok 5 - D3-5: kiến thức đã lên máy chủ ở thế hệ cũ → entitySync localOnly (before_server_deletion), không gửi lại kể cả khi sửa; mục mới vẫn gửi
+  ---
+  duration_ms: 26.670992
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D3.test.js:143:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 181.902986

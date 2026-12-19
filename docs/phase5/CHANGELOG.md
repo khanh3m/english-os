@@ -10,6 +10,15 @@ Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-centra
 | Backend `eos-api` | — | **0.1.0** |
 | Trang ENGLISH OS | V3.6 (không đổi, SHA `6f6f8724…ae89`) | **V3.7 Connected** (file mới, SHA `e0b50920…eaf5`) |
 
+## WP1.2 (2026-12-19, nhánh `feature/phase6b-wp1-2`) — backend `eos-api`, CHƯA deploy, phiên bản vẫn 0.1.0
+- **IDA-06-001** `db.js`: TLS fail-closed — từ chối `host`/`hostaddr`/`port` trong query (đường vòng `127.0.0.1?host=…` mới phát hiện),
+  không CA thì chỉ nhận đúng một `sslmode=verify-full`; có CA thì xoá mọi tham số TLS trong URL (không phân biệt hoa thường).
+- **IDA-05-004** nguồn IP cho giới hạn theo IP: `EOS_CLIENT_IP_SOURCE` (mặc định `xff-rightmost`) + `EOS_TRUSTED_PROXY_HOPS` (mặc định 1).
+- **IDA-05-003** `/v1/analytics/overview` loại testData và bản ghi thuộc phiên testData. **IDA-05-005** export nhận `generation=0`.
+- **IDA-05-002** `/v1/me` trả `serverTime`. **IDA-05-001** xoá tài khoản thử lại được (cùng 0012).
+- **IDA-06-002** `scripts/remote-deploy.mjs` chấp nhận DB 10/0.2.0, 11/0.3.0, 12/0.3.1. **CODEX-QA-05** `/favicon.ico` → 204.
+- Test: `wp1_2` (6) + `wp1_2_ops` (6) → backend **67** + edge smoke 7. Xem `docs/phase6/WP1_2_*`.
+
 ## Thêm
 - **Backend `eos-api` v0.1.0** (Supabase Edge Function, JS ESM, jose 6.3.1 + pg 8.23.1): xác minh JWT qua JWKS (ES256/RS256), vai trò DB `eos_api`,
   mỗi request một giao dịch `SET LOCAL ROLE authenticated` + claims, ack sau COMMIT; rate limit theo người dùng trong DB + IP best-effort; lỗi tiếng Việt

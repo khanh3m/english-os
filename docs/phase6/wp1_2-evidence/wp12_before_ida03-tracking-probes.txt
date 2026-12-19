@@ -1,0 +1,17 @@
+[FAIL] P03-01-FLAG-TESTDATA-ORPHAN-BACKUP — decfbc8: sessions=0, leakedEvents=2, importErr=orphan_event: Có event không thuộc phiên nào | aad77aa: sessions=0, leakedEvents=2, importErr=orphan_event
+[FAIL] P03-02-MANUAL-RESULT-POISON-AND-BLOCKER — schemaPoison=schema_invalid: /data/results/0/testId phải là string, nhận null | realSubmitWithLowerResultId: examStatus=SUBMIT_PENDING, resultOrigin=observed, candidates=0
+[FAIL] P03-03-TIMEACCUMULATOR-CLOCK-ROLLBACK — beforeFocusedMs=60000, during3mRollbackDeltaMs=0 (lost=180000ms), lastInteractionTsDraggedBack=true, after10sRecoveryInteractionDeltaMs=0
+[FAIL] P03-04-VIEWS-MIDNIGHT-DST-TESTDATA — midnightContradiction=(sessions=0,sumFocusedMs=0,uniqueFocusedMs=1800000) | dst25hFallBack=(countedMs=0/actualMs=1800000) | knowledgeCountIncludesTestData=2 (expected 1 real)
+[FAIL] P03-05-SUBMIT-PENDING-ORPHAN-STATE — afterTabRemoved(42): status=SUBMIT_PENDING, instEndedAt=null | afterSameTabNewExam: s1Status=SUBMIT_PENDING
+ImportError: Có lượt ôn không thuộc mục kiến thức nào
+    at Object.importBundle (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/jsonExport.js:251:13)
+    at async run (file:///tmp/claude-0/s/463108422496/scratchpad/runA/english-os/scripts/ida/ida03-tracking-probes.mjs:446:23) {
+  code: 'orphan_review_log',
+  details: [
+    {
+      path: '/data/reviewLog',
+      keyword: 'orphan_review_log',
+      message: 'lượt ôn 24dad515-d077-40aa-9cdd-fc23cf9cbd55 tham chiếu mục kiến thức không tồn tại'
+    }
+  ]
+}

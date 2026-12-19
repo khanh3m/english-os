@@ -1,0 +1,8 @@
+[PASS] P06-01-TLS-DUPLICATE-SSLMODE-BYPASS — duplicateSslmode(?sslmode=verify-full&sslmode=disable): guardAccepted=false, pgParsedSsl=null (DOWNGRADED TO CLEARTEXT!) | simpleBlocked=2/2 | uppercaseParamRetained=false(pgParsedSsl=undefined)
+[PASS] P06-02-REMOTE-DEPLOY-HARDCODED-020-BLOCKER — hardcoded(r.v === '0.2.0' && r.n === 10)=false (will hard-block deploy after G1 0011!) | offlineGuardrails(badRefExit=1, noConfirmExit=1, ok=true)
+[WP1.2 harness] P06-03 buildMigrationRequest rejected = EOS_TX_CONTROL 20261219000100: migration
+[PASS] P06-03-REMOTE-MJS-VERIFY-AND-TX-GUARD — assertsEosApiNologin(F-03a)=false | pg17VerifyQuery(authDirectWriteTables=0, definerBadSearchPath=0) | allowsExplicitBeginCommit=false | badRefExit=1
+[PASS] P06-04-SERVE-FRONTEND-SECURITY-AND-QA05 — traversal404=6/6, post405=true, loopbackOnly=true, hasCSP=true, CODEX-QA-05(/favicon.ico status=204)
+[FAIL] P06-05-PHASE5B-RELEASE-CHECKSUMS-AND-V36 — SHA256SUMS.txt=7/8 OK, mismatches=["backend/scripts/serve-frontend.mjs:837ca4b148d3!=9d4f49763d2e"], v36BaselineIntact=true
+
+IDA-06 PROBE SUMMARY: total=5 PASS=4 FAIL=1

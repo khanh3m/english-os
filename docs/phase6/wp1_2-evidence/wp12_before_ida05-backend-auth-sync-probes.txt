@@ -1,0 +1,9 @@
+[FAIL] P05-01-DELETE-ACCOUNT-RETRY-DEADLOCK — attempt1=(status=503, code=account_deletion_incomplete) | retryAfterAuthRecovery=(status=500, code=internal_error, authAdminCalls=1, lastSqlstate=23503)
+[FAIL] P05-02-EOS10-FAST-CLOCK-RESURRECTION — clientClockSkew=+15m, localCreatedAt=2026-06-10T12:15:00.000Z, serverClearedAt=2026-06-10T12:01:00.000Z, computedCutoff=2026-06-10T12:01:00.000Z, postResyncEligible=true (reason=RESURRECTED)
+[FAIL] P05-03-OVERVIEW-TESTDATA-EXCLUDED-LIE — status=200, testDataExcluded=true, counts={"knowledge":1,"reviewItems":0,"notes":1} (expected knowledge=0, notes=0 for testData=true rows)
+[FAIL] P05-04-XFF-IP-RATELIMIT-BYPASS — sameIpBlockedAt6=true | rotatingLeftmostXFFWithSameProxyRight=20/20 returned 200 (limit=5)
+[FAIL] P05-05-NEW-USER-EXPORT-GEN0-400 — manifest=(status=200, dataGeneration=0) -> export/profile?generation=0 returned status=400, error={"code":"invalid_request","message":"Yêu cầu không hợp lệ.","retry":"never","requestId":"a4c90ea1-188b-494c-9a21-71f8d89f373b","field":"generation","reason":"range"}
+[PASS] P05-06-JWT-CORS-STREAM-POOL-LOG-CONTROLS — jwt=7/7, corsSafe=true, stream413=true, poolFaultIsolated=true, logClean=true
+[PASS] P05-07-CONNECTED-FRONTEND-XSS-CONTROLS — inlineRevoke=false, dataAttrDelegation=true, injectedNodes=0
+
+IDA-05 PROBE SUMMARY: total=7 PASS=2 FAIL=5

@@ -1,0 +1,39 @@
+ệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4788.700058
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 37 - cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4586.857684
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 38 - cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4512.760835
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 39 - cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4849.250944
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 40 - cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4518.3536
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 194609.224792
+EXIT 0

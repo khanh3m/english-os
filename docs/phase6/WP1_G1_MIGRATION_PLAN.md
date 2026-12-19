@@ -9,6 +9,7 @@
 > sao lưu khi có thiết bị đang đồng bộ (§1.5), bảo vệ file sao lưu (§1.6), phạm vi dữ liệu phục hồi được (§1.7), điều kiện dừng
 > giữa 0011 và 0012 (§3), kế hoạch vận hành tồn đọng IDA-06-004 (§6). Công cụ: `remote.mjs` chặn lệnh BEGIN/COMMIT top-level
 > (IDA-06-003); `remote-deploy.mjs check` chấp nhận DB 10/0.2.0, 11/0.3.0, 12/0.3.1 (IDA-06-002).
+> Bối cảnh và bằng chứng: `WP1_2_REMEDIATION_REPORT.md`, `WP1_2_FINDING_CLOSURE_MATRIX.md`, `WP1_2_TECHNICAL_DEBT.md` (TD-01, TD-02).
 
 ## 0. Phạm vi
 

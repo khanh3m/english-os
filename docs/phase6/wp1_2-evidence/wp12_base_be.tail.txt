@@ -1,0 +1,34 @@
+onnectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\\n" và CRLF; từ chối không phải PEM
+  ---
+  duration_ms: 1552.055906
+  type: 'test'
+  ...
+# Subtest: TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+ok 53 - TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+  ---
+  duration_ms: 51.336239
+  type: 'test'
+  ...
+# [eos-api] db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc sslmode=verify-full
+# Subtest: TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+ok 54 - TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+  ---
+  duration_ms: 3608.835212
+  type: 'test'
+  ...
+# Subtest: TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+ok 55 - TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+  ---
+  duration_ms: 0.881397
+  type: 'test'
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26287.912031
+EXIT 0

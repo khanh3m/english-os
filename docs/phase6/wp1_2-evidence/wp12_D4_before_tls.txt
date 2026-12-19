@@ -1,0 +1,2 @@
+CHẤP NHẬN sslmode=verify-full&sslmode=disable → pg host db.example.com ssl false
+CHẤP NHẬN host=db.example.com → pg host db.example.com ssl undefined

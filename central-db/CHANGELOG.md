@@ -1,5 +1,25 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.1 — 2026-12-19 (Phase 6B WP1.2, chỉ cục bộ — CHƯA áp lên Supabase; G1 = 0011 + 0012, chờ PO duyệt)
+
+Migration tiến `20261219000100_wp1_2_stabilization.sql` (0012, một giao dịch, SHA-256
+`13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f`). 0001–0011 không đổi (0011 vẫn `ed5c1294…5bff`). Không thêm bảng/cột;
+chỉ `create or replace` hàm/view cùng chữ ký + hàm thuần mới; `v_knowledge_duplicates` thêm cột `sense_key` ở cuối.
+- **CODEX-QA-03** `try_timestamptz` = hợp đồng RFC 3339 của extension (bắt buộc giây + múi giờ; nhận `t`/`z` thường).
+- **IDA-04-004** `result_summary_bounds_error` (≥ 0, đúng/sai/bỏ trống ≤ tổng, tỷ lệ 0..100) → `invalid_field:summary|manualSummary`
+  cho dữ liệu nhận mới; view lọc phòng thủ dòng cũ.
+- **IDA-04-001** `ingest_entity_snapshots` khoá advisory theo người dùng + loại thực thể (kiến thức giữ khoá F-06) → hết `23505` khi
+  hai thiết bị cùng chèn bản ghi mới.
+- **IDA-04-002** `apply_snapshot` so cả dữ liệu con (thẻ; instance + khoảng thời gian) → không còn bỏ qua cập nhật chỉ-thẻ/chỉ-khoảng.
+- **IDA-04-003** `register_device` khoá dòng hồ sơ trước khi đếm (giới hạn 20 thiết bị an toàn đồng thời).
+- **IDA-04-005** view phân tích loại bản ghi thuộc phiên `test_data`; `v_knowledge_duplicates` bỏ testData, phân biệt `sense_key`.
+- **IDA-05-001 / IDA-04-006** `delete_my_account_data` chạy lại được (`alreadyDeleted`, yêu cầu ẩn danh) và xoá `api_rate_counters` của người dùng.
+- **CODEX-QA-04** `scripts/perf-env.mjs`: image ghi theo container có cùng `system_identifier`; `perf.mjs` không còn literal image.
+- **IDA-06-003** `scripts/remote.mjs`: `transactionControlStatements` + `EOS_TX_CONTROL`; `apply` kiểm mọi file trước khi gửi;
+  `EXPECTED_BY_MIGRATIONS` gồm 12/0.3.1 (dừng ở 11/0.3.0 hợp lệ). `g1-restore-rehearsal.mjs` áp mọi migration sau 0010.
+- Test: `090_wp1_2.test.sql` (35), `wp1_2_multidevice` (9), `wp1_2_perf_env` (5) → **357 pgTAP + 78 Node**. Kỳ vọng số migration /
+  db_version trong 010, M1, R3, PROBE-A, PROBE-H cập nhật (PROBE-H thêm 3 assertion). Chi tiết `docs/phase6/WP1_2_TEST_REPORT.md`.
+
 ## 0.3.0 — 2026-12-19 (Phase 6B WP1, chỉ cục bộ — CHƯA áp lên Supabase; chờ PO duyệt G1)
 
 ### WP1.1 — Remediation & Security Hardening (2026-12-19; 0011 sửa trực tiếp vì CHƯA áp ở đâu ngoài local)

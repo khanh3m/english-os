@@ -1,0 +1,10 @@
+[FAIL] P01-01-PROBE-SECRET-LEAK — 70e9cb8 leaked=["SYNTH_CSRF_SECRET_TOKEN_99999"]; decfbc8 leaked=[] (attrs() skips name='csrfmiddlewaretoken' but captures value='...' unconditionally)
+[PASS] P01-02-ROUTE-TRAILING-SLASH — all routes matched
+[PASS] P01-03-ANALYTICS-404-MASKING — 404+logged-out /tests/analytics/ classified as pageType=AUTH, confidence=medium, evidence=["error_markers","logged_out","url:analytics"]
+[PASS] P01-04-DOMOBSERVER-SELECTOR-CRASH — handled safely
+[PASS] P01-05-TIMELIMIT-EMPTY-COERCION — value="" => null, missing value attr => null (expected null for untimed/missing, got 0 via Number("")/Number(null))
+[PASS] P01-06-RESULTPARSER-BOUNDS-AND-DRIFT — 
+[PASS] P01-07-COPYRIGHT-PRIVACY-CANARY — leakedCanaries=[]; reviewDetector unknown class status=null
+[PASS] P01-08-SELECTOR-MAP-PARITY — Phase1 routes=13, selectorConfig routes=13, unverifiedWithSelectors=0, cssOnlyInRuntime=0
+
+IDA-01 PROBE SUMMARY: total=8 PASS=7 FAIL=1

@@ -1,0 +1,10 @@
+[PASS] P04-01-CONCURRENT-FIRST-INSERT-NONRETRYABLE — No non-retryable constraint rejection across 15 rounds
+[PASS] P04-02-APPLY-SNAPSHOT-SILENT-CHILD-DROP — tagsUpdate(ackedAsUnchanged=false, storedTags=[new-tag-a,new-tag-b]) | intervalsUpdate(ackedAsUnchanged=false, storedFocusIntervals=2, expected=2)
+[PASS] P04-03-CONCURRENT-DEVICE-CAP-BYPASS — Started at 19/20, fired 8 concurrent register_device -> 1/8 succeeded -> totalActive=20 (cap=20)
+[PASS] P04-04-RESULT-SUMMARY-BOUNDS-ANALYTICS — accepted=0, v_practice_accuracy=(overall=undefined%, attempted=undefined%, reported=undefined%), pooled=undefined%
+[PASS] P04-05-TESTDATA-LEAK-AND-DUP-VIEW-HOMOGRAPH — flaggedSessionViews(completed=0, dailyTime=0) vs leakedChildViews(accuracy=0, reviewActivity=0) | v_knowledge_duplicates falsely flags distinct-senseKey+testData homographs: []
+[PASS] P04-06-ACCOUNT-DELETE-RATE-COUNTER-RESIDUE — After delete_my_account_data(), remaining rows in eos.api_rate_counters containing deleted user_id=0
+[PASS] P04-07-CODEX-QA03-QA04-STILL-OPEN — CODEX-QA-03(canonical=1, lowercaseRejected=undefined/retryable=undefined, missingSecAccepted=0) | CODEX-QA-04(perf.mjs hardcoded Docker image literal=false)
+[PASS] P04-08-RLS-SQLI-DST-AND-BACKUP-ROUNDTRIP — sqlDst25hMs=1800000(vs JS views.js 0ms), ubSeesA=0, anonExec=0, sqliBlocked=3/3, pgDumpRestoreDiffs=0
+
+IDA-04 PROBE SUMMARY: total=8 PASS=8 FAIL=0

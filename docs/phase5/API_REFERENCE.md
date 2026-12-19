@@ -57,7 +57,7 @@ Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: xem `
 - `GET /health` — công khai. `{status, service, version, time}`; `?deep=1` thêm `database: "ok"` (503 nếu DB không phản hồi).
 
 ### Tài khoản
-- `GET /v1/me` → `{userId, profile|null, consent[], activeDevices}`.
+- `GET /v1/me` → `{userId, profile|null, consent[], activeDevices, serverTime}`. `serverTime` (ISO 8601, thêm ở WP1.2 — chưa deploy) để extension đo lệch đồng hồ khi resync EOS10; client phải chịu được việc thiếu trường này (máy chủ cũ → chế độ bảo thủ).
   - `profile` = `{displayName, timezone, preferredLanguage, dataGeneration, dataClearedAt, createdAt, updatedAt}`.
   - Không trả email.
 - `PATCH /v1/me` (≤ 4 KB) `{displayName?, timezone?, preferredLanguage?}` → `{profile}`. Tạo hồ sơ nếu chưa có. Múi giờ sai → 400.
@@ -134,6 +134,8 @@ Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: xem `
 | IP (trong bộ nhớ, best-effort) | 600 / 60 s |
 
 Có thể đổi bằng `EOS_RATE_<SCOPE>_LIMIT` / `_WINDOW`. Bộ đếm theo người dùng nằm trong Postgres (`eos.api_rate_hit`). Bộ đếm theo IP **không** phải giới hạn toàn cục.
+
+Nguồn IP cho bộ đếm theo IP (WP1.2, IDA-05-004 — chưa deploy): `EOS_CLIENT_IP_SOURCE` = `xff-rightmost` (mặc định; hop thứ `EOS_TRUSTED_PROXY_HOPS` tính từ **bên phải** của `X-Forwarded-For`, mặc định 1) | `cf-connecting-ip` | `x-real-ip` | `none`. Giá trị IP không hợp lệ → bucket `unknown`; cấu hình sai → lỗi khi khởi động. Không bao giờ dùng hop bên trái (do client đặt). Topology proxy của Supabase thật chưa xác minh — `docs/phase6/WP1_2_TECHNICAL_DEBT.md` TD-04.
 
 ## 5. Ví dụ (cục bộ)
 

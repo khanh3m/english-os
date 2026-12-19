@@ -1,0 +1,613 @@
+TAP version 13
+# Subtest: IDA-02-002: sau onversionchange (ngữ cảnh khác xoá/nâng cấp DB) kết nối được đóng và mở lại, ghi tiếp không kẹt InvalidStateError
+not ok 1 - IDA-02-002: sau onversionchange (ngữ cảnh khác xoá/nâng cấp DB) kết nối được đóng và mở lại, ghi tiếp không kẹt InvalidStateError
+  ---
+  duration_ms: 7.078939
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:29:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    new DOMException (node:internal/per_context/domexception:76:18)
+    new InvalidStateError (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/lib/errors.js:64:5)
+    FDBDatabase.transaction (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/FDBDatabase.js:146:13)
+    /tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/db.js:145:19
+    new Promise (<anonymous>)
+    Db.write (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/db.js:142:14)
+    async TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:42:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: IDA-02-002: handle bị đóng bất ngờ (onversionchange gọi trực tiếp) → thao tác kế tiếp tự mở lại, không lỗi vĩnh viễn
+not ok 2 - IDA-02-002: handle bị đóng bất ngờ (onversionchange gọi trực tiếp) → thao tác kế tiếp tự mở lại, không lỗi vĩnh viễn
+  ---
+  duration_ms: 1.487926
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:47:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    new DOMException (node:internal/per_context/domexception:76:18)
+    new InvalidStateError (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/lib/errors.js:64:5)
+    FDBDatabase.transaction (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/FDBDatabase.js:146:13)
+    /tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/db.js:145:19
+    new Promise (<anonymous>)
+    Db.write (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/db.js:142:14)
+    async TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:52:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-02-002: AuthStore cũng mở lại sau onversionchange và update() tuần tự theo khoá
+not ok 3 - IDA-02-002: AuthStore cũng mở lại sau onversionchange và update() tuần tự theo khoá
+  ---
+  duration_ms: 3.996532
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:61:1'
+  failureType: 'testCodeFailure'
+  error: ''
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    new DOMException (node:internal/per_context/domexception:76:18)
+    new InvalidStateError (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/lib/errors.js:64:5)
+    FDBDatabase.transaction (/home/user/english-os/lac-copilot/node_modules/fake-indexeddb/build/cjs/FDBDatabase.js:146:13)
+    AuthStore.get (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/authStore.js:48:33)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async AuthStore.update (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/authStore.js:64:19)
+    async Promise.all (index 0)
+    async TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:65:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: IDA-02-003: 10 lỗi chẩn đoán ghi đồng thời đều được lưu; updateSettings đồng thời không ghi đè nhau
+not ok 4 - IDA-02-003: 10 lỗi chẩn đoán ghi đồng thời đều được lưu; updateSettings đồng thời không ghi đè nhau
+  ---
+  duration_ms: 2.004445
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:70:1'
+  failureType: 'testCodeFailure'
+  error: 'mất lỗi probe-0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:76:39)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-02-003: setTabState đồng thời cùng tab gộp đủ các trường; lỗi một lần cập nhật không chặn lần sau
+not ok 5 - IDA-02-003: setTabState đồng thời cùng tab gộp đủ các trường; lỗi một lần cập nhật không chặn lần sau
+  ---
+  duration_ms: 0.602006
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:90:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 'ok'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ok'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:94:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-02-004: scrubSensitive che email Unicode, giá trị có khoảng trắng trong ngoặc, x-api-key, cookie, set-cookie, csrf
+not ok 6 - IDA-02-004: scrubSensitive che email Unicode, giá trị có khoảng trắng trong ngoặc, x-api-key, cookie, set-cookie, csrf
+  ---
+  duration_ms: 0.396922
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:105:1'
+  failureType: 'testCodeFailure'
+  error: 'lỗi cho nguyễn.khánh@ví-dụ.vn → lỗi cho nguyễn.khánh@ví-dụ.vn'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:116:39)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-02-005: EventQueue.build với ts hữu hạn nhưng ngoài miền (1e16, -1, 1e20) không ném RangeError, dùng giờ hiện tại
+not ok 7 - IDA-02-005: EventQueue.build với ts hữu hạn nhưng ngoài miền (1e16, -1, 1e20) không ném RangeError, dùng giờ hiện tại
+  ---
+  duration_ms: 0.589096
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:124:1'
+  failureType: 'testCodeFailure'
+  error: 'Invalid time value'
+  code: 'ERR_TEST_FAILURE'
+  name: 'RangeError'
+  stack: |-
+    Date.toISOString (<anonymous>)
+    EventQueue.build (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/extension/src/background/eventQueue.js:35:33)
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:128:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+  ...
+# Subtest: IDA-02-006: deepMerge bỏ qua __proto__/constructor/prototype từ JSON không tin cậy
+not ok 8 - IDA-02-006: deepMerge bỏ qua __proto__/constructor/prototype từ JSON không tin cậy
+  ---
+  duration_ms: 0.54489
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:137:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected "actual" to be reference-equal to "expected":
+    + actual - expected
+    
+    + {
+    +   polluted: 1
+    + }
+    - [Object: null prototype] {}
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    polluted: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:140:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-02-007: GET_TAB_VIEW / GET_OVERVIEW / LIST_KNOWLEDGE chờ bootReady (phần cục bộ của boot) trước khi đọc
+not ok 9 - IDA-02-007: GET_TAB_VIEW / GET_OVERVIEW / LIST_KNOWLEDGE chờ bootReady (phần cục bộ của boot) trước khi đọc
+  ---
+  duration_ms: 0.438615
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:149:1'
+  failureType: 'testCodeFailure'
+  error: 'GET_TAB_VIEW phải await bootReady'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    case M.GET_TAB_VIEW:
+            await maybeSweep(false);
+            return { ok: true, view: await LAC.Views.getTabView({ db, storage, queue, tabId }) };
+          case M.GET_OVERVIEW:
+            await maybeSweep(
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:155:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-001: flagTestData(true) lan cờ tới event/ghi chú/mục ôn/kết quả; bản xuất không gồm dữ liệu thử nghiệm nhập lại được
+not ok 10 - IDA-03-001: flagTestData(true) lan cờ tới event/ghi chú/mục ôn/kết quả; bản xuất không gồm dữ liệu thử nghiệm nhập lại được
+  ---
+  duration_ms: 8.731525
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:172:1'
+  failureType: 'testCodeFailure'
+  error: 'events phải mang testData'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:179:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-001: gỡ cờ chỉ gỡ bản ghi con được gắn vì phiên; kết quả testData vì lý do khác giữ nguyên
+not ok 11 - IDA-03-001: gỡ cờ chỉ gỡ bản ghi con được gắn vì phiên; kết quả testData vì lý do khác giữ nguyên
+  ---
+  duration_ms: 3.314501
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:192:1'
+  failureType: 'testCodeFailure'
+  error: 'notes'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:205:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-001 (phòng thủ lớp 2): dữ liệu cũ đã lệch (phiên testData, event con chưa gắn cờ) vẫn xuất ra file nhất quán
+not ok 12 - IDA-03-001 (phòng thủ lớp 2): dữ liệu cũ đã lệch (phiên testData, event con chưa gắn cờ) vẫn xuất ra file nhất quán
+  ---
+  duration_ms: 3.204927
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:212:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    events
+    
+    7 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 7
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:221:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-002: saveManualResult kiểm tra resultId và testId — không bao giờ ghi Result có testId null
+not ok 13 - IDA-03-002: saveManualResult kiểm tra resultId và testId — không bao giờ ghi Result có testId null
+  ---
+  duration_ms: 1.637608
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:229:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:231:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-002: kết quả nhập tay số lớn không chặn bài nộp thật; kết quả cũ hơn mốc thật có bằng chứng mạnh → ứng viên
+not ok 14 - IDA-03-002: kết quả nhập tay số lớn không chặn bài nộp thật; kết quả cũ hơn mốc thật có bằng chứng mạnh → ứng viên
+  ---
+  duration_ms: 3.271141
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:245:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    kết quả tự nhập không còn là rào chắn
+    + actual - expected
+    
+    + 'SUBMIT_PENDING'
+    - 'COMPLETED'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'COMPLETED'
+  actual: 'SUBMIT_PENDING'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:258:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-003: saveManualResult từ chối số liệu mâu thuẫn; manualSummary phân biệt MISSING / UNDEFINED, không bao giờ > 100%
+not ok 15 - IDA-01-003: saveManualResult từ chối số liệu mâu thuẫn; manualSummary phân biệt MISSING / UNDEFINED, không bao giờ > 100%
+  ---
+  duration_ms: 1.116322
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:262:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:264:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-003: parseTagStats — class lạ (.incorrect) không bị coi là bỏ trống; câu không class vẫn là unanswered
+not ok 16 - IDA-01-003: parseTagStats — class lạ (.incorrect) không bị coi là bỏ trống; câu không class vẫn là unanswered
+  ---
+  duration_ms: 38.666504
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    class lạ → không đoán
+    + actual - expected
+    
+    + 'unanswered'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'unanswered'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:292:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-003: đồng hồ lùi 10 phút không làm mất 3 phút học và không kéo lệch mốc tương tác
+not ok 17 - IDA-03-003: đồng hồ lùi 10 phút không làm mất 3 phút học và không kéo lệch mốc tương tác
+  ---
+  duration_ms: 0.498187
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:308:1'
+  failureType: 'testCodeFailure'
+  error: 'mất thời gian: 0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:324:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-004: phiên 23:45→00:30 được tính là phiên hôm nay; knowledgeCount không gồm testData
+not ok 18 - IDA-03-004: phiên 23:45→00:30 được tính là phiên hôm nay; knowledgeCount không gồm testData
+  ---
+  duration_ms: 2.58461
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:341:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:354:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-004: ngày lùi giờ DST (25 giờ) tính đủ phiên 23:15–23:45 (TZ=America/New_York)
+not ok 19 - IDA-03-004: ngày lùi giờ DST (25 giờ) tính đủ phiên 23:15–23:45 (TZ=America/New_York)
+  ---
+  duration_ms: 45.525431
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:359:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1800000
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1800000
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:372:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-005: đóng tab khi phiên SUBMIT_PENDING → instance kết thúc, phiên INTERRUPTED, ý định nộp UNRESOLVED
+not ok 20 - IDA-03-005: đóng tab khi phiên SUBMIT_PENDING → instance kết thúc, phiên INTERRUPTED, ý định nộp UNRESOLVED
+  ---
+  duration_ms: 2.494584
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:376:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'SUBMIT_PENDING'
+    - 'INTERRUPTED'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'INTERRUPTED'
+  actual: 'SUBMIT_PENDING'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:385:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-03-005: mở đề mới trên CÙNG tab khi phiên cũ SUBMIT_PENDING → phiên cũ bị gián đoạn, không có 2 phiên mở trên 1 tab
+not ok 21 - IDA-03-005: mở đề mới trên CÙNG tab khi phiên cũ SUBMIT_PENDING → phiên cũ bị gián đoạn, không có 2 phiên mở trên 1 tab
+  ---
+  duration_ms: 6.844257
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:391:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:400:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-002: route nhận diện đúng cả khi URL không có "/" cuối; không khớp nhầm tiền tố
+not ok 22 - IDA-01-002: route nhận diện đúng cả khi URL không có "/" cuối; không khớp nhầm tiền tố
+  ---
+  duration_ms: 0.908106
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:409:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'testInfo'
+    - 'examPractice'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'examPractice'
+  actual: 'testInfo'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:413:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-006: /tests/analytics/ có dấu hiệu lỗi 404 → ERROR; đăng xuất → AUTH; bình thường → ANALYTICS
+not ok 23 - IDA-01-006: /tests/analytics/ có dấu hiệu lỗi 404 → ERROR; đăng xuất → AUTH; bình thường → ANALYTICS
+  ---
+  duration_ms: 19.722371
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:429:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'ANALYTICS'
+    - 'ERROR'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ERROR'
+  actual: 'ANALYTICS'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:438:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-004: partLabelFor với id lạ (chứa ký tự CSS) trả null, không ném SyntaxError
+not ok 24 - IDA-01-004: partLabelFor với id lạ (chứa ký tự CSS) trả null, không ném SyntaxError
+  ---
+  duration_ms: 4.48895
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:445:1'
+  failureType: 'testCodeFailure'
+  error: `'#pills-tab a.nav-link[href="#partcontent-1"]"]' is not a valid selector`
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: IDA-01-005: readTimeLimitMin — value rỗng / thiếu / âm → null; "120" → 120; "0" → 0
+not ok 25 - IDA-01-005: readTimeLimitMin — value rỗng / thiếu / âm → null; "120" → 120; "0" → 0
+  ---
+  duration_ms: 3.869181
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:454:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:468:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: IDA-01-001: study4_dom_probe.js không chép value của input ẩn / mật khẩu / email / csrf / token
+not ok 26 - IDA-01-001: study4_dom_probe.js không chép value của input ẩn / mật khẩu / email / csrf / token
+  ---
+  duration_ms: 13.572859
+  type: 'test'
+  location: '/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:477:1'
+  failureType: 'testCodeFailure'
+  error: 'rò rỉ SYNTH_CSRF_SECRET_1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/lac-copilot/tests/unit/wp1_2D1.test.js:501:130)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 0
+# fail 26
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 412.929786

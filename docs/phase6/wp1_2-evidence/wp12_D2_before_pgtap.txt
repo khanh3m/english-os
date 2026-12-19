@@ -1,0 +1,30 @@
+✔ 010_schema.test.sql: 30/30 ok
+✔ 020_rls_ownership.test.sql: 42/42 ok
+✔ 030_learning_data.test.sql: 32/32 ok
+✔ 040_time_analytics.test.sql: 26/26 ok
+✔ 050_privacy_deletion.test.sql: 30/30 ok
+✔ 060_phase5_support.test.sql: 48/48 ok
+✔ 070_knowledge_v2.test.sql: 64/64 ok
+✔ 080_wp1_1_remediation.test.sql: 50/50 ok
+✘ 090_wp1_2.test.sql: 5/35 ok, 5 NOT OK
+not ok 1 - t/z thường được nhận, đúng thời điểm
+# Failed test 1: "t/z thường được nhận, đúng thời điểm"
+#     (test result was NULL)
+not ok 4 - thiếu giây → NULL
+# Failed test 4: "thiếu giây → NULL"
+#         have: 2026-12-16 02:00:00+00
+#         want: NULL
+not ok 5 - thiếu múi giờ → NULL (không diễn giải theo TimeZone của phiên)
+# Failed test 5: "thiếu múi giờ → NULL (không diễn giải theo TimeZone của phiên)"
+#         have: 2026-12-16 02:00:00+00
+#         want: NULL
+not ok 9 - event có timestamp t/z thường được nhận (trước: dead vĩnh viễn)
+# Failed test 9: "event có timestamp t/z thường được nhận (trước: dead vĩnh viễn)"
+#         have: 0
+#         want: 1
+not ok 10 - event có timestamp thiếu múi giờ bị từ chối
+# Failed test 10: "event có timestamp thiếu múi giờ bị từ chối"
+#         have: 1
+#         want: 0
+psql:/tmp/claude-0/s/463108422496/scratchpad/runA/english-os/central-db/supabase/tests/090_wp1_2.test.sql:52: ERROR:  function eos.result_summary_bounds_error(jsonb) does not exist
+pgTAP: 327 pass, 5 fail, 0 skip / 357 planned trong 9 file.

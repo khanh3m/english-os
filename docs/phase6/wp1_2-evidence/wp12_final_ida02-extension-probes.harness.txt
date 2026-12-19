@@ -1,0 +1,10 @@
+[FAIL] P02-01-CONTENT-ROUTER-EXFIL — HISTORICAL_FIXED: v0.1.0(exportOk=true,diagOk=true,ovOk=true,clearOk=false) | v0.1.1(exportOk=true,diagOk=true,ovOk=true,clearOk=false) | decfbc8(exportErr=extension_only,diagErr=extension_only,ovErr=extension_only)
+[PASS] P02-02-DB-VERSIONCHANGE-WEDGE — Db reopened cleanly
+[PASS] P02-03-STORAGE-RMW-LOST-UPDATES — 10 concurrent diag.recordError() calls -> only 10/10 persisted (lost 0 updates due to missing mutex in StorageService.updateDiagnostics)
+[PASS] P02-04-SCRUB-SENSITIVE-BYPASSES — all sensitive inputs scrubbed
+[PASS] P02-05-EVENTQUEUE-TS-RANGEERROR — out-of-range ts clamped/fallback safely
+[PASS] P02-06-DEEPMERGE-PROTO-SAFETY — globalPolluted=false, mergedProtoPolluted=false, aiAssistForcedFalse=true
+[PASS] P02-07-SIDEPANEL-UI-XSS — rendered img/script elements=0, textContent preserved safely
+[PASS] P02-08-SW-INFLIGHT-RECOVERY — recovered=1, syncStatus=pending
+
+IDA-02 PROBE SUMMARY: total=8 PASS=7 FAIL=1

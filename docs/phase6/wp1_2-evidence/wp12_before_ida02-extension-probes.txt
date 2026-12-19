@@ -1,0 +1,10 @@
+[FAIL] P02-01-CONTENT-ROUTER-EXFIL — HISTORICAL_FIXED: v0.1.0(exportOk=true,diagOk=true,ovOk=true,clearOk=false) | v0.1.1(exportOk=true,diagOk=true,ovOk=true,clearOk=false) | decfbc8(exportErr=extension_only,diagErr=extension_only,ovErr=extension_only)
+[FAIL] P02-02-DB-VERSIONCHANGE-WEDGE — After onversionchange closed handle, Db._p remained cached -> permanent crash: InvalidStateError: An operation was called on an object on which it is not allowed or at a time when it is not allowed. Also occurs if a request is made on a source object that has been deleted or removed. Use TransactionInactiveError or ReadOnlyError when possible, as they are more specific variations of InvalidStateError.
+[FAIL] P02-03-STORAGE-RMW-LOST-UPDATES — 10 concurrent diag.recordError() calls -> only 1/10 persisted (lost 9 updates due to missing mutex in StorageService.updateDiagnostics)
+[FAIL] P02-04-SCRUB-SENSITIVE-BYPASSES — unicodeEmail->"Auth fail for nguyễn.khá<email>" | spacePassword->"{"password": "<redacted> secret pass", "ok": false}" | customHeader->"x-api-key: sk_live_abc123; cookie: sessionid=xyz999"
+[FAIL] P02-05-EVENTQUEUE-TS-RANGEERROR — RangeError: Invalid time value
+[FAIL] P02-06-DEEPMERGE-PROTO-SAFETY — globalPolluted=false, mergedProtoPolluted=true, aiAssistForcedFalse=true
+[PASS] P02-07-SIDEPANEL-UI-XSS — rendered img/script elements=0, textContent preserved safely
+[PASS] P02-08-SW-INFLIGHT-RECOVERY — recovered=1, syncStatus=pending
+
+IDA-02 PROBE SUMMARY: total=8 PASS=2 FAIL=6

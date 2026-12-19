@@ -1,0 +1,45 @@
+hời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+ok 73 - MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+  ---
+  duration_ms: 194.25085
+  type: 'test'
+  ...
+# Subtest: PE1: không chỉ định container (PostgreSQL trên máy chủ) → image null, unknown; không gọi docker
+ok 74 - PE1: không chỉ định container (PostgreSQL trên máy chủ) → image null, unknown; không gọi docker
+  ---
+  duration_ms: 4.285689
+  type: 'test'
+  ...
+# Subtest: PE2: container có system_identifier khác cụm đang đo → image null, unverified
+ok 75 - PE2: container có system_identifier khác cụm đang đo → image null, unverified
+  ---
+  duration_ms: 0.336081
+  type: 'test'
+  ...
+# Subtest: PE3: docker không có / lỗi → image null, unverified
+ok 76 - PE3: docker không có / lỗi → image null, unverified
+  ---
+  duration_ms: 1.208767
+  type: 'test'
+  ...
+# Subtest: PE4: cùng system_identifier → ghi image thật của container, docker_verified
+ok 77 - PE4: cùng system_identifier → ghi image thật của container, docker_verified
+  ---
+  duration_ms: 0.332536
+  type: 'test'
+  ...
+# Subtest: PE5: perf.mjs không còn literal tên image
+ok 78 - PE5: perf.mjs không còn literal tên image
+  ---
+  duration_ms: 0.40103
+  type: 'test'
+  ...
+1..78
+# tests 78
+# suites 0
+# pass 78
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 52102.04765

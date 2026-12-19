@@ -1,0 +1,10 @@
+[FAIL] P01-01-PROBE-SECRET-LEAK — 70e9cb8 leaked=["SYNTH_CSRF_SECRET_TOKEN_99999"]; decfbc8 leaked=["SYNTH_CSRF_SECRET_TOKEN_99999"] (attrs() skips name='csrfmiddlewaretoken' but captures value='...' unconditionally)
+[FAIL] P01-02-ROUTE-TRAILING-SLASH — /tests/900001/practice (no slash) => got TEST_INFO (route=testInfo), want EXAM_PRACTICE | /tests/900001/start (no slash) => got TEST_INFO (route=testInfo), want EXAM_FULL | /tests/900001/finish (no slash) => got TEST_INFO (route=testInfo), want UNKNOWN | /login (no slash) => got UNKNOWN (route=null), want AUTH | /tests/900001/mock/results/6001/details (no slash) => got UNKNOWN (route=null), want REVIEW
+[FAIL] P01-03-ANALYTICS-404-MASKING — 404+logged-out /tests/analytics/ classified as pageType=ANALYTICS, confidence=high, evidence=["error_markers","logged_out","url:analytics"]
+[FAIL] P01-04-DOMOBSERVER-SELECTOR-CRASH — SyntaxError: '#pills-tab a.nav-link[href="#partcontent-1"]"]' is not a valid selector
+[FAIL] P01-05-TIMELIMIT-EMPTY-COERCION — value="" => 0, missing value attr => 0 (expected null for untimed/missing, got 0 via Number("")/Number(null))
+[FAIL] P01-06-RESULTPARSER-BOUNDS-AND-DRIFT — parsePercent accepted -150% (out of [0,100], rejected by DB check constraint) | parseTagStats silently mapped unknown class .incorrect -> "unanswered" | manualSummary missing wrongCount => fieldStatus.attemptedAccuracy=undefined (expected missing) | manualSummary accepted correct=150/total=100 => overallAccuracy=150%
+[PASS] P01-07-COPYRIGHT-PRIVACY-CANARY — leakedCanaries=[]; reviewDetector unknown class status=null
+[PASS] P01-08-SELECTOR-MAP-PARITY — Phase1 routes=13, selectorConfig routes=13, unverifiedWithSelectors=0, cssOnlyInRuntime=0
+
+IDA-01 PROBE SUMMARY: total=8 PASS=2 FAIL=6

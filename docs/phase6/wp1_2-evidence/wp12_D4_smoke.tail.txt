@@ -1,0 +1,38 @@
+
+> english-os-backend@0.1.0 edge:smoke
+> node scripts/edge-smoke.mjs
+
+{
+  "image": "supabase/edge-runtime:v1.82.0",
+  "results": [
+    {
+      "name": "GET /health",
+      "pass": true
+    },
+    {
+      "name": "GET /v1/me (JWT ES256 qua JWKS)",
+      "pass": true
+    },
+    {
+      "name": "GET /v1/me không token → 401",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/sync/events → ack",
+      "pass": true
+    },
+    {
+      "name": "đường dẫn có tiền tố /eos-api",
+      "pass": true
+    },
+    {
+      "name": "GET /v1/sync/status",
+      "pass": true
+    },
+    {
+      "name": "body quá lớn → 413",
+      "pass": true
+    }
+  ],
+  "ok": true
+}

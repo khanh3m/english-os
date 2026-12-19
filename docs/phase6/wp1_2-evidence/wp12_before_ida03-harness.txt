@@ -1,0 +1,10 @@
+[FAIL] P03-01-FLAG-TESTDATA-ORPHAN-BACKUP — decfbc8: sessions=0, leakedEvents=2, importErr=orphan_event: Có event không thuộc phiên nào | aad77aa: sessions=0, leakedEvents=2, importErr=orphan_event
+[FAIL] P03-02-MANUAL-RESULT-POISON-AND-BLOCKER — schemaPoison=schema_invalid: /data/results/0/testId phải là string, nhận null | realSubmitWithLowerResultId: examStatus=SUBMIT_PENDING, resultOrigin=observed, candidates=0
+[FAIL] P03-03-TIMEACCUMULATOR-CLOCK-ROLLBACK — beforeFocusedMs=60000, during3mRollbackDeltaMs=0 (lost=180000ms), lastInteractionTsDraggedBack=true, after10sRecoveryInteractionDeltaMs=0
+[FAIL] P03-04-VIEWS-MIDNIGHT-DST-TESTDATA — midnightContradiction=(sessions=0,sumFocusedMs=0,uniqueFocusedMs=1800000) | dst25hFallBack=(countedMs=0/actualMs=1800000) | knowledgeCountIncludesTestData=2 (expected 1 real)
+[FAIL] P03-05-SUBMIT-PENDING-ORPHAN-STATE — afterTabRemoved(42): status=SUBMIT_PENDING, instEndedAt=null | afterSameTabNewExam: s1Status=SUBMIT_PENDING
+[PASS] P03-06-QA01-AND-ORPHAN-REVIEWLOG — QA-01(aad77aa feb30=true, nonLeapFeb29=true -> decfbc8 all5CasesPass=true) | decfbc8 orphanReviewLogAccepted=0 (counts.reviewLog=rejected, importErr=orphan_review_log)
+[PASS] P03-07-MIGRATIONS-INTERRUPT-RESUME — r1(done=false,migrated=2,cursorSaved=true), r2(done=true,migrated=5), r3(ran=0), allMigrated=true
+[PASS] P03-08-COMPATIBILITY-DEGRADATION — all 3 non-TOEIC/v2/ambiguous cases degraded safely
+
+IDA-03 PROBE SUMMARY: total=8 PASS=3 FAIL=5
