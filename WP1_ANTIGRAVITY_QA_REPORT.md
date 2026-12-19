@@ -24,7 +24,7 @@ Thiết kế tổng thể của Phase 6B — WP1 (mở rộng `eos.knowledge_ent
    - **(a)** `central-db/scripts/remote.mjs` dòng 270 (check #9) yêu cầu `eos_api.login === false`, trong khi `english-os-dev` sau Phase 5B đã bật `eos_api LOGIN = true` → Bước 2 và Bước 6 (`verify`) **chắc chắn thoát mã lỗi 1** và kích hoạt điều kiện dừng G1.
    - **(b)** `WP1_G1_MIGRATION_PLAN.md §1.3` giả định dùng lại PAT Phase 5B, mâu thuẫn trực tiếp với Phase 5B Closeout (`C10` / commit `f145047`) nơi PAT đã bị thu hồi (`HTTP 401`).
 
-Ngoài ra phát hiện **3 lỗi Medium** (`F-04` lệch `learningStatus`/`mastery` + `reviewLog` mồ côi khi nhập JSON; `F-05` từ chối nhầm `provenance_immutable` khi có khoá tuỳ chọn `null`; `F-06` thiếu advisory lock cho trần 20.000 mục trong `knowledge_precheck`) và **4 ghi nhận Low** (`F-07`–`F-10`).
+Ngoài ra phát hiện **4 lỗi Medium** (`F-04` lệch `learningStatus`/`mastery` + `reviewLog` mồ côi khi nhập JSON; `F-05` từ chối nhầm `provenance_immutable` khi có khoá tuỳ chọn `null`; `F-06` thiếu advisory lock cho trần 20.000 mục trong `knowledge_precheck`; **`F-07` đánh giá lại từ Low → Medium** do phá vỡ bất biến tách biệt/đơn điệu `testData` trên `ingest_review_log`, `v_knowledge_progress` và `knowledge_srs_replay`) và **3 ghi nhận Low** (`F-08`–`F-10`).
 
 Vì migration `0011` **chưa được áp lên bất kỳ môi trường remote nào**, việc sửa `F-01`, `F-02` và `F-03` **trước khi duyệt G1** sẽ tránh phải đẻ ngay một migration `0012` vá lỗi ngay sau ngày triển khai G1. **Khuyến nghị G1: `NO-GO` tại commit `decfbc8`.**
 
@@ -38,13 +38,13 @@ Vì migration `0011` **chưa được áp lên bất kỳ môi trường remote 
 |---|---|---:|---:|---|---|
 | `lac-copilot` Unit | `npm run test:unit` | 210/210 | **210/210** | **PASS** | 0 fail, 0 skip |
 | `lac-copilot` DOM | `npm run test:dom` | 27/27 | **27/27** | **PASS** | 0 fail, 0 skip |
-| `lac-copilot` E2E (Chromium) | `npm run test:e2e` | 40/40 | **39/40** (1 fail) | **FAIL** *(môi trường)* | `extension.e2e.test.js:135` fail lặp lại trên Chromium 147 (`navType="reload"` sau 302 `ctx.route`; xem `F-10`). Toàn bộ 5/5 `updateCompat` (`0.1.0`..`0.3.1` → `0.4.0`) đều **PASS** |
+| `lac-copilot` E2E (Chromium) | `npm run test:e2e` | 40/40 | **39/40** (1 fail) | **FAIL** *(môi trường)* | `extension.e2e.test.js:135` fail lặp lại trên Chromium 147 ở **cả `14653aa` (trước WP1) lẫn `decfbc8`** (`navType="reload"` sau 302 `ctx.route`; xem bằng chứng A/B ở `F-10`). Toàn bộ 5/5 `updateCompat` (`0.1.0`..`0.3.1` → `0.4.0`) đều **PASS** |
 | `central-db` pgTAP (PG 17) | `node scripts/db.mjs test-sql` | 272/272 | **272/272** | **PASS** | Đủ 7 file SQL, bao gồm `070_knowledge_v2.test.sql` (64/64) |
 | `central-db` Node | `npm run test:node` | 43/43 | **43/43** | **PASS** | Đủ `contract`, `knowledge_v2`, `remote_apply` |
 | `backend` API + Auth + Sync + TLS | `npm test` (trừ `frontend.test.js`) | 50/50 | **50/50** | **PASS** | Gồm `EXT3b` (ma trận `0.4.0 × backend 0.1 × DB 0011`), `TLS1`–`TLS4`, `ISO1`–`ISO3` |
 | `backend` Frontend V3.7 E2E | `NODE_PATH=../lac-copilot/node_modules node --test tests/frontend.test.js` | 4/4 | **4/4** *(cần `NODE_PATH`)* | **PASS** *(có điều kiện)* | `npm test` trần fail `Cannot find module 'playwright'` vì `backend/package.json` thiếu `playwright` (xem `F-08`). Chạy với `NODE_PATH` đạt 4/4 |
 | `backend` Deno Edge Smoke | `npm run edge:smoke` | 7/7 | **7/7** | **PASS** | Chạy thật trong container `supabase/edge-runtime:v1.82.0` |
-| **Tổng Regression** | | **653/653** | **652/653 PASS, 1 FAIL** | **KHÔNG CÓ REGRESSION WP1** | 1 fail là sai khác môi trường Chromium 147 (`F-10`); 1 vấn đề packaging test (`F-08`) |
+| **Tổng Regression** | | **653/653** | **652/653 PASS, 1 FAIL** | **KHÔNG CÓ REGRESSION WP1** | 1 fail đã chứng minh A/B là lỗi môi trường Chromium 147 (`F-10`); 1 vấn đề packaging test (`F-08`) |
 
 ### 1.2. Bộ kiểm thử Đối kháng & Bảo mật độc lập của Antigravity (14 Probes trên PG 17 + Node)
 
@@ -62,7 +62,7 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
 | `PROBE-E` | `provenance_immutable` (đổi `generatorVersion`, gửi `ruleId: null` tường minh, đổi `type` ở client 1.3) | **FAIL** | Đổi `generatorVersion` bị chặn đúng; nhưng gửi `ruleId: null` bị từ chối nhầm `provenance_immutable` (`F-05` Medium); đổi `type` 1.3 được chấp nhận |
 | `PROBE-E4` | `JsonExport.importText` với bundle 1.3 chứa `knowledge` + 5 lượt `'good'` + 1 `reviewLog` mồ côi | **FAIL** | `srs.intervalDays=50` nhưng `learningStatus` vẫn `'new'` (lẽ ra `'mastered'`), `mastery.level` vẫn `0` (lẽ ra `5`); `reviewLog` mồ côi vẫn bị ghi vào IndexedDB (`F-04` Medium) |
 | `PROBE-F` | Parity chuẩn hoá khoá JS↔SQL trên Unicode tiếng Việt NFC/NFD, `"to the address"`, `"ĐỊA CHỈ"`, emoji (T6) | **PASS** | `diffs=[]` trên toàn bộ chuỗi Unicode; tái hiện thực tế T6 với 30 emoji (`jsErr=invalid_sense_key` do UTF-16 length=60 vs `sqlCodePoints=30`) |
-| `PROBE-G` | Biên lệch đồng hồ (+5p / >5p), chống giả mạo `effectiveAt`/`clockSkew`, `testData` hash, quyền riêng tư bản nháp AI (export + server) | **PASS** *(ghi nhận `F-07`)* | Kẹp >5p chuẩn, không giả mạo được `effectiveAt`, canary trong `knowledgeDrafts`/`rejectedSuggestions` không lọt ra export, server từ chối `draft`/`rejected` (`draft_not_syncable`) & context >500 ký tự (`invalid_context`); ghi nhận `sameReviewId_diffTestData` trả `duplicate` (`F-07`) |
+| `PROBE-G` | Biên lệch đồng hồ (+5p / >5p), chống giả mạo `effectiveAt`/`clockSkew`, `testData` hash, quyền riêng tư bản nháp AI (export + server) | **PASS** *(ghi nhận `F-07`)* | Kẹp >5p chuẩn, không giả mạo được `effectiveAt`, canary trong `knowledgeDrafts`/`rejectedSuggestions` không lọt ra export, server từ chối `draft`/`rejected` (`draft_not_syncable`) & context >500 ký tự (`invalid_context`); `sameReviewId_diffTestData` trả `duplicate` (`F-07` Medium) |
 | `PROBE-H` | Mô phỏng `central-db/scripts/remote.mjs` check #9 trên trạng thái sau Phase 5B (`eos_api LOGIN = true`) | **FAIL** | `remote.mjs:270` trả `false` → `verify` thoát mã lỗi 1 tại Bước 2 & Bước 6 G1 (`F-03` High) |
 | `PROBE-I` | Tombstone & chống hồi sinh (`delete_my_records`, `delete_all_my_learning_data` + đẩy muộn 1.2/1.3/`reviewLog`) | **PASS** | Xoá chọn lọc cascade sạch `reviewLog`, chặn đẩy muộn 1.2/1.3/`reviewLog` bằng `deleted_on_server`, giải phóng slot cho UUID mới; `delete_all` nâng `data_generation` chặn đẩy muộn `reviewLog` bằng `EOS10` |
 | `PROBE-J` | Đồng tồn tại hai thiết bị `0.3.1` (1.2.0) và `0.4.0` (1.3.0), phép chiếu 1.2, bảo toàn cột 1.3, `sync_status` | **PASS** *(ghi nhận `F-09`)* | `0.3.1` kéo không thấy `insight` và không lộ trường 1.3; `0.3.1` sửa `note` đẩy lại vẫn giữ nguyên `senseKey`/`context`/`provenance`/`learningStatus`; `upgradeRecommended`: `0.3.1=true`, `0.4.0=false` (`F-09`) |
@@ -96,15 +96,15 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
      - `delete from eos.devices where user_id = $uid and device_id = $dev` → **ERROR `42501: eos:review_log_append_only`**
 - **Tác động:** **Vi phạm nghiêm trọng cam kết quyền xoá dữ liệu/tài khoản** (GDPR & Privacy Policy của ENGLISH OS). Bất kỳ người dùng nào từng đồng bộ dù chỉ 1 lượt ôn đều **không thể xoá tài khoản của chính mình** qua `DELETE /v1/privacy/account`, và quản trị viên cũng không thể xoá user từ Supabase Auth Dashboard.
 - **Đề xuất khắc phục (trước G1):**
-  - Trong `eos.knowledge_review_log_no_update()` (migration `0011`), cho phép duy nhất trường hợp `ON DELETE SET NULL` từ hệ thống khi `pg_trigger_depth() > 0` **và** `NEW.source_device_id IS NULL AND OLD.source_device_id IS NOT NULL` **và** mọi cột khác của `NEW` hoàn toàn bằng `OLD` (hoặc bỏ ràng buộc FK `source_device_id` nếu chỉ mang tính metadata ghi nhận nguồn).
-  - Đồng thời trong `delete_my_account_data` vẫn giữ sạch thứ tự, và bổ sung 3 test pgTAP trong `070_knowledge_v2.test.sql` phủ đủ `delete_my_account_data`, `DELETE FROM auth.users`, và `DELETE FROM eos.devices` khi đã có `knowledge_review_log`.
+  - Trong `eos.trg_review_log_append_only()` (migration `0011`), cho phép duy nhất trường hợp `ON DELETE SET NULL` từ hệ thống khi `pg_trigger_depth() > 0` **và** `NEW.source_device_id IS NULL AND OLD.source_device_id IS NOT NULL` **và** mọi cột khác của `NEW` hoàn toàn bằng `OLD` (hoặc bỏ ràng buộc FK `source_device_id` nếu chỉ mang tính metadata ghi nhận nguồn).
+  - Bổ sung 3 test pgTAP trong `070_knowledge_v2.test.sql` phủ đủ `delete_my_account_data`, `DELETE FROM auth.users`, và `DELETE FROM eos.devices` khi đã có `knowledge_review_log`.
 
 ---
 
 ### [HIGH] `F-02` — Tràn số nguyên 32-bit (`22003: integer out of range`) trong `eos.srs_replay` và `eos.knowledge_srs_replay` ở lượt `'good'` liên tiếp thứ 20
 
 - **Vị trí:**
-  - `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 255 (`iv int := 0`) và dòng 273 (`else iv := greatest(1, round(iv * ease / 100.0)::int)`)
+  - `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 255 (`iv int := 0`) và dòng 273 (`else iv := case when iv = 0 then 1 when iv = 1 then 3 else (iv * ease + 50) / 100 end`)
   - `lac-copilot/extension/src/shared/reviewLog.js` (không có trần `intervalDays`)
 - **Nguyên nhân gốc:** Công thức SM-2 tăng `iv` theo cấp số nhân `× 2.5` mỗi lượt `'good'`. Không có trần trên (`maxIntervalDays`) ở cả JS lẫn SQL. Ở lượt `'good'` thứ 19, `iv = 18,673,833` ngày (`dueAt` rơi vào năm **53.154**). Sang lượt `'good'` thứ 20, phép nhân số nguyên `iv * ease` trong PostgreSQL tính `18,673,833 * 250 = 4,668,458,250`, vượt quá `INT4_MAX = 2,147,483,647`, gây **crash `22003: integer out of range`** ngay lập tức. Trên JS, `Number` không tràn ở lượt 20 nhưng tới lượt 23+ `dueAt` vượt `±8.64e15` ms làm `new Date(dueAt)` trở thành `Invalid Date`.
 - **Bằng chứng tái hiện thực tế (`PROBE-C1`, `PROBE-C2`):**
@@ -113,9 +113,9 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
     - JS `ReviewLog.replay(entries20, kC)`: trả `intervalDays = 46684583`.
     - SQL `eos.knowledge_srs_replay(kC)`: **CRASH `22003: integer out of range`**.
   - Ở biên 19 lượt (`PROBE-C2`): SQL trả `intervalDays = 18673833`, `dueAt = 1615215791999429` (~năm `53154`).
-- **Tác động:** Do `knowledge_review_log` là **append-only** (không thể xoá riêng từng lượt ôn), chỉ cần một người dùng học đều 1 từ trong ~20 lần `'good'` (hoặc spam ôn lại), mục kiến thức đó sẽ **vĩnh viễn làm sập `eos.knowledge_srs_replay` và làm hỏng endpoint `/due` của WP5** cho toàn tài khoản đó! Đồng thời phá vỡ cam kết parity JS↔SQL của ADR-0006.
+- **Tác động:** Do `knowledge_review_log` là **append-only** (không thể xoá riêng từng lượt ôn), chỉ cần một người dùng học đều 1 từ trong ~20 lần `'good'` (hoặc spam ôn lại), mục kiến thức đó sẽ **vĩnh viễn làm sập `eos.knowledge_srs_replay` và làm hỏng endpoint `/due` của WP5** cho toàn tài khoản đó. Đồng thời phá vỡ cam kết parity JS↔SQL của ADR-0006.
 - **Đề xuất khắc phục (trước G1):**
-  - Đặt trần `MAX_INTERVAL_DAYS` thống nhất ở cả `reviewLog.js` và `eos.srs_replay` (ví dụ `3650` ngày = 10 năm, tương đương Anki/SM-2 chuẩn) và thực hiện phép nhân bằng `numeric`/`bigint` (`least(3650, greatest(1, round((iv::numeric * ease) / 100.0))::int)`).
+  - Đặt trần `MAX_INTERVAL_DAYS` thống nhất ở cả `reviewLog.js` và `eos.srs_replay` (ví dụ `3650` ngày = 10 năm, tương đương Anki/SM-2 chuẩn) và thực hiện phép nhân bằng `bigint`/`numeric` trước khi kẹp trần (`least(3650, ((iv::bigint * ease + 50) / 100))::int`).
   - Thêm vector kiểm thử chuỗi 25 lượt `'good'` vào `knowledge-v13-vectors.json` cho cả JS và pgTAP.
 
 ---
@@ -135,7 +135,7 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
   2. **`F-03b` — Mâu thuẫn về PAT Management API:**
      `WP1_G1_MIGRATION_PLAN.md §1.3` ghi *"PAT vẫn do proxy gắn như ở Phase 5B (không yêu cầu PAT mới)"*. Thực tế tại Phase 5B Closeout (`PHASE5B_CLOSEOUT_CHECKLIST.md` mục C10, commit `f145047`), PAT cũ đã được thu hồi và kiểm chứng trả `HTTP 401`. Bước 1 (`preflight`) sẽ thất bại ngay lập tức nếu PO không cấp PAT mới trước khi mở cửa sổ G1.
 - **Đề xuất khắc phục (trước G1):**
-  - Cập nhật `remote.mjs verify` để chấp nhận trạng thái hậu-Phase-5B (`r.eos_api.inherit === false`, cho phép `login === true` trên môi trường đã kích hoạt, hoặc thêm cờ `--post-5b` / kiểm tra `rolinherit = false` và không `super/bypassrls/createrole`).
+  - Cập nhật `remote.mjs verify` để chấp nhận trạng thái hậu-Phase-5B (`r.eos_api.inherit === false`, cho phép `login === true` trên môi trường đã kích hoạt, vẫn khẳng định không `super/bypassrls/createrole`).
   - Cập nhật `WP1_G1_MIGRATION_PLAN.md §1.3` nêu rõ quy trình cấp PAT scoped ngắn hạn cho G1 và **thu hồi PAT ngay sau Bước 9** (nhất quán với C10 của Phase 5B).
 
 ---
@@ -148,7 +148,7 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
   - Tạo bundle 1.3 hợp lệ chứa 1 mục `vocabulary` (`learningStatus: 'new'`, `mastery.level: 0`), 5 lượt `'good'` cho mục đó (`RL.replay` ra `intervalDays=50`, `learningStatus='mastered'`, `masteryLevel=5`), và 1 lượt `reviewLog` trỏ tới `knowledgeId` không tồn tại.
   - Gọi `JsonExport.importText(...)`:
     - Bản ghi `knowledge` sau khi nhập có `srs.intervalDays = 50`, nhưng **`learningStatus = 'new'`** (lẽ ra `'mastered'`) và **`mastery.level = 0`** (lẽ ra `5`).
-    - Bản ghi `reviewLog` mồ côi **vẫn được ghi vào IndexedDB** (khi đồng bộ lên máy chủ ở WP4 sẽ bị từ chối `unknown_knowledge` hoặc gây rác dữ liệu).
+    - Bản ghi `reviewLog` mồ côi **vẫn được ghi vào IndexedDB** (khi đồng bộ lên máy chủ ở WP4 sẽ bị từ chối `knowledge_not_found` hoặc gây rác dữ liệu).
 - **Đề xuất khắc phục:** Khi `importText` replay `reviewLog` cho `kid`, cập nhật đồng bộ cả `srs`, `learningStatus`, `mastery`; đồng thời bỏ qua hoặc từ chối `reviewLog` có `knowledgeId` không tồn tại trong kho sau khi nhập.
 
 ---
@@ -167,16 +167,25 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
 ### [MEDIUM] `F-06` — `knowledge_precheck` không dùng advisory lock khi kiểm tra trần 20.000 mục/người dùng
 
 - **Vị trí:** `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 420–421
-- **Phân tích:** Trong `ingest_review_log`, Claude Code đã cẩn thận đặt `pg_advisory_xact_lock` theo `(user_id, knowledge_id)` để ngăn race condition vượt trần 10.000 lượt ôn. Tuy nhiên ở `knowledge_precheck`, truy vấn `select count(*) >= 20000 from eos.knowledge_entries where user_id = p_uid` chạy dưới mức cô lập mặc định `READ COMMITTED` không có khoá theo `user_id`. Nếu 2 thiết bị đẩy song song nhiều lô ở sát mốc 19.990 mục, cả hai giao dịch đều thấy `count < 20000` và cùng chèn vượt trần.
-- **Đề xuất khắc phục:** Bổ sung `perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || p_uid::text, 0))` chỉ khi `p_existing is null` (lượt chèn mới) — tương đồng cơ chế đã dùng trong `ingest_review_log`.
+- **Phân tích:** Trong `ingest_review_log` (L571), Claude Code đã đặt `pg_advisory_xact_lock` theo `(user_id, knowledge_id)` để ngăn race condition vượt trần 10.000 lượt ôn. Tuy nhiên ở `knowledge_precheck`, truy vấn `select count(*) >= 20000 from eos.knowledge_entries where user_id = p_uid` chạy dưới mức cô lập mặc định `READ COMMITTED` không có khoá theo `user_id`. Nếu 2 thiết bị đẩy song song nhiều lô ở sát mốc 19.990 mục, cả hai giao dịch đều thấy `count < 20000` và cùng chèn vượt trần.
+- **Đề xuất khắc phục:** Bổ sung `perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || p_uid::text, 0))` khi `p_existing is null` (lượt chèn mới).
 
 ---
 
-### [LOW] `F-07` — `ingest_review_log` không đưa `testData` vào `content_hash`
+### [MEDIUM — Đánh giá lại từ LOW] `F-07` — Phá vỡ bất biến tách biệt & đơn điệu `testData` trên `ingest_review_log`, `v_knowledge_progress` và `knowledge_srs_replay`
 
-- **Vị trí:** `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 560–561
-- **Bằng chứng (`PROBE-G`):** Gửi lại cùng `reviewId` với toàn bộ trường giống nhau trừ việc đổi `testData: false → true` trả kết quả `{"accepted":0,"rejected":0,"duplicate":1}` thay vì `review_conflict`.
-- **Đánh giá:** Mức rủi ro thấp vì `testData` là cờ đánh dấu dữ liệu thử nghiệm, không ảnh hưởng SRS; nhưng nếu muốn idempotency nghiêm ngặt theo toàn bộ payload nên đưa `test_data` vào `content_hash`.
+- **Vị trí:**
+  - `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 560–586 (`eos.ingest_review_log`), dòng 880–887 (`eos.v_knowledge_progress`), và dòng 299–306 (`eos.knowledge_srs_replay`)
+  - Đối chiếu bất biến toàn hệ thống tại `20261216000700_ingestion.sql` dòng 392–396 & 831–833 và `20261216000900_analytics_views.sql` dòng 4 & 179.
+- **Lý do nâng mức nghiêm trọng từ LOW → MEDIUM:**
+  1. Ở migration `0007`, `ingest_events` bỏ `testData` khỏi `content_hash` **chỉ vì** có nhánh `UPDATE` nâng cấp đơn điệu `false → true` (L395: *"có thể nâng cấp thành testData nếu lần gửi lại mang cờ"*), và `ingest_entity_snapshots` giữ bất biến *"Không bỏ cờ testData một khi đã gắn"* (L831–833). Nhưng `eos.knowledge_review_log` là **append-only** (không thể `UPDATE`), nên việc `ingest_review_log` bỏ `testData` khỏi `content_hash` (L560–561) khiến khi gửi lại cùng `reviewId` với `testData: false → true` (`PROBE-G`), máy chủ trả `{"accepted":0,"rejected":0,"duplicate":1}` và **âm thầm vứt bỏ cờ `testData: true` vĩnh viễn**.
+  2. Mọi view thống kê ở migration `0009` đều tuân thủ nguyên tắc *"Loại trừ dữ liệu test (`test_data = true`) khỏi mọi chỉ số"* (L4, gồm `where k.test_data = false` tại L179). Tuy nhiên view mới `eos.v_knowledge_progress` (0011 L880–887) **thiếu `where k.test_data = false`**, làm dữ liệu thử nghiệm/tổng hợp làm sai lệch chỉ số tiến độ học của người dùng.
+  3. `eos.knowledge_srs_replay` (0011 L299–306) phát lại toàn bộ `knowledge_review_log` mà không kiểm tra sự nhất quán `r.test_data` so với mục cha `k.test_data` (một lượt `reviewLog` gắn `testData: true` vẫn làm đổi lịch ôn SRS của một mục học thật `k.test_data = false`).
+- **Đánh giá rủi ro:** Không gây mất dữ liệu, không phá cách ly tenant, không chặn triển khai G1 kỹ thuật, nhưng vi phạm trực tiếp bất biến tách biệt dữ liệu test/thật đã thiết lập ở Phase 4–5 và có thể làm nhiễm bẩn thống kê/SRS thật → xếp đúng mức **MEDIUM**.
+- **Đề xuất khắc phục:**
+  - Đưa `testData` vào `content_hash` trong `eos.ingest_review_log` (L560–561) để mọi thay đổi `testData` trên cùng `reviewId` trả `review_conflict` rõ ràng thay vì âm thầm bỏ qua.
+  - Thêm `where k.test_data = false` vào `eos.v_knowledge_progress` (nhất quán 100% với `0009`).
+  - Trong `eos.ingest_review_log`, hoặc từ chối lượt ôn `testData = true` trên mục thật (`k.test_data = false`), hoặc loại `r.test_data = true` trong `knowledge_srs_replay` khi `k.test_data = false`.
 
 ---
 
@@ -184,23 +193,32 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
 
 - **Vị trí:** `backend/tests/frontend.test.js` dòng 20 (`const { chromium } = createRequire(import.meta.url)('playwright');`) và `backend/package.json`
 - **Bằng chứng:** `backend/package.json` chỉ khai báo `jose` và `pg`, không có `playwright`. Khi chạy `npm ci` độc lập ở từng thư mục rồi chạy `cd backend && npm test`, test `frontend.test.js` lỗi ngay `Error: Cannot find module 'playwright'`, dù dòng 18 ngay phía trên đã tạo sẵn `requireExt` trỏ tới `lac-copilot/package.json` (nơi có `playwright`). Khi chạy với `NODE_PATH="$REPO/lac-copilot/node_modules"` cả 4/4 test FE1–FE4 đều PASS.
-- **Đề xuất:** Đổi dòng 20 thành `requireExt('playwright')` hoặc khai báo `playwright` trong `devDependencies` của `backend/package.json`.
+- **Đề xuất khắc phục:** Đổi dòng 20 thành `requireExt('playwright')` hoặc khai báo `playwright` trong `devDependencies` của `backend/package.json`.
 
 ---
 
 ### [LOW] `F-09` — `sync_status.upgradeRecommended` chuyển sang `true` cho mọi thiết bị `0.3.1` ngay sau G1 trước khi `0.4.0` được phép phát hành
 
-- **Vị trí:** `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` (hàm `eos.sync_status`)
+- **Vị trí:** `central-db/supabase/migrations/20261218000100_knowledge_bank_v2.sql` dòng 787 (`eos.sync_status`)
 - **Bằng chứng (`PROBE-J`):** Trên DB 0.3.0, `eos.sync_status(dev031)` trả `upgradeRecommended: true` trong khi theo `WP1_COMPATIBILITY_MATRIX.md §4` extension `0.4.0` **chưa được phép phát hành** trước backend `0.2` (WP4).
-- **Đánh giá:** `0.3.1` hiện tại chỉ lưu/hiển thị cờ này nếu UI có dùng; không gây lỗi vận hành, nhưng PO và WP4 cần lưu ý để tránh thông báo nâng cấp sớm khi chưa có bản `0.4.0` phát hành.
+- **Đề xuất khắc phục:** Kiểm tra UI extension `0.3.1` không hiển thị lời nhắc nâng cấp sớm cho tới khi `0.4.0` thực sự phát hành (hoặc chỉ bật cờ khi `backend 0.2` / `ext 0.4.0` đã sẵn sàng).
 
 ---
 
-### [LOW] `F-10` — Sai khác môi trường trên `extension.e2e.test.js` test #5 với Chromium 147 (`playwright@1.59.1`)
+### [LOW] `F-10` — Sai khác môi trường trên `extension.e2e.test.js` test #5 với Chromium 147 (`playwright@1.59.1`) — Đã chứng minh KHÔNG phải WP1 regression
 
 - **Vị trí:** `lac-copilot/tests/e2e/extension.e2e.test.js` dòng 107–135
-- **Bằng chứng:** Chạy cả toàn bộ suite (`39/40`) lẫn chạy độc lập (`10/11`) đều fail tại dòng 135 (`AssertionError: 0 !== 1` cho số event `EXAM_SUBMITTED`). Truy vết sự kiện cho thấy sau khi bấm nộp bài và `ctx.route` giả lập redirect `302` sang `/results/60000001/`, Chromium 147 báo `performance.getEntriesByType('navigation')[0].type === 'reload'`, dẫn đến extension ghi `RESULT_OBSERVED (reason: "navigation_reload")` thay vì hoàn tất phiên `SUBMIT_PENDING`.
-- **Đánh giá:** **Không phải lỗi hồi quy của WP1** (`git diff 14653aa..decfbc8 -- sessionTracker.js` xác nhận logic liên kết kết quả không thay đổi), nhưng là vấn đề tương thích giữa test fixture `ctx.route` với Chromium bản mới hơn cần lưu ý khi chạy CI.
+- **Bằng chứng phân loại là lỗi môi trường, KHÔNG phải WP1 regression (3 lớp bằng chứng độc lập):**
+  1. **Kiểm chứng A/B trực tiếp trên commit gốc trước WP1 (`14653aa` — `docs(phase6): ghi nhận PO nghiệm thu WP-UX V2`):**
+     Checkout worktree tách biệt tại `14653aa` (hoàn toàn không chứa bất kỳ dòng mã nào của WP1) và chạy `node --test tests/e2e/extension.e2e.test.js` trên cùng trình duyệt Chromium 147 (`chromium_headless_shell-1243`):
+     - Kết quả tại **`14653aa` (trước WP1):** **`10/11 PASS, 1 FAIL`** tại đúng test #5, đúng dòng `extension.e2e.test.js:135`, đúng lỗi `AssertionError: Expected values to be strictly equal: 0 !== 1` (`EXIT_CODE_14653aa=1`).
+     - Kết quả tại **`decfbc8` (WP1):** **`10/11 PASS, 1 FAIL`** tại đúng test #5, đúng dòng `extension.e2e.test.js:135`, đúng lỗi `0 !== 1`.
+  2. **Kiểm tra diff mã nguồn `14653aa..decfbc8`:**
+     - `lac-copilot/extension/src/content/`: **0 file thay đổi** (nơi đọc `performance.getEntriesByType('navigation')[0].type`).
+     - `lac-copilot/extension/src/background/sessionTracker.js`: toàn bộ hunk diff chỉ nằm ở dòng 26 và dòng 1218–1350 (chỉ thêm/sửa `saveKnowledge`, `deleteKnowledge`, `appendReview`, `recordReview`, `setLearningStatus`). **0 thay đổi** với các luồng `RESULT_OBSERVED`, `EXAM_SUBMITTED`, `SUBMIT_PENDING`, `navigation_reload`.
+  3. **Truy vết sự kiện runtime trên Chromium 147:**
+     Sau khi bấm `#submit-test` → `ok` và mock `ctx.route` trả `302` chuyển hướng sang `/results/60000001/`, Chromium 147 gán `payload.navType = "reload"` trên `PAGE_ENTERED` của trang kết quả, khiến logic chống gắn nhầm kết quả cũ (`P1`) của bản `0.3.1` gốc ghi nhận `RESULT_OBSERVED { resultId: "60000001", reason: "navigation_reload" }` thay vì hoàn tất phiên `SUBMIT_PENDING`.
+- **Đề xuất khắc phục:** Trong `lac-copilot/tests/helpers/e2e.js`, điều chỉnh cách mock redirect nộp bài (ví dụ điều hướng HTTP qua local mock server hoặc dùng `location.assign` thay vì `ctx.route` 302 bị Chromium 147 gắn `navType="reload"`), để CI ổn định trên Chromium mới hơn.
 
 ---
 
@@ -209,13 +227,13 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
 | # | Hạng mục PO yêu cầu | Trạng thái | Tóm tắt kết quả xác minh độc lập |
 |---|---|---|---|
 | 1 | Review toàn bộ thay đổi từ `14653aa` đến `decfbc8` | **PASS** | 1 commit (`decfbc8`), 49 file (`+5424/-185`). 10 migration cũ (`0001`–`0010`): **0 thay đổi**. Mã chạy `backend/`: **0 thay đổi** (chỉ thêm test `EXT3b`). Baseline V3.6 bất biến (`6f6f8724...ae89`). Migration `0011` khớp SHA-256 `87c55eba...6c7dc`. |
-| 2 | Chạy lại toàn bộ regression test | **PASS*** *(1 fail môi trường)* | 652/653 PASS; 0 lỗi hồi quy WP1 (`F-08`, `F-10` là vấn đề môi trường/packaging test). |
-| 3 | Kiểm thử migration `0011` bằng PostgreSQL/Docker local | **PASS** *(DDL/upgrade)* / **FAIL** *(logic `F-01`, `F-02`)* | Áp sạch 10 → 11 migration trên `supabase/postgres:17.12.0.006` có dữ liệu tồn dư (`PROBE-A`), 1 giao dịch nguyên tử; nhưng hàm/trigger trong `0011` chứa lỗi `F-01` và `F-02`. |
+| 2 | Chạy lại toàn bộ regression test | **PASS*** *(1 fail môi trường)* | 652/653 PASS; 0 lỗi hồi quy WP1 (đã chứng minh A/B `F-10` trên `14653aa`; `F-08` là packaging test). |
+| 3 | Kiểm thử migration `0011` bằng PostgreSQL/Docker local | **PASS** *(DDL/upgrade)* / **FAIL** *(logic `F-01`, `F-02`, `F-07`)* | Áp sạch 10 → 11 migration trên `supabase/postgres:17.12.0.006` có dữ liệu tồn dư (`PROBE-A`), 1 giao dịch nguyên tử; nhưng hàm/trigger/view trong `0011` chứa lỗi `F-01`, `F-02`, `F-07`. |
 | 4 | Xác minh dữ liệu cũ được bảo toàn | **PASS** | `g1-integrity-snapshot.sql` trước/sau khớp 100%, `g1-parity-check.sql` = 0 mismatches, `revision` không đổi, không tự gộp bản ghi trùng lịch sử, `updateCompat` E2E 5/5 (`0.1.0`..`0.3.1` → `0.4.0`) PASS. |
 | 5 | Kiểm tra RLS, phân quyền và cách ly tài khoản | **PASS** *(trừ đường xoá `F-01`)* | `PROBE-D` + `ISO1`–`ISO3` + `020/070` pgTAP PASS hoàn toàn: RLS bật trên `knowledge_review_log`, `authenticated` chỉ `SELECT`, `anon` từ chối mọi quyền, `v_knowledge_progress` dùng `security_invoker`, hàm nội bộ bị revoke, `export_page` cách ly tenant và không lộ `user_id`. |
 | 6 | Kiểm tra tương thích extension `0.3.1` và `0.4.0` | **PASS** | `PROBE-J` + `EXT3b` + `updateCompat` PASS: phép chiếu 1.2 ẩn 3 loại mới và không rò trường 1.3; quyền sở hữu cột bảo toàn dữ liệu 1.3 khi `0.3.1` chỉnh sửa; client `0.4.0` chặn kéo knowledge qua backend `0.1` (`legacy_1_2`) để không mất trường. Ghi nhận `F-09`. |
 | 7 | Kiểm tra `senseKey`, Unicode, collation và chống trùng | **PASS** | `PROBE-F` PASS: JS↔SQL chuẩn hoá N1–N4 khớp 100% trên tiếng Việt NFC/NFD, `"to the address"`, `"ĐỊA CHỈ"`; chặn trùng theo `(type, normalized_key, sense_key)` khi tạo mới/đổi khoá mà không phá dữ liệu lịch sử. Tái hiện thực tế lệch độ dài emoji `T6`. |
-| 8 | Kiểm tra `reviewLog`, append-only, lệch đồng hồ và sự kiện trùng | **FAIL** (`F-01`, `F-02`) | Chống UPDATE trực tiếp, thứ tự toàn phần, idempotency, kẹp lệch đồng hồ >5p, chống giả mạo `effectiveAt` đều **PASS** (`PROBE-G`); nhưng trigger append-only phá xoá tài khoản/thiết bị (`F-01`) và `srs_replay` tràn `int4` ở lượt 20 (`F-02`). Ghi nhận thêm `F-07`. |
+| 8 | Kiểm tra `reviewLog`, append-only, lệch đồng hồ và sự kiện trùng | **FAIL** (`F-01`, `F-02`, `F-07`) | Chống UPDATE trực tiếp, thứ tự toàn phần, idempotency, kẹp lệch đồng hồ >5p, chống giả mạo `effectiveAt` đều **PASS** (`PROBE-G`); nhưng trigger append-only phá xoá tài khoản/thiết bị (`F-01`), `srs_replay` tràn `int4` ở lượt 20 (`F-02`), và `testData` bị bỏ qua khi replay (`F-07`). |
 | 9 | Kiểm tra bản nháp AI không bị đồng bộ hoặc xuất ra ngoài | **PASS** | `PROBE-G` PASS: canary trong `knowledgeDrafts` và `rejectedSuggestions` không lọt vào `JsonExport.buildBundle`, không vào hàng đợi đồng bộ; máy chủ từ chối `reviewState='draft'`/`'rejected'` bằng `draft_not_syncable`; `context` chỉ nhận `authoredBy='user'` ≤ 500 ký tự. |
 | 10 | Kiểm tra tombstone và nguy cơ dữ liệu đã xoá xuất hiện lại | **PASS** | `PROBE-I` PASS: xoá chọn lọc cascade sạch `reviewLog`, chặn đẩy muộn 1.2/1.3/`reviewLog` bằng `deleted_on_server`, giải phóng slot cho UUID mới; `delete_all_my_learning_data` nâng `data_generation` chặn đẩy muộn bằng `EOS10`. |
 | 11 | Đánh giá kế hoạch backup, rollback và phục hồi G1 | **FAIL** (`F-03`) | Xem chi tiết §4 bên dưới: kế hoạch rõ ràng về nguyên tắc phục hồi tiến và snapshot, nhưng có 2 blocker vận hành thực tế (`F-03a` `remote.mjs` check #9 và `F-03b` PAT đã thu hồi ở Phase 5B). |
@@ -269,7 +287,7 @@ Chạy bằng script độc lập ngoài repo trên 2 DB tạm cô lập (`eos_q
 3. **Sửa `F-03` (High) trong `central-db/scripts/remote.mjs` và `docs/phase6/WP1_G1_MIGRATION_PLAN.md`:**
    - Cập nhật check #9 của `remote.mjs verify` cho trạng thái hậu-Phase-5B (`eos_api` có `LOGIN = true, NOINHERIT`).
    - Cập nhật §1.3 của kế hoạch G1 cho đúng thực tế PAT đã thu hồi ở Phase 5B C10 (cấp PAT scoped cho G1 → thu hồi ngay sau Bước 9).
-4. *(Khuyến nghị làm cùng đợt sửa WP1 trước khi sang WP2/WP4)*: Sửa `F-04` (`jsonExport.js` đồng bộ `learningStatus`/`mastery` & lọc `reviewLog` mồ côi), `F-05` (`jsonb_strip_nulls` cho `provenance_immutable`), `F-06` (advisory lock trong `knowledge_precheck`), và `F-08` (`requireExt('playwright')` trong `backend/tests/frontend.test.js`).
+4. *(Khuyến nghị làm cùng đợt sửa WP1 trước G1/WP2 — toàn bộ Medium)*: Sửa `F-04` (`jsonExport.js` đồng bộ `learningStatus`/`mastery` & lọc `reviewLog` mồ côi), `F-05` (`jsonb_strip_nulls` cho `provenance_immutable`), `F-06` (advisory lock trong `knowledge_precheck`), **`F-07`** (đưa `testData` vào `content_hash` của `ingest_review_log`, thêm `where k.test_data = false` vào `v_knowledge_progress`, chặn trộn `testData` vào SRS thật), và `F-08` (`requireExt('playwright')` trong `backend/tests/frontend.test.js`).
 
 ---
 
