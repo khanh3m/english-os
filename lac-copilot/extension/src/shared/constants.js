@@ -208,6 +208,8 @@
     generatorVersionMax: 20,
     entriesPerUserMax: 20000,
     reviewEntriesPerItemMax: 10000,
+    /** Trần khoảng ôn SRS (ngày) — đồng nhất với eos.srs_replay (0011). 3650 = 10 năm; chống tràn số / dueAt vô nghĩa (F-02). */
+    maxIntervalDays: 3650,
     draftsPerRunMax: 20,
   });
 

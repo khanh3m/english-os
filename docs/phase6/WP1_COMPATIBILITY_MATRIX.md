@@ -60,6 +60,12 @@ Chưa có tổ hợp nào được kiểm thử trên Supabase dev; việc đó 
 
 Không được đảo thứ tự 1 ↔ 2 (C7).
 
+**Đề xuất nâng cấp (WP1.1 F-09).** Sau G1, `sync_status.upgradeRecommended` = `false` cho mọi thiết bị (kể cả 0.3.1), vì
+`db_meta.extension_recommended_version` = `''`. Chỉ khi backend 0.2 và extension 0.4.0 thật sự phát hành, một thao tác ghi riêng
+(PO duyệt) đặt giá trị `'0.4.0'`; khi đó thiết bị có `extension_version` < 0.4.0 nhận `upgradeRecommended = true` và
+`recommendedExtensionVersion = '0.4.0'`. Chưa client nào đọc trường này (backend 0.1 và extension 0.3.1 bỏ qua). Test: pgTAP `080` R6,
+node `wp1_1_probes` PROBE-J, `knowledge_v2` M1.
+
 ## 5. Bản ghi bị xoá không xuất hiện lại
 
 | Đường | Cơ chế | Test |

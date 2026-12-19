@@ -54,16 +54,24 @@ Hàm `upgrade` idempotent: chạy lại không đổi gì.
 
 | Trường client | Cột `eos.knowledge_review_log` | Quy tắc |
 |---|---|---|
-| `reviewId` | `review_id` (PK cùng `user_id`) | Trùng → `duplicate`; khác nội dung → `review_conflict` |
+| `reviewId` | `review_id` (PK cùng `user_id`) | Trùng → `duplicate`; khác nội dung (kể cả khác `testData`, WP1.1 F-07) → `review_conflict` |
 | `knowledgeId` | `knowledge_id` (FK, xoá cascade) | Mục có bia mộ → `deleted_on_server`; chưa có trên máy chủ → `knowledge_not_found` (thử lại được) |
 | `kind`, `grade`, `status` | `kind`, `grade`, `status` | `graded` cần `grade`, không có `status`. `status_set` không có `grade`; `status = null` = bỏ đặt tay |
 | `reviewedAt` | `reviewed_at` | Ép tăng đơn điệu trong một bản cài |
 | `installId`, `clientSeq` | `install_id`, `client_seq` | Dùng để sắp thứ tự toàn phần |
 | `effectiveAt`, `clockSkew` | `effective_at`, `clock_skew` | **Máy chủ gán**; giá trị client gửi bị bỏ qua |
-| `schemaVersion`, `testData` | `schema_version` (≥ 1.3.0), `test_data` | |
+| `schemaVersion`, `testData` | `schema_version` (≥ 1.3.0), `test_data` | `testData` nằm trong `content_hash` (WP1.1 F-07). `testData = true` trên mục học thật → `test_data_mismatch` (không thử lại). Lượt test không bao giờ vào SRS của mục thật |
 | `createdAt` | — | Kiểm kiểu, không lưu (`received_at` do máy chủ ghi) |
 
 Bảng không có trường nào chứa nội dung câu hỏi, đáp án hay transcript.
+
+**Bất biến (WP1.1 F-01).** Trigger `trg_review_log_append_only` (SECURITY DEFINER, `search_path = ''`) chặn mọi UPDATE — kể cả
+`service_role` và chủ DB. Ngoại lệ duy nhất: hành động RI `ON DELETE SET NULL (source_device_id)` khi thiết bị nguồn bị xoá, chỉ khi
+đồng thời (1) `pg_trigger_depth() > 1`, (2) chỉ `source_device_id` đổi từ giá trị sang NULL, (3) mọi cột khác giữ nguyên, (4) thiết bị đó
+đã không còn trong `eos.devices`. Nhờ vậy xoá thiết bị / xoá tài khoản / xoá `auth.users` chạy được mà nội dung nhật ký không đổi.
+
+**SRS (WP1.1 F-02).** `intervalDays ≤ 3650` (`KnowledgeLimits.maxIntervalDays` = `db_meta.srs_max_interval_days`), tính bằng `bigint`
+trước khi kẹp. Thời điểm ngoài [2000-01-01, 2100-01-01] (ms) → `eos:invalid_review_time` (SQL) / bị loại (JS `entryError`).
 
 ## 4. Khoá chuẩn hoá và chặn trùng
 
@@ -123,8 +131,10 @@ Chỉ mục `ready` mới ôn được. `appendReview` từ chối mục chưa �
 | `pull_entities(type, after, limit)` | **Phép chiếu 1.2** (backend 0.1). Con trỏ vẫn tiến qua dòng bị ẩn |
 | `pull_entities(type, after, limit, client_schema)` | Hình dạng 1.3 khi `client_schema ≥ 1.3`; thêm `knowledgeShape` |
 | `get_entity(type, key)` / `get_entity(type, key, client_schema)` | Như trên. Client cũ hỏi mục loại mới → `null` |
-| `sync_status(device)` | Thêm `capabilities {knowledgeSchema, reviewLog, knowledgePull}` và `upgradeRecommended` |
+| `sync_status(device)` | Thêm `capabilities {knowledgeSchema, reviewLog, knowledgePull}`, `recommendedExtensionVersion` và `upgradeRecommended`. WP1.1 F-09: `upgradeRecommended` = có `db_meta.extension_recommended_version` (semver, mặc định `''`) **và** `devices.extension_version` thấp hơn bản đó |
 | `touch_device(device, extVersion, schemaVersion)` | C8: thiết bị báo phiên bản đang chạy |
 | `ingest_review_log(device, batch, entries)` | Nhận nhật ký ôn |
-| `knowledge_srs_replay(knowledge_id)`, `srs_replay(entries)` | SRS chuẩn phía máy chủ |
+| `knowledge_srs_replay(knowledge_id)`, `srs_replay(entries)` | SRS chuẩn phía máy chủ. WP1.1: phát lại bỏ lượt `test_data` khi mục cha là mục thật; kẹp 3650; kiểm thời điểm |
+| `ingest_entity_snapshots(…, 'knowledge', …)` | WP1.1 F-06: lấy `pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:'‖uid, 0))` ở đầu lô → giới hạn 20 000 mục/người dùng an toàn khi nhiều thiết bị đẩy đồng thời |
+| `v_knowledge_progress` | WP1.1 F-07: chỉ đếm mục `test_data = false` |
 | `export_my_data()`, `export_sections()`, `export_manifest()` | Có `knowledgeReviewLog` / `knowledge_review_log` |

@@ -72,5 +72,28 @@
       ["gggggg", 125, 250, 0, 6, "mastered"],
       ["agggg", 37, 230, 1, 4, "mastered"]
     ]
+  },
+  "srsLong": {
+    "_comment": "WP1.1 F-02: chuỗi dài (pattern lặp, n lượt cách nhau 1 ngày từ T0=1797386581000; xem tools/gen-srs-long-vectors.js) → [pattern, n, intervalDays, ease×100, lapses, streak, learningStatus, masteryLevel, dueAt]. Khoảng ôn bị kẹp ≤ maxIntervalDays.",
+    "maxIntervalDays": 3650,
+    "t0": 1797386581000,
+    "knowledgeId": "00000000-0000-4000-8000-0000000000ff",
+    "installId": "00000000-0000-4000-8000-00000000000a",
+    "cases": [
+      ["g",19,3650,250,0,19,"mastered",5,2114301781000],
+      ["g",20,3650,250,0,20,"mastered",5,2114388181000],
+      ["g",25,3650,250,0,25,"mastered",5,2114820181000],
+      ["g",100,3650,250,0,100,"mastered",5,2121300181000],
+      ["g",10000,3650,250,0,10000,"mastered",5,2976660181000],
+      ["gghga",100,1,130,20,0,"learning",0,1806026581000],
+      ["gghga",10000,1,130,2000,0,"learning",0,2661386581000],
+      ["ggggggggggh",25,3650,250,0,3,"mastered",4,2114820181000],
+      ["ggggggggggh",100,3650,250,0,1,"reviewing",2,2121300181000],
+      ["gggggggggggggggggggggggga",25,1,230,1,0,"learning",0,1799546581000],
+      ["gggggggggggggggggggggggga",10000,1,130,400,0,"learning",0,2661386581000],
+      ["hgggggggggg",100,3650,250,0,0,"reviewing",1,2121300181000],
+      ["agggggggggggggggggg",100,7,130,6,4,"reviewing",4,1806544981000],
+      ["ggggggggggggggggggggha",10000,60,130,454,12,"mastered",5,2666484181000]
+    ]
   }
 }

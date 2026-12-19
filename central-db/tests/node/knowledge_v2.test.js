@@ -104,7 +104,10 @@ test('M1: nâng cấp DB có dữ liệu 0.2 → 0.3 — checksum 10 migration c
     const other = await L.createUser(u);
     assert.equal(await L.asUser(u, other, async (q) => (await q.query('select count(*)::int n from eos.knowledge_review_log')).rows[0].n, { commit: false }), 0);
     const st = await L.asUser(u, uid, async (q) => (await q.query('select eos.sync_status($1) s', [device])).rows[0].s, { commit: false });
-    assert.equal(st.upgradeRecommended, true, 'thiết bị 1.2 được khuyến nghị nâng cấp');
+    // WP1.1 F-09: ngay sau G1 CHƯA có backend 0.2 / extension 0.4.0 → không được đề xuất nâng cấp.
+    assert.equal(st.upgradeRecommended, false, 'chưa có bản phát hành tương thích → không đề xuất nâng cấp');
+    assert.equal(st.recommendedExtensionVersion, null);
+    assert.equal((await u.query(`select value from eos.db_meta where key = 'extension_recommended_version'`)).rows[0].value, '', 'mặc định rỗng sau nâng cấp');
     assert.equal(st.capabilities.knowledgeSchema, '1.3.0');
   } finally { await u.end(); }
 });

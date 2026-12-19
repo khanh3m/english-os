@@ -186,6 +186,13 @@
       return x;
     };
 
+    // F-04: mục kiến thức mà máy chủ ĐÃ xoá (sổ entitySync: serverDeleted) không được nhập lại — dữ liệu đã xoá không tự xuất hiện lại.
+    const serverDeleted = new Set(
+      (await db.getAll('entitySync')).filter((r) => r && r.type === 'knowledge' && r.serverDeleted).map((r) => String(r.key))
+    );
+    counts.skippedDeleted = 0;
+    counts.reviewLogConflicts = 0;
+
     const simple = [
       ['sessions', 'sessionId', (s) => flag(s, testDataSessions.has(s.sessionId) || known.has(String(s.resultId)))],
       ['results', 'resultId', (r) => flag(r, known.has(String(r.resultId)))],
@@ -196,6 +203,10 @@
     ];
     for (const [store, key, prep] of simple) {
       for (const item of d[store]) {
+        if (store === 'knowledge' && serverDeleted.has(String(item[key]))) {
+          counts.skippedDeleted++;
+          continue;
+        }
         if (await db.get(store, item[key])) {
           counts.skipped++;
           continue;
@@ -204,26 +215,59 @@
         counts[store]++;
       }
     }
-    // Nhật ký ôn: chỉ-thêm, trùng reviewId → bỏ qua (không ghi đè).
+
+    // Nhật ký ôn (F-04, F-07) — kiểm TOÀN BỘ trước khi ghi (lỗi → không ghi gì):
+    //   • mục mồ côi (mục kiến thức không có trong file lẫn trên máy) → từ chối cả file;
+    //   • lượt ôn testData trên mục THẬT → từ chối cả file (không biến dữ liệu test thành thật, không âm thầm bỏ cờ);
+    //   • cùng reviewId + cùng nội dung → bỏ qua; khác nội dung (kể cả khác testData) → xung đột: GIỮ bản trên máy, đếm lại;
+    //   • lượt ôn của mục máy chủ đã xoá → bỏ qua cùng mục.
+    const RL = LAC.ReviewLog || require('../shared/reviewLog.js');
+    const kNew = new Map(ops.filter((o) => o.store === 'knowledge').map((o) => [o.value.knowledgeId, o.value]));
+    const parentOf = async (kid) => kNew.get(kid) || (await db.get('knowledge', kid));
+    const bad = [];
+    const logOps = [];
     for (const e of d.reviewLog || []) {
-      if (await db.get('reviewLog', e.reviewId)) {
-        counts.skipped++;
+      if (serverDeleted.has(String(e.knowledgeId))) {
+        counts.skippedDeleted++;
         continue;
       }
-      ops.push({ store: 'reviewLog', type: 'put', value: U.deepClone(e) });
-      counts.reviewLog++;
+      const parent = await parentOf(e.knowledgeId);
+      if (!parent) bad.push({ path: '/data/reviewLog', keyword: 'orphan_review_log', message: `lượt ôn ${e.reviewId} tham chiếu mục kiến thức không tồn tại` });
+      else if (e.testData && !parent.testData) {
+        bad.push({ path: '/data/reviewLog', keyword: 'review_test_data_mismatch', message: `lượt ôn dữ liệu thử ${e.reviewId} không được gắn vào mục học thật` });
+      }
+      if (bad.length >= 20) break;
+      if (bad.length) continue;
+      const prev = await db.get('reviewLog', e.reviewId);
+      if (prev) {
+        if (RL.sameContent(prev, e)) counts.skipped++;
+        else counts.reviewLogConflicts++;
+        continue;
+      }
+      logOps.push({ store: 'reviewLog', type: 'put', value: U.deepClone(e) });
     }
-    // srs là bản dẫn xuất: tính lại từ nhật ký (đã có + vừa nhập) cho các mục có lượt ôn mới.
-    const RL = LAC.ReviewLog || require('../shared/reviewLog.js');
-    const touched = [...new Set(ops.filter((o) => o.store === 'reviewLog').map((o) => o.value.knowledgeId))];
+    if (bad.length) {
+      const code = bad[0].keyword;
+      throw new ImportError(code, code === 'orphan_review_log' ? 'Có lượt ôn không thuộc mục kiến thức nào' : 'Lượt ôn dữ liệu thử gắn vào mục học thật', bad);
+    }
+    ops.push(...logOps);
+    counts.reviewLog = logOps.length;
+
+    // srs / learningStatus / mastery là bản DẪN XUẤT từ nhật ký: tính lại (đã có + vừa nhập) cho mọi mục vừa nhập và mọi mục có lượt
+    // ôn mới — cùng hàm với appendReview. Trạng thái 'archived' đặt tay (không có mục status_set trong nhật ký) được giữ nguyên.
+    const touched = new Set([...kNew.keys(), ...logOps.map((o) => o.value.knowledgeId)]);
+    const nowMs = Date.now();
     for (const kid of touched) {
       const op = ops.find((o) => o.store === 'knowledge' && o.value.knowledgeId === kid);
       const base = op ? op.value : await db.get('knowledge', kid);
       if (!base) continue;
-      const log = [...(await db.getAllByIndex('reviewLog', 'byKnowledge', kid)), ...ops.filter((o) => o.store === 'reviewLog' && o.value.knowledgeId === kid).map((o) => o.value)];
-      const next = { ...KM.upgrade(base), srs: RL.replay(log, kid).srs };
+      const up = KM.upgrade(base);
+      const log = [...(await db.getAllByIndex('reviewLog', 'byKnowledge', kid)), ...logOps.filter((o) => o.value.knowledgeId === kid).map((o) => o.value)];
+      const rp = RL.replay(log, kid, { parentTestData: !!up.testData });
+      const next = RL.applyToKnowledge(up, rp);
+      if (up.learningStatus === 'archived' && !log.some((e) => e.kind === 'status_set')) next.learningStatus = 'archived';
       if (op) op.value = next;
-      else ops.push({ store: 'knowledge', type: 'put', value: next });
+      else if (JSON.stringify(next) !== JSON.stringify(up)) ops.push({ store: 'knowledge', type: 'put', value: { ...next, updatedAt: Math.max(up.updatedAt || 0, nowMs) } });
     }
     const evs = d.events.slice().sort((a, b) => a.globalSeq - b.globalSeq);
     for (const e of evs) {

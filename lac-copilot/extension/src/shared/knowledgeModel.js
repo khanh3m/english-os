@@ -278,6 +278,17 @@
     return errs;
   }
 
+  /**
+   * Dạng chuẩn của provenance (F-05): bỏ khoá tuỳ chọn có giá trị null/undefined → "null" và "không gửi" là MỘT trạng thái.
+   * Máy chủ lưu cùng dạng (jsonb_strip_nulls) nên so sánh bất biến không từ chối nhầm, và băm đồng bộ không dao động.
+   */
+  function canonicalProvenance(p) {
+    if (!isObj(p)) return p == null ? null : p;
+    const out = {};
+    for (const [k, v] of Object.entries(p)) if (v !== null && v !== undefined) out[k] = v;
+    return out;
+  }
+
   // ------------------------------------------------------------------ nâng cấp 1.0–1.2 → 1.3
   /**
    * Bổ sung mặc định 1.3 (Architecture §9). KHÔNG xoá, KHÔNG đổi trường cũ; origin giữ nguyên; không bịa giá trị:
@@ -291,7 +302,7 @@
     out.senseKey = normalizeSenseKey(rec.senseKey);
     if (out.context === undefined) out.context = null;
     if (out.origin == null) out.origin = 'user';
-    if (out.provenance === undefined) out.provenance = null;
+    out.provenance = canonicalProvenance(out.provenance === undefined ? null : out.provenance);
     if (out.reviewState == null) out.reviewState = C.ReviewState.CONFIRMED;
     if (!C.LearningStatus.includes(out.learningStatus)) {
       const lvl = rec.mastery && Number.isFinite(rec.mastery.level) ? rec.mastery.level : 0;
@@ -306,6 +317,7 @@
   function isUpgraded(rec) {
     if (!isObj(rec) || rec.schemaVersion !== SCHEMA_V13) return false;
     for (const k of KEYS_V13_NEW) if (!(k in rec)) return false;
+    if (isObj(rec.provenance) && Object.values(rec.provenance).some((v) => v == null)) return false;
     return rec.normalizedKey === normalizeKey(rec.type, rec.title) && rec.senseKey === normalizeSenseKey(rec.senseKey);
   }
 
@@ -349,7 +361,7 @@
     compareVersion, atLeast13, isType, isV13Type, groupOf,
     baseKey, normalizeKey, legacyKey, normalizeSenseKey, senseKeyError, deriveSenseKey, itemKey, termKey,
     missingForReview, reviewReadiness, displayStatus,
-    contextError, provenanceError, fieldsError, validate,
+    contextError, provenanceError, canonicalProvenance, fieldsError, validate,
     upgrade, isUpgraded, toWire, toLegacy, mergePulled,
   };
   LAC.KnowledgeModel = KnowledgeModel;

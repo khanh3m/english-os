@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/*
+ * G1 — DIỄN TẬP KHÔI PHỤC bản sao lưu dữ liệu schema eos (WP1.1, F-03). Chạy trên máy CỦA PO (container cục bộ
+ * supabase/postgres:17 ở 127.0.0.1:54322), KHÔNG chạy trong phiên Claude: bản sao lưu dev chứa 1 bài luyện E7 thật.
+ *
+ *   node scripts/g1-restore-rehearsal.mjs --dump <eos_data.sql> [--snapshot <truoc_g1.json>] [--db eos_restore_rehearsal] [--keep]
+ *
+ * Đầu vào: bản dump DỮ LIỆU (plain SQL) của schema eos lấy từ english-os-dev TRƯỚC G1 — xem WP1_G1_MIGRATION_PLAN.md §1.4
+ * (pg_dump 17 hoặc `supabase db dump --data-only --schema eos`). Tuỳ chọn: JSON ảnh chụp toàn vẹn của remote (bước 3 của G1).
+ *
+ * Các bước (mọi thứ trên database MỚI, dùng-một-lần, tên eos_*; từ chối nếu database đã tồn tại):
+ *   1. Tạo DB, áp ĐÚNG 10 migration đã phát hành (trạng thái của dev trước G1).
+ *   2. Xoá dữ liệu khởi tạo của migration (db_meta…), nạp dump với session_replication_role = replica (không chạy trigger/FK —
+ *      giữ nguyên giá trị change_seq/revision như trên remote; auth.users không có trong dump).
+ *   3. Ảnh chụp toàn vẹn (scripts/sql/g1-integrity-snapshot.sql) → so với --snapshot nếu có: KHỚP = bản sao lưu khôi phục được.
+ *   4. Diễn tập G1 trên bản khôi phục: áp 0011, chụp lại → phải giống bước 3; parity khoá → 0 lệch.
+ * In kết quả JSON (chỉ số dòng/md5 — không có nội dung học tập). Mã thoát ≠ 0 nếu bất kỳ kiểm tra nào lệch.
+ * Không bao giờ: kết nối remote, ghi đè database có sẵn, commit dump. File dump để trong central-db/backups/ (đã .gitignore).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import * as db from './db.mjs';
+
+const require = createRequire(import.meta.url);
+const { Client } = require('pg');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ADMIN_URL = process.env.EOS_DB_ADMIN_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const CONTAINER = process.env.EOS_DOCKER_CONTAINER || 'eosdb';
+const LAST_RELEASED = '20261217000100';   // migration thứ 10 (đang có trên english-os-dev)
+const SNAP_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
+const PARITY_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8');
+
+function urlFor(name) {
+  const u = new URL(ADMIN_URL);
+  if (!['127.0.0.1', 'localhost', '::1'].includes(u.hostname)) throw new Error(`Từ chối: ${u.hostname} không phải máy chủ cục bộ.`);
+  u.pathname = '/' + name;
+  return u.toString();
+}
+async function q(name, sql) {
+  const c = new Client({ connectionString: urlFor(name) });
+  await c.connect();
+  try { return (await c.query(sql)).rows; } finally { await c.end(); }
+}
+/** So sâu hai giá trị JSON; trả danh sách đường dẫn lệch. */
+function diff(a, b, p = '') {
+  if (a === b) return [];
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].flatMap((k) => diff(a[k], b[k], p ? `${p}.${k}` : k));
+  }
+  return [p || '(gốc)'];
+}
+
+export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehearsal', keep = false, log = console.log } = {}) {
+  if (!/^eos_[a-z0-9_]{1,40}$/.test(name)) throw new Error(`Từ chối: "${name}" không phải database dùng-một-lần dạng eos_*.`);
+  if (!dump || !fs.existsSync(dump)) throw new Error('Thiếu --dump <file> (bản dump dữ liệu schema eos).');
+  if ((await q('postgres', `select 1 from pg_database where datname = '${name}'`)).length) {
+    throw new Error(`Từ chối: database "${name}" đã tồn tại. Không khôi phục đè lên database có sẵn (xoá tay nếu chắc chắn).`);
+  }
+  const quiet = { log: () => {} };
+  const out = { database: name, checks: [] };
+  const check = (n, ok, detail) => { out.checks.push({ name: n, ok: !!ok, ...(detail ? { detail } : {}) }); log(`${ok ? '✔' : '✖'} ${n}${detail ? '  ' + JSON.stringify(detail) : ''}`); };
+  try {
+    await db.resetDb(name, { migrateAll: false, ...quiet });
+    const n10 = await db.migrate(name, { to: LAST_RELEASED, ...quiet });
+    check('áp đúng 10 migration đã phát hành (trạng thái trước G1)', n10 === 10, { applied: n10 });
+    // Xoá dữ liệu khởi tạo của migration rồi nạp dump (giữ nguyên giá trị như remote).
+    await q(name, `do $$ declare t text; begin
+      for t in select format('%I.%I', schemaname, tablename) from pg_tables where schemaname = 'eos' loop execute 'truncate ' || t || ' cascade'; end loop; end $$`);
+    const sql = 'set session_replication_role = replica;\n' + fs.readFileSync(dump, 'utf8') + '\nreset session_replication_role;\n';
+    const r = spawnSync('docker', ['exec', '-i', CONTAINER, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', name],
+      { input: sql, maxBuffer: 1 << 30, encoding: 'utf8' });
+    check('nạp bản dump không lỗi', r.status === 0, r.status === 0 ? null : { stderr: String(r.stderr).slice(0, 400) });
+    if (r.status !== 0) return out;
+    const restored = (await q(name, SNAP_SQL))[0].g1_snapshot;
+    out.restoredSnapshot = restored;
+    check('có dữ liệu (db_meta khôi phục từ dump)', (await q(name, `select count(*)::int n from eos.db_meta`))[0].n > 0);
+    check('db_version khôi phục = 0.2.0', (await q(name, `select value from eos.db_meta where key = 'db_version'`))[0]?.value === '0.2.0');
+    if (snapshot) {
+      const d = diff(restored, snapshot);
+      check('ảnh chụp bản khôi phục KHỚP ảnh chụp remote trước G1', d.length === 0, d.length ? { lệch: d.slice(0, 20) } : null);
+    } else {
+      log('⚠ Không có --snapshot: chưa so được với remote (chỉ chứng minh dump nạp được).');
+    }
+    // Diễn tập G1 trên bản khôi phục.
+    const n11 = await db.migrate(name, quiet);
+    check('diễn tập: áp 0011 trên bản khôi phục', n11 === 1, { applied: n11 });
+    const after = (await q(name, SNAP_SQL))[0].g1_snapshot;
+    const d2 = diff(after, restored);
+    check('diễn tập: ảnh chụp sau 0011 = trước 0011', d2.length === 0, d2.length ? { lệch: d2.slice(0, 20) } : null);
+    const parity = (await q(name, PARITY_SQL))[0];
+    check('diễn tập: parity khoá JS ↔ SQL = 0 lệch', Number(parity.mismatches) === 0, { mismatches: Number(parity.mismatches) });
+    return out;
+  } finally {
+    out.ok = out.checks.length > 0 && out.checks.every((c) => c.ok);
+    if (!keep) await q('postgres', `drop database if exists ${name} with (force)`).catch(() => {});
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
+  const snapFile = arg('snapshot');
+  rehearse({ dump: arg('dump') && path.resolve(arg('dump')), snapshot: snapFile ? JSON.parse(fs.readFileSync(snapFile, 'utf8')) : null,
+             name: arg('db') || 'eos_restore_rehearsal', keep: process.argv.includes('--keep') })
+    .then((o) => { console.log(JSON.stringify({ ok: o.ok, checks: o.checks }, null, 2)); process.exit(o.ok ? 0 : 1); })
+    .catch((e) => { console.error('✖ ' + e.message); process.exit(1); });
+}

@@ -2,6 +2,19 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### WP1.1 — Remediation (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0)
+- **F-02** `reviewLog.js`: `MAX_INTERVAL_DAYS = 3650` (`KnowledgeLimits.maxIntervalDays`, đồng nhất SQL) áp cho good/hard sau phép tính
+  số an toàn; vector dài 19/20/25/100/10 000 lượt dùng chung với SQL (`tools/gen-srs-long-vectors.js`).
+- **F-04** `jsonExport.importBundle`: từ chối cả file nếu có reviewLog mồ côi (`orphan_review_log`) hoặc lượt test trên mục thật
+  (`review_test_data_mismatch`); bỏ qua mục/nhật ký đã có bia mộ máy chủ; nhập lặp lại không nhân bản; cùng reviewId khác nội dung →
+  giữ bản trên máy (`reviewLogConflicts`); tính lại `srs`/`learningStatus`/`mastery` bằng `ReviewLog.replay` (giữ `archived`); một giao dịch.
+- **F-05** `knowledgeModel.canonicalProvenance`: khoá giá trị null ≡ vắng mặt; `upgrade` chuẩn hoá (idempotent).
+- **F-07** `testData` thuộc nội dung lượt ôn (`CONTENT_KEYS`); `replay(…, {parentTestData})` bỏ lượt test cho mục thật;
+  `appendReview` truyền cờ của mục cha.
+- **F-10** (chỉ test) `tests/helpers/e2e.js`: máy chủ HTTPS dự phòng cục bộ cho study4.com (chứng chỉ tự ký lúc chạy) phục vụ cùng mock
+  khi Playwright/Chromium không chặn được request đích của redirect (tái hiện: playwright 1.59.1 + Chrome 147). Không đổi mã extension.
+- Test: `tests/unit/wp1_1Remediation.test.js` (14). Tổng: unit 224, DOM 27, E2E 40 = 291.
+
 Schema dữ liệu client **1.3.0**, IndexedDB **v3**. Chỉ kiểm thử cục bộ (unit + DOM + E2E Chromium + tích hợp với stack backend/DB local có
 migration 0011). **Không phát hành trước backend 0.2 (WP4)** — xem `../docs/phase6/WP1_COMPATIBILITY_MATRIX.md`. Chưa có UI cho loại mới (WP3).
 Chưa kiểm thử trên STUDY4 thật.

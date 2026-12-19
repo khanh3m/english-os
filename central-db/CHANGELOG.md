@@ -2,6 +2,21 @@
 
 ## 0.3.0 — 2026-12-19 (Phase 6B WP1, chỉ cục bộ — CHƯA áp lên Supabase; chờ PO duyệt G1)
 
+### WP1.1 — Remediation & Security Hardening (2026-12-19; 0011 sửa trực tiếp vì CHƯA áp ở đâu ngoài local)
+SHA-256 mới của 0011: `ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff` (thay `87c55eba…6c7dc`). 10 migration cũ không đổi.
+- **F-01** trigger chỉ-thêm thành SECURITY DEFINER; ngoại lệ hẹp nhiều điều kiện cho `ON DELETE SET NULL (source_device_id)` → xoá
+  thiết bị / tài khoản / `auth.users` chạy được, mọi UPDATE nội dung vẫn bị chặn.
+- **F-02** `srs_replay`: `bigint` + kẹp 3650; thời điểm ngoài [2000, 2100] → `eos:invalid_review_time`; `db_meta.srs_max_interval_days`.
+- **F-05** provenance lưu `jsonb_strip_nulls`; so sánh bất biến trên dạng chuẩn.
+- **F-06** khoá tư vấn theo người dùng ở đầu lô kiến thức (giới hạn 20 000 an toàn đồng thời nhiều thiết bị).
+- **F-07** `testData` trong `content_hash`; `test_data_mismatch`; phát lại bỏ lượt test cho mục thật; `v_knowledge_progress` bỏ mục test.
+- **F-09** `sync_status.upgradeRecommended` chỉ khi `db_meta.extension_recommended_version` (mặc định `''`) có giá trị và thiết bị cũ hơn;
+  thêm `recommendedExtensionVersion`.
+- **F-03** `scripts/remote.mjs`: `verifyChecks(r, {stage})` (`pre-5b`|`post-5b`, mặc định post-5b), `verify --stage`; thêm kiểm
+  CREATEDB/REPLICATION/quyền CREATE + CONNECT trên database. Mới: `scripts/g1-restore-rehearsal.mjs` (diễn tập khôi phục dump trước G1).
+- Test: `080_wp1_1_remediation.test.sql` (50), `wp1_1_probes` (13), `wp1_1_concurrency` (5), `g1_restore_rehearsal` (3); 070 và M1 cập
+  nhật theo F-02/F-09 → 322 pgTAP + 64 Node.
+
 Migration tiến duy nhất `20261218000100_knowledge_bank_v2.sql` (một giao dịch); 10 migration của 0.2.0 không đổi (runner kiểm checksum).
 
 ### Thêm

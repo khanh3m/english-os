@@ -1322,15 +1322,9 @@
       } catch (e) {
         throw new TrackerError(e.code || 'invalid_review');
       }
-      const rp = ReviewLog.replay([...existing, made.entry], knowledgeId);
-      const level = rp.masteryLevel;
-      const next = {
-        ...k,
-        srs: rp.srs,
-        learningStatus: rp.learningStatus,
-        mastery: { ...k.mastery, level, label: (C.MasteryLevel.find((m) => m.level === level) || {}).label, reviewCount: rp.srs ? rp.srs.reviewCount : k.mastery.reviewCount || 0, lastReviewedAt: rp.srs ? rp.srs.lastReviewedAt : k.mastery.lastReviewedAt || null },
-        updatedAt: now,
-      };
+      // Lượt ôn mang cờ testData của mục cha (F-07): mục thật không bao giờ nhận lượt ôn test và ngược lại.
+      const rp = ReviewLog.replay([...existing, made.entry], knowledgeId, { parentTestData: !!k.testData });
+      const next = { ...ReviewLog.applyToKnowledge(k, rp), updatedAt: now };
       await this.db.write([
         { store: 'reviewLog', type: 'add', value: made.entry },
         { store: 'meta', type: 'put', value: { ...cur, key: 'reviewLog', lastReviewedAt: made.cursor.lastReviewedAt, lastSeq: made.cursor.lastSeq } },

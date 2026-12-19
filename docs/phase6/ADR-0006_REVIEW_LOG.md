@@ -28,7 +28,7 @@ Khi thiết kế WP1, nhóm phát hiện cách làm này có 4 vấn đề:
 3. **Idempotent theo `(user_id, review_id)`.** Khi máy chủ nhận lại một mục đã có:
    - Cùng nội dung → trả `duplicate`.
    - Khác nội dung → trả `review_conflict` và **không ghi đè**.
-   - Nội dung được so bằng `content_hash` tính trên các trường `reviewId, knowledgeId, kind, grade, status, reviewedAt, installId, clientSeq`.
+   - Nội dung được so bằng `content_hash` tính trên các trường `reviewId, knowledgeId, kind, grade, status, reviewedAt, installId, clientSeq, testData` (WP1.1 F-07 thêm `testData`: đổi cờ theo bất kỳ chiều nào là xung đột, không âm thầm bỏ cờ).
 4. **Thứ tự toàn phần xác định:** sắp theo `(effectiveAt ?? reviewedAt, installId, clientSeq, reviewId)`, so chuỗi theo điểm mã (tương đương `COLLATE "C"`).
    - `installId` là uuid ngẫu nhiên của mỗi bản cài, không phải định danh phần cứng.
    - `reviewedAt` được ép tăng đơn điệu trong cùng một bản cài. Vì vậy đồng hồ chạy lùi không đảo được thứ tự.
@@ -39,8 +39,13 @@ Khi thiết kế WP1, nhóm phát hiện cách làm này có 4 vấn đề:
 6. **Bia mộ thắng.** Xoá mục kiến thức sẽ xoá nhật ký của mục đó (FK `on delete cascade`). Lượt ôn gửi đến muộn cho mục đã xoá bị từ chối với lý do `deleted_on_server`.
 7. **SRS là trạng thái dẫn xuất**, không phải nguồn sự thật. Thuật toán phát lại dùng số nguyên, với ease nhân 100:
    - **again:** interval 1; lapses + 1; ease − 20 (tối thiểu 130); streak 0.
-   - **hard:** interval = `max(1, ⌊(max(iv,1)·120+50)/100⌋)`; streak 0.
-   - **good:** interval 0 → 1, 1 → 3, còn lại `⌊(iv·ease+50)/100⌋`; streak + 1.
+   - **hard:** interval = `min(3650, max(1, ⌊(max(iv,1)·120+50)/100⌋))`; streak 0.
+   - **good:** interval 0 → 1, 1 → 3, còn lại `min(3650, ⌊(iv·ease+50)/100⌋)`; streak + 1.
+   - (WP1.1 F-02) Phép nhân tính bằng số an toàn (`bigint` ở SQL; số nguyên JS < 2^53) **trước** khi kẹp `MAX_INTERVAL_DAYS = 3650`
+     (`KnowledgeLimits.maxIntervalDays` = `db_meta.srs_max_interval_days`). Thời điểm ngoài [2000, 2100] bị loại (JS) / báo lỗi (SQL).
+     Kiểm bằng vector dài 19/20/25/100/10 000 lượt (good/hard/again hỗn hợp) dùng chung JS ↔ SQL.
+   - (WP1.1 F-07) Lượt `testData = true` không bao giờ được phát lại cho mục học thật; máy chủ từ chối gắn chúng vào mục thật
+     (`test_data_mismatch`); `v_knowledge_progress` bỏ mục test.
    - Một lượt chấm điểm xoá trạng thái đặt tay, **trừ** `archived`.
    - `learningStatus`:
      - trạng thái đặt tay, nếu có;
@@ -49,7 +54,14 @@ Khi thiết kế WP1, nhóm phát hiện cách làm này có 4 vấn đề:
      - `reviewing` nếu iv ≥ 7;
      - còn lại `learning`.
    - JS (`ReviewLog.replay`) và SQL (`eos.srs_replay`) cho cùng kết quả. Điều này được kiểm bằng bảng vector chung và bằng mô phỏng 60 lượt trên 2 thiết bị.
-8. **Giới hạn:** tối đa 10.000 mục nhật ký cho mỗi mục kiến thức (`review_log_full`). Bảng nhật ký có trigger cấm `UPDATE`, kể cả với service_role.
+8. **Giới hạn:** tối đa 10.000 mục nhật ký cho mỗi mục kiến thức (`review_log_full`); tối đa 20.000 mục kiến thức/người dùng, an toàn
+   đồng thời nhờ khoá tư vấn theo người dùng lấy ở đầu mỗi lô kiến thức (WP1.1 F-06). Bảng nhật ký có trigger cấm `UPDATE`, kể cả với
+   service_role và chủ DB.
+9. **Bất biến vs. xoá (WP1.1 F-01).** FK `source_device_id` là `ON DELETE SET NULL` để xoá thiết bị không xoá lịch sử ôn. Trigger
+   chỉ-thêm (SECURITY DEFINER, `search_path = ''`) cho phép **duy nhất** UPDATE đó khi đồng thời: đang trong hành động RI
+   (`pg_trigger_depth() > 1`), chỉ `source_device_id` đổi từ giá trị sang NULL, mọi cột khác giữ nguyên, và thiết bị đã không còn
+   tồn tại. Không tắt trigger, không cấp UPDATE, không dựa riêng vào `pg_trigger_depth`. Xoá tài khoản / `auth.users` / thiết bị đều chạy được;
+   mọi thử sửa nội dung (kể cả ở độ sâu trigger > 1 hay khi thiết bị còn tồn tại) vẫn bị chặn.
 
 ## Hệ quả
 

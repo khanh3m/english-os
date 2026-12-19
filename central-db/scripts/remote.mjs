@@ -4,7 +4,7 @@
 //   node scripts/remote.mjs preflight            # chỉ đọc: xác minh dự án + database + lịch sử migration
 //   node scripts/remote.mjs status               # chỉ đọc: so sánh file migration với lịch sử trên máy chủ
 //   node scripts/remote.mjs apply --confirm <ref> [--to <version>]   # GHI: chỉ chạy khi người dùng đã phê duyệt
-//   node scripts/remote.mjs verify               # chỉ đọc: kiểm tra sau khi áp (REMOTE_MIGRATION_PLAN §5)
+//   node scripts/remote.mjs verify [--stage pre-5b|post-5b]   # chỉ đọc: kiểm tra sau khi áp (mặc định post-5b = trạng thái dev hiện tại)
 //
 // Xác thực: KHÔNG đọc/ghi/in token. Trong Claude Code Cloud, proxy mạng tự gắn PAT đã lưu cho api.supabase.com
 // (giá trị "proxy-injected" bên dưới chỉ là chỗ giữ, proxy ghi đè header). Ngoài cloud, đặt SUPABASE_ACCESS_TOKEN.
@@ -220,9 +220,8 @@ async function apply(confirm, to) {
   console.log(`Đã áp ${todo.length} migration.`);
 }
 
-async function verify() {
-  await checkProject();
-  const [r] = await ro(`select
+// Truy vấn verify (chỉ đọc). Xuất ra để test chạy được trên DB cục bộ mà không cần mạng.
+export const VERIFY_SQL = `select
       (select value from eos.db_meta where key = 'db_version') as db_version,
       (select count(*) from pg_catalog.pg_tables where schemaname = 'eos')::int as tables,
       (select count(*) from pg_catalog.pg_tables where schemaname = 'eos' and not rowsecurity)::int as tables_without_rls,
@@ -240,12 +239,54 @@ async function verify() {
          pg_catalog.has_table_privilege('anon', c.oid, 'SELECT'))::int as anon_select_tables,
       (select count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
          where n.nspname = 'eos' and p.prosecdef and not ('search_path=""' = any(coalesce(p.proconfig, '{}'))))::int as definer_without_empty_search_path,
-      (select pg_catalog.json_build_object('login', rolcanlogin, 'inherit', rolinherit, 'super', rolsuper, 'bypassrls', rolbypassrls, 'createrole', rolcreaterole)
+      (select pg_catalog.json_build_object('login', rolcanlogin, 'inherit', rolinherit, 'super', rolsuper, 'bypassrls', rolbypassrls,
+              'createrole', rolcreaterole, 'createdb', rolcreatedb, 'replication', rolreplication,
+              'db_create', pg_catalog.has_database_privilege('eos_api', pg_catalog.current_database(), 'CREATE'),
+              'db_connect', pg_catalog.has_database_privilege('eos_api', pg_catalog.current_database(), 'CONNECT'))
          from pg_catalog.pg_roles where rolname = 'eos_api') as eos_api,
       (select pg_catalog.json_agg(r.rolname order by r.rolname) from pg_catalog.pg_auth_members m join pg_catalog.pg_roles r on r.oid = m.roleid
          join pg_catalog.pg_roles u on u.oid = m.member where u.rolname = 'eos_api') as eos_api_member_of,
       (select count(*) from supabase_migrations.schema_migrations where version like '2026121%')::int as history_rows,
-      (select count(*) from supabase_migrations.eos_migration_checksums)::int as checksum_rows`);
+      (select count(*) from supabase_migrations.eos_migration_checksums)::int as checksum_rows`;
+
+// Giai đoạn vai trò eos_api (WP1.1 F-03):
+//   pre-5b : ngay sau khi áp migration, TRƯỚC bước đặt mật khẩu → NOLOGIN.
+//   post-5b: sau Phase 5B (người dùng đã đặt mật khẩu, backend kết nối bằng eos_api) → LOGIN + CONNECT. Đây là trạng thái
+//            hiện tại của english-os-dev và là mặc định (G1 chạy trên trạng thái này).
+// Mọi giai đoạn: NOINHERIT, không SUPERUSER/BYPASSRLS/CREATEROLE/CREATEDB/REPLICATION, không quyền CREATE trên database,
+// chỉ là thành viên của authenticated. Không có ngoại lệ nào được nới cho giai đoạn nào.
+export const VERIFY_STAGES = ['pre-5b', 'post-5b'];
+export function verifyChecks(r, { stage = 'post-5b' } = {}) {
+  if (!VERIFY_STAGES.includes(stage)) throw new Error(`stage không hợp lệ: ${stage} (dùng ${VERIFY_STAGES.join(' | ')})`);
+  const exp = EXPECTED_BY_MIGRATIONS[r.history_rows] || { dbVersion: '?', tables: -1 };
+  const a = r.eos_api && typeof r.eos_api === 'object' ? r.eos_api : null;
+  const role = JSON.stringify(r.eos_api);
+  const list = [
+    ['số migration đã áp là trạng thái đã biết (10 hoặc 11)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
+    [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
+    [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],
+    ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],
+    ['anon không có USAGE trên eos', r.anon_usage === false, r.anon_usage],
+    ['anon không SELECT được bảng/view nào', r.anon_select_tables === 0, r.anon_select_tables],
+    ['authenticated không ghi trực tiếp bảng/view nào', r.authenticated_direct_write_tables === 0, r.authenticated_direct_write_tables],
+    ['mọi hàm SECURITY DEFINER có search_path rỗng', r.definer_without_empty_search_path === 0, r.definer_without_empty_search_path],
+    ['vai trò eos_api tồn tại', !!a, role],
+    stage === 'pre-5b'
+      ? ['eos_api NOLOGIN (pre-5b: trước bước đặt mật khẩu)', !!a && a.login === false, role]
+      : ['eos_api LOGIN + CONNECT (post-5b: backend đã dùng vai trò này)', !!a && a.login === true && a.db_connect === true, role],
+    ['eos_api NOINHERIT', !!a && a.inherit === false, role],
+    ['eos_api không SUPERUSER/BYPASSRLS/CREATEROLE', !!a && a.super === false && a.bypassrls === false && a.createrole === false, role],
+    ['eos_api không CREATEDB/REPLICATION', !!a && a.createdb === false && a.replication === false, role],
+    ['eos_api không có quyền CREATE trên database', !!a && a.db_create === false, role],
+    ['eos_api chỉ là thành viên authenticated', JSON.stringify(r.eos_api_member_of) === '["authenticated"]', JSON.stringify(r.eos_api_member_of)],
+    ['số dòng checksum = số dòng lịch sử', r.checksum_rows === r.history_rows, r.checksum_rows],
+  ];
+  return list.map(([name, ok, value]) => ({ name, ok: !!ok, value }));
+}
+
+async function verify(stage) {
+  await checkProject();
+  const [r] = await ro(VERIFY_SQL);
   // Cấu hình Data API cần quyền đọc "project settings/API" của token. Token chỉ có quyền Database → không đọc được:
   // khi đó ghi nhận "cần xác nhận tay" (Dashboard → Project Settings → Data API → Exposed schemas), KHÔNG coi là đạt.
   let pg = null;
@@ -255,27 +296,14 @@ async function verify() {
     if (e.status !== 401 && e.status !== 403) throw e;
   }
   const exposed = pg ? String(pg.db_schema || '').split(',').map((s) => s.trim()) : null;
-  const exp = EXPECTED_BY_MIGRATIONS[r.history_rows] || { dbVersion: '?', tables: -1 };
   const local = listMigrations().length;
+  console.log(`Giai đoạn kiểm: ${stage}`);
   console.log(`Remote đã áp ${r.history_rows} migration; repo có ${local}.${r.history_rows < local ? ' (remote CHƯA áp migration mới nhất — cần phê duyệt riêng)' : ''}`);
-  const checks = [
-    ['số migration đã áp là trạng thái đã biết (10 hoặc 11)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
-    [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
-    [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],
-    ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],
-    ['anon không có USAGE trên eos', r.anon_usage === false, r.anon_usage],
-    ['anon không SELECT được bảng/view nào', r.anon_select_tables === 0, r.anon_select_tables],
-    ['authenticated không ghi trực tiếp bảng/view nào', r.authenticated_direct_write_tables === 0, r.authenticated_direct_write_tables],
-    ['mọi hàm SECURITY DEFINER có search_path rỗng', r.definer_without_empty_search_path === 0, r.definer_without_empty_search_path],
-    ['eos_api NOLOGIN NOINHERIT (trước bước đặt mật khẩu)', r.eos_api && r.eos_api.login === false && r.eos_api.inherit === false, JSON.stringify(r.eos_api)],
-    ['eos_api không super/bypassrls/createrole', r.eos_api && !r.eos_api.super && !r.eos_api.bypassrls && !r.eos_api.createrole, JSON.stringify(r.eos_api)],
-    ['eos_api chỉ là thành viên authenticated', JSON.stringify(r.eos_api_member_of) === '["authenticated"]', JSON.stringify(r.eos_api_member_of)],
-    ['số dòng checksum = số dòng lịch sử', r.checksum_rows === r.history_rows, r.checksum_rows],
-  ];
+  const checks = verifyChecks(r, { stage });
   let fail = 0;
-  for (const [name, ok, val] of checks) {
+  for (const { name, ok, value } of checks) {
     if (!ok) fail++;
-    console.log(`${ok ? '✔' : '✖'} ${name}  (${val})`);
+    console.log(`${ok ? '✔' : '✖'} ${name}  (${value})`);
   }
   if (exposed) {
     const ok = !exposed.includes('eos');
@@ -296,7 +324,8 @@ const arg = (k) => {
   return i >= 0 ? rest[i + 1] : null;
 };
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const run = { preflight, status, verify, apply: () => apply(arg('--confirm'), arg('--to')) }[cmd];
-  if (!run) die('Dùng: preflight | status | verify | apply --confirm <ref> [--to <version>]', 2);
+  const run = { preflight, status, verify: () => verify(arg('--stage') || 'post-5b'), apply: () => apply(arg('--confirm'), arg('--to')) }[cmd];
+  if (!run) die('Dùng: preflight | status | verify [--stage pre-5b|post-5b] | apply --confirm <ref> [--to <version>]', 2);
+  if (cmd === 'verify' && !VERIFY_STAGES.includes(arg('--stage') || 'post-5b')) die(`--stage phải là ${VERIFY_STAGES.join(' | ')}`, 2);
   run().catch((e) => die(e.message));
 }

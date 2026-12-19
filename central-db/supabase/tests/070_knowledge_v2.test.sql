@@ -154,7 +154,8 @@ select ok(eos.get_entity('knowledge', pg_temp.v('ki')) is null and eos.get_entit
           'get_entity: client cũ không thấy loại mới; client 1.3 thấy');
 select is(eos.sync_status(pg_temp.v('dev')::uuid) -> 'capabilities',
           '{"knowledgeSchema":"1.3.0","reviewLog":true,"knowledgePull":"legacy_1_2"}'::jsonb, 'capabilities báo cho client 1.3');
-select ok((eos.sync_status(pg_temp.v('dev')::uuid) ->> 'upgradeRecommended')::boolean, 'thiết bị schema 1.2 → upgradeRecommended');
+select ok(not (eos.sync_status(pg_temp.v('dev')::uuid) ->> 'upgradeRecommended')::boolean,
+          'thiết bị 1.2: CHƯA có bản phát hành tương thích → không khuyến nghị nâng cấp (WP1.1 F-09; trường hợp có bản phát hành: 080)');
 select is(eos.touch_device(pg_temp.v('dev')::uuid, '0.4.0', '1.3.0') ->> 'schemaVersion', '1.3.0', 'touch_device cập nhật phiên bản thiết bị');
 select ok(not (eos.sync_status(pg_temp.v('dev')::uuid) ->> 'upgradeRecommended')::boolean, 'sau khi nâng cấp → không còn khuyến nghị');
 
@@ -185,10 +186,11 @@ select eos_test.as_service();
 select throws_ok($$ update eos.knowledge_review_log set grade = 'again' $$, '42501', 'eos:review_log_append_only',
                  'nhật ký bất biến: kể cả service_role cũng không UPDATE được');
 select eos_test.login(pg_temp.v('a')::uuid);
-select is(eos.srs_replay('[{"reviewId":"b","kind":"graded","grade":"again","reviewedAt":2,"installId":"x","clientSeq":2},
-                           {"reviewId":"a","kind":"graded","grade":"good","reviewedAt":1,"installId":"x","clientSeq":1}]'::jsonb),
-          eos.srs_replay('[{"reviewId":"a","kind":"graded","grade":"good","reviewedAt":1,"installId":"x","clientSeq":1},
-                           {"reviewId":"b","kind":"graded","grade":"again","reviewedAt":2,"installId":"x","clientSeq":2}]'::jsonb),
+-- WP1.1 F-02: thời điểm phải là ms hợp lệ (2000–2100); trước đây test dùng 1 và 2.
+select is(eos.srs_replay('[{"reviewId":"b","kind":"graded","grade":"again","reviewedAt":1800000000002,"installId":"x","clientSeq":2},
+                           {"reviewId":"a","kind":"graded","grade":"good","reviewedAt":1800000000001,"installId":"x","clientSeq":1}]'::jsonb),
+          eos.srs_replay('[{"reviewId":"a","kind":"graded","grade":"good","reviewedAt":1800000000001,"installId":"x","clientSeq":1},
+                           {"reviewId":"b","kind":"graded","grade":"again","reviewedAt":1800000000002,"installId":"x","clientSeq":2}]'::jsonb),
           'phát lại không phụ thuộc thứ tự nhận');
 
 -- ------------------------------------------------------------------ L7 RLS / đồng ý / xoá / xuất

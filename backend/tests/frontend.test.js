@@ -17,7 +17,8 @@ const V37 = path.join(REPO, 'english-os-v3.7-connected-lac.html');
 const SHOTS = path.join(REPO, 'docs', 'phase5', 'screenshots');
 const requireExt = createRequire(path.join(REPO, 'lac-copilot', 'package.json'));
 const { backend, page: pageGen, EXAM_DET, IDBFactory } = requireExt('./tests/helpers/env.js');
-const { chromium } = createRequire(import.meta.url)('playwright');
+// F-08: backend không khai báo playwright — dùng bản của lac-copilot (cùng phiên bản đã khoá trong lac-copilot/package-lock.json).
+const { chromium } = requireExt('playwright');
 
 let g, web, browser;
 test.before(async () => {

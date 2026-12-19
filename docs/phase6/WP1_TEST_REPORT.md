@@ -1,5 +1,7 @@
 # WP1 — Báo cáo kiểm thử
 
+> **Cập nhật WP1.1 (2026-12-19):** Số liệu trong file này là ảnh chụp tại commit `decfbc8`: 653 test. Sau nghiệm thu lần 1 của Antigravity (PO NO-GO G1), WP1.1 sửa F-01…F-10. Bộ test hiện là **739 test**: extension 291, pgTAP 322, Node 64, backend 55, smoke 7. Kết quả, bằng chứng trước/sau và closure matrix nằm ở `WP1_1_REMEDIATION_REPORT.md`.
+
 Toàn bộ số liệu dưới đây là kết quả **đã chạy thật** trong container của phiên làm việc, trên nhánh `feature/phase6b-wp1`.
 
 **Môi trường**

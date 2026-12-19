@@ -7,8 +7,8 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 |---|---|---|
 | `english-os-v3.6-animated-lac.html` | Ứng dụng baseline (V3.6) | **Không sửa, không thay thế.** SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89` |
 | `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
-| `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.4.0** trên nhánh `feature/phase6b-wp1` (schema dữ liệu client 1.3.0; IndexedDB v3; **chưa phát hành** — chỉ sau backend 0.2). Bản đang cài/đã kiểm trên dev: **v0.3.1** (schema 1.2.0; IndexedDB v2) | Phase 6B WP1 — Knowledge 1.3 + nhật ký ôn (chờ nghiệm thu). Phase 5 — auth/đồng ý/đồng bộ lô bền; v0.3.1 sửa QA-01 (date-time) + QA-02 (làm sạch chẩn đoán). Đồng bộ đầu-cuối bằng **dữ liệu tổng hợp** trên dev đã đạt (S1–S9, 2026-12-17); E7–E9 trên STUDY4 thật (1 bài luyện do Computer Use thao tác, không phải việc học thật) đạt trên dev |
-| `central-db/` | ENGLISH OS Central Database **v0.3.0** trên nhánh `feature/phase6b-wp1` (11 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, **chỉ test local**, chưa áp remote — chờ G1). Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
+| `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.4.0** trên nhánh `feature/phase6b-wp1` (schema dữ liệu client 1.3.0; IndexedDB v3; **chưa phát hành** — chỉ sau backend 0.2). Bản đang cài/đã kiểm trên dev: **v0.3.1** (schema 1.2.0; IndexedDB v2) | Phase 6B WP1 + WP1.1 (sửa F-01…F-10 sau nghiệm thu Antigravity lần 1) — Knowledge 1.3 + nhật ký ôn (chờ Antigravity nghiệm thu lần 2). Phase 5 — auth/đồng ý/đồng bộ lô bền; v0.3.1 sửa QA-01 (date-time) + QA-02 (làm sạch chẩn đoán). Đồng bộ đầu-cuối bằng **dữ liệu tổng hợp** trên dev đã đạt (S1–S9, 2026-12-17); E7–E9 trên STUDY4 thật (1 bài luyện do Computer Use thao tác, không phải việc học thật) đạt trên dev |
+| `central-db/` | ENGLISH OS Central Database **v0.3.0** trên nhánh `feature/phase6b-wp1` (11 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff`, **chỉ test local**, chưa áp remote — chờ G1). Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
 | `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); đầu-cuối với dữ liệu tổng hợp đạt; chưa với dữ liệu thật |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
 | `docs/phase5/` | Tài liệu Phase 5 (kiến trúc, API, xác thực, đồng bộ, bảo mật, test, checklist) | |
@@ -21,7 +21,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - Phase 5B (nhánh `feature/phase5b-supabase-cloud`): công cụ `central-db/scripts/remote.mjs` (preflight/status/verify chỉ đọc; `apply` cần
   `--confirm <ref>` và phê duyệt); `backend/scripts/remote-deploy.mjs` (check/smoke chỉ đọc; `deploy --confirm <ref>` cần phê duyệt). Nhật ký: `docs/phase5/PHASE5B_CLOUD_INTEGRATION_REPORT.md`. PAT do proxy gắn, không có trong repo/env.
 - Phase 6: 6A (discovery), WP0, WP-UX V2 đã được PO nghiệm thu. **6B WP1** (nhánh `feature/phase6b-wp1`): mô hình Knowledge 1.3, nhật ký ôn,
-  migration 0011 — hoàn thành ở mức local, chờ PO nghiệm thu + Codex kiểm thử; áp 0011 lên dev cần PO duyệt **G1** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`).
+  migration 0011 — hoàn thành ở mức local. Antigravity nghiệm thu lần 1: PO **NO-GO** G1 tại `decfbc8`; **WP1.1** (`docs/phase6/WP1_1_REMEDIATION_REPORT.md`) sửa F-01…F-10 ở mức local, chờ Antigravity nghiệm thu lần 2; áp 0011 lên dev cần PO duyệt **G1** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`) và một PAT mới quyền tối thiểu, thời hạn ngắn, thu hồi sau G1.
   Thứ tự phát hành bắt buộc: DB 0.3 → backend 0.2 (WP4) → extension 0.4.0. Không làm WP2 trở đi khi chưa có yêu cầu.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
@@ -54,9 +54,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && npm test` (277 = 210 unit + 27 DOM + 40 E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (272 pgTAP + 43 Node).
-- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (54, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
+- Extension: `cd lac-copilot && npm test` (291 = 224 unit + 27 DOM + 40 E2E Playwright; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (322 pgTAP + 64 Node; test Node tự tạo DB `eos_*` riêng).
+- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (55, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.
 

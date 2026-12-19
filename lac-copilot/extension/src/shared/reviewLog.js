@@ -18,6 +18,9 @@
  *   again: interval = 1, lapses+1, ease −0,20 (tối thiểu 1,30), streak = 0
  *   hard : interval = max(1, round(max(interval,1) × 1,2)), streak = 0
  *   good : interval = 0→1, 1→3, còn lại round(interval × ease); streak+1
+ *   Mọi khoảng bị kẹp ≤ MAX_INTERVAL_DAYS (3650 ngày, đồng nhất SQL) — tính bằng số an toàn TRƯỚC khi kẹp (F-02).
+ *   testData: là NỘI DUNG bất biến của mục (đổi cờ trên cùng reviewId = xung đột, không âm thầm bỏ cờ). Lượt ôn testData không bao
+ *   giờ ảnh hưởng SRS/trạng thái của mục học thật (replay với parentTestData = false bỏ qua chúng) (F-07).
  *   status_set: đặt trạng thái thủ công; lượt chấm điểm sau đó xoá trạng thái thủ công (sự kiện sau thắng), trừ 'archived'.
  */
 (function (root) {
@@ -29,11 +32,13 @@
   const SKEW_MS = 5 * 60000;
   const EASE0 = 250; // ease × 100
   const EASE_MIN = 130;
+  const MAX_INTERVAL_DAYS = (C && C.KnowledgeLimits && C.KnowledgeLimits.maxIntervalDays) || 3650;
+  const capIv = (x) => Math.min(MAX_INTERVAL_DAYS, x);
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const isMs = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 946684800000 && v <= 4102444800000;
   const ENTRY_KEYS = ['reviewId', 'knowledgeId', 'kind', 'grade', 'status', 'reviewedAt', 'installId', 'clientSeq', 'effectiveAt', 'clockSkew', 'schemaVersion', 'createdAt', 'testData'];
   /** Trường NỘI DUNG (bất biến) — dùng phát hiện trùng / xung đột. effectiveAt/clockSkew do máy chủ gán nên không tính. */
-  const CONTENT_KEYS = ['reviewId', 'knowledgeId', 'kind', 'grade', 'status', 'reviewedAt', 'installId', 'clientSeq'];
+  const CONTENT_KEYS = ['reviewId', 'knowledgeId', 'kind', 'grade', 'status', 'reviewedAt', 'installId', 'clientSeq', 'testData'];
 
   /** Kiểm tra một mục; trả mã lỗi hoặc null. */
   function entryError(e) {
@@ -50,10 +55,11 @@
     if (!isMs(e.reviewedAt)) return 'invalid_field:reviewedAt';
     if (!Number.isInteger(e.clientSeq) || e.clientSeq < 1 || e.clientSeq > 1e12) return 'invalid_field:clientSeq';
     if (e.effectiveAt != null && !isMs(e.effectiveAt)) return 'invalid_field:effectiveAt';
+    if (e.testData != null && typeof e.testData !== 'boolean') return 'invalid_field:testData';
     return null;
   }
 
-  const contentOf = (e) => CONTENT_KEYS.map((k) => (e[k] === undefined ? null : e[k]));
+  const contentOf = (e) => CONTENT_KEYS.map((k) => (k === 'testData' ? !!e[k] : e[k] === undefined ? null : e[k]));
   const sameContent = (a, b) => JSON.stringify(contentOf(a)) === JSON.stringify(contentOf(b));
 
   /** Thời điểm hiệu lực: máy chủ đã gán → dùng; chưa đồng bộ → reviewedAt cục bộ. */
@@ -119,10 +125,10 @@
       n.ease100 = Math.max(EASE_MIN, s.ease100 - 20);
       n.streak = 0;
     } else if (e.grade === 'hard') {
-      n.intervalDays = Math.max(1, Math.floor((Math.max(iv, 1) * 120 + 50) / 100));
+      n.intervalDays = capIv(Math.max(1, Math.floor((Math.max(iv, 1) * 120 + 50) / 100)));
       n.streak = 0;
     } else {
-      n.intervalDays = iv === 0 ? 1 : iv === 1 ? 3 : Math.floor((iv * s.ease100 + 50) / 100);
+      n.intervalDays = capIv(iv === 0 ? 1 : iv === 1 ? 3 : Math.floor((iv * s.ease100 + 50) / 100));
       n.streak = s.streak + 1;
     }
     n.reviewCount = s.reviewCount + 1;
@@ -148,10 +154,13 @@
 
   /**
    * Phát lại nhật ký của MỘT mục (lọc theo knowledgeId nếu truyền). Mục bị xoá: gọi với danh sách rỗng (bia mộ thắng).
+   * opts.parentTestData: cờ testData của mục cha. Mục THẬT (false) bỏ qua lượt ôn testData (dữ liệu test không ảnh hưởng SRS thật);
+   * mục test (true) dùng mọi lượt. Không truyền → coi như mục thật.
    * @returns {{srs: object|null, learningStatus: string, masteryLevel: number, applied: number}}
    */
-  function replay(entries, knowledgeId) {
-    const list = (entries || []).filter((e) => !entryError(e) && (!knowledgeId || e.knowledgeId === knowledgeId));
+  function replay(entries, knowledgeId, opts = {}) {
+    const parentTest = !!(opts && opts.parentTestData);
+    const list = (entries || []).filter((e) => !entryError(e) && (!knowledgeId || e.knowledgeId === knowledgeId) && (parentTest || !e.testData));
     const { entries: ordered } = merge(list);
     let s = initialState();
     for (const e of ordered) s = step(s, e);
@@ -190,7 +199,24 @@
     return { entry, cursor: { lastReviewedAt: reviewedAt, lastSeq: clientSeq } };
   }
 
-  const ReviewLog = { DAY_MS, SKEW_MS, ENTRY_KEYS, CONTENT_KEYS, entryError, sameContent, compare, effectiveFor, merge, initialState, step, derive, replay, createEntry };
+  /**
+   * Bản dẫn xuất của mục từ kết quả replay (dùng chung cho appendReview và nhập JSON — F-04): srs, learningStatus, mastery.
+   * Không đổi updatedAt (bên gọi quyết định). Mục không có lượt ôn nào: srs = null, GIỮ learningStatus/mastery hiện có
+   * (vd. mastery thủ công từ 1.2, hoặc trạng thái đặt tay) — không bịa trạng thái.
+   */
+  function applyToKnowledge(k, rp) {
+    if (!rp || rp.applied === 0) return { ...k, srs: null };
+    const level = rp.masteryLevel;
+    const m = k.mastery || {};
+    return {
+      ...k,
+      srs: rp.srs,
+      learningStatus: rp.learningStatus,
+      mastery: { ...m, level, label: (C.MasteryLevel.find((x) => x.level === level) || {}).label, reviewCount: rp.srs ? rp.srs.reviewCount : m.reviewCount || 0, lastReviewedAt: rp.srs ? rp.srs.lastReviewedAt : m.lastReviewedAt || null },
+    };
+  }
+
+  const ReviewLog = { DAY_MS, SKEW_MS, MAX_INTERVAL_DAYS, ENTRY_KEYS, applyToKnowledge, CONTENT_KEYS, entryError, sameContent, compare, effectiveFor, merge, initialState, step, derive, replay, createEntry };
   LAC.ReviewLog = ReviewLog;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReviewLog;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

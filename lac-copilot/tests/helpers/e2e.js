@@ -6,6 +6,9 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const https = require('https');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const { EXT } = require('./env.js');
 const { html, META } = require('./fixtures.js');
@@ -32,12 +35,66 @@ function routeFor(u, state) {
   return { status: 404, body: 'not found' };
 }
 
+/** Phản hồi mock cho một request study4.com (dùng chung cho ctx.route và máy chủ dự phòng). */
+function respond(u, method, state) {
+  state.requests.push({ method, path: u.pathname });
+  const r = routeFor(u, state);
+  if (r.finish) {
+    const id = String(state.nextResultId++);
+    state.finished.push(id);
+    return { status: 302, headers: { location: `https://study4.com/tests/${T}/${S}/results/${id}/` }, body: '' };
+  }
+  if (r.fixture) return { status: r.status || 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: html(r.fixture, { resultId: r.resultId }) };
+  return { status: r.status || 404, headers: { 'content-type': 'text/plain' }, body: r.body || '' };
+}
+
+/**
+ * WP1.1 F-10 — máy chủ HTTPS DỰ PHÒNG cục bộ cho study4.com (127.0.0.1, chứng chỉ tự ký sinh lúc chạy, xoá khi đóng).
+ * Một số tổ hợp Playwright/Chromium (đã tái hiện: playwright 1.59.1 + Chrome for Testing 147.0.7727.15) KHÔNG chặn lại request
+ * đích của redirect do route.fulfill trả về: request đó đi ra mạng. Trước đây nó gặp "MAP * ~NOTFOUND" → chrome-error (hoặc
+ * navType sai). Nay study4.com (và chỉ study4.com) được ánh xạ về máy chủ này, phục vụ CÙNG logic mock → redirect hoạt động như
+ * máy chủ thật (navType = navigate). Mọi host khác vẫn NOTFOUND; không có request nào rời máy. Không đổi mã extension.
+ * Không có openssl → không có máy chủ dự phòng (hành vi cũ: chỉ ctx.route).
+ */
+function startFallback(state) {
+  let dir;
+  try {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lac-e2e-tls-'));
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=study4.com',
+      '-addext', 'subjectAltName=DNS:study4.com,DNS:www.study4.com', '-keyout', path.join(dir, 'k.pem'), '-out', path.join(dir, 'c.pem')], { stdio: 'ignore' });
+  } catch {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+    return Promise.resolve(null);
+  }
+  const server = https.createServer({ key: fs.readFileSync(path.join(dir, 'k.pem')), cert: fs.readFileSync(path.join(dir, 'c.pem')) }, (req, res) => {
+    const u = new URL(req.url, 'https://study4.com');
+    state.fallbackHits = (state.fallbackHits || 0) + 1;
+    req.resume();
+    req.on('end', () => {
+      const r = respond(u, req.method, state);
+      res.writeHead(r.status, r.headers);
+      res.end(r.body);
+    });
+  });
+  server.unref();   // không giữ tiến trình test sống nếu ai đó quên close()
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
+    port: server.address().port,
+    close: () => new Promise((ok) => server.close(() => { fs.rmSync(dir, { recursive: true, force: true }); ok(); })),
+  })));
+}
+
 /**
  * @param {object} o viewport, deviceScaleFactor; v0.2.0: extPath (thư mục extension khác, vd bản cũ để thử cập nhật),
  *                  userDataDir (profile Chrome giữ lại giữa các lần mở — mô phỏng cập nhật không gỡ cài đặt).
  */
 async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFactor = 1, extPath = EXT, userDataDir = '' } = {}) {
+  const state = { nextResultId: 60000001, finished: [], missingResults: new Set(), loggedOut: false, requests: [], fallbackHits: 0 };
+  const fallback = await startFallback(state);
+  const resolverRules = (fallback ? [`MAP study4.com 127.0.0.1:${fallback.port}`, `MAP www.study4.com 127.0.0.1:${fallback.port}`] : [])
+    .concat('MAP * ~NOTFOUND').join(', ');
   const ctx = await chromium.launchPersistentContext(userDataDir, {
+    // Chỉ để chấp nhận chứng chỉ tự ký của máy chủ dự phòng study4.com cục bộ (không có host thật nào được phân giải).
+    ignoreHTTPSErrors: !!fallback,
     channel: 'chromium',
     headless: true,
     viewport,
@@ -47,7 +104,7 @@ async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFact
       `--load-extension=${extPath}`,
       // Chặn mạng thật: mọi tên miền không phân giải được, không proxy, không prefetch.
       // Trang study4.com chỉ được phục vụ bằng mock fixture qua ctx.route.
-      '--host-resolver-rules=MAP * ~NOTFOUND',
+      `--host-resolver-rules=${resolverRules}`,
       '--proxy-server=direct://',
       '--dns-prefetch-disable',
       '--disable-background-networking',
@@ -57,19 +114,10 @@ async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFact
   let sw = ctx.serviceWorkers()[0];
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   const extId = new URL(sw.url()).host;
-  const state = { nextResultId: 60000001, finished: [], missingResults: new Set(), loggedOut: false, requests: [] };
   await ctx.route(/^https:\/\/(www\.)?study4\.com\//, async (route) => {
     const req = route.request();
-    const u = new URL(req.url());
-    state.requests.push({ method: req.method(), path: u.pathname });
-    const r = routeFor(u, state);
-    if (r.finish) {
-      const id = String(state.nextResultId++);
-      state.finished.push(id);
-      return route.fulfill({ status: 302, headers: { location: `https://study4.com/tests/${T}/${S}/results/${id}/` } });
-    }
-    if (r.fixture) return route.fulfill({ status: r.status || 200, contentType: 'text/html; charset=utf-8', body: html(r.fixture, { resultId: r.resultId }) });
-    return route.fulfill({ status: r.status || 404, contentType: 'text/plain', body: r.body || '' });
+    const r = respond(new URL(req.url()), req.method(), state);
+    return route.fulfill({ status: r.status, headers: r.headers, body: r.body });
   });
   // Mọi host khác (ngoài study4 mock) đều bị chặn để chắc chắn extension không gọi ra ngoài.
   const external = [];
@@ -170,6 +218,7 @@ async function launch({ viewport = { width: 1366, height: 820 }, deviceScaleFact
     },
     async close() {
       await ctx.close();
+      if (fallback) await fallback.close();
     },
   };
   return api;

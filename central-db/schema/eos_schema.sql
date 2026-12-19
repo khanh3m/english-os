@@ -964,6 +964,11 @@ declare
   res record; outcome text; reason text; retryable boolean; cur_rev int; cname text;
 begin
   select * into t from eos.entity_table(p_entity_type);
+  -- F-06: tuần tự hoá các lô KIẾN THỨC của cùng người dùng (giới hạn 20 000 mục không bị vượt khi nhiều giao dịch đồng thời).
+  -- Lấy TRƯỚC mọi khoá dòng / khoá chặn trùng của lô → thứ tự khoá cố định, không deadlock. Khoá giải phóng khi giao dịch kết thúc.
+  if p_entity_type = 'knowledge' then
+    perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || uid::text, 0));
+  end if;
   replay := eos.begin_sync_batch(uid, p_device_id, p_batch_id, p_entity_type, p_records, t.consent);
   if replay is not null then return replay; end if;
 
@@ -1089,7 +1094,7 @@ CREATE FUNCTION eos.ingest_review_log(p_device_id uuid, p_batch_id uuid, p_entri
 declare
   uid uuid := eos.require_user(); replay jsonb; e jsonb; i int := -1; key text; outcome text; reason text; retryable boolean;
   cname text; rid uuid; kid uuid; kind text; grade text; status text; rat timestamptz; eff timestamptz; skew boolean; seq bigint;
-  h text; prev text; sv text; recv timestamptz := date_trunc('milliseconds', now());
+  h text; prev text; sv text; td boolean; recv timestamptz := date_trunc('milliseconds', now());
 begin
   replay := eos.begin_sync_batch(uid, p_device_id, p_batch_id, 'review_log', p_entries, 'remote_sync_knowledge');
   if replay is not null then return replay; end if;
@@ -1122,8 +1127,11 @@ begin
       perform eos.f_ms(e, 'effectiveAt', false);
       perform eos.f_bool(e, 'clockSkew');
       perform eos.f_ms(e, 'createdAt', false);
+      td := coalesce(eos.f_bool(e, 'testData'), false);
+      -- F-07: testData là NỘI DUNG — cùng reviewId mà đổi cờ (theo cả hai chiều) → review_conflict, không âm thầm bỏ/đổi cờ.
       h := eos.jsonb_sha256(jsonb_build_object('reviewId', rid, 'knowledgeId', kid, 'kind', kind, 'grade', grade, 'status', status,
-                                               'reviewedAt', eos.ts_ms(rat), 'installId', (e ->> 'installId')::uuid, 'clientSeq', seq));
+                                               'reviewedAt', eos.ts_ms(rat), 'installId', (e ->> 'installId')::uuid, 'clientSeq', seq,
+                                               'testData', td));
 
       select r.content_hash into prev from eos.knowledge_review_log r where r.user_id = uid and r.review_id = rid;
       if prev is not null then
@@ -1132,6 +1140,9 @@ begin
         perform eos.reject('deleted_on_server');
       elsif not exists (select 1 from eos.knowledge_entries k where k.user_id = uid and k.knowledge_id = kid) then
         perform eos.reject('knowledge_not_found');
+      elsif td and exists (select 1 from eos.knowledge_entries k where k.user_id = uid and k.knowledge_id = kid and not k.test_data) then
+        -- F-07: lượt ôn dữ liệu test không được gắn vào mục học thật (tách biệt; không thể làm sai thống kê/SRS).
+        perform eos.reject('test_data_mismatch');
       else
         perform pg_advisory_xact_lock(hashtextextended(uid::text || '|review|' || kid::text, 0));
         if (select count(*) from eos.knowledge_review_log r where r.user_id = uid and r.knowledge_id = kid) >= 10000 then
@@ -1142,7 +1153,7 @@ begin
         insert into eos.knowledge_review_log (user_id, review_id, knowledge_id, kind, grade, status, reviewed_at, effective_at, clock_skew,
           install_id, client_seq, content_hash, test_data, schema_version, source_device_id, received_at)
         values (uid, rid, kid, kind, grade, status, rat, eff, skew, (e ->> 'installId')::uuid, seq, h,
-          coalesce(eos.f_bool(e, 'testData'), false), sv, p_device_id, recv)
+          td, sv, p_device_id, recv)
         on conflict (user_id, review_id) do nothing;
         if found then outcome := 'accepted';
         else
@@ -1381,7 +1392,7 @@ begin
   else
     if (p_row ->> 'origin') is distinct from cur.origin then perform eos.reject('origin_immutable'); end if;
     if cur.provenance is not null then
-      if (p_row -> 'provenance') - 'editedByUser' is distinct from cur.provenance - 'editedByUser' then
+      if jsonb_strip_nulls(p_row -> 'provenance') - 'editedByUser' is distinct from jsonb_strip_nulls(cur.provenance) - 'editedByUser' then
         perform eos.reject('provenance_immutable');
       end if;
       if (cur.provenance ->> 'editedByUser')::boolean then
@@ -1503,8 +1514,11 @@ CREATE FUNCTION eos.knowledge_srs_replay(p_knowledge_id uuid) RETURNS jsonb
     AS $$
 declare uid uuid := eos.require_user();
 begin
+  -- F-07: lượt ôn testData KHÔNG BAO GIỜ ảnh hưởng SRS của mục học thật (= ReviewLog.replay JS với parentTestData).
   return eos.srs_replay(coalesce((select jsonb_agg(eos.to_client_review_entry(r)) from eos.knowledge_review_log r
-                                  where r.user_id = uid and r.knowledge_id = p_knowledge_id), '[]'::jsonb));
+                                  join eos.knowledge_entries k on k.user_id = r.user_id and k.knowledge_id = r.knowledge_id
+                                  where r.user_id = uid and r.knowledge_id = p_knowledge_id and (not r.test_data or k.test_data)),
+                                 '[]'::jsonb));
 end $$;
 
 --
@@ -1705,7 +1719,8 @@ begin
     '_v13', v13);
   if v13 then
     out := out || jsonb_build_object('origin', origin, 'sense_key', sk, 'context', nullif(k -> 'context', 'null'::jsonb),
-                                     'provenance', nullif(k -> 'provenance', 'null'::jsonb));
+                                     -- F-05: dạng chuẩn — khoá giá trị null ≡ khoá vắng mặt (khớp knowledgeModel.canonicalProvenance JS).
+                                     'provenance', jsonb_strip_nulls(nullif(k -> 'provenance', 'null'::jsonb)));
     if coalesce(jsonb_typeof(k -> 'learningStatus'), 'null') <> 'null' then
       out := out || jsonb_build_object('learning_status',
         eos.f_enum(k, 'learningStatus', array['new','learning','reviewing','mastered','archived']));
@@ -2413,6 +2428,7 @@ CREATE FUNCTION eos.srs_replay(p_entries jsonb) RETURNS jsonb
 declare
   e jsonb; iv int := 0; ease int := 250; lapses int := 0; streak int := 0; cnt int := 0; status_set text; last_grade text;
   last_id text; last_at bigint; due bigint; at bigint; ls text; lvl int;
+  max_iv constant int := 3650;   -- = KnowledgeLimits.maxIntervalDays (JS) = db_meta srs_max_interval_days (F-02)
 begin
   for e in
     select x from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as t(x)
@@ -2423,13 +2439,20 @@ begin
       status_set := e ->> 'status';
       continue;
     end if;
+    -- Thời điểm phải nằm trong [2000-01-01, 2100-01-01] (ms) — như isMs của JS; ngoài phạm vi → lỗi, không tính tiếp.
+    if coalesce((e ->> 'effectiveAt')::numeric, (e ->> 'reviewedAt')::numeric) is null
+       or coalesce((e ->> 'effectiveAt')::numeric, (e ->> 'reviewedAt')::numeric) not between 946684800000 and 4102444800000 then
+      raise exception 'eos:invalid_review_time' using errcode = '22023';
+    end if;
     at := coalesce((e ->> 'effectiveAt')::numeric, (e ->> 'reviewedAt')::numeric)::bigint;
+    -- Tính bằng bigint TRƯỚC khi kẹp max_iv (F-02: iv*ease tràn int4 ở lượt good thứ 20 trước đây).
     if e ->> 'grade' = 'again' then
       iv := 1; lapses := lapses + 1; ease := greatest(130, ease - 20); streak := 0;
     elsif e ->> 'grade' = 'hard' then
-      iv := greatest(1, (greatest(iv, 1) * 120 + 50) / 100); streak := 0;
+      iv := least(max_iv::bigint, greatest(1::bigint, (greatest(iv, 1)::bigint * 120 + 50) / 100))::int; streak := 0;
     else
-      iv := case when iv = 0 then 1 when iv = 1 then 3 else (iv * ease + 50) / 100 end; streak := streak + 1;
+      iv := case when iv = 0 then 1 when iv = 1 then 3 else least(max_iv::bigint, (iv::bigint * ease + 50) / 100)::int end;
+      streak := streak + 1;
     end if;
     cnt := cnt + 1; last_grade := e ->> 'grade'; last_id := e ->> 'reviewId'; last_at := at;
     due := at + iv::bigint * 86400000;
@@ -2453,11 +2476,11 @@ end $$;
 CREATE FUNCTION eos.sync_status(p_device_id uuid) RETURNS jsonb
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO ''
-    AS $$
+    AS $_$
 declare uid uuid := eos.require_user(); d record; gen bigint;
 begin
   select data_generation into gen from eos.profiles where user_id = uid;
-  select device_id, label, data_generation, revoked_at, last_seen_at, schema_version into d
+  select device_id, label, data_generation, revoked_at, last_seen_at, schema_version, extension_version into d
   from eos.devices where user_id = uid and device_id = p_device_id;
   return jsonb_build_object(
     'dataGeneration', coalesce(gen, 0),
@@ -2477,8 +2500,14 @@ begin
     'changeCursor', coalesce((select last_seq from eos.change_counters where user_id = uid), 0),
     'capabilities', jsonb_build_object('knowledgeSchema', (select value from eos.db_meta where key = 'client_schema_max_known'),
                                        'reviewLog', true, 'knowledgePull', 'legacy_1_2'),
-    'upgradeRecommended', d.device_id is not null and not eos.schema_at_least(d.schema_version, '1.3.0'));
-end $$;
+    -- F-09: chỉ đề xuất nâng cấp khi ĐÃ có bản phát hành tương thích (db_meta extension_recommended_version ≠ ''), và thiết bị
+    -- đang chạy bản cũ hơn. Mặc định '' → không bao giờ đề xuất (0011 áp trước backend 0.2 / extension 0.4.0). Đặt giá trị bằng
+    -- một thao tác riêng khi phát hành (cần PO duyệt), không phải trong migration này.
+    'recommendedExtensionVersion', nullif((select value from eos.db_meta where key = 'extension_recommended_version'), ''),
+    'upgradeRecommended', coalesce(d.device_id is not null
+      and (select value from eos.db_meta where key = 'extension_recommended_version') ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'
+      and not eos.schema_at_least(d.extension_version, (select value from eos.db_meta where key = 'extension_recommended_version')), false));
+end $_$;
 
 --
 -- Name: knowledge_entries; Type: TABLE; Schema: eos; Owner: -
@@ -2870,9 +2899,18 @@ end $$;
 --
 
 CREATE FUNCTION eos.trg_review_log_append_only() RETURNS trigger
-    LANGUAGE plpgsql
+    LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    AS $$ begin raise exception 'eos:review_log_append_only' using errcode = '42501'; end $$;
+    AS $$
+begin
+  if pg_trigger_depth() > 1
+     and old.source_device_id is not null and new.source_device_id is null
+     and (to_jsonb(new) - 'source_device_id') = (to_jsonb(old) - 'source_device_id')
+     and not exists (select 1 from eos.devices d where d.user_id = old.user_id and d.device_id = old.source_device_id) then
+    return new;
+  end if;
+  raise exception 'eos:review_log_append_only' using errcode = '42501';
+end $$;
 
 --
 -- Name: try_timestamptz(text); Type: FUNCTION; Schema: eos; Owner: -
@@ -3521,6 +3559,7 @@ CREATE VIEW eos.v_knowledge_progress WITH (security_invoker='true') AS
         END AS display_status,
     (count(*))::integer AS entries
    FROM eos.knowledge_entries k
+  WHERE (test_data = false)
   GROUP BY user_id,
         CASE eos.knowledge_review_readiness(type, title, fields, learning_status)
             WHEN 'archived'::text THEN 'archived'::text
