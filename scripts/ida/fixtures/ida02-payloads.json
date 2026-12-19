@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "audit": "IDA-02",
+    "synthetic": true,
+    "warning": "100% synthetic test payloads — no real STUDY4 or Supabase data"
+  },
+  "scrubSensitiveCases": [
+    {
+      "id": "unicode-email",
+      "input": "Auth fail for nguyễn.khánh@example.vn",
+      "expectedNoLeakSubstrings": ["nguyễn", "khánh", "example.vn"]
+    },
+    {
+      "id": "space-password-json",
+      "input": "{\"password\": \"my secret pass\", \"ok\": false}",
+      "expectedNoLeakSubstrings": ["my secret pass", "secret pass"]
+    },
+    {
+      "id": "api-key-and-cookie-headers",
+      "input": "x-api-key: sk_live_abc123; cookie: sessionid=xyz999",
+      "expectedNoLeakSubstrings": ["sk_live_abc123", "xyz999"]
+    }
+  ],
+  "outOfRangeTimestampEvent": {
+    "eventType": "QUESTION_ANSWERED",
+    "ts": 10000000000000000,
+    "payload": {}
+  },
+  "deepMergeProtoPatchJson": "{\"__proto__\":{\"idaPolluted\":true},\"features\":{\"aiAssist\":true}}",
+  "sidepanelXssPayload": "<img src=x onerror=\"window.__XSS=1\"><script>window.__XSS=2</script>"
+}
