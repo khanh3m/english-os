@@ -23,7 +23,10 @@
 
     /** Tạo bản ghi event chuẩn hoá (chưa ghi). */
     build(raw, { sessionId, sequence, globalSeq, testData = false, source = 'content', selectorVersion }) {
-      const ts = Number.isFinite(raw.ts) ? raw.ts : this.now();
+      // WP1.2 (IDA-02-005): ts ngoài [2000-01-01, 2100-01-01) (vd. 1e20) làm toISOString() ném RangeError và mất cả sự kiện;
+      // ts âm/quá xa cũng là đồng hồ hỏng → dùng giờ hiện tại của service worker.
+      const TS_MIN = 946684800000, TS_MAX = 4102444800000;
+      const ts = Number.isFinite(raw.ts) && raw.ts >= TS_MIN && raw.ts < TS_MAX ? raw.ts : this.now();
       const rec = {
         eventId: raw.eventId,
         sessionId,

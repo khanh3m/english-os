@@ -43,6 +43,27 @@
       this.db = db;
       this.local = local || (ch && ch.local) || memoryArea();
       this.sessionArea = session || (ch && ch.session) || memoryArea();
+      this._locks = new Map();
+    }
+
+    /**
+     * WP1.2 (IDA-02-003): tuần tự hoá đọc-sửa-ghi THEO KHOÁ lưu trữ. chrome.storage là bất đồng bộ (IPC) — trước đây nhiều
+     * cập nhật đồng thời cùng đọc một ảnh chụp cũ rồi ghi đè nhau (10 lỗi chẩn đoán ghi đồng thời chỉ còn 1).
+     * Lỗi của một lần cập nhật không chặn các lần sau. Nhiều khoá: lấy theo thứ tự cố định → không khoá chéo.
+     */
+    _withLock(keys, fn) {
+      const list = [...new Set(Array.isArray(keys) ? keys : [keys])].sort();
+      const prev = Promise.all(list.map((k) => this._locks.get(k) || Promise.resolve()));
+      const run = prev.then(() => fn());
+      const tail = run.then(
+        () => undefined,
+        () => undefined
+      );
+      for (const k of list) this._locks.set(k, tail);
+      tail.then(() => {
+        for (const k of list) if (this._locks.get(k) === tail) this._locks.delete(k);
+      });
+      return run;
     }
 
     // ---------- Settings ----------
@@ -53,13 +74,15 @@
       return merged;
     }
 
-    async updateSettings(patch) {
-      const cur = await this.getSettings();
-      const next = U.deepMerge(cur, patch || {});
-      next.features.aiAssist = false;
-      next.schemaVersion = C.SCHEMA_VERSION;
-      await this.local.set({ settings: next });
-      return next;
+    updateSettings(patch) {
+      return this._withLock('settings', async () => {
+        const cur = await this.getSettings();
+        const next = U.deepMerge(cur, patch || {});
+        next.features.aiAssist = false;
+        next.schemaVersion = C.SCHEMA_VERSION;
+        await this.local.set({ settings: next });
+        return next;
+      });
     }
 
     // ---------- Tab state (storage.session) ----------
@@ -72,15 +95,17 @@
 
     async setTabState(tabId, patch, { replace = false } = {}) {
       if (tabId == null) return null;
-      // replace = true: trang mới được tải trong tab → bỏ toàn bộ trạng thái của trang trước.
-      const base = replace ? { tabId } : (await this.getTabState(tabId)) || { tabId };
-      const next = { ...base, ...patch, tabId, updatedAt: Date.now() };
-      await this.sessionArea.set({ [TAB_PREFIX + tabId]: next });
-      return next;
+      return this._withLock(TAB_PREFIX + tabId, async () => {
+        // replace = true: trang mới được tải trong tab → bỏ toàn bộ trạng thái của trang trước.
+        const base = replace ? { tabId } : (await this.getTabState(tabId)) || { tabId };
+        const next = { ...base, ...patch, tabId, updatedAt: Date.now() };
+        await this.sessionArea.set({ [TAB_PREFIX + tabId]: next });
+        return next;
+      });
     }
 
-    async removeTabState(tabId) {
-      await this.sessionArea.remove(TAB_PREFIX + tabId);
+    removeTabState(tabId) {
+      return this._withLock(TAB_PREFIX + tabId, () => this.sessionArea.remove(TAB_PREFIX + tabId));
     }
 
     // ---------- Outbox (content script ghi khi chưa gửi được) ----------
@@ -101,12 +126,14 @@
       return diagnostics || { swStarts: 0, lastSwStartAt: null, errors: [], lastIngestAt: null, ingestCount: 0, rejected: 0 };
     }
 
-    async updateDiagnostics(fn) {
-      const cur = await this.getDiagnostics();
-      const next = fn(U.deepClone(cur)) || cur;
-      if (next.errors && next.errors.length > 50) next.errors = next.errors.slice(-50);
-      await this.local.set({ diagnostics: next });
-      return next;
+    updateDiagnostics(fn) {
+      return this._withLock('diagnostics', async () => {
+        const cur = await this.getDiagnostics();
+        const next = fn(U.deepClone(cur)) || cur;
+        if (next.errors && next.errors.length > 50) next.errors = next.errors.slice(-50);
+        await this.local.set({ diagnostics: next });
+        return next;
+      });
     }
 
     // ---------- Xoá dữ liệu ----------
@@ -125,7 +152,12 @@
      *   2. xoá IndexedDB; 3. xoá mọi khoá khác trong chrome.storage.local (outbox, diagnostics…) và storage.session.
      * Không dùng local.clear() để settings không "chớp" về mặc định (tránh content script tưởng người dùng rút đồng ý).
      */
-    async clearAll({ keepSettings = true } = {}) {
+    clearAll(opts) {
+      // Giữ khoá chẩn đoán + cài đặt + thế hệ trong lúc xoá → một cập nhật chẩn đoán đang dở không ghi lại dữ liệu cũ sau khi xoá.
+      return this._withLock(['diagnostics', 'settings', 'dataEpoch'], () => this._clearAll(opts));
+    }
+
+    async _clearAll({ keepSettings = true } = {}) {
       const epoch = (await this.getEpoch()) + 1;
       await this.local.set({ dataEpoch: epoch });
       if (this.db) await this.db.clearAll();

@@ -33,7 +33,10 @@
   function parsePercent(text) {
     const t = normSpace(text).replace(',', '.');
     const m = t.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
-    return m ? Number(m[1]) : null;
+    if (!m) return null;
+    // WP1.2 (IDA-01-003): phần trăm ngoài miền [0, 100] là dữ liệu sai (DOM đổi / nhập nhầm) → không đọc được (null), không lưu.
+    const n = Number(m[1]);
+    return n >= 0 && n <= 100 ? n : null;
   }
 
   /** "1/6" → {num:1, den:6}; sai định dạng → null. */
@@ -72,6 +75,8 @@
     const out = { ...base };
     if (!isPlainObject(patch)) return out;
     for (const [k, v] of Object.entries(patch)) {
+      // WP1.2 (IDA-02-006): bỏ khoá có thể đổi prototype khi patch đến từ JSON không tin cậy.
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       out[k] = isPlainObject(v) && isPlainObject(base[k]) ? deepMerge(base[k], v) : v;
     }
     return out;
@@ -142,11 +147,14 @@
     [/\bBearer\s+[^\s,;"'<>]+/gi, 'Bearer <token>'],
     [/\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*/g, '<jwt>'],
     [/\bsb_(?:publishable|secret)_[A-Za-z0-9_-]+/gi, '<key>'],
+    // WP1.2 (IDA-02-004): giá trị trong ngoặc kép/đơn được che TOÀN BỘ (kể cả có khoảng trắng); thêm khoá header nhạy cảm
+    // (x-api-key, cookie, set-cookie, csrf…). Giữ nguyên dấu ngoặc để kết quả vẫn idempotent.
     [
-      /\b(access_token|refresh_token|id_token|provider_token|provider_refresh_token|token_hash|token|otp|apikey|api_key|password|passwd|secret|authorization)(["']?\s*[:=]\s*["']?)(?!<|Bearer\s+<)[^\s,;&"'}<>]+/gi,
-      '$1$2<redacted>',
+      /\b(access_token|refresh_token|id_token|provider_token|provider_refresh_token|token_hash|csrfmiddlewaretoken|csrftoken|csrf_token|csrf|x-csrf-token|x-api-key|api-key|apikey|api_key|supabase_key|service_role|set-cookie|cookie|sessionid|session_id|token|otp|password|passwd|pwd|secret|authorization)(["']?\s*[:=]\s*)("[^"]*"|'[^']*'|(?!<|Bearer\s+<)[^\s,;&"'}<>]+)/gi,
+      (m, k, sep, v) => k + sep + (v[0] === '"' || v[0] === "'" ? v[0] + '<redacted>' + v[0] : '<redacted>'),
     ],
-    [/[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/gi, '<email>'],
+    // Email: cả phần tên có dấu tiếng Việt / Unicode (trước đây "nguyễn.khánh@…" lộ "nguyễn.khá").
+    [/[\p{L}\p{N}._%+-]+(?:@|%40)[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/giu, '<email>'],
     [/\b(?:https?|chrome-extension):\/\/\S+/gi, '<url>'],
     [/\b\d{5,}\b/g, '<n>'],
     [/[A-Za-z0-9_-]{32,}/g, (m) => (UUID_ANY.test(m) ? m : '<opaque>')],

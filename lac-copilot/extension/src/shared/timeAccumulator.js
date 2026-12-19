@@ -21,6 +21,10 @@
   const LAC = (root.LAC = root.LAC || {});
 
   class TimeAccumulator {
+    static get BACKWARD_JUMP_MS() {
+      return 1000;
+    }
+
     constructor(opts = {}) {
       const ts = opts.startTs != null ? opts.startTs : Date.now();
       this.params = {
@@ -55,12 +59,20 @@
 
     _addInterval(list, s, e) {
       if (!(e > s)) return;
-      const last = list[list.length - 1];
+      let last = list[list.length - 1];
+      if (last && s < last[0]) {
+        // Khoảng tới trễ thứ tự (sau khi đồng hồ lùi): hợp lại để danh sách vẫn sắp xếp, không chồng lấn.
+        const merged = TimeAccumulator.union([list, [[s, e]]]);
+        list.length = 0;
+        list.push(...merged);
+        last = null;
+        if (list.length <= this.maxIntervals) return;
+      }
       if (last && s <= last[1]) {
         if (e > last[1]) last[1] = e;
         return;
       }
-      list.push([s, e]);
+      if (last !== null) list.push([s, e]);
       if (list.length > this.maxIntervals) {
         let k = 0;
         let gap = Infinity;
@@ -78,7 +90,21 @@
     }
 
     advance(ts) {
-      if (!(ts > this.lastTs)) return;
+      if (!Number.isFinite(ts)) return;
+      if (this.lastTs - ts > TimeAccumulator.BACKWARD_JUMP_MS) {
+        // WP1.2 (IDA-03-003): đồng hồ hệ thống lùi (NTP, máy ngủ dậy, người dùng chỉnh giờ). Trước đây mọi ts < lastTs bị bỏ
+        // → mất toàn bộ thời gian học cho tới khi đồng hồ vượt lại mốc cũ, và lastInteractionTs bị kéo lùi lệch khỏi lastTs.
+        // Nay: đặt lại mốc về ts, dời các mốc phụ cùng một lượng (giữ khoảng cách tương đối), KHÔNG cộng thời gian âm.
+        // Các khoảng chi tiết từ đây không còn khớp tuyệt đối với giờ thật → đánh dấu intervalsApproximate.
+        const delta = ts - this.lastTs;
+        this.lastTs = ts;
+        if (this.lastInteractionTs != null) this.lastInteractionTs += delta;
+        this.visibleSince += delta;
+        this.audioStopTs += delta;
+        this.intervalsApproximate = true;
+        return;
+      }
+      if (!(ts > this.lastTs)) return; // lùi nhỏ (≤ 1 giây, sai lệch giữa các nguồn đồng hồ) → bỏ qua như cũ
       const a = this.lastTs;
       const b = ts;
       const dt = b - a;

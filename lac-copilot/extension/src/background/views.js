@@ -127,7 +127,8 @@
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);
     const from = d.getTime();
-    const to = from + 24 * 3600000;
+    // WP1.2 (IDA-03-004): cuối ngày = nửa đêm địa phương kế tiếp (ngày đổi giờ DST dài 23/25 giờ, không cố định 24 giờ).
+    const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
     const focusLists = [];
     const visibleLists = [];
     let perSessionFocused = 0;
@@ -181,9 +182,15 @@
     const sessions = (await db.getAll('sessions')).filter((s) => s.kind !== SK.PERSONAL);
     const today = U.todayKey(now);
     const real = sessions.filter((s) => !s.testData);
-    const todays = real.filter((s) => U.todayKey(s.startedAt) === today);
+    // WP1.2 (IDA-03-004): "phiên hôm nay" = phiên có thời gian giao với ngày hôm nay [nửa đêm, nửa đêm kế tiếp) — phiên
+    // 23:45 → 00:30 được tính, nhất quán với uniqueFocusedMs (trước đây chỉ lọc theo ngày bắt đầu → 0 phiên nhưng 30 phút học).
+    const d0 = new Date(now);
+    const dayFrom = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+    const dayTo = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1).getTime();
+    const todays = real.filter((s) => (s.lastSeenAt || s.startedAt || 0) >= dayFrom && (s.startedAt || 0) < dayTo);
     const sum = (arr, k) => arr.reduce((a, s) => a + ((s.time && s.time[k]) || 0), 0);
-    const knowledgeCount = await db.count('knowledge');
+    // WP1.2 (IDA-03-004): số mục kiến thức không gồm dữ liệu thử nghiệm (nhất quán với cách lọc phiên).
+    const knowledgeCount = (await db.getAll('knowledge')).filter((k) => !k.testData).length;
     const lt = learningTime(real, now);
     const settings = await storage.getSettings();
     return {

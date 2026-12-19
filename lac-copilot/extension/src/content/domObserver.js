@@ -43,7 +43,8 @@
     /** Ánh xạ phần tử → nhãn Part của tab-pane chứa nó. */
     partLabelFor(el) {
       const pane = el && el.closest ? el.closest('.tab-pane[id^="partcontent-"]') : null;
-      if (!pane) return null;
+      // WP1.2 (IDA-01-004): chỉ nội suy id đúng dạng partcontent-<số> vào selector (id lạ có thể làm querySelector ném lỗi).
+      if (!pane || !/^partcontent-\d+$/.test(pane.id)) return null;
       const tab = this.doc.querySelector(`#pills-tab a.nav-link[href="#${pane.id}"]`);
       return tab ? U.normSpace(tab.textContent).slice(0, 30) || null : null;
     }

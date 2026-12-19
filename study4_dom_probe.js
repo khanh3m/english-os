@@ -26,6 +26,15 @@
       if (!SAFE_ATTRS.test(a.name)) continue;
       if (a.name === 'name' && /csrf|token/i.test(a.value)) continue;
       if (/csrf|token|session/i.test(a.name)) continue;
+      // WP1.2 (IDA-01-001): thuộc tính value chỉ được chép với checkbox/radio hoặc các input không nhạy cảm đã biết
+      // (part, time_limit). Input ẩn / mật khẩu / email / có tên kiểu csrf-token-secret không bao giờ chép value.
+      if (a.name === 'value') {
+        const t = String(el.getAttribute('type') || '').toLowerCase();
+        const n = String(el.getAttribute('name') || '');
+        const sensitive = /^(hidden|password|email|tel)$/.test(t) || /csrf|token|pass|secret|email|session|key|auth/i.test(n);
+        const allowed = /^(checkbox|radio)$/.test(t) || /^(part|time_limit)$/.test(n);
+        if (sensitive || !allowed) continue;
+      }
       o[a.name] = a.value.slice(0, 120);
     }
     return o;

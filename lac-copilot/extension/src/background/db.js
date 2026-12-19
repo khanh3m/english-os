@@ -81,7 +81,7 @@
 
     open() {
       if (this._p) return this._p;
-      this._p = new Promise((resolve, reject) => {
+      const p = (this._p = new Promise((resolve, reject) => {
         const req = this.factory.open(this.name, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
@@ -93,34 +93,63 @@
         };
         req.onsuccess = () => {
           const db = req.result;
-          db.onversionchange = () => db.close();
+          // WP1.2 (IDA-02-002): khi trình duyệt yêu cầu đóng kết nối (nâng cấp phiên bản IDB ở bản extension mới, deleteDatabase,
+          // tab khác mở phiên bản cao hơn) hoặc kết nối bị đóng bất thường (onclose), BỎ handle đã lưu → lần thao tác sau mở
+          // kết nối mới. Trước đây this._p vẫn trỏ handle đã đóng → mọi thao tác ném InvalidStateError cho tới khi SW bị dừng.
+          const drop = () => {
+            if (this._p === p) this._p = null;
+          };
+          db.onversionchange = () => {
+            drop();
+            db.close();
+          };
+          db.onclose = drop;
           resolve(db);
         };
         req.onerror = () => reject(req.error);
         req.onblocked = () => reject(new Error('IndexedDB bị chặn (blocked)'));
+      }));
+      p.catch(() => {
+        if (this._p === p) this._p = null;
       });
-      this._p.catch(() => (this._p = null));
-      return this._p;
+      return p;
+    }
+
+    /**
+     * Mở transaction; nếu handle đã đóng mà chưa kịp nhận sự kiện (InvalidStateError khi gọi transaction()), bỏ handle cũ và
+     * thử lại ĐÚNG MỘT lần với kết nối mới. Chỉ thử lại lỗi mở transaction (chưa có thao tác nào được gửi) → không ghi trùng.
+     */
+    async _tx(stores, mode) {
+      const db = await this.open();
+      try {
+        return db.transaction(stores, mode);
+      } catch (e) {
+        if (!e || e.name !== 'InvalidStateError') throw e;
+        if (this._p) {
+          try {
+            if ((await this._p) === db) this._p = null;
+          } catch (_) {
+            this._p = null;
+          }
+        }
+        return (await this.open()).transaction(stores, mode);
+      }
     }
 
     async get(store, key) {
-      const db = await this.open();
-      return reqP(db.transaction(store, 'readonly').objectStore(store).get(key));
+      return reqP((await this._tx(store, 'readonly')).objectStore(store).get(key));
     }
 
     async getAll(store) {
-      const db = await this.open();
-      return reqP(db.transaction(store, 'readonly').objectStore(store).getAll());
+      return reqP((await this._tx(store, 'readonly')).objectStore(store).getAll());
     }
 
     async getAllByIndex(store, index, value) {
-      const db = await this.open();
-      return reqP(db.transaction(store, 'readonly').objectStore(store).index(index).getAll(value));
+      return reqP((await this._tx(store, 'readonly')).objectStore(store).index(index).getAll(value));
     }
 
     async count(store, index, value) {
-      const db = await this.open();
-      const st = db.transaction(store, 'readonly').objectStore(store);
+      const st = (await this._tx(store, 'readonly')).objectStore(store);
       return reqP(index ? st.index(index).count(value) : st.count());
     }
 
@@ -137,16 +166,9 @@
           throw new Error('Db.write: op không hợp lệ ' + (op && op.type) + '@' + (op && op.store));
         }
       }
-      const db = await this.open();
       const stores = [...new Set(ops.map((o) => o.store))];
+      const tx = await this._tx(stores, 'readwrite');
       return new Promise((resolve, reject) => {
-        let tx;
-        try {
-          tx = db.transaction(stores, 'readwrite');
-        } catch (e) {
-          reject(e);
-          return;
-        }
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));

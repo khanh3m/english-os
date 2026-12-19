@@ -147,7 +147,9 @@ test('dialog_open + chỉ cùng tab (không referrer) → chưa đủ; SUBMIT_NA
   assert.equal(rs.linkedExamSessionId, es.sessionId);
 });
 
-test('rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → kết quả cũ, không ghép dù có intent navigated', async () => {
+// WP1.2 (IDA-03-002): đổi ĐẶC TẢ có chủ đích — trước đây kết quả "cũ hơn mốc" bị bỏ qua im lặng (0 ứng viên, phiên kẹt
+// SUBMIT_PENDING). Nay vẫn KHÔNG tự xác nhận, nhưng bằng chứng nộp mạnh tạo đúng 1 ứng viên để người dùng xác nhận.
+test('rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → không tự ghép dù có intent navigated; chỉ thành ứng viên', async () => {
   const b = setup();
   // đã biết một kết quả mới hơn
   await b.tracker.ingest([resultPage(b, '42000000').enter('navigate')], { tabId: 7 });
@@ -157,7 +159,10 @@ test('rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → k�
   await b.tracker.ingest([resultPage(b, '41999999').enter('navigate', { referrerFromExam: true })], { tabId: 1 });
   const [es] = await examSessions(b);
   assert.notEqual(es.status, 'COMPLETED');
-  assert.equal((es.resultCandidates || []).length, 0);
+  assert.equal(es.resultId || null, null);
+  assert.equal((es.resultCandidates || []).length, 1);
+  assert.equal(es.resultCandidates[0].resultId, '41999999');
+  assert.equal(es.resultCandidates[0].reason, 'result_id_older_than_known');
   const obs = (await events(b, 'RESULT_OBSERVED')).find((e) => e.resultId === '41999999');
   assert.equal(obs.payload.reason, 'result_id_older_than_known');
   // kết quả MỚI hơn sau đó vẫn được ghép đúng

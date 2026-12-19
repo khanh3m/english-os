@@ -29,42 +29,67 @@
 
     open() {
       if (this._p) return this._p;
-      this._p = new Promise((resolve, reject) => {
+      const p = (this._p = new Promise((resolve, reject) => {
         const req = this.factory.open(this.name, VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
           if (!db.objectStoreNames.contains('exportChunks')) db.createObjectStore('exportChunks', { keyPath: 'key' });
         };
-        req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); };
+        req.onsuccess = () => {
+          // WP1.2 (IDA-02-002, cùng nguyên nhân gốc với Db): bỏ handle đã đóng để lần sau mở kết nối mới.
+          const db = req.result;
+          const drop = () => { if (this._p === p) this._p = null; };
+          db.onversionchange = () => { drop(); db.close(); };
+          db.onclose = drop;
+          resolve(db);
+        };
         req.onerror = () => reject(req.error);
-      });
-      this._p.catch(() => (this._p = null));
-      return this._p;
+      }));
+      p.catch(() => { if (this._p === p) this._p = null; });
+      return p;
+    }
+
+    /** Mở transaction; handle đã đóng mà chưa nhận sự kiện (InvalidStateError) → thử lại một lần với kết nối mới. */
+    async _tx(store, mode) {
+      const db = await this.open();
+      try {
+        return db.transaction(store, mode);
+      } catch (e) {
+        if (!e || e.name !== 'InvalidStateError') throw e;
+        if (this._p === null || (await this._p.catch(() => null)) === db) this._p = null;
+        return (await this.open()).transaction(store, mode);
+      }
     }
 
     async get(key) {
-      const db = await this.open();
-      const row = await reqP(db.transaction('kv', 'readonly').objectStore('kv').get(key));
+      const row = await reqP((await this._tx('kv', 'readonly')).objectStore('kv').get(key));
       return row ? row.value : undefined;
     }
 
     async set(key, value) {
-      const db = await this.open();
-      await reqP(db.transaction('kv', 'readwrite').objectStore('kv').put({ key, value }));
+      await reqP((await this._tx('kv', 'readwrite')).objectStore('kv').put({ key, value }));
       return value;
     }
 
     async remove(key) {
-      const db = await this.open();
-      await reqP(db.transaction('kv', 'readwrite').objectStore('kv').delete(key));
+      await reqP((await this._tx('kv', 'readwrite')).objectStore('kv').delete(key));
     }
 
-    async update(key, fn, init) {
-      const cur = await this.get(key);
-      const next = fn(cur === undefined ? (typeof init === 'function' ? init() : init) : cur);
-      await this.set(key, next);
-      return next;
+    /** WP1.2 (IDA-02-003, cùng loại lỗi): đọc-sửa-ghi được tuần tự hoá THEO KHOÁ → hai cập nhật đồng thời không ghi đè nhau. */
+    update(key, fn, init) {
+      this._locks = this._locks || new Map();
+      const prev = this._locks.get(key) || Promise.resolve();
+      const run = prev.then(async () => {
+        const cur = await this.get(key);
+        const next = fn(cur === undefined ? (typeof init === 'function' ? init() : init) : cur);
+        await this.set(key, next);
+        return next;
+      });
+      const tail = run.catch(() => {});
+      this._locks.set(key, tail);
+      tail.then(() => { if (this._locks.get(key) === tail) this._locks.delete(key); });
+      return run;
     }
 
     account(userId) { return this.get('account:' + userId); }
@@ -73,17 +98,14 @@
     }
 
     async putChunk(key, value) {
-      const db = await this.open();
-      await reqP(db.transaction('exportChunks', 'readwrite').objectStore('exportChunks').put({ key, ...value }));
+      await reqP((await this._tx('exportChunks', 'readwrite')).objectStore('exportChunks').put({ key, ...value }));
     }
     async chunks(prefix) {
-      const db = await this.open();
-      const all = await reqP(db.transaction('exportChunks', 'readonly').objectStore('exportChunks').getAll());
+      const all = await reqP((await this._tx('exportChunks', 'readonly')).objectStore('exportChunks').getAll());
       return all.filter((c) => c.key.startsWith(prefix + ':')).sort((a, b) => a.n - b.n);
     }
     async clearChunks() {
-      const db = await this.open();
-      await reqP(db.transaction('exportChunks', 'readwrite').objectStore('exportChunks').clear());
+      await reqP((await this._tx('exportChunks', 'readwrite')).objectStore('exportChunks').clear());
     }
 
     static newAccount() {

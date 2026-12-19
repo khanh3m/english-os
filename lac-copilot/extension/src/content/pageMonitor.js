@@ -112,8 +112,11 @@
       // Ngoại lệ duy nhất được phép đọc giá trị input: time_limit (số phút, không nhạy cảm).
       const el = this.reg.query('exam.timeLimitInput', this.doc);
       if (!el) return null;
-      const n = Number(el.getAttribute('value'));
-      return Number.isFinite(n) ? n : null;
+      // WP1.2 (IDA-01-005): thiếu thuộc tính value hoặc chuỗi rỗng = không biết (null), không phải 0 phút.
+      const raw = el.getAttribute('value');
+      if (raw == null || String(raw).trim() === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
     }
 
     referrerFromExam() {

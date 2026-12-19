@@ -11,18 +11,18 @@
       "UNVERIFIED": "Chưa khảo sát; selectors rỗng → luôn trả về null"
     },
     "routes": {
-      "auth": "^/(?:login|logout|signup|register)/",
-      "reviewEmbed": "^/tests/(\\d+)/results/(\\d+)/q/(\\d+)/",
-      "retake": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/retake/",
-      "review": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/details/",
+      "auth": "^/(?:login|logout|signup|register)(?:/|$)",
+      "reviewEmbed": "^/tests/(\\d+)/results/(\\d+)/q/(\\d+)(?:/|$)",
+      "retake": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/retake(?:/|$)",
+      "review": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/details(?:/|$)",
       "result": "^/tests/(\\d+)/([^/]+)/results/(\\d+)/?$",
-      "analytics": "^/tests/analytics/",
-      "examPractice": "^/tests/(\\d+)/practice/",
-      "examFull": "^/tests/(\\d+)/start/",
-      "examSubmit": "^/tests/(\\d+)/finish/",
+      "analytics": "^/tests/analytics(?:/|$)",
+      "examPractice": "^/tests/(\\d+)/practice(?:/|$)",
+      "examFull": "^/tests/(\\d+)/start(?:/|$)",
+      "examSubmit": "^/tests/(\\d+)/finish(?:/|$)",
       "testInfo": "^/tests/(\\d+)/([^/]+)/?$",
       "testList": "^/tests/(?:[a-z0-9-]+/)?$",
-      "account": "^/my-account/",
+      "account": "^/my-account(?:/|$)",
       "home": "^/$"
     },
     "keys": {

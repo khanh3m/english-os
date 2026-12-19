@@ -151,8 +151,12 @@ importScripts(
   const fromExtensionPage = (sender) => ownExtension(sender) && !!(sender.url && sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`));
 
   // ------------------------------------------------------------------ startup / lifecycle
+  // WP1.2 (IDA-02-007): các handler chỉ đọc (GET_TAB_VIEW, GET_OVERVIEW, LIST_KNOWLEDGE) chờ phần đồng bộ cục bộ của lượt boot
+  // gần nhất (migration, sweep, gom outbox) để không đọc trạng thái trước migration khi service worker vừa thức dậy.
+  // Không chờ phần đồng bộ mạng (runSync) — đọc cục bộ không phụ thuộc mạng.
+  let bootReady = Promise.resolve();
   function boot(reason) {
-    return exclusive(async () => {
+    const local = exclusive(async () => {
       await diag.recordSwStart();
       // v0.2.0: chuyển đổi dữ liệu có phiên bản, chạy tiếp được nếu bị gián đoạn. Lỗi → giữ nguyên dữ liệu, thử lại lần sau.
       const mig = await migrations.run();
@@ -162,7 +166,9 @@ importScripts(
       await tracker.sweep();
       await drainOutboxes();
       await queue.prune({ syncedOlderThanDays: 30 });
-    })
+    });
+    bootReady = local.catch(() => {});
+    return local
       .then(() => ensureAlarm())
       .then(() => runSync('boot:' + reason))
       .then(() => cloud.continueExport().catch((e) => diag.recordError('cloudExport', e)))
@@ -300,9 +306,11 @@ importScripts(
         return { ok: true, settings };
       }
       case M.GET_TAB_VIEW:
+        await bootReady;
         await maybeSweep(false);
         return { ok: true, view: await LAC.Views.getTabView({ db, storage, queue, tabId }) };
       case M.GET_OVERVIEW:
+        await bootReady;
         await maybeSweep(false);
         return { ok: true, overview: await LAC.Views.getOverview({ db, storage, queue }) };
       case M.SAVE_NOTE:
@@ -328,6 +336,7 @@ importScripts(
         return { ok: true, ...res };
       }
       case M.LIST_KNOWLEDGE: {
+        await bootReady;
         const items = await db.getAll('knowledge');
         return { ok: true, items: items.sort((a, b) => b.updatedAt - a.updatedAt) };
       }
@@ -474,5 +483,5 @@ importScripts(
   // Chạy ngay mỗi lần service worker khởi động (cài mới, mở trình duyệt, hoặc được đánh thức sau khi bị dừng).
   boot('sw_start');
   // Phục vụ kiểm thử E2E (không lộ dữ liệu ra ngoài extension).
-  self.__LAC_SW__ = { db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState, cloud, authStore, batches, runSync };
+  self.__LAC_SW__ = { bootReady: () => bootReady, db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState, cloud, authStore, batches, runSync };
 })();

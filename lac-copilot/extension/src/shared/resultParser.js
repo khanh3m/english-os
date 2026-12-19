@@ -129,6 +129,19 @@
   }
 
   /** Bảng thống kê theo tag dạng câu hỏi (nhãn phân loại + số liệu + số thứ tự câu). Không lấy link/qid. */
+  /**
+   * WP1.2 (IDA-01-003): trạng thái câu trong bảng thống kê theo dạng câu hỏi. STUDY4 (đã khảo sát) chỉ gắn class
+   * correct / wrong; câu bỏ trống không có class trạng thái. Class lạ (DOM đổi, ví dụ .incorrect) → null = không đọc được,
+   * KHÔNG âm thầm thành 'unanswered'. Câu có trạng thái null bị bỏ khỏi danh sách (unknown không bao giờ thành số).
+   */
+  const TAG_ITEM_KNOWN = new Set(['result-question-item', 'correct', 'wrong', 'active', 'disabled']);
+  function tagQuestionStatus(a) {
+    if (hasClass(a, 'correct')) return 'correct';
+    if (hasClass(a, 'wrong')) return 'wrong';
+    const cls = a && a.classList ? [...a.classList] : String((a && a.className) || '').split(/\s+/).filter(Boolean);
+    return cls.some((c) => !TAG_ITEM_KNOWN.has(c) && !/^(?:btn|text|bg|me|ms|mx|my|px|py|p|m)-/.test(c)) ? null : 'unanswered';
+  }
+
   function parseTagStats(doc, reg) {
     const tables = reg.queryAll('result.tagTable', doc);
     const groups = [];
@@ -145,10 +158,9 @@
         for (const a of reg.queryAll('result.tagQuestionItem', tr)) {
           const n = U.parseIntSafe(text(a));
           if (n == null) continue;
-          questions.push({
-            questionNumber: n,
-            status: hasClass(a, 'correct') ? 'correct' : hasClass(a, 'wrong') ? 'wrong' : 'unanswered',
-          });
+          const status = tagQuestionStatus(a);
+          if (status == null) continue; // class lạ → không đọc được, không đoán
+          questions.push({ questionNumber: n, status });
         }
         rows.push({
           tagLabel: label,
@@ -191,6 +203,22 @@
     return s;
   }
 
+  /**
+   * WP1.2 (IDA-01-003): kiểm tra số liệu tự nhập trước khi lưu. Trả mã lỗi hoặc null.
+   * Đúng > tổng, đúng + sai (+ bỏ trống) > tổng là số liệu mâu thuẫn → không lưu (máy chủ cũng từ chối).
+   */
+  function manualIssues({ totalQuestions, correctCount, wrongCount, skippedCount } = {}) {
+    const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Math.floor(Number(v)));
+    const t = num(totalQuestions);
+    const c = num(correctCount);
+    const w = num(wrongCount);
+    const k = num(skippedCount);
+    if (t == null) return null;
+    if ((c != null && c > t) || (w != null && w > t) || (k != null && k > t)) return 'count_exceeds_total';
+    if ((c || 0) + (w || 0) + (k || 0) > t) return 'sum_exceeds_total';
+    return null;
+  }
+
   /** Người dùng tự nhập số liệu (luôn được phép). Tính lại các trường dẫn xuất. */
   function manualSummary({ totalQuestions, correctCount, wrongCount, skippedCount, completionDurationSec }) {
     const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Math.floor(Number(v)));
@@ -208,9 +236,13 @@
     s.attemptedCount = att;
     s.fieldStatus.attemptedCount = att == null ? FS.MISSING : FS.DERIVED;
     s.attemptedAccuracy = att ? U.round((s.correctCount / att) * 100, 2) : null;
-    s.fieldStatus.attemptedAccuracy = s.attemptedAccuracy == null ? FS.UNDEFINED : FS.DERIVED;
-    s.overallAccuracy = s.totalQuestions && s.correctCount != null ? U.round((s.correctCount / s.totalQuestions) * 100, 2) : null;
-    s.fieldStatus.overallAccuracy = s.overallAccuracy == null ? FS.UNDEFINED : FS.DERIVED;
+    // WP1.2 (IDA-01-003): thiếu số liệu → MISSING; chỉ chia cho 0 (đã làm 0 câu) mới là UNDEFINED.
+    s.fieldStatus.attemptedAccuracy = s.attemptedAccuracy != null ? FS.DERIVED : att === 0 ? FS.UNDEFINED : FS.MISSING;
+    const overall = s.totalQuestions && s.correctCount != null ? U.round((s.correctCount / s.totalQuestions) * 100, 2) : null;
+    // Tỷ lệ > 100% là số liệu mâu thuẫn → không lưu thành giá trị (null), không bao giờ hiển thị 150%.
+    s.overallAccuracy = overall != null && overall <= 100 ? overall : null;
+    s.fieldStatus.overallAccuracy =
+      s.overallAccuracy != null ? FS.DERIVED : s.totalQuestions === 0 || overall != null ? FS.UNDEFINED : FS.MISSING;
     s.fieldStatus.study4ReportedAccuracy = FS.MISSING;
     s.fieldStatus.scaledScore = FS.UNVERIFIED;
     s.fieldStatus.listeningScore = FS.UNVERIFIED;
@@ -222,7 +254,7 @@
     return s;
   }
 
-  const ResultParser = { PARSER_VERSION, parseSummary, parseTagStats, notCollectedSummary, manualSummary };
+  const ResultParser = { PARSER_VERSION, parseSummary, parseTagStats, notCollectedSummary, manualSummary, manualIssues, tagQuestionStatus };
   LAC.ResultParser = ResultParser;
   if (typeof module !== 'undefined' && module.exports) module.exports = ResultParser;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

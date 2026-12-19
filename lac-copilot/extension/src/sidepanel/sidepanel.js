@@ -637,7 +637,13 @@
           const values = {};
           for (const [k, i] of Object.entries(f)) values[k] = i.value;
           const res = await send({ type: M.SAVE_MANUAL_RESULT, tabId: S.tabId, data: { sessionId: s.sessionId, resultId: r ? r.resultId : s.resultId, values } });
-          toast(res.ok ? 'Đã lưu kết quả tự nhập' : 'Không lưu được');
+          const why = {
+            count_exceeds_total: 'Không lưu được: số câu đúng/sai/bỏ trống lớn hơn tổng số câu',
+            sum_exceeds_total: 'Không lưu được: đúng + sai + bỏ trống lớn hơn tổng số câu',
+            invalid_result_id: 'Không lưu được: mã kết quả không hợp lệ',
+            missing_test_id: 'Không lưu được: phiên này chưa xác định được đề (testId)',
+          };
+          toast(res.ok ? 'Đã lưu kết quả tự nhập' : why[res.error] || 'Không lưu được');
           load();
         },
       })

@@ -56,6 +56,9 @@
 
   const TIME_NUMERIC_KEYS = ['wallClockMs', 'visibleMs', 'hiddenMs', 'interactionMs', 'audioMs', 'idleMs', 'estimatedFocusedMs', 'suspendedMs', 'measuredFrom', 'measuredUntil'];
   const numericId = (v) => (/^\d{1,15}$/.test(String(v)) ? Number(v) : null);
+  // WP1.2 (IDA-03-002): rào chắn "kết quả cũ" chỉ dựa trên kết quả STUDY4 QUAN SÁT được — không dựa trên số người dùng
+  // tự nhập (manual) hay dữ liệu thử nghiệm, vốn có thể lớn tuỳ ý và chặn vĩnh viễn bài nộp thật.
+  const countsForBarrier = (r) => !!r && r.origin !== 'manual' && !r.testData;
 
   class TrackerError extends Error {
     constructor(code, msg) {
@@ -113,6 +116,7 @@
       if (this._maxNum === undefined) {
         let m = null;
         for (const r of await this.t.db.getAll('results')) {
+          if (!countsForBarrier(r)) continue;
           const n = numericId(r.resultId);
           if (n != null && (m == null || n > m)) m = n;
         }
@@ -120,7 +124,7 @@
       }
       let m = this._maxNum;
       for (const r of this.results.values()) {
-        if (!r || r.resultId === exceptId) continue;
+        if (!r || r.resultId === exceptId || !countsForBarrier(r)) continue;
         const n = numericId(r.resultId);
         if (n != null && (m == null || n > m)) m = n;
       }
@@ -692,7 +696,8 @@
       startKind = f.answeredAtLoad > 0 ? C.StartKind.RESTORED_STATE : C.StartKind.NEW;
       // Phiên đang mở ở CÙNG tab bị thay thế bởi một lần điều hướng mới → gián đoạn (không gộp).
       for (const o of open) {
-        if (tabId != null && o.lastTabId === tabId && o.status === ST.ACTIVE) this._interrupt(b, o, 'superseded_same_tab', raw.ts);
+        // WP1.2 (IDA-03-005): gồm cả SUBMIT_PENDING — không để hai phiên mở cùng lúc trên một tab.
+        if (tabId != null && o.lastTabId === tabId && (o.status === ST.ACTIVE || o.status === ST.SUBMIT_PENDING)) this._interrupt(b, o, 'superseded_same_tab', raw.ts);
       }
       s = this._newExamSession(b, raw, ctx, startKind);
       if (f.answeredAtLoad > 0) {
@@ -844,7 +849,9 @@
         let decision = 'candidate';
         let reason = null;
         if (olderThanKnown) {
-          decision = null;
+          // WP1.2 (IDA-03-002): bằng chứng nộp mạnh nhưng resultId nhỏ hơn mốc đã biết → không tự xác nhận, nhưng vẫn
+          // ghi thành ứng viên để người dùng xác nhận (trước đây bị bỏ qua im lặng, phiên kẹt SUBMIT_PENDING).
+          decision = evidenceOk ? 'candidate' : null;
           reason = 'result_id_older_than_known';
         } else if (evidenceOk) {
           decision = 'confirm';
@@ -1114,7 +1121,12 @@
     async onTabRemoved(tabId) {
       const b = await this._begin();
       const now = this.now();
-      const active = await this.db.getAllByIndex('sessions', 'byStatus', ST.ACTIVE);
+      // WP1.2 (IDA-03-005): cả phiên đang chờ nộp (SUBMIT_PENDING) — đóng tab thì không còn trang đề nào sống.
+      // _interrupt đặt ý định nộp chưa rõ thành UNRESOLVED; kết quả tới sau vẫn có thể thành ứng viên để người dùng xác nhận.
+      const active = [
+        ...(await this.db.getAllByIndex('sessions', 'byStatus', ST.ACTIVE)),
+        ...(await this.db.getAllByIndex('sessions', 'byStatus', ST.SUBMIT_PENDING)),
+      ];
       for (const s0 of active) {
         if (s0.lastTabId !== tabId) continue;
         const s = await b.session(s0.sessionId);
@@ -1342,11 +1354,19 @@
       return this.appendReview({ knowledgeId, kind: 'status_set', status: status == null ? null : status });
     }
 
-    saveManualResult({ sessionId, resultId, values }) {
+    async saveManualResult({ sessionId, resultId, values }) {
+      // WP1.2 (IDA-03-002): resultId phải đúng dạng số của STUDY4 (^\d{1,15}$) và kết quả mới phải có testId —
+      // không bao giờ ghi Result có testId null (bản xuất sẽ sai lược đồ và không nhập lại được).
+      if (resultId != null && resultId !== '' && !/^\d{1,15}$/.test(String(resultId))) throw new TrackerError('invalid_result_id');
+      // WP1.2 (IDA-01-003): số liệu mâu thuẫn (đúng > tổng, tổng các phần > tổng) bị từ chối, không lưu.
+      const issue = ResultParser.manualIssues(values || {});
+      if (issue) throw new TrackerError(issue);
       const summary = ResultParser.manualSummary(values || {});
       return this._userEvent(sessionId, ET.RESULT_MANUAL_ENTRY, { resultId: resultId || null, summary }, async (b, s) => {
         if (resultId) {
-          const r = (await b.result(String(resultId))) || this._newResult(String(resultId), s.testId, {}, this.now(), 'manual', null);
+          const existing = await b.result(String(resultId));
+          if (!existing && (s.testId == null || !/^\d{1,15}$/.test(String(s.testId)))) throw new TrackerError('missing_test_id');
+          const r = existing || this._newResult(String(resultId), s.testId, {}, this.now(), 'manual', null);
           if (r.summaryStatus !== 'collected') {
             r.summary = summary;
             r.summaryStatus = 'manual';
@@ -1405,12 +1425,47 @@
     }
 
     flagTestData({ sessionId, testData }) {
-      return this._userEvent(sessionId, ET.SESSION_TEST_DATA_FLAGGED, { testData: !!testData }, async (b, s) => {
-        s.testData = !!testData;
-        s.testDataReason = testData ? 'user_flag' : null;
+      const on = !!testData;
+      return this._userEvent(sessionId, ET.SESSION_TEST_DATA_FLAGGED, { testData: on }, async (b, s) => {
+        s.testData = on;
+        s.testDataReason = on ? 'user_flag' : null;
         b.touch(s);
+        await this._cascadeTestData(b, s, on);
         return {};
       });
+    }
+
+    /**
+     * WP1.2 (IDA-03-001): cờ testData của phiên lan xuống bản ghi con (event, ghi chú, mục ôn, kết quả gắn với phiên)
+     * trong CÙNG giao dịch → bản xuất "không gồm dữ liệu thử nghiệm" luôn tự nhất quán (không có event mồ côi).
+     * Gỡ cờ chỉ gỡ những bản ghi con được gắn vì phiên (reason 'session_flag' hoặc không có lý do riêng);
+     * bản ghi testData vì lý do khác (kết quả khảo sát Phase 1 đã biết) giữ nguyên.
+     */
+    async _cascadeTestData(b, s, on) {
+      const sid = s.sessionId;
+      const keepOwn = (x) => (x.testDataReason && x.testDataReason !== 'session_flag') || this._testDataFor(x.resultId);
+      const apply = (x) => {
+        if (on && !x.testData) {
+          x.testData = true;
+          x.testDataReason = 'session_flag';
+          return true;
+        }
+        if (!on && x.testData && !keepOwn(x)) {
+          x.testData = false;
+          x.testDataReason = null;
+          return true;
+        }
+        return false;
+      };
+      for (const store of ['events', 'notes', 'reviewItems']) {
+        for (const x of await this.db.getAllByIndex(store, 'bySession', sid)) {
+          if (apply(x)) b.extraOps.push({ store, type: 'put', value: x });
+        }
+      }
+      for (const r0 of await this.db.getAllByIndex('results', 'bySession', sid)) {
+        const r = await b.result(r0.resultId);
+        if (r && apply(r)) b.putResult(r);
+      }
     }
   }
 

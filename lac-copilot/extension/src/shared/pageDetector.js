@@ -168,7 +168,9 @@
 
     // 6. Thống kê (trước testList vì /tests/analytics/ cũng khớp mẫu danh sách).
     if (m('analytics')) {
-      Object.assign(r, { route: 'analytics', pageType: PT.ANALYTICS, confidence: 'high' });
+      // WP1.2 (IDA-01-006): trang thống kê cần đăng nhập — có dấu hiệu đăng xuất / trang lỗi thì không báo ANALYTICS 'high'.
+      const pt = loggedOut ? PT.AUTH : errorish ? PT.ERROR : PT.ANALYTICS;
+      Object.assign(r, { route: 'analytics', pageType: pt, confidence: pt === PT.ANALYTICS ? 'high' : 'medium' });
       ev('url:analytics');
       return r;
     }
@@ -215,7 +217,9 @@
     }
 
     if (m('account')) {
-      Object.assign(r, { route: 'account', pageType: PT.ACCOUNT, confidence: 'high' });
+      // WP1.2 (IDA-01-006): tương tự analytics — trang tài khoản khi đã đăng xuất / lỗi không phải ACCOUNT.
+      const pt = loggedOut ? PT.AUTH : errorish ? PT.ERROR : PT.ACCOUNT;
+      Object.assign(r, { route: 'account', pageType: pt, confidence: pt === PT.ACCOUNT ? 'high' : 'medium' });
       return r;
     }
 

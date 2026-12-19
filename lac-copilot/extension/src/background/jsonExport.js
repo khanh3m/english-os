@@ -23,8 +23,16 @@
     const knowledge = knowledgeRaw.map((k) => KM.upgrade(k)).filter((k) => k.reviewState === 'confirmed');
     const kIds = new Set(knowledge.filter(keep).map((k) => k.knowledgeId));
     const reviewLog = reviewLogRaw.filter((e) => kIds.has(e.knowledgeId)).sort((a, b) => (a.reviewId < b.reviewId ? -1 : 1));
-    const evs = events.filter(keep).sort((a, b) => a.globalSeq - b.globalSeq);
     const ss = sessions.filter(keep);
+    // WP1.2 (IDA-03-001) phòng thủ lớp 2: khi bỏ dữ liệu thử nghiệm, mọi bản ghi con của phiên bị loại cũng bị loại theo
+    // (kể cả bản ghi cũ trước khi có cơ chế lan cờ) → file xuất luôn nhập lại được, không có event mồ côi.
+    const sids = new Set(ss.map((x) => x.sessionId));
+    const ownedOk = (x) => includeTestData || x.sessionId == null || sids.has(x.sessionId);
+    const keepChild = (x) => keep(x) && ownedOk(x);
+    const evs = events.filter(keepChild).sort((a, b) => a.globalSeq - b.globalSeq);
+    const rs = results.filter(keepChild);
+    const ns = notes.filter(keepChild);
+    const ris = reviewItems.filter(keepChild);
     return {
       format: FORMAT,
       schemaVersion: C.SCHEMA_VERSION,
@@ -43,9 +51,9 @@
       counts: {
         sessions: ss.length,
         events: evs.length,
-        results: results.filter(keep).length,
-        notes: notes.filter(keep).length,
-        reviewItems: reviewItems.filter(keep).length,
+        results: rs.length,
+        notes: ns.length,
+        reviewItems: ris.length,
         knowledge: knowledge.filter(keep).length,
         reviewLog: reviewLog.length,
         testDataSessions: sessions.filter((s) => s.testData).length,
@@ -53,9 +61,9 @@
       data: {
         sessions: ss,
         events: evs,
-        results: results.filter(keep),
-        notes: notes.filter(keep),
-        reviewItems: reviewItems.filter(keep),
+        results: rs,
+        notes: ns,
+        reviewItems: ris,
         knowledge: knowledge.filter(keep),
         reviewLog,
       },
