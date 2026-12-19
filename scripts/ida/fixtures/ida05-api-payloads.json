@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "audit": "IDA-05",
+    "synthetic": true,
+    "warning": "100% synthetic backend/auth/sync adversarial payloads — isolated local Postgres & mock Auth Admin API only"
+  },
+  "maliciousOrigins": [
+    "https://127.0.0.1:8787.evil.com",
+    "http://localhost:8787.attacker.test",
+    "null",
+    "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "jwtAttackCases": [
+    "alg-none",
+    "hs256-when-jwks-only",
+    "non-uuid-sub",
+    "anonymous-user",
+    "wrong-role-service-role",
+    "expired-token",
+    "token-in-query-param"
+  ],
+  "xssConnectedApiData": {
+    "testTitle": "<img src=x onerror=\"window.__XSS=1\">TOEIC Test",
+    "deviceLabel": "\" onclick=\"window.__XSS=2\" data-x=\"",
+    "knowledgeTitle": "<script>window.__XSS=3</script>acquire"
+  }
+}
