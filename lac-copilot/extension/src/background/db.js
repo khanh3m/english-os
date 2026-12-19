@@ -9,7 +9,10 @@
 
   const DB_NAME = 'lac-copilot';
   // v2 (extension 0.3.0): thêm store sổ sách đồng bộ đám mây — KHÔNG đổi store/bản ghi dữ liệu học tập (schema client vẫn 1.2.0).
-  const DB_VERSION = 2;
+  // v3 (extension 0.4.0, schema 1.3.0 — Phase 6B WP1): thêm index cho store knowledge (byStatus, bySession, byDue, byNormalized)
+  //   và 3 store mới: knowledgeDrafts, rejectedSuggestions (CHỈ trên máy — không đồng bộ, không xuất), reviewLog (nhật ký ôn chỉ-thêm).
+  //   Nâng cấp chỉ TẠO store/index còn thiếu; không xoá store, không đổi bản ghi (chuyển đổi dữ liệu do Migrations đảm nhận).
+  const DB_VERSION = 3;
   const STORES = {
     events: {
       keyPath: 'eventId',
@@ -37,7 +40,22 @@
         ['bySession', 'sessionId'],
       ],
     },
-    knowledge: { keyPath: 'knowledgeId', indexes: [['byType', 'type']] },
+    knowledge: {
+      keyPath: 'knowledgeId',
+      indexes: [
+        ['byType', 'type'],
+        ['byStatus', 'learningStatus'], // v3
+        ['bySession', 'source.sessionId'], // v3 — đếm mục theo phiên (Session Learning Summary)
+        ['byDue', 'srs.dueAt'], // v3 — mục đến hạn ôn
+        ['byNormalized', 'normalizedKey'], // v3 — phát hiện trùng thuật ngữ / trùng mục
+      ],
+    },
+    // v3: bản nháp gợi ý (origin=rules, reviewState=draft). KHÔNG BAO GIỜ rời thiết bị (Architecture §8).
+    knowledgeDrafts: { keyPath: 'draftId', indexes: [['byCreatedAt', 'createdAt']] },
+    // v3: gợi ý bị từ chối — chỉ { id, inputHash, normalizedKey, senseKey, ruleId, rejectedAt }, KHÔNG lưu nội dung.
+    rejectedSuggestions: { keyPath: 'id', indexes: [] },
+    // v3: nhật ký ôn chỉ-thêm (ReviewEntry). Nguồn sự thật của lịch ôn; srs trên Knowledge chỉ là bản dẫn xuất.
+    reviewLog: { keyPath: 'reviewId', indexes: [['byKnowledge', 'knowledgeId']] },
     meta: { keyPath: 'key', indexes: [] },
     // Lô đồng bộ BỀN: batchId + payload nguyên văn được lưu TRƯỚC khi gửi → thử lại luôn dùng cùng batchId và cùng nội dung.
     syncBatches: { keyPath: 'batchId', indexes: [['byStatus', 'status']] },
@@ -68,9 +86,9 @@
         req.onupgradeneeded = () => {
           const db = req.result;
           for (const [name, def] of Object.entries(STORES)) {
-            if (db.objectStoreNames.contains(name)) continue;
-            const st = db.createObjectStore(name, { keyPath: def.keyPath });
-            for (const [iname, kp, opts] of def.indexes) st.createIndex(iname, kp, opts || {});
+            // Store đã có (nâng cấp từ v1/v2): chỉ bổ sung index còn thiếu — bản ghi giữ nguyên.
+            const st = db.objectStoreNames.contains(name) ? req.transaction.objectStore(name) : db.createObjectStore(name, { keyPath: def.keyPath });
+            for (const [iname, kp, opts] of def.indexes) if (!st.indexNames.contains(iname)) st.createIndex(iname, kp, opts || {});
           }
         };
         req.onsuccess = () => {

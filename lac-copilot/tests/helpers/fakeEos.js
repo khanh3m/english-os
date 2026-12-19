@@ -20,8 +20,14 @@ function canon(v) {
 const sha = (v) => crypto.createHash('sha256').update(canon(v)).digest('hex');
 
 class FakeEos {
-  constructor({ now = () => Date.now() } = {}) {
+  /**
+   * @param {object} o
+   * @param {object|null} [o.capabilities] v0.4.0: khả năng máy chủ trả trong /v1/sync/status. Mặc định = DB 0011 + backend 0.2
+   *   (knowledgeSchema 1.3.0, kéo theo schema client). null = máy chủ cũ (DB 0.2, không có trường capabilities).
+   */
+  constructor({ now = () => Date.now(), capabilities = { knowledgeSchema: '1.3.0', knowledgePull: 'client_schema', reviewLog: true } } = {}) {
     this.now = now;
+    this.capabilities = capabilities;
     this.calls = [];
     this.faults = [];
     this.users = new Map(); // email → userId
@@ -150,6 +156,7 @@ class FakeEos {
         dataGeneration: S.generation, device: d ? { deviceId: d.deviceId, revoked: d.revoked, dataGeneration: d.generation } : null,
         resyncRequired: !!(d && !d.revoked && d.generation < S.generation), consent: { ...S.consent }, serverCounts: { events: S.events.size },
         changeCursor: S.seq, // như eos.sync_status: bộ đếm thay đổi đơn điệu theo người dùng
+        ...(this.capabilities ? { capabilities: { ...this.capabilities } } : {}),
       });
     }
     if (method === 'POST' && p === '/v1/sync/acknowledge-generation') {

@@ -23,8 +23,9 @@ const API = 'https://api.supabase.com';
 
 // Dự án dev duy nhất được phép (xác nhận bởi người dùng). Đổi giá trị này = thay đổi phạm vi → cần phê duyệt mới.
 const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 'eu-west-1' };
-const EXPECTED_DB_VERSION = '0.2.0';
-const EXPECTED_TABLES = 20;
+// Trạng thái hợp lệ theo số migration đã áp trên remote (verify chỉ đọc — remote có thể chưa áp migration mới nhất của repo).
+// 10 = Phase 5 (db 0.2.0, 20 bảng); 11 = + 0011 Phase 6B WP1 (db 0.3.0, + knowledge_review_log) — chỉ sau khi PO duyệt G1.
+const EXPECTED_BY_MIGRATIONS = { 10: { dbVersion: '0.2.0', tables: 20 }, 11: { dbVersion: '0.3.0', tables: 21 } };
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
 if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
@@ -254,9 +255,13 @@ async function verify() {
     if (e.status !== 401 && e.status !== 403) throw e;
   }
   const exposed = pg ? String(pg.db_schema || '').split(',').map((s) => s.trim()) : null;
+  const exp = EXPECTED_BY_MIGRATIONS[r.history_rows] || { dbVersion: '?', tables: -1 };
+  const local = listMigrations().length;
+  console.log(`Remote đã áp ${r.history_rows} migration; repo có ${local}.${r.history_rows < local ? ' (remote CHƯA áp migration mới nhất — cần phê duyệt riêng)' : ''}`);
   const checks = [
-    ['db_version = 0.2.0', r.db_version === EXPECTED_DB_VERSION, r.db_version],
-    [`${EXPECTED_TABLES} bảng trong eos`, r.tables === EXPECTED_TABLES, r.tables],
+    ['số migration đã áp là trạng thái đã biết (10 hoặc 11)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
+    [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
+    [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],
     ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],
     ['anon không có USAGE trên eos', r.anon_usage === false, r.anon_usage],
     ['anon không SELECT được bảng/view nào', r.anon_select_tables === 0, r.anon_select_tables],
@@ -265,8 +270,7 @@ async function verify() {
     ['eos_api NOLOGIN NOINHERIT (trước bước đặt mật khẩu)', r.eos_api && r.eos_api.login === false && r.eos_api.inherit === false, JSON.stringify(r.eos_api)],
     ['eos_api không super/bypassrls/createrole', r.eos_api && !r.eos_api.super && !r.eos_api.bypassrls && !r.eos_api.createrole, JSON.stringify(r.eos_api)],
     ['eos_api chỉ là thành viên authenticated', JSON.stringify(r.eos_api_member_of) === '["authenticated"]', JSON.stringify(r.eos_api_member_of)],
-    ['10 dòng lịch sử 2026121%', r.history_rows === 10, r.history_rows],
-    ['10 dòng checksum', r.checksum_rows === 10, r.checksum_rows],
+    ['số dòng checksum = số dòng lịch sử', r.checksum_rows === r.history_rows, r.checksum_rows],
   ];
   let fail = 0;
   for (const [name, ok, val] of checks) {

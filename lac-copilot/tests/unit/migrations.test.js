@@ -66,7 +66,8 @@ test('v0.1.0 → v0.2.0 (cùng IndexedDB, không gỡ cài đặt): chỉ BỔ S
   // "Extension v0.2.0 khởi động": mở lại cùng DB, chạy migration.
   const b = backend({ factory, name: 'upd-010' });
   const m = new b.LAC.Migrations({ db: b.db });
-  assert.deepEqual(await m.pending(), ['0001-session-compat-backfill']);
+  // v0.4.0: thêm bước 0002 (Knowledge 1.3) — fixture v0.1.0 không có kiến thức nên bước này quét 0 bản ghi.
+  assert.deepEqual(await m.pending(), ['0001-session-compat-backfill', '0002-knowledge-v13-backfill']);
   const r = await m.run();
   assert.equal(r.done, true);
   assert.equal(r.migrated, legacy.data.sessions.filter((s) => s.kind !== 'PERSONAL').length);
@@ -75,7 +76,7 @@ test('v0.1.0 → v0.2.0 (cùng IndexedDB, không gỡ cài đặt): chỉ BỔ S
   const exam = after.sessions.find((s) => s.kind === 'EXAM');
   assert.deepEqual(exam.compat, { examFamily: 'TOEIC', section: null, layoutFamily: 'TOEIC_DEFAULT', supportLevel: 'SUPPORTED', source: 'migration' });
   assert.deepEqual(await m.pending(), []);
-  // Dữ liệu sau migration vẫn xuất ra được và hợp lệ theo DATA_SCHEMA 1.2.0.
+  // Dữ liệu sau migration vẫn xuất ra được và hợp lệ theo DATA_SCHEMA hiện hành (1.3.0).
   const bundle = await b.LAC.JsonExport.buildBundle({ db: b.db, settings: b.LAC.Constants.DEFAULT_SETTINGS, selectorVersion: 'v' });
   assert.equal(b.LAC.JsonExport.validateBundle(bundle), true);
 });
@@ -179,11 +180,11 @@ test('summary() cho Diagnostics: chỉ id bước + số đếm, không chứa d
   await seedV011(b, 2);
   const m = new b.LAC.Migrations({ db: b.db });
   const s0 = await m.summary();
-  assert.deepEqual(s0.pending, ['0001-session-compat-backfill']);
+  assert.deepEqual(s0.pending, ['0001-session-compat-backfill', '0002-knowledge-v13-backfill']);
   await m.run();
   const s1 = await m.summary();
-  assert.deepEqual(s1.applied, ['0001-session-compat-backfill']);
-  assert.equal(s1.targetSchema, '1.2.0');
+  assert.deepEqual(s1.applied, ['0001-session-compat-backfill', '0002-knowledge-v13-backfill']);
+  assert.equal(s1.targetSchema, '1.3.0');
   assert.ok(!JSON.stringify(s1).includes('Mock'));
 });
 

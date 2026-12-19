@@ -250,22 +250,47 @@ Xem `DATABASE_ARCHITECTURE.md` §6. Tóm tắt: event đủ để tái dựng **
 | `testDataReason` | string \| null | không | ≤60 ký tự | `review_items.test_data_reason` | text | có |  | SYS | stored |  |
 | `schemaVersion` | string | không | `^1\.\d{1,3}\.\d{1,3}$` | `review_items.schema_version` | text | không |  | SYS | stored |  |
 
-### Knowledge (15 trường)
+### Knowledge (22 trường)
 
 | Trường client | Kiểu client | Bắt buộc | Kiểm tra (client + DB) | Đích DB | Kiểu DB | Nullable | Default | Phân loại | Xử lý | Ghi chú / migration |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `knowledgeId` | string | có | pattern | `knowledge_entries.knowledge_id` | uuid | không |  | SYS | stored |  |
-| `type` | string | có | enum(7) | `knowledge_entries.type` | text | không |  | CNT | stored |  |
-| `title` | string | không | ≤200 ký tự | `knowledge_entries.title (+ title_key sinh)` |  |  |  | CNT | stored | trùng 1.2.0 bị từ chối |
+| `type` | string | có | enum(10) | `knowledge_entries.type` | text | không |  | CNT | stored |  |
+| `title` | string | không | ≤200 ký tự | `knowledge_entries.title (+ title_key, normalized_key sinh)` |  |  |  | CNT | stored | trùng: 1.2.x theo (type, title_key); ≥ 1.3 theo (type, normalized_key, sense_key) — chỉ khi tạo/đổi khoá |
 | `fields` | object | có | ≤20 khoá | `knowledge_entries.fields` | jsonb | không | `'{}'::jsonb` | CNT | stored | ≤20 khoá an toàn, chuỗi ≤1000 |
 | `note` | string | không | ≤3000 ký tự | `knowledge_entries.note` | text | không | `''::text` | CNT | stored |  |
 | `tags` | array | không | ≤10 phần tử | `knowledge_tags + knowledge_entry_tags` |  |  |  | CNT | stored | chuẩn hoá, giữ thứ tự |
 | `errorCategory` | string \| null | không | ≤40 ký tự | `knowledge_entries.error_category` | text | có |  | CNT | stored |  |
 | `source` | object | không |  | `knowledge_entries.source_*` |  |  |  | REF | stored | 6 cột |
 | `mastery` | object | có |  | `knowledge_entries.mastery_*` |  |  |  | CNT | stored | 4 cột |
-| `origin` | string | không | enum(1) | `knowledge_entries.origin` | text | không | `'user'::text` | SYS | stored | chỉ 'user' |
+| `origin` | string | không | enum(3) | `knowledge_entries.origin` | text | không | `'user'::text` | SYS | stored | user\|rules\|import (0011); bất biến; ảnh chụp < 1.3 không ghi; phép chiếu 1.2 luôn 'user' |
+| `senseKey` | string | không | `^[^\u0000-\u001f<>A-Z]*$`, ≤40 ký tự | `knowledge_entries.sense_key` | text | không | `''::text` | CNT | stored | 1.3; phải đã chuẩn hoá (NFC, chữ thường, gộp khoảng trắng); ảnh chụp < 1.3 không ghi |
+| `context` | null \| object | không |  | `knowledge_entries.context` | jsonb | có |  | CNT | stored | 1.3; chỉ câu người dùng tự soạn; ảnh chụp < 1.3 không ghi |
+| `provenance` | null \| object | không |  | `knowledge_entries.provenance` | jsonb | có |  | SYS | stored | 1.3; bắt buộc khi origin ≠ user; bất biến trừ editedByUser (false→true) |
+| `reviewState` | string | không | enum(1) | — |  |  |  | CLI | excluded | 1.3; chỉ 'confirmed' được nhận (draft/rejected → draft_not_syncable); không lưu cột |
+| `learningStatus` | string | không | enum(5) | `knowledge_entries.learning_status` | text | không | `'new'::text` | ACT | stored | 1.3; client dẫn xuất từ nhật ký ôn; "Chờ bổ sung" không lưu |
+| `srs` | null \| object | không |  | — |  |  |  | CLI | derived | dẫn xuất từ nhật ký ôn; client không gửi (unknown_field); máy chủ tính bằng eos.srs_replay |
+| `normalizedKey` | string | không | ≤400 ký tự | `knowledge_entries.normalized_key` | text | có |  | SYS | derived | cột sinh từ (type, title); client không gửi |
 | `testData` | boolean | không |  | `knowledge_entries.test_data` | bool | không | `false` | SYS | stored |  |
 | `testDataReason` | string \| null | không | ≤60 ký tự | `knowledge_entries.test_data_reason` | text | có |  | SYS | stored |  |
 | `createdAt` | number | có | 946684800000…4102444800000 | `knowledge_entries.client_created_at` | timestamptz | không |  | ACT | stored |  |
 | `updatedAt` | number | có | 946684800000…4102444800000 | `knowledge_entries.client_updated_at` | timestamptz | không |  | ACT | stored |  |
-| `schemaVersion` | string | không | `^1\.\d{1,3}\.\d{1,3}$` | `knowledge_entries.schema_version` | text | không | `'1.0.0'::text` | SYS | stored | thiếu → 1.0.0 |
+| `schemaVersion` | string | không | `^1\.\d{1,3}\.\d{1,3}$` | `knowledge_entries.schema_version` | text | không | `'1.0.0'::text` | SYS | stored | thiếu → 1.0.0; ảnh chụp < 1.3 không hạ bản ≥ 1.3 đã lưu |
+
+### ReviewEntry (13 trường)
+
+| Trường client | Kiểu client | Bắt buộc | Kiểm tra (client + DB) | Đích DB | Kiểu DB | Nullable | Default | Phân loại | Xử lý | Ghi chú / migration |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `reviewId` | string | có | pattern | `knowledge_review_log.review_id` | uuid | không |  | SYS | stored | khoá (user_id, review_id); trùng → duplicate; khác nội dung → review_conflict |
+| `knowledgeId` | string | có | pattern | `knowledge_review_log.knowledge_id` | uuid | không |  | SYS | stored | FK → knowledge_entries (xoá cascade); bia mộ → deleted_on_server |
+| `kind` | string | có | enum(2) | `knowledge_review_log.kind` | text | không |  | ACT | stored | graded \| status_set |
+| `grade` | string \| null | không | enum(3) | `knowledge_review_log.grade` | text | có |  | ACT | stored | again \| hard \| good |
+| `status` | string \| null | không | enum(5) | `knowledge_review_log.status` | text | có |  | ACT | stored | chỉ với status_set; null = bỏ đặt tay |
+| `reviewedAt` | number | có | 946684800000…4102444800000 | `knowledge_review_log.reviewed_at` | timestamptz | không |  | ACT | stored | ms → timestamptz; ép đơn điệu theo bản cài |
+| `installId` | string | có | pattern | `knowledge_review_log.install_id` | uuid | không |  | SYS | stored | uuid ngẫu nhiên của bản cài (không phải định danh thiết bị phần cứng) |
+| `clientSeq` | integer | có | 1…1000000000000 | `knowledge_review_log.client_seq` | int8 | không |  | SYS | stored | 1…1e12, tăng trong một bản cài |
+| `effectiveAt` | number \| null | không | 946684800000…4102444800000 | `knowledge_review_log.effective_at` | timestamptz | không |  | SYS | derived | máy chủ gán: reviewed_at, hoặc lúc nhận nếu đồng hồ nhanh > 5 phút; giá trị client bỏ qua |
+| `clockSkew` | boolean | không |  | `knowledge_review_log.clock_skew` | bool | không | `false` | SYS | derived | máy chủ gán |
+| `schemaVersion` | string | không | `^1\.\d{1,3}\.\d{1,3}$` | `knowledge_review_log.schema_version` | text | không | `'1.3.0'::text` | SYS | stored | ≥ 1.3.0 |
+| `createdAt` | number | không | 946684800000…4102444800000 | — |  |  |  | CLI | excluded | kiểm kiểu, không lưu (received_at do máy chủ ghi) |
+| `testData` | boolean | không |  | `knowledge_review_log.test_data` | bool | không | `false` | SYS | stored |  |

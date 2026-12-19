@@ -13,6 +13,7 @@
 (function (root) {
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
+  const KM = LAC.KnowledgeModel || (typeof require === 'function' ? require('../shared/knowledgeModel.js') : null);
 
   const EXCLUDED_EVENT_TYPES = Object.freeze(['HEARTBEAT']);
   const ENTITY_TYPES = Object.freeze(['session', 'result', 'note', 'review_item', 'knowledge']);
@@ -62,6 +63,14 @@
 
   function entityDecision(ctx, type, rec, now, opts) {
     if (!rec || !ENTITY_TYPES.includes(type)) return { eligible: false, reason: 'unknown_type' };
+    if (type === 'knowledge') {
+      // v0.4.0 (schema 1.3.0): bản nháp / mục bị từ chối KHÔNG BAO GIỜ rời thiết bị (lớp chặn 1; máy chủ chặn lớp 2: draft_not_syncable).
+      if (rec.reviewState != null && rec.reviewState !== 'confirmed') return { eligible: false, reason: 'not_confirmed' };
+      // Máy chủ chưa lưu được Knowledge 1.3 (DB < 0011 → bỏ trường mới / từ chối loại mới) → GIỮ trên máy, gửi khi máy chủ nâng cấp.
+      if (ctx && KM && KM.compareVersion(ctx.serverKnowledgeSchema || '1.2.0', KM.SCHEMA_V13) < 0 && KM.atLeast13(rec.schemaVersion)) {
+        return { eligible: false, reason: 'server_schema_outdated' };
+      }
+    }
     const d = windowDecision(ctx, type, rec.createdAt, opts);
     if (!d.eligible) return d;
     if (type === 'session' && rec.status === 'ACTIVE' && Number.isFinite(rec.updatedAt) && now - rec.updatedAt < ACTIVE_SESSION_QUIET_MS) {
@@ -72,6 +81,7 @@
 
   /** Bản ghi gửi lên: bỏ trường chỉ-trên-máy, không sửa bản ghi gốc. */
   function toWire(type, rec) {
+    if (type === 'knowledge' && KM && KM.atLeast13(rec.schemaVersion)) return KM.toWire(rec); // bỏ srs + normalizedKey (dẫn xuất)
     const drop = LOCAL_ONLY_FIELDS[type];
     if (!drop) return rec;
     const out = {};

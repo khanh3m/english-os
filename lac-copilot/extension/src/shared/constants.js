@@ -7,9 +7,11 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.3.1';
-  /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích. */
-  const SCHEMA_VERSION = '1.2.0';
+  const EXTENSION_VERSION = '0.4.0';
+  /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích.
+   *  1.3.0 (Phase 6B WP1): mở rộng Knowledge (10 loại, senseKey, context, origin, provenance, reviewState, learningStatus, srs)
+   *  + nhật ký ôn chỉ-thêm (reviewLog). Đọc được mọi dữ liệu 1.0–1.2 (migration bổ sung mặc định, không xoá trường nào). */
+  const SCHEMA_VERSION = '1.3.0';
 
   const PageType = Object.freeze({
     HOME: 'HOME',
@@ -151,6 +153,64 @@
     { id: 'personalNote', label: 'Ghi chú cá nhân' }, // v0.2.0
   ]);
 
+  /**
+   * Schema 1.3.0 (WP1): 10 giá trị `type` lưu trữ thuộc 9 nhóm hiển thị (Architecture §2.1).
+   * `KnowledgeType` ở trên GIỮ NGUYÊN 7 loại vì form side panel hiện tại (chưa đổi UI ở WP1) chỉ có trường cho 7 loại này;
+   * `KnowledgeTypes` là danh sách đầy đủ dùng để KIỂM TRA dữ liệu (lưu, nhập, đồng bộ). Không bao giờ tự đổi paraphrase → vocabulary.
+   */
+  const KnowledgeTypes = Object.freeze([
+    { id: 'vocabulary', group: 'vocabulary', label: 'Từ vựng', since: '1.0.0' },
+    { id: 'paraphrase', group: 'vocabulary', label: 'Paraphrase', since: '1.0.0' },
+    { id: 'grammar', group: 'grammar', label: 'Ngữ pháp', since: '1.0.0' },
+    { id: 'collocation', group: 'collocation', label: 'Collocation', since: '1.0.0' },
+    { id: 'phrasalVerb', group: 'phrasalVerb', label: 'Phrasal verb', since: '1.3.0' },
+    { id: 'idiom', group: 'idiom', label: 'Idiom', since: '1.3.0' },
+    { id: 'tip', group: 'tip', label: 'Mẹo TOEIC', since: '1.0.0' },
+    { id: 'errorPattern', group: 'errorPattern', label: 'Lỗi thường gặp', since: '1.0.0' },
+    { id: 'personalNote', group: 'personalNote', label: 'Ghi chú cá nhân', since: '1.0.0' },
+    { id: 'insight', group: 'insight', label: 'Nhận xét học tập', since: '1.3.0' },
+  ]);
+  /** 9 nhóm hiển thị đã duyệt (WP-UX V2). Nhóm "Từ vựng" gồm 2 enum: vocabulary + paraphrase. */
+  const KnowledgeGroups = Object.freeze([
+    { id: 'vocabulary', label: 'Từ vựng', types: ['vocabulary', 'paraphrase'] },
+    { id: 'grammar', label: 'Ngữ pháp', types: ['grammar'] },
+    { id: 'collocation', label: 'Collocation', types: ['collocation'] },
+    { id: 'phrasalVerb', label: 'Phrasal verb', types: ['phrasalVerb'] },
+    { id: 'idiom', label: 'Idiom', types: ['idiom'] },
+    { id: 'tip', label: 'Mẹo TOEIC', types: ['tip'] },
+    { id: 'errorPattern', label: 'Lỗi thường gặp', types: ['errorPattern'] },
+    { id: 'personalNote', label: 'Ghi chú cá nhân', types: ['personalNote'] },
+    { id: 'insight', label: 'Nhận xét học tập', types: ['insight'] },
+  ]);
+  /** Loại chỉ có từ schema 1.3.0 — không bao giờ gửi xuống/ghi bởi client ≤ 1.2. */
+  const KNOWLEDGE_TYPES_V13 = Object.freeze(['phrasalVerb', 'idiom', 'insight']);
+  /** origin: 'ai' ĐỂ DÀNH cho 6D, chưa chấp nhận. */
+  const KnowledgeOrigin = Object.freeze(['user', 'rules', 'import']);
+  /** reviewState: chỉ 'confirmed' được nằm trong store knowledge, được đồng bộ và xuất. draft/rejected chỉ trên máy. */
+  const ReviewState = Object.freeze({ CONFIRMED: 'confirmed', DRAFT: 'draft', REJECTED: 'rejected' });
+  /** Trạng thái học (lưu). "Chờ bổ sung" KHÔNG phải giá trị lưu: dẫn xuất từ nội dung (KnowledgeModel.reviewReadiness). */
+  const LearningStatus = Object.freeze(['new', 'learning', 'reviewing', 'mastered', 'archived']);
+  /** Mức tự đánh giá khi ôn: Chưa nhớ / Hơi nhớ / Nhớ rồi. */
+  const ReviewGrade = Object.freeze(['again', 'hard', 'good']);
+  /** context.sourceKind: KHÔNG có giá trị nào cho nội dung STUDY4 tự động (Q2). */
+  const ContextSourceKind = Object.freeze(['own_sentence', 'user_typed', 'none']);
+  /** Giới hạn dữ liệu Knowledge 1.3 (đồng bộ với DB 0011 — kiểm bằng test hợp đồng). */
+  const KnowledgeLimits = Object.freeze({
+    titleMax: 200,
+    senseKeyMax: 40,
+    fieldsMaxKeys: 20,
+    fieldValueMax: 1000,
+    noteMax: 3000,
+    tagsMax: 10,
+    tagMax: 40,
+    contextTextMax: 500,
+    ruleIdMax: 60,
+    generatorVersionMax: 20,
+    entriesPerUserMax: 20000,
+    reviewEntriesPerItemMax: 10000,
+    draftsPerRunMax: 20,
+  });
+
   const MasteryLevel = Object.freeze([
     { level: 0, id: 'new', label: 'Mới gặp' },
     { level: 1, id: 'seen', label: 'Đã xem' },
@@ -263,6 +323,15 @@
     FieldStatus,
     ErrorCategory,
     KnowledgeType,
+    KnowledgeTypes,
+    KnowledgeGroups,
+    KNOWLEDGE_TYPES_V13,
+    KnowledgeOrigin,
+    ReviewState,
+    LearningStatus,
+    ReviewGrade,
+    ContextSourceKind,
+    KnowledgeLimits,
     MasteryLevel,
     MascotState,
     KNOWN_TEST_DATA_RESULT_IDS,

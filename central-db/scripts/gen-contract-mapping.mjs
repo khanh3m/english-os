@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Sinh bảng ánh xạ trường trong docs/DATA_CONTRACT_MAPPING.md từ:
- *   • lac-copilot/DATA_SCHEMA.json (hợp đồng client 1.2.0: kiểu, bắt buộc, kiểm tra)
+ *   • lac-copilot/DATA_SCHEMA.json (hợp đồng client 1.3.0 từ v0.4.0: kiểu, bắt buộc, kiểm tra)
  *   • schema/eos_schema.json (catalog DB sau khi áp migration: kiểu cột, nullable, default)
  *   • bảng ánh xạ viết tay MAP bên dưới (đích, phân loại, lưu/suy ra/loại trừ, hành vi migration)
  * Chạy: node scripts/gen-contract-mapping.mjs  (sau `node scripts/db.mjs export-schema`)
@@ -100,11 +100,32 @@ const MAP = {
     testData: ['review_items.test_data', 'SYS', S], testDataReason: ['review_items.test_data_reason', 'SYS', S], schemaVersion: ['review_items.schema_version', 'SYS', S],
   },
   Knowledge: {
-    knowledgeId: ['knowledge_entries.knowledge_id', 'SYS', S], type: ['knowledge_entries.type', 'CNT', S], title: ['knowledge_entries.title (+ title_key sinh)', 'CNT', S, 'trùng 1.2.0 bị từ chối'],
+    knowledgeId: ['knowledge_entries.knowledge_id', 'SYS', S], type: ['knowledge_entries.type', 'CNT', S], title: ['knowledge_entries.title (+ title_key, normalized_key sinh)', 'CNT', S, 'trùng: 1.2.x theo (type, title_key); ≥ 1.3 theo (type, normalized_key, sense_key) — chỉ khi tạo/đổi khoá'],
     fields: ['knowledge_entries.fields', 'CNT', S, '≤20 khoá an toàn, chuỗi ≤1000'], note: ['knowledge_entries.note', 'CNT', S], tags: ['knowledge_tags + knowledge_entry_tags', 'CNT', S, 'chuẩn hoá, giữ thứ tự'],
     errorCategory: ['knowledge_entries.error_category', 'CNT', S], source: ['knowledge_entries.source_*', 'REF', S, '6 cột'], mastery: ['knowledge_entries.mastery_*', 'CNT', S, '4 cột'],
-    origin: ['knowledge_entries.origin', 'SYS', S, "chỉ 'user'"], testData: ['knowledge_entries.test_data', 'SYS', S], testDataReason: ['knowledge_entries.test_data_reason', 'SYS', S],
-    createdAt: ['knowledge_entries.client_created_at', 'ACT', S], updatedAt: ['knowledge_entries.client_updated_at', 'ACT', S], schemaVersion: ['knowledge_entries.schema_version', 'SYS', S, 'thiếu → 1.0.0'],
+    origin: ['knowledge_entries.origin', 'SYS', S, "user|rules|import (0011); bất biến; ảnh chụp < 1.3 không ghi; phép chiếu 1.2 luôn 'user'"],
+    testData: ['knowledge_entries.test_data', 'SYS', S], testDataReason: ['knowledge_entries.test_data_reason', 'SYS', S],
+    createdAt: ['knowledge_entries.client_created_at', 'ACT', S], updatedAt: ['knowledge_entries.client_updated_at', 'ACT', S],
+    schemaVersion: ['knowledge_entries.schema_version', 'SYS', S, 'thiếu → 1.0.0; ảnh chụp < 1.3 không hạ bản ≥ 1.3 đã lưu'],
+    senseKey: ['knowledge_entries.sense_key', 'CNT', S, '1.3; phải đã chuẩn hoá (NFC, chữ thường, gộp khoảng trắng); ảnh chụp < 1.3 không ghi'],
+    context: ['knowledge_entries.context', 'CNT', S, '1.3; chỉ câu người dùng tự soạn; ảnh chụp < 1.3 không ghi'],
+    provenance: ['knowledge_entries.provenance', 'SYS', S, '1.3; bắt buộc khi origin ≠ user; bất biến trừ editedByUser (false→true)'],
+    reviewState: ['—', 'CLI', X, "1.3; chỉ 'confirmed' được nhận (draft/rejected → draft_not_syncable); không lưu cột"],
+    learningStatus: ['knowledge_entries.learning_status', 'ACT', S, '1.3; client dẫn xuất từ nhật ký ôn; "Chờ bổ sung" không lưu'],
+    srs: ['—', 'CLI', D, 'dẫn xuất từ nhật ký ôn; client không gửi (unknown_field); máy chủ tính bằng eos.srs_replay'],
+    normalizedKey: ['knowledge_entries.normalized_key', 'SYS', D, 'cột sinh từ (type, title); client không gửi'],
+  },
+  ReviewEntry: {
+    reviewId: ['knowledge_review_log.review_id', 'SYS', S, 'khoá (user_id, review_id); trùng → duplicate; khác nội dung → review_conflict'],
+    knowledgeId: ['knowledge_review_log.knowledge_id', 'SYS', S, 'FK → knowledge_entries (xoá cascade); bia mộ → deleted_on_server'],
+    kind: ['knowledge_review_log.kind', 'ACT', S, 'graded | status_set'], grade: ['knowledge_review_log.grade', 'ACT', S, 'again | hard | good'],
+    status: ['knowledge_review_log.status', 'ACT', S, 'chỉ với status_set; null = bỏ đặt tay'],
+    reviewedAt: ['knowledge_review_log.reviewed_at', 'ACT', S, 'ms → timestamptz; ép đơn điệu theo bản cài'],
+    installId: ['knowledge_review_log.install_id', 'SYS', S, 'uuid ngẫu nhiên của bản cài (không phải định danh thiết bị phần cứng)'],
+    clientSeq: ['knowledge_review_log.client_seq', 'SYS', S, '1…1e12, tăng trong một bản cài'],
+    effectiveAt: ['knowledge_review_log.effective_at', 'SYS', D, 'máy chủ gán: reviewed_at, hoặc lúc nhận nếu đồng hồ nhanh > 5 phút; giá trị client bỏ qua'],
+    clockSkew: ['knowledge_review_log.clock_skew', 'SYS', D, 'máy chủ gán'], schemaVersion: ['knowledge_review_log.schema_version', 'SYS', S, '≥ 1.3.0'],
+    createdAt: ['—', 'CLI', X, 'kiểm kiểu, không lưu (received_at do máy chủ ghi)'], testData: ['knowledge_review_log.test_data', 'SYS', S],
   },
 };
 

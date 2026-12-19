@@ -1,6 +1,6 @@
 {
  "format": "english-os-central-db-schema",
- "dbVersion": "0.2.0",
+ "dbVersion": "0.3.0",
  "schema": "eos",
  "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
  "meta": [
@@ -10,7 +10,7 @@
   },
   {
    "key": "client_schema_max_known",
-   "value": "1.2.0"
+   "value": "1.3.0"
   },
   {
    "key": "client_schema_min",
@@ -18,7 +18,15 @@
   },
   {
    "key": "db_version",
-   "value": "0.2.0"
+   "value": "0.3.0"
+  },
+  {
+   "key": "knowledge_entries_per_user_max",
+   "value": "20000"
+  },
+  {
+   "key": "review_entries_per_item_max",
+   "value": "10000"
   },
   {
    "key": "sync_max_batch_bytes",
@@ -77,6 +85,10 @@
   {
    "version": "20261217000100",
    "name": "phase5_backend_support"
+  },
+  {
+   "version": "20261218000100",
+   "name": "knowledge_bank_v2"
   }
  ],
  "tables": [
@@ -123,6 +135,11 @@
   {
    "table": "knowledge_entry_tags",
    "comment": null,
+   "rls": true
+  },
+  {
+   "table": "knowledge_review_log",
+   "comment": "Nhật ký ôn chỉ-thêm (1.3). Mỗi lượt ôn / đặt trạng thái là một dòng bất biến; SRS = phát lại theo (effective_at, install_id, client_seq, review_id). Không chứa nội dung câu hỏi/đáp án. Xoá mục kiến thức xoá nhật ký của mục (bia mộ thắng).",
    "rls": true
   },
   {
@@ -1123,6 +1140,56 @@
    "ordinal_position": 29
   },
   {
+   "table": "knowledge_entries",
+   "column": "sense_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "''::text",
+   "generated": false,
+   "ordinal_position": 30
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "normalized_key",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": true,
+   "ordinal_position": 31
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "context",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 32
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "provenance",
+   "data_type": "jsonb",
+   "udt_name": "jsonb",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 33
+  },
+  {
+   "table": "knowledge_entries",
+   "column": "learning_status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'new'::text",
+   "generated": false,
+   "ordinal_position": 34
+  },
+  {
    "table": "knowledge_entry_tags",
    "column": "user_id",
    "data_type": "uuid",
@@ -1161,6 +1228,176 @@
    "column_default": null,
    "generated": false,
    "ordinal_position": 4
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "user_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 1
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "review_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 2
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "knowledge_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 3
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "kind",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 4
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "grade",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 5
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "status",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 6
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "reviewed_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 7
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "effective_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 8
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "clock_skew",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 9
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "install_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 10
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "client_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 11
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "content_hash",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 12
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "test_data",
+   "data_type": "boolean",
+   "udt_name": "bool",
+   "nullable": false,
+   "column_default": "false",
+   "generated": false,
+   "ordinal_position": 13
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "schema_version",
+   "data_type": "text",
+   "udt_name": "text",
+   "nullable": false,
+   "column_default": "'1.3.0'::text",
+   "generated": false,
+   "ordinal_position": 14
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "source_device_id",
+   "data_type": "uuid",
+   "udt_name": "uuid",
+   "nullable": true,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 15
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "received_at",
+   "data_type": "timestamp with time zone",
+   "udt_name": "timestamptz",
+   "nullable": false,
+   "column_default": "now()",
+   "generated": false,
+   "ordinal_position": 16
+  },
+  {
+   "table": "knowledge_review_log",
+   "column": "change_seq",
+   "data_type": "bigint",
+   "udt_name": "int8",
+   "nullable": false,
+   "column_default": null,
+   "generated": false,
+   "ordinal_position": 17
   },
   {
    "table": "knowledge_tags",
@@ -3268,6 +3505,12 @@
   },
   {
    "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_context_check",
+   "type": "c",
+   "definition": "CHECK ((eos.knowledge_context_error(context) IS NULL))"
+  },
+  {
+   "table": "eos.knowledge_entries",
    "name": "knowledge_entries_error_category_check",
    "type": "c",
    "definition": "CHECK (((error_category IS NULL) OR (char_length(error_category) <= 40)))"
@@ -3277,6 +3520,12 @@
    "name": "knowledge_entries_fields_check",
    "type": "c",
    "definition": "CHECK ((eos.knowledge_fields_error(fields) IS NULL))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_learning_status_check",
+   "type": "c",
+   "definition": "CHECK ((learning_status = ANY (ARRAY['new'::text, 'learning'::text, 'reviewing'::text, 'mastered'::text, 'archived'::text])))"
   },
   {
    "table": "eos.knowledge_entries",
@@ -3306,13 +3555,19 @@
    "table": "eos.knowledge_entries",
    "name": "knowledge_entries_origin_check",
    "type": "c",
-   "definition": "CHECK ((origin = 'user'::text))"
+   "definition": "CHECK ((origin = ANY (ARRAY['user'::text, 'rules'::text, 'import'::text])))"
   },
   {
    "table": "eos.knowledge_entries",
    "name": "knowledge_entries_pkey",
    "type": "p",
    "definition": "PRIMARY KEY (user_id, knowledge_id)"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_provenance_check",
+   "type": "c",
+   "definition": "CHECK ((eos.knowledge_provenance_error(provenance, origin) IS NULL))"
   },
   {
    "table": "eos.knowledge_entries",
@@ -3325,6 +3580,12 @@
    "name": "knowledge_entries_schema_version_check",
    "type": "c",
    "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.knowledge_entries",
+   "name": "knowledge_entries_sense_key_check",
+   "type": "c",
+   "definition": "CHECK (((char_length(sense_key) <= 40) AND (sense_key !~ '[[:cntrl:]<>]'::text) AND (sense_key = eos.knowledge_sense_key(sense_key))))"
   },
   {
    "table": "eos.knowledge_entries",
@@ -3372,7 +3633,7 @@
    "table": "eos.knowledge_entries",
    "name": "knowledge_entries_type_check",
    "type": "c",
-   "definition": "CHECK ((type = ANY (ARRAY['vocabulary'::text, 'grammar'::text, 'collocation'::text, 'paraphrase'::text, 'tip'::text, 'errorPattern'::text, 'personalNote'::text])))"
+   "definition": "CHECK ((type = ANY (ARRAY['vocabulary'::text, 'grammar'::text, 'collocation'::text, 'paraphrase'::text, 'tip'::text, 'errorPattern'::text, 'personalNote'::text, 'phrasalVerb'::text, 'idiom'::text, 'insight'::text])))"
   },
   {
    "table": "eos.knowledge_entries",
@@ -3415,6 +3676,72 @@
    "name": "knowledge_entry_tags_user_id_tag_id_fkey",
    "type": "f",
    "definition": "FOREIGN KEY (user_id, tag_id) REFERENCES eos.knowledge_tags(user_id, tag_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_check",
+   "type": "c",
+   "definition": "CHECK ((((kind = 'graded'::text) AND (grade IS NOT NULL) AND (status IS NULL)) OR ((kind = 'status_set'::text) AND (grade IS NULL))))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_check1",
+   "type": "c",
+   "definition": "CHECK ((effective_at <= (received_at + '00:05:00'::interval)))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_client_seq_check",
+   "type": "c",
+   "definition": "CHECK (((client_seq >= 1) AND (client_seq <= '1000000000000'::bigint)))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_content_hash_check",
+   "type": "c",
+   "definition": "CHECK ((content_hash ~ '^[0-9a-f]{64}$'::text))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_grade_check",
+   "type": "c",
+   "definition": "CHECK (((grade IS NULL) OR (grade = ANY (ARRAY['again'::text, 'hard'::text, 'good'::text]))))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_kind_check",
+   "type": "c",
+   "definition": "CHECK ((kind = ANY (ARRAY['graded'::text, 'status_set'::text])))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_pkey",
+   "type": "p",
+   "definition": "PRIMARY KEY (user_id, review_id)"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_schema_version_check",
+   "type": "c",
+   "definition": "CHECK (eos.is_schema_version(schema_version))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_status_check",
+   "type": "c",
+   "definition": "CHECK (((status IS NULL) OR (status = ANY (ARRAY['new'::text, 'learning'::text, 'reviewing'::text, 'mastered'::text, 'archived'::text]))))"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_user_id_knowledge_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, knowledge_id) REFERENCES eos.knowledge_entries(user_id, knowledge_id) ON DELETE CASCADE"
+  },
+  {
+   "table": "eos.knowledge_review_log",
+   "name": "knowledge_review_log_user_id_source_device_id_fkey",
+   "type": "f",
+   "definition": "FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)"
   },
   {
    "table": "eos.knowledge_tags",
@@ -4104,7 +4431,7 @@
    "table": "eos.sync_batches",
    "name": "sync_batches_batch_kind_check",
    "type": "c",
-   "definition": "CHECK ((batch_kind = ANY (ARRAY['events'::text, 'session'::text, 'result'::text, 'note'::text, 'review_item'::text, 'knowledge'::text])))"
+   "definition": "CHECK ((batch_kind = ANY (ARRAY['events'::text, 'session'::text, 'result'::text, 'note'::text, 'review_item'::text, 'knowledge'::text, 'review_log'::text])))"
   },
   {
    "table": "eos.sync_batches",
@@ -4291,8 +4618,18 @@
   },
   {
    "table": "knowledge_entries",
+   "name": "knowledge_user_norm_sense_idx",
+   "definition": "CREATE INDEX knowledge_user_norm_sense_idx ON eos.knowledge_entries USING btree (user_id, type, normalized_key, sense_key) WHERE (normalized_key <> ''::text)"
+  },
+  {
+   "table": "knowledge_entries",
    "name": "knowledge_user_source_session_idx",
    "definition": "CREATE INDEX knowledge_user_source_session_idx ON eos.knowledge_entries USING btree (user_id, source_session_id) WHERE (source_session_id IS NOT NULL)"
+  },
+  {
+   "table": "knowledge_entries",
+   "name": "knowledge_user_status_idx",
+   "definition": "CREATE INDEX knowledge_user_status_idx ON eos.knowledge_entries USING btree (user_id, learning_status)"
   },
   {
    "table": "knowledge_entries",
@@ -4318,6 +4655,21 @@
    "table": "knowledge_entry_tags",
    "name": "knowledge_entry_tags_user_id_knowledge_id_position_key",
    "definition": "CREATE UNIQUE INDEX knowledge_entry_tags_user_id_knowledge_id_position_key ON eos.knowledge_entry_tags USING btree (user_id, knowledge_id, \"position\")"
+  },
+  {
+   "table": "knowledge_review_log",
+   "name": "knowledge_review_log_order_idx",
+   "definition": "CREATE INDEX knowledge_review_log_order_idx ON eos.knowledge_review_log USING btree (user_id, knowledge_id, effective_at, install_id, client_seq, review_id)"
+  },
+  {
+   "table": "knowledge_review_log",
+   "name": "knowledge_review_log_pkey",
+   "definition": "CREATE UNIQUE INDEX knowledge_review_log_pkey ON eos.knowledge_review_log USING btree (user_id, review_id)"
+  },
+  {
+   "table": "knowledge_review_log",
+   "name": "knowledge_review_log_user_change_idx",
+   "definition": "CREATE INDEX knowledge_review_log_user_change_idx ON eos.knowledge_review_log USING btree (user_id, change_seq)"
   },
   {
    "table": "knowledge_tags",
@@ -4537,6 +4889,16 @@
    "with_check": null
   },
   {
+   "table": "knowledge_review_log",
+   "name": "knowledge_review_log_select_own",
+   "cmd": "SELECT",
+   "roles": [
+    "authenticated"
+   ],
+   "qual": "(user_id = ( SELECT auth.uid() AS uid))",
+   "with_check": null
+  },
+  {
    "table": "knowledge_tags",
    "name": "tags_select_own",
    "cmd": "SELECT",
@@ -4676,6 +5038,10 @@
   },
   {
    "view": "v_knowledge_duplicates",
+   "options": "security_invoker=true"
+  },
+  {
+   "view": "v_knowledge_progress",
    "options": "security_invoker=true"
   },
   {
@@ -5077,6 +5443,16 @@
    "service_role_execute": false
   },
   {
+   "name": "get_entity",
+   "args": "p_entity_type text, p_key text, p_client_schema text",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "has_active_consent",
    "args": "p_user_id uuid, p_type text",
    "security_definer": true,
@@ -5099,6 +5475,16 @@
   {
    "name": "ingest_event_batch",
    "args": "p_device_id uuid, p_batch_id uuid, p_events jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "ingest_review_log",
+   "args": "p_device_id uuid, p_batch_id uuid, p_entries jsonb",
    "security_definer": true,
    "volatility": "v",
    "config": "search_path=\"\"",
@@ -5217,6 +5603,26 @@
    "service_role_execute": true
   },
   {
+   "name": "knowledge_base_key",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_context_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
    "name": "knowledge_fields_error",
    "args": "p jsonb",
    "security_definer": false,
@@ -5227,8 +5633,88 @@
    "service_role_execute": true
   },
   {
+   "name": "knowledge_normalized_key",
+   "args": "p_type text, p_title text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_precheck",
+   "args": "p_user_id uuid, p_row jsonb",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "knowledge_provenance_error",
+   "args": "p jsonb, p_origin text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_review_readiness",
+   "args": "p_type text, p_title text, p_fields jsonb, p_learning_status text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_sense_key",
+   "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_srs_replay",
+   "args": "p_knowledge_id uuid",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "knowledge_title_key",
    "args": "p text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_types",
+   "args": "",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "knowledge_types_v12",
+   "args": "",
    "security_definer": false,
    "volatility": "i",
    "config": "search_path=\"\"",
@@ -5377,6 +5863,16 @@
    "service_role_execute": false
   },
   {
+   "name": "pull_entities",
+   "args": "p_entity_type text, p_after bigint, p_limit integer, p_client_schema text",
+   "security_definer": true,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "pull_tombstones",
    "args": "p_after bigint, p_limit integer",
    "security_definer": true,
@@ -5497,6 +5993,26 @@
    "service_role_execute": true
   },
   {
+   "name": "schema_at_least",
+   "args": "p text, p_min text",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
+   "name": "srs_replay",
+   "args": "p_entries jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
    "name": "sync_status",
    "args": "p_device_id uuid",
    "security_definer": true,
@@ -5517,6 +6033,16 @@
    "service_role_execute": false
   },
   {
+   "name": "to_client_knowledge_v13",
+   "args": "k eos.knowledge_entries",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "to_client_note",
    "args": "n eos.learning_notes",
    "security_definer": false,
@@ -5527,12 +6053,32 @@
    "service_role_execute": false
   },
   {
+   "name": "to_client_review_entry",
+   "args": "r eos.knowledge_review_log",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": true
+  },
+  {
    "name": "to_client_review_item",
    "args": "r eos.review_items",
    "security_definer": false,
    "volatility": "s",
    "config": "search_path=\"\"",
    "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "touch_device",
+   "args": "p_device_id uuid, p_extension_version text, p_schema_version text",
+   "security_definer": true,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": false
   },
@@ -5558,6 +6104,16 @@
   },
   {
    "name": "trg_profiles_validate",
+   "args": "",
+   "security_definer": false,
+   "volatility": "v",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "trg_review_log_append_only",
    "args": "",
    "security_definer": false,
    "volatility": "v",
@@ -5669,6 +6225,16 @@
    "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
   },
   {
+   "table": "knowledge_review_log",
+   "grantee": "authenticated",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "knowledge_review_log",
+   "grantee": "service_role",
+   "privileges": "DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+  },
+  {
    "table": "knowledge_tags",
    "grantee": "authenticated",
    "privileges": "SELECT"
@@ -5826,6 +6392,11 @@
   {
    "table": "v_knowledge_duplicates",
    "grantee": "service_role",
+   "privileges": "SELECT"
+  },
+  {
+   "table": "v_knowledge_progress",
+   "grantee": "authenticated",
    "privileges": "SELECT"
   },
   {

@@ -23,6 +23,8 @@
   const TimeAccumulator = LAC.TimeAccumulator || require('../shared/timeAccumulator.js');
   const ResultParser = LAC.ResultParser || require('../shared/resultParser.js');
   const Compatibility = LAC.Compatibility || require('../shared/compatibility.js');
+  const KM = LAC.KnowledgeModel || require('../shared/knowledgeModel.js');
+  const ReviewLog = LAC.ReviewLog || require('../shared/reviewLog.js');
 
   const ET = C.EventType;
   const PT = C.PageType;
@@ -1213,63 +1215,137 @@
       );
     }
 
+    /**
+     * Lưu/sửa một mục kiến thức (schema 1.3.0).
+     * Bảo toàn (WP1, Architecture §3.2): khi SỬA, mọi trường 1.3 mà lời gọi không truyền (senseKey, context, provenance,
+     * learningStatus, srs) giữ nguyên giá trị cũ; khoá `fields` không có trong form hiện tại cũng giữ nguyên (form ≤ 0.3.1 chỉ biết
+     * khoá của nó). origin là siêu dữ liệu tạo mục → KHÔNG đổi sau khi tạo. Trạng thái học chỉ đổi qua nhật ký ôn.
+     * Chặn trùng MỤC = cùng (type, normalizedKey, senseKey) — chỉ khi tạo mới hoặc khi khoá đó thay đổi; cùng thuật ngữ khác
+     * senseKey là hai mục hợp lệ. Không bao giờ tự gộp.
+     */
     saveKnowledge(item) {
-      const types = C.KnowledgeType.map((t) => t.id);
-      if (!types.includes(item.type)) return Promise.reject(new TrackerError('invalid_knowledge_type'));
+      if (!item || !KM.isType(item.type)) return Promise.reject(new TrackerError('invalid_knowledge_type'));
       const id = item.knowledgeId || U.uuid();
       const level = U.clamp(Number(item.masteryLevel) || 0, 0, 5);
       const fields = {};
-      for (const [k, v] of Object.entries(item.fields || {})) fields[k] = String(v == null ? '' : v).slice(0, 1000);
+      for (const [k, v] of Object.entries(item.fields || {})) fields[k] = String(v == null ? '' : v).slice(0, C.KnowledgeLimits.fieldValueMax);
       const title = SessionTracker.knowledgeTitle(item, fields);
       return this._userEvent(item.source && item.source.sessionId, ET.KNOWLEDGE_SAVED, { knowledgeId: id, type: item.type, masteryLevel: level }, async (b, s) => {
-        const prev = await this.db.get('knowledge', id);
-        // v0.2.0: chống trùng — cùng loại + cùng tiêu đề (không phân biệt hoa thường/khoảng trắng/dấu câu cuối).
-        const key = SessionTracker.knowledgeKey(item.type, title);
-        if (key) {
-          const dup = (await this.db.getAllByIndex('knowledge', 'byType', item.type)).find((x) => x.knowledgeId !== id && SessionTracker.knowledgeKey(x.type, x.title) === key);
+        const prevRaw = await this.db.get('knowledge', id);
+        const prev = prevRaw ? KM.upgrade(prevRaw) : null;
+        const now = this.now();
+        const has = (k) => Object.prototype.hasOwnProperty.call(item, k) && item[k] !== undefined;
+        const origin = prev ? prev.origin : has('origin') ? item.origin : 'user';
+        const rec = KM.upgrade({
+          ...(prev || {}),
+          knowledgeId: id,
+          type: item.type,
+          title,
+          fields: { ...((prev && prev.fields) || {}), ...fields },
+          note: String(item.note || '').slice(0, C.KnowledgeLimits.noteMax),
+          tags: (item.tags || []).map((t) => String(t).slice(0, C.KnowledgeLimits.tagMax)).slice(0, C.KnowledgeLimits.tagsMax),
+          errorCategory: item.errorCategory || null,
+          source: {
+            sessionId: s.kind === SK.PERSONAL ? null : s.sessionId,
+            testId: (item.source && item.source.testId) || s.testId || null,
+            resultId: (item.source && item.source.resultId) || s.resultId || null,
+            qid: (item.source && item.source.qid) || null,
+            questionNumber: item.source && item.source.questionNumber != null ? item.source.questionNumber : null,
+            partLabel: (item.source && item.source.partLabel) || null,
+          },
+          mastery: {
+            level,
+            label: (C.MasteryLevel.find((m) => m.level === level) || {}).label,
+            reviewCount: prev ? (prev.mastery.reviewCount || 0) + (prev.mastery.level !== level ? 1 : 0) : 0,
+            lastReviewedAt: prev && prev.mastery.level !== level ? now : prev ? prev.mastery.lastReviewedAt : null,
+          },
+          senseKey: has('senseKey') ? KM.normalizeSenseKey(item.senseKey) : prev ? prev.senseKey : '',
+          context: has('context') ? item.context : prev ? prev.context : null,
+          origin,
+          // Người dùng sửa một mục do bộ gợi ý/nhập file tạo → editedByUser = true (một chiều).
+          provenance: prev ? (prev.provenance ? { ...prev.provenance, editedByUser: true } : null) : has('provenance') ? item.provenance : null,
+          reviewState: C.ReviewState.CONFIRMED,
+          learningStatus: prev ? prev.learningStatus : undefined,
+          srs: prev ? prev.srs : null,
+          testData: !!s.testData,
+          createdAt: prev ? prev.createdAt : now,
+          updatedAt: now,
+        });
+        const errs = KM.validate(rec);
+        if (errs.length) throw new TrackerError(errs[0]);
+        const key = KM.itemKey(rec);
+        if (key && (!prev || KM.itemKey(prev) !== key)) {
+          const dup = (await this.db.getAllByIndex('knowledge', 'byType', rec.type)).find((x) => x.knowledgeId !== id && KM.itemKey(KM.upgrade(x)) === key);
           if (dup) throw new TrackerError('duplicate_knowledge', 'Mục này đã có trong kho: ' + dup.knowledgeId);
         }
-        b.extraOps.push({
-          store: 'knowledge',
-          type: 'put',
-          value: {
-            knowledgeId: id,
-            type: item.type,
-            title,
-            fields,
-            note: String(item.note || '').slice(0, 3000),
-            tags: (item.tags || []).map((t) => String(t).slice(0, 40)).slice(0, 10),
-            errorCategory: item.errorCategory || null,
-            source: {
-              sessionId: s.kind === SK.PERSONAL ? null : s.sessionId,
-              testId: (item.source && item.source.testId) || s.testId || null,
-              resultId: (item.source && item.source.resultId) || s.resultId || null,
-              qid: (item.source && item.source.qid) || null,
-              questionNumber: item.source && item.source.questionNumber != null ? item.source.questionNumber : null,
-              partLabel: (item.source && item.source.partLabel) || null,
-            },
-            mastery: {
-              level,
-              label: (C.MasteryLevel.find((m) => m.level === level) || {}).label,
-              reviewCount: prev ? (prev.mastery.reviewCount || 0) + (prev.mastery.level !== level ? 1 : 0) : 0,
-              lastReviewedAt: prev && prev.mastery.level !== level ? this.now() : prev ? prev.mastery.lastReviewedAt : null,
-            },
-            origin: 'user',
-            testData: !!s.testData,
-            createdAt: prev ? prev.createdAt : this.now(),
-            updatedAt: this.now(),
-            schemaVersion: C.SCHEMA_VERSION,
-          },
-        });
+        if (!prev && (await this.db.count('knowledge')) >= C.KnowledgeLimits.entriesPerUserMax) throw new TrackerError('knowledge_limit');
+        b.extraOps.push({ store: 'knowledge', type: 'put', value: rec });
         return { knowledgeId: id };
       });
     }
 
+    /** Xoá mục + toàn bộ nhật ký ôn của mục (bia mộ thắng: lượt ôn của mục đã xoá không còn được phát lại). */
     deleteKnowledge(knowledgeId) {
       return this._userEvent(null, ET.KNOWLEDGE_DELETED, { knowledgeId }, async (b) => {
         b.extraOps.push({ store: 'knowledge', type: 'delete', key: knowledgeId });
+        for (const e of await this.db.getAllByIndex('reviewLog', 'byKnowledge', knowledgeId)) b.extraOps.push({ store: 'reviewLog', type: 'delete', key: e.reviewId });
         return { knowledgeId };
       });
+    }
+
+    // ------------------------------------------------------------------ nhật ký ôn (schema 1.3.0)
+    async _reviewCursor() {
+      const m = await this.db.get('meta', 'reviewLog');
+      if (m && m.installId) return m;
+      return { key: 'reviewLog', installId: U.uuid(), lastReviewedAt: 0, lastSeq: 0 };
+    }
+
+    /**
+     * Thêm một mục nhật ký ôn (chỉ-thêm) rồi cập nhật bản dẫn xuất srs/learningStatus/mastery của mục — MỘT transaction.
+     * kind 'graded' cần mục ở trạng thái 'ready' (không ôn mục "Chờ bổ sung", insight hay mục đã lưu trữ).
+     */
+    async appendReview({ knowledgeId, kind = 'graded', grade = null, status = null }) {
+      const raw = knowledgeId ? await this.db.get('knowledge', knowledgeId) : null;
+      if (!raw) throw new TrackerError('unknown_knowledge');
+      const k = KM.upgrade(raw);
+      if (kind === 'graded') {
+        const r = KM.reviewReadiness(k);
+        if (r !== 'ready') throw new TrackerError(r === 'incomplete' ? 'knowledge_incomplete' : 'not_reviewable');
+      }
+      const existing = await this.db.getAllByIndex('reviewLog', 'byKnowledge', knowledgeId);
+      if (existing.length >= C.KnowledgeLimits.reviewEntriesPerItemMax) throw new TrackerError('review_log_limit');
+      const cur = await this._reviewCursor();
+      const now = this.now();
+      let made;
+      try {
+        made = ReviewLog.createEntry({ reviewId: U.uuid(), knowledgeId, kind, grade, status, now, installId: cur.installId, cursor: cur, testData: !!k.testData });
+      } catch (e) {
+        throw new TrackerError(e.code || 'invalid_review');
+      }
+      const rp = ReviewLog.replay([...existing, made.entry], knowledgeId);
+      const level = rp.masteryLevel;
+      const next = {
+        ...k,
+        srs: rp.srs,
+        learningStatus: rp.learningStatus,
+        mastery: { ...k.mastery, level, label: (C.MasteryLevel.find((m) => m.level === level) || {}).label, reviewCount: rp.srs ? rp.srs.reviewCount : k.mastery.reviewCount || 0, lastReviewedAt: rp.srs ? rp.srs.lastReviewedAt : k.mastery.lastReviewedAt || null },
+        updatedAt: now,
+      };
+      await this.db.write([
+        { store: 'reviewLog', type: 'add', value: made.entry },
+        { store: 'meta', type: 'put', value: { ...cur, key: 'reviewLog', lastReviewedAt: made.cursor.lastReviewedAt, lastSeq: made.cursor.lastSeq } },
+        { store: 'knowledge', type: 'put', value: next },
+      ]);
+      return { reviewId: made.entry.reviewId, srs: rp.srs, learningStatus: rp.learningStatus };
+    }
+
+    recordReview({ knowledgeId, grade }) {
+      return this.appendReview({ knowledgeId, kind: 'graded', grade });
+    }
+
+    /** Đặt trạng thái học thủ công (kể cả archived / bỏ lưu trữ bằng status null). Là một mục nhật ký, không sửa trực tiếp. */
+    setLearningStatus({ knowledgeId, status }) {
+      return this.appendReview({ knowledgeId, kind: 'status_set', status: status == null ? null : status });
     }
 
     saveManualResult({ sessionId, resultId, values }) {

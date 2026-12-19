@@ -13,6 +13,8 @@ importScripts(
   '../shared/timeAccumulator.js',
   '../shared/resultParser.js',
   '../shared/compatibility.js',
+  '../shared/knowledgeModel.js',
+  '../shared/reviewLog.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',

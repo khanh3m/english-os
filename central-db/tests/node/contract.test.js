@@ -57,11 +57,11 @@ test('I: trường loại trừ có chủ đích (tabIds, lastTabId, tabId/navTy
   for (const k of ['"tabId"', '"tab_id"', '"navType"', '"nav_type"', '"tabIds"', '"lastTabId"', '"nextSequence"', '"eventCount"']) assert.ok(!sessionsText.includes(k), k);
 });
 
-test('I: 1.x tương lai (1.3.0) — trường lạ an toàn bị bỏ qua và báo tên; trường lạ nhạy cảm bị từ chối', async () => {
+test('I: 1.x tương lai (1.4.0; 1.3.0 đã là known từ 0011) — trường lạ an toàn bị bỏ qua và báo tên; trường lạ nhạy cảm bị từ chối', async () => {
   const { uid, device } = await L.syncReadyUser(c);
   const s = F.uuid();
-  const ok = F.event(s, 1, { schemaVersion: '1.3.0', newOptionalField: 'x' });
-  const sens = F.event(s, 2, { schemaVersion: '1.3.0', sessionToken: 'abc' });
+  const ok = F.event(s, 1, { schemaVersion: '1.4.0', newOptionalField: 'x' });
+  const sens = F.event(s, 2, { schemaVersion: '1.4.0', sessionToken: 'abc' });
   const r = await L.pushEvents(c, uid, device, [ok, sens]);
   assert.deepEqual(r.acked, [ok.eventId]);
   assert.deepEqual(r.ignoredFields, [{ eventId: ok.eventId, fields: ['newOptionalField'] }]);

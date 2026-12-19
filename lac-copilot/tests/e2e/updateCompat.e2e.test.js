@@ -18,7 +18,8 @@ const { launch, URL } = require('../helpers/e2e.js');
 const { ROOT, EXT } = require('../helpers/env.js');
 
 // v0.3.1: thêm v0.3.0 (= 3b61dc5, gói phát hành Phase 5) — đúng đường cập nhật của máy nghiệm thu Phase 5B.
-const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc', '0.2.0': 'aad77aa', '0.3.0': '3b61dc5' };
+// v0.4.0 (WP1): thêm v0.3.1 (= 143db49, bản đang cài trên máy nghiệm thu) — IndexedDB v2 → v3, Knowledge 1.2 → 1.3.
+const OLD = { '0.1.0': 'b14868e', '0.1.1': '3d5ebdc', '0.2.0': 'aad77aa', '0.3.0': '3b61dc5', '0.3.1': '143db49' };
 const CURRENT = require('../../extension/manifest.json').version;
 
 // git archive <tree>:<path> chạy từ thư mục con chỉ lấy phần dưới thư mục đó → luôn chạy từ gốc kho.
@@ -101,23 +102,35 @@ for (const [ver, commit] of Object.entries(OLD)) {
       try {
         assert.equal(b.extId, oldId, 'cùng extension ID → cùng IndexedDB');
         assert.equal(await b.swEval(() => chrome.runtime.getManifest().version), CURRENT);
-        assert.equal(await b.swEval(() => self.LAC.Db.DB_VERSION), 2);
+        assert.equal(await b.swEval(() => self.LAC.Db.DB_VERSION), 3);
         const stores = await b.swEval(async () => [...(await self.__LAC_SW__.db.open()).objectStoreNames]);
-        for (const st of ['syncBatches', 'entitySync', 'conflicts']) assert.ok(stores.includes(st), 'store mới ' + st);
+        for (const st of ['syncBatches', 'entitySync', 'conflicts', 'knowledgeDrafts', 'rejectedSuggestions', 'reviewLog']) assert.ok(stores.includes(st), 'store mới ' + st);
         // chờ boot() chạy xong migration
         let mig = null;
         for (let i = 0; i < 30; i++) {
           mig = await b.swEval(() => self.__LAC_SW__.db.get('meta', 'migrations'));
-          if (mig && mig.applied && mig.applied['0001-session-compat-backfill']) break;
+          if (mig && mig.applied && mig.applied['0001-session-compat-backfill'] && mig.applied['0002-knowledge-v13-backfill']) break;
           await new Promise((r) => setTimeout(r, 200));
         }
-        assert.ok(mig && mig.applied['0001-session-compat-backfill'], 'migration đã chạy');
+        assert.ok(mig && mig.applied['0001-session-compat-backfill'], 'migration 0001 đã chạy');
+        assert.ok(mig && mig.applied['0002-knowledge-v13-backfill'], 'migration 0002 (Knowledge 1.3) đã chạy');
         const after = {};
         for (const st of ['sessions', 'events', 'knowledge', 'results']) after[st] = await b.all(st);
         // Không mất gì; chỉ được thêm (bản mới có thể ghi thêm event của chính nó nhưng không xoá cái cũ)
-        for (const st of ['events', 'knowledge', 'results']) {
+        for (const st of ['events', 'results']) {
           const ids = new Set(after[st].map((x) => JSON.stringify(x)));
           for (const x of before[st]) assert.ok(ids.has(JSON.stringify(x)), `${st}: bản ghi cũ còn nguyên`);
+        }
+        // v0.4.0: Knowledge được nâng 1.3 — mọi trường cũ giữ nguyên từng giá trị, chỉ THÊM trường 1.3 với giá trị mặc định.
+        assert.equal(after.knowledge.length, before.knowledge.length, 'không mất mục kiến thức');
+        for (const k of before.knowledge) {
+          const n = after.knowledge.find((x) => x.knowledgeId === k.knowledgeId);
+          assert.ok(n, 'mục kiến thức còn');
+          for (const [key, val] of Object.entries(k)) if (key !== 'schemaVersion') assert.deepEqual(n[key], val, `knowledge.${key} giữ nguyên`);
+          assert.equal(n.schemaVersion, '1.3.0');
+          assert.equal(n.reviewState, 'confirmed');
+          assert.equal(n.senseKey, '');
+          assert.equal(n.normalizedKey, 'commute');
         }
         assert.equal(after.sessions.length, before.sessions.length);
         for (const s of before.sessions) {

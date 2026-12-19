@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://english-os.local/schemas/lac-copilot/1.2.0/DATA_SCHEMA.json",
-  "title": "LAC AI Copilot — Data Schema v1.2.0",
+  "$id": "https://english-os.local/schemas/lac-copilot/1.3.0/DATA_SCHEMA.json",
+  "title": "LAC AI Copilot — Data Schema v1.3.0",
   "description": "Lược đồ dữ liệu cục bộ của LAC AI Copilot (IndexedDB \"lac-copilot\") và định dạng JSON Export \"lac-copilot-export\". Quy ước: dữ liệu chưa biết = null kèm fieldStatus (missing/unverified/not_collected), KHÔNG dùng 0. Không có trường nào chứa nội dung câu hỏi, lựa chọn, đáp án, transcript, lời giải, cookie, token hay userId STUDY4. Schema 1.1.0 (v0.1.1): strict — thuộc tính ngoài lược đồ bị từ chối khi nhập; tương thích ngược với export 1.0.0. File này được sinh bởi tools/build-schema.js từ extension/src/shared/constants.js.",
   "type": "object",
   "$ref": "#/definitions/ExportBundle",
@@ -1919,13 +1919,17 @@
           "type": "string",
           "enum": [
             "vocabulary",
+            "paraphrase",
             "grammar",
             "collocation",
-            "paraphrase",
+            "phrasalVerb",
+            "idiom",
             "tip",
             "errorPattern",
-            "personalNote"
-          ]
+            "personalNote",
+            "insight"
+          ],
+          "description": "1.3.0: 10 loại / 9 nhóm hiển thị (paraphrase thuộc nhóm Từ vựng, giữ enum cũ)."
         },
         "title": {
           "type": "string",
@@ -2063,8 +2067,220 @@
         "origin": {
           "type": "string",
           "enum": [
-            "user"
-          ]
+            "user",
+            "rules",
+            "import"
+          ],
+          "description": "1.3.0: user | rules (gợi ý theo luật đã được xác nhận) | import. 'ai' để dành cho 6D."
+        },
+        "senseKey": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[^\\u0000-\\u001f<>A-Z]*$",
+          "description": "Khoá nghĩa/từ loại (đã chuẩn hoá: chữ thường, gộp khoảng trắng). \"\" = chưa phân nghĩa."
+        },
+        "context": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "authoredBy",
+                "sourceKind"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "authoredBy": {
+                  "const": "user"
+                },
+                "sourceKind": {
+                  "type": "string",
+                  "enum": [
+                    "own_sentence",
+                    "user_typed",
+                    "none"
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "Ngữ cảnh do NGƯỜI DÙNG tự viết. Không có giá trị sourceKind nào cho nội dung STUDY4 tự động; không lưu URL."
+        },
+        "provenance": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "generator",
+                "generatorVersion",
+                "createdAt",
+                "editedByUser"
+              ],
+              "properties": {
+                "generator": {
+                  "type": "string",
+                  "enum": [
+                    "rules",
+                    "import"
+                  ]
+                },
+                "generatorVersion": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z._-]{1,20}$"
+                },
+                "ruleId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Za-z0-9._:-]{1,60}$"
+                },
+                "inputHash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "createdAt": {
+                  "type": "number",
+                  "minimum": 946684800000,
+                  "maximum": 4102444800000,
+                  "description": "Unix epoch (ms)"
+                },
+                "signal": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "strong",
+                    "weak",
+                    null
+                  ]
+                },
+                "editedByUser": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ],
+          "description": "Bắt buộc khi origin ≠ user. Không lưu văn bản đầu vào (chỉ sha256). signal KHÔNG phải xác suất."
+        },
+        "reviewState": {
+          "type": "string",
+          "enum": [
+            "confirmed"
+          ],
+          "description": "Chỉ confirmed được nằm trong store knowledge và file xuất. draft/rejected chỉ ở store riêng trên máy."
+        },
+        "learningStatus": {
+          "type": "string",
+          "enum": [
+            "new",
+            "learning",
+            "reviewing",
+            "mastered",
+            "archived"
+          ],
+          "description": "\"Chờ bổ sung\" không phải giá trị lưu (dẫn xuất từ nội dung)."
+        },
+        "srs": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "dueAt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 946684800000,
+                  "maximum": 4102444800000,
+                  "description": "Unix epoch (ms)"
+                },
+                "intervalDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "ease": {
+                  "type": "number",
+                  "minimum": 1.3,
+                  "maximum": 10
+                },
+                "lapses": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "streak": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "reviewCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "lastGrade": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "again",
+                    "hard",
+                    "good",
+                    null
+                  ]
+                },
+                "lastReviewId": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    }
+                  ]
+                },
+                "lastReviewedAt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 946684800000,
+                  "maximum": 4102444800000,
+                  "description": "Unix epoch (ms)"
+                }
+              }
+            }
+          ],
+          "description": "DẪN XUẤT từ reviewLog (không phải nguồn sự thật, không gửi lên máy chủ)."
+        },
+        "normalizedKey": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "DẪN XUẤT (N1–N4); máy chủ tự tính, không gửi."
         },
         "testData": {
           "type": "boolean"
@@ -2094,6 +2310,102 @@
         }
       },
       "description": "Kho kiến thức do người dùng tự ghi (Vocabulary, Grammar, Collocations, Paraphrases, Tips, Error Patterns + Mastery Levels)."
+    },
+    "ReviewEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewId",
+        "knowledgeId",
+        "kind",
+        "reviewedAt",
+        "installId",
+        "clientSeq"
+      ],
+      "properties": {
+        "reviewId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "knowledgeId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "graded",
+            "status_set"
+          ]
+        },
+        "grade": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "again",
+            "hard",
+            "good",
+            null
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "new",
+            "learning",
+            "reviewing",
+            "mastered",
+            "archived",
+            null
+          ]
+        },
+        "reviewedAt": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "installId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "clientSeq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000000
+        },
+        "effectiveAt": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "clockSkew": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^1\\.\\d{1,3}\\.\\d{1,3}$"
+        },
+        "createdAt": {
+          "type": "number",
+          "minimum": 946684800000,
+          "maximum": 4102444800000,
+          "description": "Unix epoch (ms)"
+        },
+        "testData": {
+          "type": "boolean"
+        }
+      },
+      "description": "1.3.0: một lượt ôn / đặt trạng thái — CHỈ-THÊM. Thứ tự phát lại (effectiveAt ?? reviewedAt, installId, clientSeq, reviewId)."
     },
     "Settings": {
       "type": "object",
@@ -2338,6 +2650,13 @@
                 "$ref": "#/definitions/Knowledge"
               },
               "maxItems": 50000
+            },
+            "reviewLog": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ReviewEntry"
+              },
+              "maxItems": 500000
             }
           }
         }

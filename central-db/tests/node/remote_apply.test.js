@@ -2,7 +2,7 @@
 /* Nhóm R — Diễn tập áp migration TỪ XA (Phase 5B): chạy đúng chuỗi SQL mà scripts/remote.mjs gửi lên Management API
  * (mỗi request = nhiều câu lệnh trong một Query message, không BEGIN/COMMIT tường minh) trên database dùng-một-lần cục bộ.
  * Không gọi mạng. Kiểm: tính nguyên tử của một request, đủ migration + lịch sử + checksum, khoá chặn áp lại,
- * lỗi giữa chừng không để lại gì, kết quả giống runner cục bộ (20 bảng, RLS, db_version). */
+ * lỗi giữa chừng không để lại gì, kết quả giống runner cục bộ (21 bảng, RLS, db_version). */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
@@ -48,13 +48,13 @@ test('R2: áp đủ migration bằng request từ xa → lịch sử + checksum 
   });
 });
 
-test('R3: kết quả giống thiết kế — db_version 0.2.0, 20 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT', async () => {
+test('R3: kết quả giống thiết kế — db_version 0.3.0, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT', async () => {
   const r = (await c.query(`select (select value from eos.db_meta where key = 'db_version') as v,
       (select count(*)::int from pg_tables where schemaname = 'eos') as t,
       (select count(*)::int from pg_tables where schemaname = 'eos' and not rowsecurity) as nr,
       has_schema_privilege('anon', 'eos', 'usage') as anon,
       (select rolinherit from pg_roles where rolname = 'eos_api') as inh`)).rows[0];
-  assert.deepEqual(r, { v: '0.2.0', t: 20, nr: 0, anon: false, inh: false });
+  assert.deepEqual(r, { v: '0.3.0', t: 21, nr: 0, anon: false, inh: false });
 });
 
 test('R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì', async () => {

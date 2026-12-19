@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
+
+Schema dữ liệu client **1.3.0**, IndexedDB **v3**. Chỉ kiểm thử cục bộ (unit + DOM + E2E Chromium + tích hợp với stack backend/DB local có
+migration 0011). **Không phát hành trước backend 0.2 (WP4)** — xem `../docs/phase6/WP1_COMPATIBILITY_MATRIX.md`. Chưa có UI cho loại mới (WP3).
+Chưa kiểm thử trên STUDY4 thật.
+
+### Thêm
+- `shared/knowledgeModel.js`: 10 loại (thêm `phrasalVerb`, `idiom`, `insight`) / 9 nhóm hiển thị; `senseKey`; khoá chuẩn hoá N1–N4 (khớp SQL);
+  `origin` + `provenance`, `context` (chỉ câu tự soạn), `learningStatus`, `reviewState`; "Chờ bổ sung" dẫn xuất; validate + giới hạn;
+  `upgrade` 1.2 → 1.3 (idempotent), `toLegacy`/`mergePulled` (không mất trường 1.3 khi nhận bản chiếu 1.2).
+- `shared/reviewLog.js`: nhật ký ôn chỉ-thêm (`graded` / `status_set`), thứ tự toàn phần, trùng/xung đột, kẹp lệch đồng hồ, SRS số nguyên.
+- IndexedDB v3: store `knowledgeDrafts`, `rejectedSuggestions` (chỉ trên máy — không xuất, không đồng bộ, không chẩn đoán), `reviewLog`;
+  index `byStatus`, `bySession`, `byDue`, `byNormalized`. Migration dữ liệu `0002-knowledge-v13-backfill` (theo lô, chạy tiếp được).
+- Đồng bộ: đọc `capabilities` của máy chủ; giữ knowledge 1.3 lại khi máy chủ cũ (`server_schema_outdated`); không kéo knowledge khi
+  máy chủ chỉ có phép chiếu 1.2 (`legacy_projection`); chặn `reviewState ≠ confirmed` ở mọi đường đồng bộ và xuất. File xuất có `reviewLog`.
+
+### Test
+- `tests/unit/knowledgeV13.test.js` (24); E2E cập nhật v0.3.1 → v0.4.0 (cùng 0.1.0/0.1.1/0.2.0/0.3.0). Tổng: unit 210, DOM 27, E2E 40.
+
 ## [0.3.1] — 2026-12-17 · Phase 5B (sửa lỗi QA, giữ nguyên ID và dữ liệu khi cập nhật)
 
 Chỉ sửa extension; backend, database, CORS và secrets **không** đổi. Không đổi quyền, không đổi IndexedDB (vẫn v2), schema dữ liệu client vẫn 1.2.0.

@@ -209,10 +209,15 @@ Index: `exam_results_external_uq`, `exam_results_pkey`, `exam_results_user_chang
 | `server_created_at` | timestamptz | không | `now()` |
 | `server_updated_at` | timestamptz | không | `now()` |
 | `change_seq` | int8 | không |  |
+| `sense_key` | text | không | `''::text` |
+| `normalized_key` | text (sinh) | có |  |
+| `context` | jsonb | có |  |
+| `provenance` | jsonb | có |  |
+| `learning_status` | text | không | `'new'::text` |
 
 Khoá/ràng buộc: `knowledge_entries_pkey` PRIMARY KEY (user_id, knowledge_id); `knowledge_entries_user_id_fkey` FOREIGN KEY (user_id) REFERENCES eos.profiles(user_id) ON DELETE CASCADE; `knowledge_entries_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
 
-Index: `knowledge_entries_pkey`, `knowledge_entries_user_change_idx`, `knowledge_user_source_session_idx`, `knowledge_user_title_key_idx`, `knowledge_user_type_idx`
+Index: `knowledge_entries_pkey`, `knowledge_entries_user_change_idx`, `knowledge_user_norm_sense_idx`, `knowledge_user_source_session_idx`, `knowledge_user_status_idx`, `knowledge_user_title_key_idx`, `knowledge_user_type_idx`
 
 ### `eos.knowledge_entry_tags` — RLS bật
 
@@ -226,6 +231,34 @@ Index: `knowledge_entries_pkey`, `knowledge_entries_user_change_idx`, `knowledge
 Khoá/ràng buộc: `knowledge_entry_tags_pkey` PRIMARY KEY (user_id, knowledge_id, tag_id); `knowledge_entry_tags_user_id_knowledge_id_fkey` FOREIGN KEY (user_id, knowledge_id) REFERENCES eos.knowledge_entries(user_id, knowledge_id) ON DELETE CASCADE; `knowledge_entry_tags_user_id_knowledge_id_position_key` UNIQUE (user_id, knowledge_id, "position"); `knowledge_entry_tags_user_id_tag_id_fkey` FOREIGN KEY (user_id, tag_id) REFERENCES eos.knowledge_tags(user_id, tag_id) ON DELETE CASCADE
 
 Index: `knowledge_entry_tags_pkey`, `knowledge_entry_tags_tag_idx`, `knowledge_entry_tags_user_id_knowledge_id_position_key`
+
+### `eos.knowledge_review_log` — RLS bật
+
+> Nhật ký ôn chỉ-thêm (1.3). Mỗi lượt ôn / đặt trạng thái là một dòng bất biến; SRS = phát lại theo (effective_at, install_id, client_seq, review_id). Không chứa nội dung câu hỏi/đáp án. Xoá mục kiến thức xoá nhật ký của mục (bia mộ thắng).
+
+| Cột | Kiểu | Nullable | Default |
+|---|---|---|---|
+| `user_id` | uuid | không |  |
+| `review_id` | uuid | không |  |
+| `knowledge_id` | uuid | không |  |
+| `kind` | text | không |  |
+| `grade` | text | có |  |
+| `status` | text | có |  |
+| `reviewed_at` | timestamptz | không |  |
+| `effective_at` | timestamptz | không |  |
+| `clock_skew` | bool | không | `false` |
+| `install_id` | uuid | không |  |
+| `client_seq` | int8 | không |  |
+| `content_hash` | text | không |  |
+| `test_data` | bool | không | `false` |
+| `schema_version` | text | không | `'1.3.0'::text` |
+| `source_device_id` | uuid | có |  |
+| `received_at` | timestamptz | không | `now()` |
+| `change_seq` | int8 | không |  |
+
+Khoá/ràng buộc: `knowledge_review_log_pkey` PRIMARY KEY (user_id, review_id); `knowledge_review_log_user_id_knowledge_id_fkey` FOREIGN KEY (user_id, knowledge_id) REFERENCES eos.knowledge_entries(user_id, knowledge_id) ON DELETE CASCADE; `knowledge_review_log_user_id_source_device_id_fkey` FOREIGN KEY (user_id, source_device_id) REFERENCES eos.devices(user_id, device_id) ON DELETE SET NULL (source_device_id)
+
+Index: `knowledge_review_log_order_idx`, `knowledge_review_log_pkey`, `knowledge_review_log_user_change_idx`
 
 ### `eos.knowledge_tags` — RLS bật
 

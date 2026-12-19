@@ -9,14 +9,20 @@
   const LAC = (root.LAC = root.LAC || {});
   const C = LAC.Constants || require('../shared/constants.js');
   const U = LAC.Util || require('../shared/util.js');
+  const KM = LAC.KnowledgeModel || require('../shared/knowledgeModel.js');
 
   const FORMAT = 'lac-copilot-export';
 
   async function buildBundle({ db, settings, selectorVersion, includeTestData = true, now = Date.now() }) {
-    const [sessions, events, results, notes, reviewItems, knowledge] = await Promise.all(
-      ['sessions', 'events', 'results', 'notes', 'reviewItems', 'knowledge'].map((s) => db.getAll(s))
+    // v0.4.0: KHÔNG đọc knowledgeDrafts / rejectedSuggestions — bản nháp và gợi ý bị từ chối không bao giờ vào file xuất.
+    const [sessions, events, results, notes, reviewItems, knowledgeRaw, reviewLogRaw] = await Promise.all(
+      ['sessions', 'events', 'results', 'notes', 'reviewItems', 'knowledge', 'reviewLog'].map((s) => db.getAll(s))
     );
     const keep = (x) => includeTestData || !x.testData;
+    // Phòng thủ lớp 2: chỉ mục confirmed (store knowledge vốn chỉ chứa confirmed); bản ghi cũ được xuất ở dạng 1.3 đầy đủ.
+    const knowledge = knowledgeRaw.map((k) => KM.upgrade(k)).filter((k) => k.reviewState === 'confirmed');
+    const kIds = new Set(knowledge.filter(keep).map((k) => k.knowledgeId));
+    const reviewLog = reviewLogRaw.filter((e) => kIds.has(e.knowledgeId)).sort((a, b) => (a.reviewId < b.reviewId ? -1 : 1));
     const evs = events.filter(keep).sort((a, b) => a.globalSeq - b.globalSeq);
     const ss = sessions.filter(keep);
     return {
@@ -41,6 +47,7 @@
         notes: notes.filter(keep).length,
         reviewItems: reviewItems.filter(keep).length,
         knowledge: knowledge.filter(keep).length,
+        reviewLog: reviewLog.length,
         testDataSessions: sessions.filter((s) => s.testData).length,
       },
       data: {
@@ -50,6 +57,7 @@
         notes: notes.filter(keep),
         reviewItems: reviewItems.filter(keep),
         knowledge: knowledge.filter(keep),
+        reviewLog,
       },
     };
   }
@@ -63,6 +71,7 @@
     ['reviewItems', 'reviewItemId'],
     ['knowledge', 'knowledgeId'],
     ['events', 'eventId'],
+    ['reviewLog', 'reviewId'],
   ];
 
   class ImportError extends Error {
@@ -123,7 +132,7 @@
     const dup = [];
     for (const [store, key] of STORES) {
       const seen = new Set();
-      for (const x of bundle.data[store]) {
+      for (const x of bundle.data[store] || []) {
         if (seen.has(x[key])) dup.push({ path: `/data/${store}`, keyword: 'duplicate_id', message: `${key} trùng trong file: ${String(x[key]).slice(0, 60)}` });
         seen.add(x[key]);
       }
@@ -157,7 +166,7 @@
     }
     if (orphan.length) throw new ImportError('orphan_event', 'Có event không thuộc phiên nào', orphan);
 
-    const counts = { sessions: 0, events: 0, results: 0, notes: 0, reviewItems: 0, knowledge: 0, skipped: 0, flaggedTestData: 0 };
+    const counts = { sessions: 0, events: 0, results: 0, notes: 0, reviewItems: 0, knowledge: 0, reviewLog: 0, skipped: 0, flaggedTestData: 0 };
     const ops = [];
     const meta = (await db.get('meta', 'tracker')) || { key: 'tracker', globalSeq: 0, instanceMap: {}, personalSessionId: null };
 
@@ -182,7 +191,8 @@
       ['results', 'resultId', (r) => flag(r, known.has(String(r.resultId)))],
       ['notes', 'noteId', (n) => flag(n, testDataSessions.has(n.sessionId))],
       ['reviewItems', 'reviewItemId', (n) => flag(n, testDataSessions.has(n.sessionId) || known.has(String(n.resultId)))],
-      ['knowledge', 'knowledgeId', (k) => k],
+      // v0.4.0: mục từ file 1.0–1.2 được bổ sung mặc định 1.3 (không đổi trường cũ). Lược đồ đã từ chối reviewState ≠ confirmed.
+      ['knowledge', 'knowledgeId', (k) => KM.upgrade(k)],
     ];
     for (const [store, key, prep] of simple) {
       for (const item of d[store]) {
@@ -193,6 +203,27 @@
         ops.push({ store, type: 'put', value: prep(U.deepClone(item)) });
         counts[store]++;
       }
+    }
+    // Nhật ký ôn: chỉ-thêm, trùng reviewId → bỏ qua (không ghi đè).
+    for (const e of d.reviewLog || []) {
+      if (await db.get('reviewLog', e.reviewId)) {
+        counts.skipped++;
+        continue;
+      }
+      ops.push({ store: 'reviewLog', type: 'put', value: U.deepClone(e) });
+      counts.reviewLog++;
+    }
+    // srs là bản dẫn xuất: tính lại từ nhật ký (đã có + vừa nhập) cho các mục có lượt ôn mới.
+    const RL = LAC.ReviewLog || require('../shared/reviewLog.js');
+    const touched = [...new Set(ops.filter((o) => o.store === 'reviewLog').map((o) => o.value.knowledgeId))];
+    for (const kid of touched) {
+      const op = ops.find((o) => o.store === 'knowledge' && o.value.knowledgeId === kid);
+      const base = op ? op.value : await db.get('knowledge', kid);
+      if (!base) continue;
+      const log = [...(await db.getAllByIndex('reviewLog', 'byKnowledge', kid)), ...ops.filter((o) => o.store === 'reviewLog' && o.value.knowledgeId === kid).map((o) => o.value)];
+      const next = { ...KM.upgrade(base), srs: RL.replay(log, kid).srs };
+      if (op) op.value = next;
+      else ops.push({ store: 'knowledge', type: 'put', value: next });
     }
     const evs = d.events.slice().sort((a, b) => a.globalSeq - b.globalSeq);
     for (const e of evs) {

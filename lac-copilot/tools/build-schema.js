@@ -374,7 +374,7 @@ const schema = {
     Knowledge: obj(
       {
         knowledgeId: uuid,
-        type: { type: 'string', enum: C.KnowledgeType.map((k) => k.id) },
+        type: { type: 'string', enum: C.KnowledgeTypes.map((k) => k.id), description: '1.3.0: 10 loại / 9 nhóm hiển thị (paraphrase thuộc nhóm Từ vựng, giữ enum cũ).' },
         title: { type: 'string', maxLength: 200 },
         fields: { type: 'object', maxProperties: 20, propertyNames: safeKey, additionalProperties: { type: 'string', maxLength: 1000 } },
         note: { type: 'string', maxLength: 3000 },
@@ -390,7 +390,61 @@ const schema = {
           },
           ['level']
         ),
-        origin: { type: 'string', enum: ['user'] },
+        origin: { type: 'string', enum: C.KnowledgeOrigin, description: "1.3.0: user | rules (gợi ý theo luật đã được xác nhận) | import. 'ai' để dành cho 6D." },
+        // ---- 1.3.0 (tuỳ chọn để file 1.0–1.2 vẫn hợp lệ; client 1.3 luôn ghi đủ) ----
+        senseKey: { type: 'string', maxLength: C.KnowledgeLimits.senseKeyMax, pattern: '^[^\\u0000-\\u001f<>A-Z]*$', description: 'Khoá nghĩa/từ loại (đã chuẩn hoá: chữ thường, gộp khoảng trắng). "" = chưa phân nghĩa.' },
+        context: {
+          oneOf: [
+            { type: 'null' },
+            obj(
+              {
+                text: { type: 'string', maxLength: C.KnowledgeLimits.contextTextMax },
+                authoredBy: { const: 'user' },
+                sourceKind: { type: 'string', enum: C.ContextSourceKind },
+              },
+              ['text', 'authoredBy', 'sourceKind']
+            ),
+          ],
+          description: 'Ngữ cảnh do NGƯỜI DÙNG tự viết. Không có giá trị sourceKind nào cho nội dung STUDY4 tự động; không lưu URL.',
+        },
+        provenance: {
+          oneOf: [
+            { type: 'null' },
+            obj(
+              {
+                generator: { type: 'string', enum: ['rules', 'import'] },
+                generatorVersion: { type: 'string', pattern: '^[0-9A-Za-z._-]{1,20}$' },
+                ruleId: { type: ['string', 'null'], pattern: '^[A-Za-z0-9._:-]{1,60}$' },
+                inputHash: { type: ['string', 'null'], pattern: '^[0-9a-f]{64}$' },
+                createdAt: ts,
+                signal: { type: ['string', 'null'], enum: ['strong', 'weak', null] },
+                editedByUser: { type: 'boolean' },
+              },
+              ['generator', 'generatorVersion', 'createdAt', 'editedByUser']
+            ),
+          ],
+          description: 'Bắt buộc khi origin ≠ user. Không lưu văn bản đầu vào (chỉ sha256). signal KHÔNG phải xác suất.',
+        },
+        reviewState: { type: 'string', enum: ['confirmed'], description: 'Chỉ confirmed được nằm trong store knowledge và file xuất. draft/rejected chỉ ở store riêng trên máy.' },
+        learningStatus: { type: 'string', enum: C.LearningStatus, description: '"Chờ bổ sung" không phải giá trị lưu (dẫn xuất từ nội dung).' },
+        srs: {
+          oneOf: [
+            { type: 'null' },
+            obj({
+              dueAt: nTs,
+              intervalDays: int(0, 100000),
+              ease: { type: 'number', minimum: 1.3, maximum: 10 },
+              lapses: int(0, 1e6),
+              streak: int(0, 1e6),
+              reviewCount: int(0, 1e6),
+              lastGrade: { type: ['string', 'null'], enum: [...C.ReviewGrade, null] },
+              lastReviewId: nUuid,
+              lastReviewedAt: nTs,
+            }),
+          ],
+          description: 'DẪN XUẤT từ reviewLog (không phải nguồn sự thật, không gửi lên máy chủ).',
+        },
+        normalizedKey: { type: 'string', maxLength: 400, description: 'DẪN XUẤT (N1–N4); máy chủ tự tính, không gửi.' },
         testData: { type: 'boolean' },
         testDataReason: nStr(60),
         createdAt: ts,
@@ -399,6 +453,25 @@ const schema = {
       },
       ['knowledgeId', 'type', 'fields', 'mastery', 'createdAt', 'updatedAt'],
       { description: 'Kho kiến thức do người dùng tự ghi (Vocabulary, Grammar, Collocations, Paraphrases, Tips, Error Patterns + Mastery Levels).' }
+    ),
+    ReviewEntry: obj(
+      {
+        reviewId: uuid,
+        knowledgeId: uuid,
+        kind: { type: 'string', enum: ['graded', 'status_set'] },
+        grade: { type: ['string', 'null'], enum: [...C.ReviewGrade, null] },
+        status: { type: ['string', 'null'], enum: [...C.LearningStatus, null] },
+        reviewedAt: ts,
+        installId: uuid,
+        clientSeq: int(1, 1e12),
+        effectiveAt: nTs,
+        clockSkew: { type: 'boolean' },
+        schemaVersion: ver,
+        createdAt: ts,
+        testData: { type: 'boolean' },
+      },
+      ['reviewId', 'knowledgeId', 'kind', 'reviewedAt', 'installId', 'clientSeq'],
+      { description: '1.3.0: một lượt ôn / đặt trạng thái — CHỈ-THÊM. Thứ tự phát lại (effectiveAt ?? reviewedAt, installId, clientSeq, reviewId).' }
     ),
     Settings: {
       type: 'object',
@@ -449,6 +522,7 @@ const schema = {
             notes: arr({ $ref: '#/definitions/Note' }, 50000),
             reviewItems: arr({ $ref: '#/definitions/ReviewItem' }, 50000),
             knowledge: arr({ $ref: '#/definitions/Knowledge' }, 50000),
+            reviewLog: arr({ $ref: '#/definitions/ReviewEntry' }, 500000),
           },
           ['sessions', 'events', 'results', 'notes', 'reviewItems', 'knowledge']
         ),

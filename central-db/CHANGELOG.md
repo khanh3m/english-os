@@ -1,5 +1,34 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.0 — 2026-12-19 (Phase 6B WP1, chỉ cục bộ — CHƯA áp lên Supabase; chờ PO duyệt G1)
+
+Migration tiến duy nhất `20261218000100_knowledge_bank_v2.sql` (một giao dịch); 10 migration của 0.2.0 không đổi (runner kiểm checksum).
+
+### Thêm
+- `knowledge_entries`: 10 loại (thêm `phrasalVerb`, `idiom`, `insight`), `origin` user|rules|import (+ kiểm `provenance`), `sense_key`,
+  `normalized_key` (cột sinh, N1–N4), `context` (chỉ câu người dùng tự soạn), `learning_status`. Dòng cũ nhận mặc định
+  (mastery ≥ 4 → `reviewing`). Index chặn trùng `(user_id, type, normalized_key, sense_key)`.
+- `knowledge_review_log` (bảng thứ 21): nhật ký ôn chỉ-thêm, RLS SELECT theo chủ sở hữu, không ghi trực tiếp, trigger cấm UPDATE,
+  FK cascade theo mục, `change_seq`; `eos.ingest_review_log` (batch_kind `review_log`, đồng ý `remote_sync_knowledge`): duplicate /
+  `review_conflict` / `deleted_on_server` / `knowledge_not_found` (thử lại được) / `review_log_full`; lệch đồng hồ > 5 phút → `clock_skew`.
+- `eos.srs_replay` (thuần, số nguyên — khớp JS), `eos.knowledge_srs_replay`, `eos.knowledge_review_readiness` ("Chờ bổ sung" dẫn xuất),
+  `eos.knowledge_normalized_key`, `eos.knowledge_sense_key`, `eos.schema_at_least`, `eos.touch_device`, view `v_knowledge_progress`.
+- `pull_entities(…, p_client_schema)` và `get_entity(…, p_client_schema)` 4/3 tham số trả hình dạng 1.3.
+
+### Đổi (cùng chữ ký, `create or replace`)
+- `classify_schema_version`: 1.3 là `known` (1.4+ là tương lai); `db_meta.client_schema_max_known` = 1.3.0; `db_version` = 0.3.0.
+- `map_knowledge`: ảnh chụp < 1.3 không ghi cột 1.3 và không ghi `origin` (client 0.3.1 không làm mất trường mới); ≥ 1.3 kiểm đủ,
+  `reviewState ≠ confirmed` → `draft_not_syncable`.
+- `ingest_entity_snapshots`: chặn trùng qua `eos.knowledge_precheck` — chỉ khi tạo mới hoặc khi khoá đổi; origin/provenance bất biến
+  (editedByUser chỉ false → true); ảnh chụp < 1.3 lên mục loại mới → `type_not_supported_by_client`; 20 000 mục / người dùng.
+- `pull_entities`/`get_entity` bản cũ = phép chiếu 1.2 (ẩn loại mới nhưng con trỏ vẫn tiến; origin 'user'; schemaVersion ≤ 1.2).
+- `sync_status` thêm `capabilities` + `upgradeRecommended`; `export_my_data`/`export_sections`/`export_manifest` có nhật ký ôn.
+
+### Test
+- `070_knowledge_v2.test.sql` (64) + `tests/node/knowledge_v2.test.js` (7: nâng cấp DB có dữ liệu 0.2 → 0.3, parity vector JS ↔ SQL,
+  client 1.3 × DB 0.2, client 1.2 × DB 0.3, đồng thời, giới hạn, nhật ký đa thiết bị) → 272 pgTAP + 43 Node, chạy thật trên container cục bộ.
+- `scripts/remote.mjs verify` chấp nhận trạng thái 10 hoặc 11 migration (chỉ đọc). Catalog: 21 bảng, 15 view, 107 hàm.
+
 ## 0.2.0 — 2026-12-17 (Phase 5, chỉ cục bộ — CHƯA áp dụng lên Supabase cloud)
 
 Migration tiến duy nhất `20261217000100_phase5_backend_support.sql`; 9 migration của 0.1.0 không đổi (runner kiểm checksum).

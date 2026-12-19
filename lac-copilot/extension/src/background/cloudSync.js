@@ -16,6 +16,7 @@
   const C = LAC.Constants || require('../shared/constants.js');
   const U = LAC.Util || require('../shared/util.js');
   const P = LAC.SyncPolicy || require('./syncPolicy.js');
+  const KM = LAC.KnowledgeModel || require('../shared/knowledgeModel.js');
 
   const POLICY_VERSION = 'lac-sync-2026-12';
   const PULL_TYPES = Object.freeze(['note', 'review_item', 'knowledge']);
@@ -131,7 +132,20 @@
         includeHistory: a.includeHistory === true,
         generationCutoff: Number.isFinite(a.generationCutoff) ? a.generationCutoff : null,
         consent: { activity: !!(a.consent && a.consent.activity), knowledge: !!(a.consent && a.consent.knowledge) },
+        // v0.4.0: phiên bản Knowledge máy chủ lưu được (GET /v1/sync/status → capabilities, DB ≥ 0011). Không có → coi là 1.2.0.
+        serverKnowledgeSchema: (a.serverCaps && a.serverCaps.knowledgeSchema) || '1.2.0',
       };
+    }
+
+    /**
+     * Có được kéo knowledge không (v0.4.0). DB ≥ 0011 lưu trường 1.3 nhưng đường kéo 3 tham số (backend 0.1) chỉ trả phép chiếu
+     * 1.2 cho client cũ → client 1.3 KHÔNG kéo knowledge cho tới khi backend báo knowledgePull = 'client_schema' (WP4), tránh
+     * chèn bản ghi thiếu origin/provenance thật. Máy chủ DB < 0011 chỉ có dữ liệu 1.2 → kéo như cũ (mergePulled giữ trường 1.3).
+     */
+    static knowledgePullAllowed(caps) {
+      const c = caps || {};
+      if (KM.compareVersion(c.knowledgeSchema || '1.2.0', KM.SCHEMA_V13) < 0) return true;
+      return c.knowledgePull === 'client_schema';
     }
 
     async _openWindow(userId, scope) {
@@ -398,6 +412,15 @@
           return this._finish(s.userId, { ...run, state: 'paused', error: errInfo({ code: 'device_revoked' }) });
         }
         if (st.resyncRequired) await this._handleResync(s.userId, st);
+        {
+          const caps = st.capabilities && typeof st.capabilities === 'object' ? st.capabilities : {};
+          const serverCaps = {
+            knowledgeSchema: typeof caps.knowledgeSchema === 'string' ? caps.knowledgeSchema.slice(0, 11) : '1.2.0',
+            knowledgePull: typeof caps.knowledgePull === 'string' ? caps.knowledgePull.slice(0, 30) : null,
+            reviewLog: caps.reviewLog === true,
+          };
+          await this.store.updateAccount(s.userId, (x) => ({ ...x, serverCaps }));
+        }
         for (const scope of ['activity', 'knowledge']) {
           if (a.consent[scope] && st.consent && st.consent[CONSENT_TYPE[scope]] === false) await this._applyConsentOff(s.userId, scope);
         }
@@ -437,7 +460,12 @@
             run.pullSkipped = true;
           } else {
             let complete = true;
+            const caps = (await this._account(s.userId)).serverCaps;
             for (const type of PULL_TYPES) {
+              if (type === 'knowledge' && !CloudSync.knowledgePullAllowed(caps)) {
+                run.pulled[type] = { skipped: 'legacy_projection', complete: false };
+                continue;
+              }
               run.pulled[type] = await this._pull(type, s.userId);
               complete = complete && run.pulled[type].complete;
             }
@@ -728,7 +756,7 @@
         const id = this._esId(userId, type, key);
         const es = await this.db.get('entitySync', id);
         const local = await this.db.get(store, it.record[keyField] != null ? it.record[keyField] : key);
-        const serverRec = { ...it.record };
+        const serverRec = type === 'knowledge' ? KM.mergePulled(local, it.record) : { ...it.record };
         const serverHash = P.hash(P.toWire(type, serverRec));
         if (es && es.revision != null && it.revision <= es.revision) continue; // đã có (vd. chính máy này vừa gửi)
         if (!local) {
@@ -749,9 +777,10 @@
           continue;
         }
         if (es && es.hash === localHash) {
+          const next = type === 'knowledge' ? serverRec : { ...local, ...serverRec }; // knowledge: đã gộp an toàn bằng mergePulled
           await this.db.write([
-            { store, type: 'put', value: { ...local, ...serverRec } },
-            { store: 'entitySync', type: 'put', value: { ...es, revision: it.revision, hash: P.hash(P.toWire(type, { ...local, ...serverRec })), syncedAt: this.now() } },
+            { store, type: 'put', value: next },
+            { store: 'entitySync', type: 'put', value: { ...es, revision: it.revision, hash: P.hash(P.toWire(type, next)), syncedAt: this.now() } },
           ]);
           applied++;
           continue;
@@ -840,12 +869,17 @@
           ops.push({ store: 'entitySync', type: 'put', value: { ...es, revision: serverRevision != null ? serverRevision : es.revision, hash: null, rejectedHash: null } });
         } else if (choice === 'server') {
           if (!server) throw Object.assign(new Error('no_server_copy'), { code: 'not_found' });
-          const rec = { ...(local || {}), ...server };
+          const rec = c.type === 'knowledge' ? KM.mergePulled(local, server) : { ...(local || {}), ...server };
           ops.push({ store, type: 'put', value: rec });
           ops.push({ store: 'entitySync', type: 'put', value: { ...es, revision: serverRevision, hash: P.hash(P.toWire(c.type, rec)), rejectedHash: null } });
         } else if (choice === 'merge') {
           if (!merged || typeof merged !== 'object' || String(merged[keyField]) !== String(c.key)) throw Object.assign(new Error('invalid_merge'), { code: 'invalid_request' });
-          ops.push({ store, type: 'put', value: { ...(local || {}), ...merged, updatedAt: this.now() } });
+          const m = { ...(local || {}), ...merged, updatedAt: this.now() };
+          if (c.type === 'knowledge') {
+            const up = KM.upgrade(m);
+            if (KM.validate(up).length) throw Object.assign(new Error('invalid_merge'), { code: 'invalid_request' });
+            ops.push({ store, type: 'put', value: up });
+          } else ops.push({ store, type: 'put', value: m });
           ops.push({ store: 'entitySync', type: 'put', value: { ...es, revision: serverRevision != null ? serverRevision : es.revision, hash: null, rejectedHash: null } });
         } else if (choice === 'delete_local') {
           if (c.reason !== 'deleted_on_server') throw Object.assign(new Error('invalid_choice'), { code: 'invalid_request' });

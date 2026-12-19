@@ -7,10 +7,11 @@ select plan(30);
 select has_schema('eos', 'schema eos tồn tại');
 select tables_are('eos', array['db_meta','profiles','devices','consent_records','learning_sessions','learning_session_instances',
   'learning_time_intervals','learning_events','exam_results','learning_notes','review_items','knowledge_entries','knowledge_tags',
-  'knowledge_entry_tags','sync_batches','sync_receipts','data_tombstones','privacy_requests','change_counters','api_rate_counters'],
-  'đúng 20 bảng như DATABASE_TABLE_CATALOG (18 của v0.1.0 + 2 của migration 0010)');
-select is((select value from eos.db_meta where key = 'db_version'), '0.2.0', 'db_version = 0.2.0 (độc lập với extension 0.3.0)');
-select is((select value from eos.db_meta where key = 'client_schema_max_known'), '1.2.0', 'schema client tối đa đã biết = 1.2.0');
+  'knowledge_entry_tags','sync_batches','sync_receipts','data_tombstones','privacy_requests','change_counters','api_rate_counters',
+  'knowledge_review_log'],
+  'đúng 21 bảng như DATABASE_TABLE_CATALOG (18 của v0.1.0 + 2 của migration 0010 + 1 của migration 0011)');
+select is((select value from eos.db_meta where key = 'db_version'), '0.3.0', 'db_version = 0.3.0 (độc lập với extension 0.4.0)');
+select is((select value from eos.db_meta where key = 'client_schema_max_known'), '1.3.0', 'schema client tối đa đã biết = 1.3.0');
 
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
            where n.nspname = 'eos' and c.relkind = 'r' and not c.relrowsecurity), 0, 'RLS bật trên MỌI bảng eos');

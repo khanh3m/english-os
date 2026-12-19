@@ -17,6 +17,7 @@
   const C = LAC.Constants || (typeof require === 'function' ? require('../shared/constants.js') : null);
   const U = LAC.Util || (typeof require === 'function' ? require('../shared/util.js') : null);
   const Compat = LAC.Compatibility || (typeof require === 'function' ? require('../shared/compatibility.js') : null);
+  const KM = LAC.KnowledgeModel || (typeof require === 'function' ? require('../shared/knowledgeModel.js') : null);
 
   const META_KEY = 'migrations';
 
@@ -33,6 +34,20 @@
         const c = Compat.classifyStoredSession(s);
         if (!c) return null;
         return { ...s, compat: c };
+      },
+    },
+    {
+      // v0.4.0 (Phase 6B WP1). Chạy sau khi IndexedDB đã lên v3 (store/index mới do Db.open tạo).
+      id: '0002-knowledge-v13-backfill',
+      toSchema: '1.3.0',
+      store: 'knowledge',
+      keyPath: 'knowledgeId',
+      description:
+        'Bổ sung trường Knowledge 1.3 (senseKey "", context null, provenance null, reviewState confirmed, learningStatus theo mastery, ' +
+        'srs null, normalizedKey) cho bản ghi 1.0–1.2. Không xoá/đổi trường cũ; origin, type (kể cả paraphrase), fields giữ nguyên.',
+      transform(k) {
+        if (!k || KM.isUpgraded(k)) return null;
+        return KM.upgrade(k);
       },
     },
   ];
