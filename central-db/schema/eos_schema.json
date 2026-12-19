@@ -1,6 +1,6 @@
 {
  "format": "english-os-central-db-schema",
- "dbVersion": "0.3.0",
+ "dbVersion": "0.3.1",
  "schema": "eos",
  "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
  "meta": [
@@ -18,7 +18,7 @@
   },
   {
    "key": "db_version",
-   "value": "0.3.0"
+   "value": "0.3.1"
   },
   {
    "key": "extension_recommended_version",
@@ -97,6 +97,10 @@
   {
    "version": "20261218000100",
    "name": "knowledge_bank_v2"
+  },
+  {
+   "version": "20261219000100",
+   "name": "wp1_2_stabilization"
   }
  ],
  "tables": [
@@ -5701,6 +5705,26 @@
    "service_role_execute": false
   },
   {
+   "name": "knowledge_tags_canon",
+   "args": "p_tags jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "knowledge_tags_stored",
+   "args": "p_user_id uuid, p_knowledge_id uuid",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "knowledge_title_key",
    "args": "p text",
    "security_definer": false,
@@ -5961,6 +5985,16 @@
    "service_role_execute": true
   },
   {
+   "name": "result_summary_bounds_error",
+   "args": "p jsonb",
+   "security_definer": false,
+   "volatility": "i",
+   "config": "search_path=\"\"",
+   "authenticated_execute": true,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
    "name": "result_summary_error",
    "args": "p jsonb",
    "security_definer": false,
@@ -6009,6 +6043,26 @@
    "authenticated_execute": true,
    "anon_execute": false,
    "service_role_execute": true
+  },
+  {
+   "name": "session_children_canon",
+   "args": "p_children jsonb",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
+  },
+  {
+   "name": "session_children_stored",
+   "args": "p_user_id uuid, p_session_id uuid",
+   "security_definer": false,
+   "volatility": "s",
+   "config": "search_path=\"\"",
+   "authenticated_execute": false,
+   "anon_execute": false,
+   "service_role_execute": false
   },
   {
    "name": "srs_replay",

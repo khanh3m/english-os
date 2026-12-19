@@ -90,7 +90,7 @@ CREATE FUNCTION eos.apply_snapshot(p_user_id uuid, p_device_id uuid, p_type text
 declare
   t record; cols text; key_val text; cur jsonb; cur_rev int; cur_dev uuid; cur_upd timestamptz; new_upd timestamptz;
   meta text[] := array['user_id','revision','source_device_id','server_created_at','server_updated_at','result_uid','title_key'];
-  data jsonb; same boolean; where_sql text; uid_res uuid;
+  data jsonb; scalar_same boolean; child_same boolean := true; same boolean; where_sql text; uid_res uuid;
 begin
   select * into t from eos.entity_table(p_type);
   data := p_row - '_key' - '_ignored' - '_children' - '_tags';
@@ -126,9 +126,14 @@ begin
   cur_dev := (cur ->> 'source_device_id')::uuid;
   cur_upd := (cur ->> 'client_updated_at')::timestamptz;
   current_revision := cur_rev;
-  -- So sánh nội dung (bỏ siêu dữ liệu máy chủ). Chuẩn hoá qua populate_record để so cùng kiểu.
   execute format('select (to_jsonb(r) - $2) = ($3 - $2) from jsonb_populate_record(null::eos.%I, $1) r', t.tbl)
-    into same using cur || data, meta, cur;
+    into scalar_same using cur || data, meta, cur;
+  if p_type = 'knowledge' and p_row ? '_tags' then
+    child_same := eos.knowledge_tags_canon(p_row -> '_tags') = eos.knowledge_tags_stored(p_user_id, (cur ->> 'knowledge_id')::uuid);
+  elsif p_type = 'session' and p_row ? '_children' then
+    child_same := eos.session_children_canon(p_row -> '_children') = eos.session_children_stored(p_user_id, (cur ->> 'session_id')::uuid);
+  end if;
+  same := scalar_same and child_same;
 
   if p_base_revision is not null then
     if p_base_revision <> cur_rev then outcome := 'rejected'; reason := 'revision_conflict'; return; end if;
@@ -136,17 +141,15 @@ begin
     outcome := 'unchanged'; return;
   elsif cur_dev is distinct from p_device_id then
     outcome := 'rejected'; reason := 'revision_required'; return;
-  elsif new_upd is null or new_upd <= cur_upd then
+  elsif new_upd is null or new_upd < cur_upd or (new_upd = cur_upd and not scalar_same) then
     outcome := 'rejected'; reason := 'stale_snapshot'; return;
   end if;
 
   if same then outcome := 'unchanged'; return; end if;
 
-  -- Không hạ trạng thái phiên đã hoàn thành.
   if p_type = 'session' and cur ->> 'status' = 'COMPLETED' and data ->> 'status' <> 'COMPLETED' then
     outcome := 'rejected'; reason := 'status_regression'; return;
   end if;
-  -- Không bỏ cờ testData một khi đã gắn.
   if (cur ->> 'test_data')::boolean and not (data ->> 'test_data')::boolean then
     data := data || jsonb_build_object('test_data', true, 'test_data_reason', cur -> 'test_data_reason');
   end if;
@@ -371,16 +374,20 @@ CREATE FUNCTION eos.delete_my_account_data(p_confirm text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare uid uuid := eos.require_user(); req uuid;
+declare uid uuid := eos.require_user(); req uuid; had_profile boolean;
 begin
   if p_confirm is distinct from 'DELETE_MY_ACCOUNT' then
     raise exception 'eos:confirmation_required' using errcode = '22023';
   end if;
+  perform 1 from eos.profiles where user_id = uid for update;
+  had_profile := found;
   insert into eos.privacy_requests (user_id, request_type, status, completed_at, affected)
-  values (uid, 'delete_account', 'completed', now(), jsonb_build_object('scope', 'eos_all'))
+  values (case when had_profile then uid end, 'delete_account', 'completed', now(),
+          jsonb_build_object('scope', 'eos_all', 'retry', not had_profile))
   returning request_id into req;
   delete from eos.profiles where user_id = uid;
-  return jsonb_build_object('requestId', req, 'deleted', true, 'authIdentityRemoved', false);
+  delete from eos.api_rate_counters where bucket_key like uid::text || ':%';
+  return jsonb_build_object('requestId', req, 'deleted', true, 'alreadyDeleted', not had_profile, 'authIdentityRemoved', false);
 end $$;
 
 --
@@ -964,10 +971,10 @@ declare
   res record; outcome text; reason text; retryable boolean; cur_rev int; cname text;
 begin
   select * into t from eos.entity_table(p_entity_type);
-  -- F-06: tuần tự hoá các lô KIẾN THỨC của cùng người dùng (giới hạn 20 000 mục không bị vượt khi nhiều giao dịch đồng thời).
-  -- Lấy TRƯỚC mọi khoá dòng / khoá chặn trùng của lô → thứ tự khoá cố định, không deadlock. Khoá giải phóng khi giao dịch kết thúc.
   if p_entity_type = 'knowledge' then
     perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || uid::text, 0));
+  else
+    perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:' || p_entity_type || ':' || uid::text, 0));
   end if;
   replay := eos.begin_sync_batch(uid, p_device_id, p_batch_id, p_entity_type, p_records, t.consent);
   if replay is not null then return replay; end if;
@@ -991,6 +998,10 @@ begin
         when 'note' then eos.map_note(rec)
         when 'review_item' then eos.map_review_item(rec)
         else eos.map_knowledge(rec) end;
+      if p_entity_type = 'result' then
+        if eos.result_summary_bounds_error(row -> 'summary') is not null then perform eos.reject('invalid_field:summary'); end if;
+        if eos.result_summary_bounds_error(row -> 'manual_summary') is not null then perform eos.reject('invalid_field:manualSummary'); end if;
+      end if;
       ignored := array(select jsonb_array_elements_text(row -> '_ignored'));
       if p_entity_type = 'knowledge' then row := eos.knowledge_precheck(uid, row); end if;
 
@@ -1520,6 +1531,33 @@ begin
                                   where r.user_id = uid and r.knowledge_id = p_knowledge_id and (not r.test_data or k.test_data)),
                                  '[]'::jsonb));
 end $$;
+
+--
+-- Name: knowledge_tags_canon(jsonb); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.knowledge_tags_canon(p_tags jsonb) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO ''
+    AS $$
+  select coalesce(jsonb_agg(k order by first_pos), '[]'::jsonb)
+  from (select lower(normalize(btrim(x), NFC)) as k, min(o) as first_pos
+        from jsonb_array_elements_text(coalesce(p_tags, '[]'::jsonb)) with ordinality as t(x, o)
+        group by 1) q
+$$;
+
+--
+-- Name: knowledge_tags_stored(uuid, uuid); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.knowledge_tags_stored(p_user_id uuid, p_knowledge_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select coalesce(jsonb_agg(t.label_key order by et.position), '[]'::jsonb)
+  from eos.knowledge_entry_tags et join eos.knowledge_tags t on t.user_id = et.user_id and t.tag_id = et.tag_id
+  where et.user_id = p_user_id and et.knowledge_id = p_knowledge_id
+$$;
 
 --
 -- Name: knowledge_title_key(text); Type: FUNCTION; Schema: eos; Owner: -
@@ -2200,9 +2238,10 @@ CREATE FUNCTION eos.register_device(p_label text, p_extension_version text, p_sc
 declare uid uuid := eos.require_user(); gen int; did uuid; n int;
 begin
   perform eos.ensure_profile(uid);
+  -- Khoá dòng hồ sơ: các lần đăng ký đồng thời của cùng người dùng xếp hàng, phép đếm bên dưới luôn thấy thiết bị vừa thêm.
+  select data_generation into gen from eos.profiles where user_id = uid for update;
   select count(*) into n from eos.devices where user_id = uid and revoked_at is null;
   if n >= 20 then raise exception 'eos:too_many_devices' using errcode = '54000'; end if;
-  select data_generation into gen from eos.profiles where user_id = uid;
   insert into eos.devices (user_id, label, extension_version, schema_version, data_generation)
   values (uid, p_label, p_extension_version, p_schema_version, gen)
   returning device_id into did;
@@ -2283,6 +2322,41 @@ begin
     raise exception 'eos:not_authenticated' using errcode = '42501';
   end if;
   return uid;
+end $$;
+
+--
+-- Name: result_summary_bounds_error(jsonb); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.result_summary_bounds_error(p jsonb) RETURNS text
+    LANGUAGE plpgsql IMMUTABLE PARALLEL SAFE
+    SET search_path TO ''
+    AS $$
+declare
+  k text; v numeric; tot numeric; c numeric; w numeric; s numeric;
+  num jsonb;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then return null; end if; -- hình dạng do result_summary_error kiểm
+  foreach k in array array['totalQuestions','correctCount','wrongCount','skippedCount','attemptedCount','completionDurationSec'] loop
+    num := p -> k;
+    if jsonb_typeof(num) = 'number' then
+      v := (num #>> '{}')::numeric;
+      if v < 0 or v <> trunc(v) then return 'summary_count_out_of_range'; end if;
+    end if;
+  end loop;
+  foreach k in array array['study4ReportedAccuracy','attemptedAccuracy','overallAccuracy'] loop
+    num := p -> k;
+    if jsonb_typeof(num) = 'number' and (num #>> '{}')::numeric not between 0 and 100 then return 'summary_percent_out_of_range'; end if;
+  end loop;
+  tot := case when jsonb_typeof(p -> 'totalQuestions') = 'number' then (p ->> 'totalQuestions')::numeric end;
+  c := case when jsonb_typeof(p -> 'correctCount') = 'number' then (p ->> 'correctCount')::numeric end;
+  w := case when jsonb_typeof(p -> 'wrongCount') = 'number' then (p ->> 'wrongCount')::numeric end;
+  s := case when jsonb_typeof(p -> 'skippedCount') = 'number' then (p ->> 'skippedCount')::numeric end;
+  if tot is not null and (coalesce(c, 0) > tot or coalesce(w, 0) > tot or coalesce(s, 0) > tot
+                          or coalesce(c, 0) + coalesce(w, 0) + coalesce(s, 0) > tot) then
+    return 'summary_counts_exceed_total';
+  end if;
+  return null;
 end $$;
 
 --
@@ -2416,6 +2490,46 @@ CREATE FUNCTION eos.schema_at_least(p text, p_min text) RETURNS boolean
   select case when p ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' and p_min ~ '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'
               then string_to_array(p, '.')::int[] >= string_to_array(p_min, '.')::int[] else false end
 $_$;
+
+--
+-- Name: session_children_canon(jsonb); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.session_children_canon(p_children jsonb) RETURNS jsonb
+    LANGUAGE sql STABLE PARALLEL SAFE
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'instances', (select coalesce(jsonb_agg(jsonb_build_object(
+        'i', (c ->> 'instance_id')::uuid, 's', (c ->> 'started_at')::timestamptz, 'l', (c ->> 'last_seen_at')::timestamptz,
+        'e', (c ->> 'ended_at')::timestamptz, 'ht', (c ->> 'has_time')::boolean, 'hi', (c ->> 'has_intervals')::boolean,
+        'ia', (c ->> 'intervals_approximate')::boolean, 'v', (c ->> 'visible_ms')::bigint, 'f', (c ->> 'estimated_focused_ms')::bigint)
+        order by (c ->> 'instance_id')::uuid), '[]'::jsonb)
+      from jsonb_array_elements(coalesce(p_children, '[]'::jsonb)) as t(c)),
+    'intervals', (select coalesce(jsonb_agg(jsonb_build_object('i', i, 'k', k, 's', s, 'e', e) order by i, k, s), '[]'::jsonb)
+      from (select (c ->> 'instance_id')::uuid as i, kind as k, (iv ->> 'starts_at')::timestamptz as s, max((iv ->> 'ends_at')::timestamptz) as e
+            from jsonb_array_elements(coalesce(p_children, '[]'::jsonb)) as t(c)
+            cross join unnest(array['visible', 'focus']) as kind
+            cross join lateral jsonb_array_elements(coalesce(c -> kind, '[]'::jsonb)) as u(iv)
+            group by 1, 2, 3) q))
+$$;
+
+--
+-- Name: session_children_stored(uuid, uuid); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.session_children_stored(p_user_id uuid, p_session_id uuid) RETURNS jsonb
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object(
+    'instances', (select coalesce(jsonb_agg(jsonb_build_object('i', instance_id, 's', started_at, 'l', last_seen_at, 'e', ended_at,
+        'ht', has_time, 'hi', has_intervals, 'ia', intervals_approximate, 'v', visible_ms, 'f', estimated_focused_ms) order by instance_id), '[]'::jsonb)
+      from eos.learning_session_instances where user_id = p_user_id and session_id = p_session_id),
+    'intervals', (select coalesce(jsonb_agg(jsonb_build_object('i', instance_id, 'k', interval_kind, 's', starts_at, 'e', ends_at)
+        order by instance_id, interval_kind, starts_at), '[]'::jsonb)
+      from eos.learning_time_intervals where user_id = p_user_id and session_id = p_session_id))
+$$;
 
 --
 -- Name: srs_replay(jsonb); Type: FUNCTION; Schema: eos; Owner: -
@@ -2919,13 +3033,16 @@ end $$;
 CREATE FUNCTION eos.try_timestamptz(p text) RETURNS timestamp with time zone
     LANGUAGE plpgsql STABLE PARALLEL SAFE
     SET search_path TO ''
-    AS $$
+    AS $_$
 begin
-  if p is null or char_length(p) > 40 or p !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' then return null; end if;
-  return p::timestamptz;
+  if p is null or char_length(p) > 40
+     or p !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?([Zz]|[+-][0-9]{2}:[0-9]{2})$' then
+    return null;
+  end if;
+  return upper(p)::timestamptz;
 exception when others then
   return null;
-end $$;
+end $_$;
 
 --
 -- Name: ts_ms(timestamp with time zone); Type: FUNCTION; Schema: eos; Owner: -
@@ -3513,7 +3630,9 @@ CREATE VIEW eos.v_error_category_frequency WITH (security_invoker='true') AS
     count(*) AS items,
     round(((100.0 * (count(*))::numeric) / sum(count(*)) OVER (PARTITION BY user_id)), 2) AS share_pct
    FROM eos.review_items ri
-  WHERE ((test_data = false) AND (error_category IS NOT NULL))
+  WHERE ((test_data = false) AND (error_category IS NOT NULL) AND (NOT (EXISTS ( SELECT 1
+           FROM eos.learning_sessions s
+          WHERE ((s.user_id = ri.user_id) AND (s.session_id = ri.session_id) AND s.test_data)))))
   GROUP BY user_id, error_category;
 
 --
@@ -3539,10 +3658,11 @@ CREATE VIEW eos.v_knowledge_duplicates WITH (security_invoker='true') AS
     type,
     title_key,
     count(*) AS entries,
-    array_agg(knowledge_id ORDER BY client_created_at) AS knowledge_ids
+    array_agg(knowledge_id ORDER BY client_created_at) AS knowledge_ids,
+    sense_key
    FROM eos.knowledge_entries
-  WHERE (title_key <> ''::text)
-  GROUP BY user_id, type, title_key
+  WHERE ((title_key <> ''::text) AND (test_data = false))
+  GROUP BY user_id, type, title_key, sense_key
  HAVING (count(*) > 1);
 
 --
@@ -3757,7 +3877,9 @@ CREATE VIEW eos.v_practice_accuracy WITH (security_invoker='true') AS
                 END AS reported,
             (r.summary -> 'fieldStatus'::text) AS field_status
            FROM eos.exam_results r
-          WHERE ((r.test_data = false) AND (r.summary_status = ANY (ARRAY['collected'::text, 'manual'::text])))
+          WHERE ((r.test_data = false) AND (r.summary_status = ANY (ARRAY['collected'::text, 'manual'::text])) AND (eos.result_summary_bounds_error(r.summary) IS NULL) AND (NOT (EXISTS ( SELECT 1
+                   FROM eos.learning_sessions s
+                  WHERE ((s.user_id = r.user_id) AND (s.session_id = r.session_id) AND s.test_data)))))
         )
  SELECT user_id,
     result_uid,
@@ -3820,7 +3942,9 @@ CREATE VIEW eos.v_review_activity_daily WITH (security_invoker='true') AS
          SELECT 'done'::text,
             ((ri.client_updated_at AT TIME ZONE p.timezone))::date AS timezone
           WHERE (ri.status = 'done'::text)) d)
-  WHERE (ri.test_data = false)
+  WHERE ((ri.test_data = false) AND (NOT (EXISTS ( SELECT 1
+           FROM eos.learning_sessions s
+          WHERE ((s.user_id = ri.user_id) AND (s.session_id = ri.session_id) AND s.test_data)))))
   GROUP BY ri.user_id, d.local_day;
 
 --

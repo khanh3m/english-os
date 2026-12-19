@@ -13,7 +13,8 @@
  *   2. Xoá dữ liệu khởi tạo của migration (db_meta…), nạp dump với session_replication_role = replica (không chạy trigger/FK —
  *      giữ nguyên giá trị change_seq/revision như trên remote; auth.users không có trong dump).
  *   3. Ảnh chụp toàn vẹn (scripts/sql/g1-integrity-snapshot.sql) → so với --snapshot nếu có: KHỚP = bản sao lưu khôi phục được.
- *   4. Diễn tập G1 trên bản khôi phục: áp 0011, chụp lại → phải giống bước 3; parity khoá → 0 lệch.
+ *   4. Diễn tập G1 trên bản khôi phục: áp MỌI migration sau migration thứ 10 (0011 + 0012 từ WP1.2), chụp lại → phải giống
+ *      bước 3; parity khoá → 0 lệch.
  * In kết quả JSON (chỉ số dòng/md5 — không có nội dung học tập). Mã thoát ≠ 0 nếu bất kỳ kiểm tra nào lệch.
  * Không bao giờ: kết nối remote, ghi đè database có sẵn, commit dump. File dump để trong central-db/backups/ (đã .gitignore).
  */
@@ -30,6 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADMIN_URL = process.env.EOS_DB_ADMIN_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const CONTAINER = process.env.EOS_DOCKER_CONTAINER || 'eosdb';
 const LAST_RELEASED = '20261217000100';   // migration thứ 10 (đang có trên english-os-dev)
+const LATEST_DB_VERSION = '0.3.1';        // sau 0011 (0.3.0) + 0012 (0.3.1, WP1.2)
 const SNAP_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
 const PARITY_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8');
 
@@ -86,11 +88,15 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
       log('⚠ Không có --snapshot: chưa so được với remote (chỉ chứng minh dump nạp được).');
     }
     // Diễn tập G1 trên bản khôi phục.
-    const n11 = await db.migrate(name, quiet);
-    check('diễn tập: áp 0011 trên bản khôi phục', n11 === 1, { applied: n11 });
+    // WP1.2: G1 áp 0011 VÀ 0012 (migration tiến ổn định hoá). Số cần áp = mọi migration sau migration đã phát hành thứ 10.
+    const pending = db.listMigrations().filter((m) => m.version > LAST_RELEASED);
+    const nApplied = await db.migrate(name, quiet);
+    check(`diễn tập: áp ${pending.map((m) => m.version.slice(-6)).join(' + ')} trên bản khôi phục`, nApplied === pending.length,
+      { applied: nApplied, expected: pending.length });
+    check('diễn tập: db_version sau G1 = phiên bản mới nhất', (await q(name, `select value from eos.db_meta where key = 'db_version'`))[0]?.value === LATEST_DB_VERSION);
     const after = (await q(name, SNAP_SQL))[0].g1_snapshot;
     const d2 = diff(after, restored);
-    check('diễn tập: ảnh chụp sau 0011 = trước 0011', d2.length === 0, d2.length ? { lệch: d2.slice(0, 20) } : null);
+    check('diễn tập: ảnh chụp sau G1 = trước G1 (dữ liệu không đổi)', d2.length === 0, d2.length ? { lệch: d2.slice(0, 20) } : null);
     const parity = (await q(name, PARITY_SQL))[0];
     check('diễn tập: parity khoá JS ↔ SQL = 0 lệch', Number(parity.mismatches) === 0, { mismatches: Number(parity.mismatches) });
     return out;

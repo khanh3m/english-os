@@ -18,6 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const L = require(path.join(ROOT, 'tests/lib/db.js'));
 const F = require(path.join(ROOT, 'tests/lib/fixtures.js'));
 const { resetDb } = await import(path.join(ROOT, 'scripts/db.mjs'));
+const { detectImage, readSystemId } = await import(path.join(ROOT, 'scripts/perf-env.mjs'));
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : d; };
 const DB = arg('db', 'eos_perf');
@@ -115,9 +116,14 @@ async function sizes() {
   return Object.fromEntries(rows.filter((r) => Number(r.total) > 16384).map((r) => [r.relname, { totalBytes: Number(r.total), heapBytes: Number(r.heap), indexBytes: Number(r.idx) }]));
 }
 
+// CODEX-QA-04: chỉ ghi image khi xác minh được (trước: literal Docker kể cả khi chạy PostgreSQL trên máy chủ).
+const imageInfo = detectImage({ container: process.env.EOS_DOCKER_CONTAINER, connectedSystemId: await readSystemId(c) });
 const result = {
-  format: 'english-os-central-db-perf', dbVersion: '0.1.0', measuredAt: new Date().toISOString(),
-  environment: { postgres: (await c.query('select version() v')).rows[0].v, image: 'supabase/postgres:17.12.0.006 (Docker, cấu hình mặc định)',
+  format: 'english-os-central-db-perf',
+  dbVersion: (await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0]?.value ?? null,
+  measuredAt: new Date().toISOString(),
+  environment: { postgres: (await c.query('select version() v')).rows[0].v, image: imageInfo.image, imageSource: imageInfo.imageSource,
+    imageNote: imageInfo.note,
     host: { cpus: os.cpus().length, cpuModel: os.cpus()[0].model, memGiB: Math.round(os.totalmem() / 2 ** 30), platform: `${os.platform()} ${os.release()}` },
     client: `node ${process.version}, pg (node-postgres), một kết nối, tuần tự`, note: 'Container dùng chung máy với client; không phải phần cứng production.' },
   method: 'Nạp qua eos.ingest_event_batch (lô 50) + eos.ingest_entity_snapshots (phiên, lô 50); 4 người dùng nhiễu; EXPLAIN ANALYZE với vai trò authenticated (RLS).',
