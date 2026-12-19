@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "audit": "IDA-04",
+    "synthetic": true,
+    "warning": "100% synthetic central-db adversarial test payloads — isolated local Docker PostgreSQL only"
+  },
+  "impossibleResultSummary": {
+    "totalQuestions": 100,
+    "correctCount": 150,
+    "wrongCount": -50,
+    "skippedCount": 0,
+    "attemptedCount": 100,
+    "study4ReportedAccuracy": 999,
+    "attemptedAccuracy": 150,
+    "overallAccuracy": 150,
+    "completionDurationSec": -300,
+    "scaledScore": null,
+    "listeningScore": null,
+    "readingScore": null,
+    "fieldStatus": {
+      "totalQuestions": "verified",
+      "correctCount": "verified",
+      "wrongCount": "verified",
+      "skippedCount": "verified",
+      "attemptedCount": "derived",
+      "study4ReportedAccuracy": "verified",
+      "attemptedAccuracy": "derived",
+      "overallAccuracy": "derived",
+      "completionDurationSec": "verified",
+      "scaledScore": "unverified",
+      "listeningScore": "unverified",
+      "readingScore": "unverified"
+    },
+    "source": "study4_result_page"
+  },
+  "qa03Timestamps": {
+    "tsMs": 1772409600000,
+    "canonical": "2026-03-02T00:00:00Z",
+    "lowercase": "2026-03-02t00:00:00z",
+    "missingSeconds": "2026-03-02T00:00Z"
+  },
+  "sqliExportSections": [
+    "learning_sessions; drop table eos.profiles; --",
+    "profiles' OR '1'='1",
+    "pg_shadow"
+  ]
+}
