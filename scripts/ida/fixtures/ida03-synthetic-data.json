@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "audit": "IDA-03",
+    "synthetic": true,
+    "warning": "100% synthetic tracking/exam/knowledge fixtures — no real STUDY4 or Supabase data"
+  },
+  "qa01DateCases": [
+    { "value": "2026-02-30T10:00:00.000Z", "shouldBeValid": false },
+    { "value": "2025-02-29T10:00:00.000Z", "shouldBeValid": false },
+    { "value": "2026-04-31T10:00:00.000Z", "shouldBeValid": false },
+    { "value": "2026-03-10T24:00:00.000Z", "shouldBeValid": false },
+    { "value": "2024-02-29T10:00:00.000Z", "shouldBeValid": true }
+  ],
+  "compatibilityCases": [
+    {
+      "id": "ielts-reading",
+      "det": { "pageType": "EXAM_PRACTICE", "mode": "PRACTICE", "testTitle": "IELTS Academic Reading Test 99", "confidence": "high", "evidence": ["url:practice", "dom:question-wrapper"] },
+      "expectedFamily": "IELTS",
+      "expectedSupport": "UNVERIFIED",
+      "expectProgressOff": true
+    },
+    {
+      "id": "toeic-v2-missing-root",
+      "det": { "pageType": "EXAM_V2", "mode": "FULL", "layout": "toeic-v2", "testTitle": "TOEIC Practice Test 2026", "confidence": "medium", "evidence": ["url:toeic-v2"] },
+      "expectedPageState": "UNKNOWN",
+      "expectedSupport": "NOT_APPLICABLE"
+    },
+    {
+      "id": "ambiguous-toeic-ielts",
+      "det": { "pageType": "EXAM_PRACTICE", "mode": "PRACTICE", "testTitle": "TOEIC vs IELTS Comparison Drill", "confidence": "high", "evidence": ["url:practice"] },
+      "expectedFamily": "UNKNOWN",
+      "expectedSupport": "LIMITED_SUPPORT"
+    }
+  ]
+}
