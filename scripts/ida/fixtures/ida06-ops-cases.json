@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "audit": "IDA-06",
+    "synthetic": true,
+    "warning": "100% local synthetic Phase 5B TLS, serve-frontend, remote-script guardrail, and release checksum probes — zero remote Supabase requests"
+  },
+  "tlsBypassUrls": [
+    {
+      "id": "duplicate-sslmode-disable",
+      "url": "postgresql://eos_api:synth_secret@db.remote-example.supabase.co:5432/postgres?sslmode=verify-full&sslmode=disable"
+    },
+    {
+      "id": "uppercase-sslmode-with-ca",
+      "url": "postgresql://eos_api:synth_secret@db.remote-example.supabase.co:5432/postgres?SSLMODE=disable"
+    },
+    {
+      "id": "no-sslmode-remote",
+      "url": "postgresql://eos_api:synth_secret@db.remote-example.supabase.co:5432/postgres"
+    },
+    {
+      "id": "sslmode-require-remote",
+      "url": "postgresql://eos_api:synth_secret@db.remote-example.supabase.co:5432/postgres?sslmode=require"
+    }
+  ],
+  "frontendTraversalPaths": [
+    "/%2e%2e/package.json",
+    "/../package.json",
+    "/..%2fREADME.md",
+    "/%5c..%5cpackage.json",
+    "/backend/scripts/serve-frontend.mjs",
+    "/v3.6/../CLAUDE.md"
+  ]
+}
