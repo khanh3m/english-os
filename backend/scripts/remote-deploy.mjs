@@ -10,7 +10,7 @@
 
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://api.supabase.com';
@@ -23,6 +23,13 @@ const CA_SECRET = 'EOS_DB_CA_CERT';
 const PLACEHOLDER_TOKEN = 'sbp_' + '0'.repeat(40); // không phải token thật — proxy thay header
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
+// IDA-06-002: trước đây ghi cứng 0.2.0 / 10 → chặn deploy ngay sau G1. Bảng này PHẢI khớp central-db/scripts/remote.mjs
+// EXPECTED_BY_MIGRATIONS (test backend/tests/wp1_2_ops.test.js kiểm). eos-api 0.1.0 chạy được với cả ba trạng thái (đã test
+// local với DB 12 migration); trạng thái lạ (13+, lệch phiên bản) → chặn.
+export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1' });
+export function dbStateOk(r) {
+  return !!r && Object.prototype.hasOwnProperty.call(DB_STATES, r.n) && DB_STATES[r.n] === r.v;
+}
 if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
 
 function die(msg) {
@@ -77,10 +84,10 @@ async function check() {
     return { ok, detail: r ? `login=${r.rolcanlogin} inherit=${r.rolinherit} super=${r.rolsuper} bypassrls=${r.rolbypassrls} member_of=${JSON.stringify(r.member_of)}` : 'không có vai trò eos_api' };
   }));
 
-  add('Migration đã áp (db_version 0.2.0, 10 dòng lịch sử)', await attempt(async () => {
+  add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0 hoặc 12/0.3.1)', await attempt(async () => {
     const [r] = await ro(`select (select value from eos.db_meta where key = 'db_version') as v,
         (select count(*)::int from supabase_migrations.eos_migration_checksums) as n`);
-    return { ok: r.v === '0.2.0' && r.n === 10, detail: `db_version=${r.v} · checksum=${r.n}` };
+    return { ok: dbStateOk(r), detail: `db_version=${r.v} · checksum=${r.n}` };
   }));
 
   const auth = await attempt(async () => ({ ok: true, cfg: await api('GET', `/v1/projects/${REF}/config/auth`) }));
@@ -157,6 +164,9 @@ async function deploy(confirm) {
   console.log('✔ Deploy và smoke đạt.');
 }
 
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+
+function main() {
 const [cmd, ...rest] = process.argv.slice(2);
 const arg = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
 const run = {
@@ -166,3 +176,4 @@ const run = {
 }[cmd];
 if (!run) die('Dùng: check | smoke | deploy --confirm <ref>');
 run().catch((e) => die(e.message));
+}

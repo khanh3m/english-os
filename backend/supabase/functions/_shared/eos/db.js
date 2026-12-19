@@ -20,18 +20,32 @@ export function normalizePem(pem) {
  */
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
+// Tham số query đổi ĐÍCH kết nối: pg-connection-string gán mọi tham số query vào cấu hình → ?host=… ghi đè tên máy trong URL.
+const URL_TARGET_PARAMS = ['host', 'hostaddr', 'port'];
+const lower = (k) => k.toLowerCase();
+
 export function connectionConfig(connectionString, caCert) {
+  const u = new URL(connectionString);
+  const entries = [...u.searchParams.entries()];
+  // WP1.2 (phát hiện khi rà IDA-06-001): ?host=máy-từ-xa trên URL 127.0.0.1 vượt kiểm tra loopback rồi kết nối KHÔNG TLS.
+  if (entries.some(([k]) => URL_TARGET_PARAMS.includes(lower(k)))) {
+    throw new Error('db: EOS_DB_URL không được chứa host/hostaddr/port trong query — đặt máy chủ ở phần tên máy của URL');
+  }
   if (!caCert) {
-    // Fail-closed: tới máy chủ KHÔNG phải loopback mà không có CA ghim thì chỉ chấp nhận sslmode=verify-full (CA công khai).
-    // Thiếu sslmode → pg kết nối KHÔNG mã hoá (lộ mật khẩu eos_api); sslmode khác → không đúng ngữ nghĩa mong muốn.
-    const u = new URL(connectionString);
-    if (!LOOPBACK.has(u.hostname) && u.searchParams.get('sslmode') !== 'verify-full') {
-      throw new Error('db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc sslmode=verify-full');
+    // Fail-closed: tới máy chủ KHÔNG phải loopback mà không có CA ghim thì chỉ chấp nhận ĐÚNG MỘT sslmode=verify-full (CA công khai).
+    // IDA-06-001: URLSearchParams.get lấy giá trị ĐẦU, pg lấy giá trị CUỐI → ?sslmode=verify-full&sslmode=disable từng qua kiểm tra
+    // mà kết nối không mã hoá. Nay xét mọi khoá không phân biệt hoa thường; trùng / xung đột / ssl / uselibpqcompat → từ chối.
+    if (!LOOPBACK.has(u.hostname)) {
+      const ssl = entries.filter(([k]) => URL_SSL_PARAMS.includes(lower(k)));
+      const ok = ssl.length === 1 && ssl[0][0] === 'sslmode' && ssl[0][1] === 'verify-full';
+      if (!ok) {
+        throw new Error('db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc đúng một sslmode=verify-full');
+      }
     }
     return { connectionString };
   }
-  const u = new URL(connectionString);
-  for (const k of URL_SSL_PARAMS) u.searchParams.delete(k);
+  // Có CA ghim: bỏ MỌI tham số TLS trong URL (không phân biệt hoa thường) để tuỳ chọn ssl bên dưới là nguồn duy nhất.
+  for (const k of new Set(entries.map(([k]) => k))) if (URL_SSL_PARAMS.includes(lower(k))) u.searchParams.delete(k);
   return { connectionString: u.toString(), ssl: { ca: normalizePem(caCert), rejectUnauthorized: true } };
 }
 

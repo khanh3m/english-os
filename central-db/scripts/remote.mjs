@@ -26,7 +26,7 @@ const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 
 // Trạng thái hợp lệ theo số migration đã áp trên remote (verify chỉ đọc — remote có thể chưa áp migration mới nhất của repo).
 // 10 = Phase 5 (db 0.2.0, 20 bảng); 11 = + 0011 Phase 6B WP1 (db 0.3.0, + knowledge_review_log); 12 = + 0012 WP1.2 (db 0.3.1,
 // không thêm bảng). 11 và 12 chỉ sau khi PO duyệt G1; 11 là trạng thái trung gian hợp lệ (dừng giữa 0011 và 0012).
-const EXPECTED_BY_MIGRATIONS = {
+export const EXPECTED_BY_MIGRATIONS = {
   10: { dbVersion: '0.2.0', tables: 20 },
   11: { dbVersion: '0.3.0', tables: 21 },
   12: { dbVersion: '0.3.1', tables: 21 },
@@ -145,6 +145,7 @@ async function preflight() {
   const files = listMigrations();
   const pending = reconcile(files, h);
   const stops = [];
+  for (const m of pending) if (transactionControlStatements(m.sql).length) stops.push(`${m.file} chứa lệnh điều khiển giao dịch top-level (IDA-06-003)`);
   if (r.postgres_admin_on_authenticated !== true) stops.push('postgres không có ADMIN OPTION trên authenticated');
   if (r.postgres_references_auth_users !== true) stops.push('postgres không có REFERENCES trên auth.users');
   if (r.postgres_createrole !== true) stops.push('postgres không có CREATEROLE (cần để tạo eos_api)');
@@ -173,7 +174,55 @@ function dollarTag(sql) {
 
 // Một request = một giao dịch ngầm định (nhiều câu lệnh trong một Query message, không có BEGIN/COMMIT tường minh):
 // lỗi ở bất kỳ câu nào → Postgres rollback toàn bộ. Tính nguyên tử được kiểm bằng probe trước khi áp.
+/**
+ * IDA-06-003: tính nguyên tử dựa vào giao dịch NGẦM của một Query message nhiều câu lệnh (probeAtomicity kiểm). Một BEGIN/COMMIT
+ * tường minh ở mức top-level sẽ kết thúc giao dịch đó sớm → lỗi ở câu sau để lại DDL dở dang. Trả danh sách câu lệnh điều khiển
+ * giao dịch ở mức top-level (bỏ qua chú thích, chuỗi '…'/E'…', định danh "…" và khối $tag$…$tag$ — nơi plpgsql dùng begin/end).
+ * Thận trọng có chủ đích: thân hàm chuẩn SQL "BEGIN ATOMIC … END" (không dùng $…$) cũng bị coi là vi phạm → dừng (fail-closed).
+ */
+export function transactionControlStatements(sql) {
+  let out = '';
+  let i = 0;
+  const n = sql.length;
+  while (i < n) {
+    const c = sql[i];
+    const d = sql[i + 1];
+    if (c === '-' && d === '-') { while (i < n && sql[i] !== '\n') i++; out += ' '; continue; }
+    if (c === '/' && d === '*') {
+      let depth = 1; i += 2;
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') { depth++; i += 2; } else if (sql[i] === '*' && sql[i + 1] === '/') { depth--; i += 2; } else i++;
+      }
+      out += ' '; continue;
+    }
+    if (c === "'") {
+      const esc = /[eE]$/.test(out) && !/[A-Za-z0-9_][eE]$/.test(out);
+      i++;
+      while (i < n) {
+        if (esc && sql[i] === '\\') { i += 2; continue; }
+        if (sql[i] === "'") { if (sql[i + 1] === "'") { i += 2; continue; } i++; break; }
+        i++;
+      }
+      out += ' '; continue;
+    }
+    if (c === '"') { i++; while (i < n && !(sql[i] === '"' && sql[i + 1] !== '"')) i += sql[i] === '"' ? 2 : 1; i++; out += ' x '; continue; }
+    if (c === '$') {
+      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      if (m && !/[A-Za-z0-9_]$/.test(out)) {
+        const end = sql.indexOf(m[0], i + m[0].length);
+        i = end < 0 ? n : end + m[0].length;
+        out += ' '; continue;
+      }
+    }
+    out += c; i++;
+  }
+  const re = /^\s*(begin|commit|rollback|end|abort|savepoint|release|start\s+transaction|prepare\s+transaction)\b/i;
+  return out.split(';').map((st) => st.trim()).filter((st) => re.test(st)).map((st) => st.split(/\s+/).slice(0, 3).join(' '));
+}
+
 export function buildMigrationRequest(m) {
+  const bad = transactionControlStatements(m.sql);
+  if (bad.length) throw new Error(`EOS_TX_CONTROL ${m.file || m.version}: migration chứa lệnh điều khiển giao dịch ở mức top-level (${bad.join(', ')}) — phá tính nguyên tử, DỪNG`);
   const tag = dollarTag(m.sql);
   return [
     `do ${tag} begin if exists (select 1 from supabase_migrations.eos_migration_checksums where version = ${lit(m.version)}) then raise exception 'EOS_ALREADY_APPLIED ${m.version}'; end if; end ${tag};`,
@@ -210,6 +259,11 @@ async function apply(confirm, to) {
     create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
     create table if not exists supabase_migrations.eos_migration_checksums (
       version text primary key, sha256 text not null, applied_at timestamptz not null default now());`);
+  // IDA-06-003: kiểm MỌI file chờ áp trước khi gửi file đầu tiên (không dừng giữa chuỗi vì lỗi phát hiện muộn).
+  for (const m of todo) {
+    const bad = transactionControlStatements(m.sql);
+    if (bad.length) die(`${m.file} chứa lệnh điều khiển giao dịch top-level (${bad.join(', ')}) — DỪNG trước khi áp bất kỳ file nào.`);
+  }
   await probeAtomicity();
   for (const m of todo) {
     const t0 = Date.now();

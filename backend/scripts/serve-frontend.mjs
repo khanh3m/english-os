@@ -27,6 +27,9 @@ export function startFrontend({ port = Number(process.env.PORT) || 8787, host = 
     const u = new URL(req.url, 'http://localhost');
     const f = FILES[u.pathname];
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }); return res.end(); }
+    // CODEX-QA-05: trình duyệt luôn tự xin /favicon.ico → 404 thành console error (FE2). Trả 204 không nội dung cho riêng đường dẫn
+    // này (trang không khai báo icon; không phục vụ thêm file nào). Mọi đường dẫn khác ngoài danh sách vẫn 404.
+    if (u.pathname === '/favicon.ico') { res.writeHead(204, { 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' }); return res.end(); }
     if (!f) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
     const body = fs.readFileSync(path.join(ROOT, f));
     res.writeHead(200, {
