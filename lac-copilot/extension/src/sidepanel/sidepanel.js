@@ -309,7 +309,7 @@
     const a = c.account || { consent: {} };
     const p = c.pending || {};
     if (c.notice && c.notice.kind === 'server_data_deleted') {
-      parts.push(el('div', { class: 'warn-box small', id: 'cloud-notice' }, el('p', { text: `Dữ liệu học tập trên máy chủ đã được xoá toàn bộ (${fmtAgo(c.notice.clearedAt)}). Dữ liệu cũ trên máy này được GIỮ nhưng sẽ không tự gửi lại; chỉ dữ liệu mới được đồng bộ.` }), el('button', { class: 'btn small', text: 'Đã hiểu', onclick: () => cloudCall({ type: M.CLOUD_DISMISS_NOTICE }) })));
+      parts.push(el('div', { class: 'warn-box small', id: 'cloud-notice' }, el('p', { text: `Dữ liệu học tập trên máy chủ đã được xoá toàn bộ (${fmtAgo(c.notice.clearedAt || c.notice.at)}). Dữ liệu cũ trên máy này được GIỮ nhưng sẽ không tự gửi lại; chỉ dữ liệu mới được đồng bộ.` }), el('button', { class: 'btn small', text: 'Đã hiểu', onclick: () => cloudCall({ type: M.CLOUD_DISMISS_NOTICE }) })));
     }
     if (a.deviceRevoked) parts.push(el('p', { class: 'small warn-text', text: 'Thiết bị này đã bị thu hồi quyền đồng bộ. Dữ liệu trên máy vẫn được giữ nguyên. Đăng xuất rồi đăng nhập lại để đăng ký thiết bị mới.' }));
     parts.push(

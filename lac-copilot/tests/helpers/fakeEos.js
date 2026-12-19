@@ -131,7 +131,7 @@ class FakeEos {
       return null;
     };
     let m;
-    if (method === 'GET' && p === '/v1/me') return resp(200, { userId: uid, profile: { dataGeneration: S.generation, dataClearedAt: S.clearedAt ? new Date(S.clearedAt).toISOString() : null } });
+    if (method === 'GET' && p === '/v1/me') return resp(200, { userId: uid, profile: { dataGeneration: S.generation, dataClearedAt: S.clearedAt ? new Date(S.clearedAt).toISOString() : null }, serverTime: this.omitServerTime ? undefined : new Date(this.now() + (this.serverClockOffsetMs || 0)).toISOString() });
     if (method === 'POST' && p === '/v1/devices') {
       const id = crypto.randomUUID();
       S.devices.set(id, { deviceId: id, label: body.label, revoked: false, generation: S.generation });

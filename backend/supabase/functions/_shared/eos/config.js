@@ -26,6 +26,8 @@ export function buildFromEnv(get, { log, fetchImpl } = {}) {
       limits: limitsFromEnv(get),
       accountDeletion: { enabled: Boolean(enabled && serviceKey), supabaseUrl, serviceKey },
       ipLimit: { limit: Number(get('EOS_RATE_IP_LIMIT')) || 600, windowMs: 60_000 },
+      clientIpSource: get('EOS_CLIENT_IP_SOURCE') || undefined,
+      trustedProxyHops: get('EOS_TRUSTED_PROXY_HOPS') || undefined,
     },
     db, verify, log, fetchImpl,
   });

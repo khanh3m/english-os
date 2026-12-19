@@ -56,6 +56,22 @@
     return ctx.includeHistory === true ? { eligible: true } : { eligible: false, reason: 'local_history' };
   }
 
+  /**
+   * IDA-05-002 (EOS10): mốc chặn sau khi máy chủ xoá toàn bộ, tính trong HỆ ĐỒNG HỒ CỦA THIẾT BỊ (createdAt là giờ máy).
+   * Trước: min(dataClearedAt của máy chủ, giờ máy) — trộn hai đồng hồ → máy chạy nhanh 15 phút tải lại dữ liệu đã xoá.
+   * Nay: đo lệch đồng hồ bằng serverTime của GET /v1/me (sai số ≤ nửa thời gian khứ hồi, cộng vào mốc theo hướng an toàn).
+   * Không đo được (máy chủ cũ không trả serverTime, dữ liệu mâu thuẫn, khứ hồi > 60 s) → BẢO THỦ: mốc = giờ máy hiện tại, tức mọi bản
+   * ghi đang có trên máy chỉ còn trên máy (không xoá, không mất — chỉ không tự gửi lại).
+   * @returns {{cutoff: number, mode: 'skew_corrected'|'conservative', skewMs?: number}}
+   */
+  function resyncCutoff({ clearedAt, serverTime, t0, t1 }) {
+    const conservative = { cutoff: t1, mode: 'conservative' };
+    if (![clearedAt, serverTime, t0, t1].every(Number.isFinite) || t1 < t0 || t1 - t0 > 60000 || clearedAt > serverTime) return conservative;
+    const skew = (t0 + t1) / 2 - serverTime;
+    const cutoff = Math.ceil(clearedAt + skew + (t1 - t0) / 2);
+    return { cutoff: Math.min(cutoff, t1), mode: 'skew_corrected', skewMs: Math.round(skew) };
+  }
+
   function eventDecision(ctx, e) {
     if (!e || EXCLUDED_EVENT_TYPES.includes(e.eventType)) return { eligible: false, reason: 'ephemeral_event' };
     return windowDecision(ctx, 'event', e.createdAt);
@@ -150,7 +166,7 @@
   }
 
   const SyncPolicy = {
-    EXCLUDED_EVENT_TYPES, ENTITY_TYPES, CONSENT_FOR, STORE_FOR, KEY_FOR, LIMITS, ACTIVE_SESSION_QUIET_MS,
+    resyncCutoff, EXCLUDED_EVENT_TYPES, ENTITY_TYPES, CONSENT_FOR, STORE_FOR, KEY_FOR, LIMITS, ACTIVE_SESSION_QUIET_MS,
     EVENT_CLIENT_SYNC_FIELDS, windowDecision, eventDecision, entityDecision, toWire, eventToWire, canonical, hash, utf8Bytes, packBatch,
   };
   LAC.SyncPolicy = SyncPolicy;

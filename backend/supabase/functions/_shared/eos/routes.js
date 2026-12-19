@@ -91,7 +91,8 @@ export const ROUTES = [
           (select ${PROFILE_JSON} from eos.profiles p where p.user_id = (select auth.uid())) as profile,
           coalesce((select jsonb_agg(to_jsonb(c) - 'user_id' order by c.consent_type) from eos.v_consent_current c where c.user_id = (select auth.uid())), '[]') as consent,
           (select count(*)::int from eos.devices d where d.user_id = (select auth.uid()) and d.revoked_at is null) as active_devices`);
-      return { userId: claims.sub, profile: r.profile, consent: r.consent, activeDevices: r.active_devices };
+      // serverTime (WP1.2, IDA-05-002): extension đo lệch đồng hồ để đặt mốc chặn EOS10 đúng hệ đồng hồ của thiết bị. Trường thêm, không phá client cũ.
+      return { userId: claims.sub, profile: r.profile, consent: r.consent, activeDevices: r.active_devices, serverTime: new Date().toISOString() };
     },
   },
   {
@@ -314,9 +315,12 @@ export const ROUTES = [
           coalesce((select jsonb_object_agg(completeness, n) from (select completeness, count(*)::int n from eos.v_time_completeness
                     where user_id = (select auth.uid()) group by completeness) t), '{}') as time_completeness,
           (select count(*)::int from eos.v_completed_exam_sessions where user_id = (select auth.uid())) as completed_exams,
-          (select count(*)::int from eos.knowledge_entries where user_id = (select auth.uid())) as knowledge,
-          (select count(*)::int from eos.review_items where user_id = (select auth.uid())) as review_items,
-          (select count(*)::int from eos.learning_notes where user_id = (select auth.uid())) as notes`);
+          -- IDA-05-003: testDataExcluded = true phải đúng thật: loại cờ riêng VÀ bản ghi thuộc phiên test_data.
+          (select count(*)::int from eos.knowledge_entries where user_id = (select auth.uid()) and not test_data) as knowledge,
+          (select count(*)::int from eos.review_items ri where ri.user_id = (select auth.uid()) and not ri.test_data
+             and not exists (select 1 from eos.learning_sessions s where s.user_id = ri.user_id and s.session_id = ri.session_id and s.test_data)) as review_items,
+          (select count(*)::int from eos.learning_notes n where n.user_id = (select auth.uid()) and not n.test_data
+             and not exists (select 1 from eos.learning_sessions s where s.user_id = n.user_id and s.session_id = n.session_id and s.test_data)) as notes`);
       return {
         accuracy: r.accuracy, timeCompleteness: r.time_completeness, completedExams: r.completed_exams,
         counts: { knowledge: r.knowledge, reviewItems: r.review_items, notes: r.notes },
@@ -369,7 +373,8 @@ export const ROUTES = [
       const limit = v.intQuery(query, 'limit', { def: 500, min: 1, max: 500 });
       const asOf = v.isoQuery(query, 'asOf');
       if (!asOf) throw v.bad('asOf', 'required');
-      const gen = v.intQuery(query, 'generation', { def: null, min: 1, max: 2147483647 });
+      // IDA-05-005: tài khoản mới chưa có hồ sơ → manifest trả dataGeneration = 0 (coalesce trong eos.export_manifest).
+      const gen = v.intQuery(query, 'generation', { def: null, min: 0, max: 2147483647 });
       if (gen == null) throw v.bad('generation', 'required');
       return (await one(q, 'select eos.export_page($1, $2, $3, $4::timestamptz, $5) as r', [section, after, limit, asOf, gen])).r;
     },

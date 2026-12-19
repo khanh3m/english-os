@@ -20,7 +20,9 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
     allowedOrigins: new Set(config.allowedOrigins || []),
     limits: config.limits || DEFAULT_LIMITS,
     accountDeletion: config.accountDeletion || { enabled: false },
-    trustForwardedFor: config.trustForwardedFor !== false,
+    // IDA-05-004: nguồn IP cho bộ giới hạn theo IP. Mặc định 'xff-rightmost' với 1 proxy tin cậy: lấy hop do proxy gần nhất
+    // GHI THÊM vào X-Forwarded-For (kẻ tấn công chỉ chèn được ở bên trái). Không bao giờ dùng giá trị ngoài cùng bên trái.
+    clientIp: resolveClientIpConfig(config),
   };
   const routes = compileRoutes(ROUTES);
   const ipHit = ipLimiter || createIpLimiter(config.ipLimit || {});
@@ -51,7 +53,7 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
         return new Response(null, { status, headers: { ...h, 'X-Request-Id': requestId } });
       }
 
-      ipHit(clientIp(req, cfg.trustForwardedFor));
+      ipHit(clientIp(req, cfg.clientIp));
 
       const candidates = routes.filter((r) => r.re.test(path));
       if (candidates.length === 0) throw new ApiError(404, 'not_found');
@@ -123,10 +125,33 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
   return { handle, config: cfg };
 }
 
-function clientIp(req, trust) {
-  if (!trust) return 'unknown';
-  const xff = req.headers.get('x-forwarded-for');
-  return (xff ? xff.split(',')[0].trim() : req.headers.get('x-real-ip')) || 'unknown';
+export const CLIENT_IP_SOURCES = ['xff-rightmost', 'cf-connecting-ip', 'x-real-ip', 'none'];
+const IP_RE = /^[0-9A-Fa-f:.]{2,45}$/;
+
+export function resolveClientIpConfig(config = {}) {
+  if (config.trustForwardedFor === false) return { source: 'none', trustedHops: 1 }; // tương thích cấu hình cũ
+  const src = config.clientIpSource || 'xff-rightmost';
+  if (!CLIENT_IP_SOURCES.includes(src)) throw new Error(`EOS_CLIENT_IP_SOURCE không hợp lệ: ${src}`);
+  const hops = config.trustedProxyHops == null ? 1 : Number(config.trustedProxyHops);
+  if (!Number.isInteger(hops) || hops < 1 || hops > 5) throw new Error('EOS_TRUSTED_PROXY_HOPS phải là số nguyên 1..5');
+  return { source: src, trustedHops: hops };
+}
+
+// IDA-05-004: trước đây lấy phần tử ngoài cùng BÊN TRÁI của X-Forwarded-For — do client tự đặt → đổi mỗi yêu cầu để né giới hạn
+// và đẩy khách thật khỏi bảng đếm (FIFO). Nay: header đơn do proxy đặt (khi được cấu hình rõ) hoặc hop thứ N tính từ BÊN PHẢI.
+export function clientIp(req, ipCfg = { source: 'xff-rightmost', trustedHops: 1 }) {
+  const ok = (v) => (v && IP_RE.test(v) ? v : 'unknown');
+  switch (ipCfg.source) {
+    case 'none': return 'unknown';
+    case 'cf-connecting-ip': return ok((req.headers.get('cf-connecting-ip') || '').trim());
+    case 'x-real-ip': return ok((req.headers.get('x-real-ip') || '').trim());
+    default: {
+      const xff = req.headers.get('x-forwarded-for');
+      if (!xff) return 'unknown';
+      const hops = xff.split(',').map((x) => x.trim()).filter(Boolean);
+      return hops.length >= ipCfg.trustedHops ? ok(hops[hops.length - ipCfg.trustedHops]) : 'unknown';
+    }
+  }
 }
 
 async function readJson(req, max) {

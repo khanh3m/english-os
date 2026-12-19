@@ -538,9 +538,13 @@
      * Dữ liệu cục bộ giữ nguyên, nhưng bản ghi tạo trước mốc xoá không bao giờ tự gửi lại → dữ liệu đã xoá không tự quay lại máy chủ.
      */
     async _handleResync(userId, st) {
+      const t0 = this.now();
       const me = await this.api.request('GET', '/v1/me');
+      const t1 = this.now();
       const clearedAt = me && me.profile && me.profile.dataClearedAt ? Date.parse(me.profile.dataClearedAt) : NaN;
-      const cutoff = Number.isFinite(clearedAt) ? Math.min(clearedAt, this.now()) : this.now();
+      const serverTime = me && me.serverTime ? Date.parse(me.serverTime) : NaN;
+      // IDA-05-002: mốc theo đồng hồ thiết bị (hiệu chỉnh lệch) hoặc bảo thủ; không bao giờ trộn hai đồng hồ.
+      const { cutoff, mode: cutoffMode, skewMs } = P.resyncCutoff({ clearedAt, serverTime, t0, t1 });
       await this.exclusive(async () => {
         for (const b of await this.batches.open()) {
           if (b.accountId !== userId) continue;
@@ -548,13 +552,20 @@
           if (b.kind === 'events') await this.queue.markPending(b.itemIds);
         }
         const ops = [];
-        for (const r of await this.db.getAllByIndex('entitySync', 'byAccount', userId)) ops.push({ store: 'entitySync', type: 'delete', key: r.id });
+        for (const r of await this.db.getAllByIndex('entitySync', 'byAccount', userId)) {
+          // Bản ghi ĐÃ lên máy chủ ở thế hệ cũ (có revision) chắc chắn thuộc dữ liệu đã xoá → đánh dấu chỉ-trên-máy, độc lập với đồng hồ.
+          if (r.revision != null && !r.serverDeleted) {
+            ops.push({ store: 'entitySync', type: 'put', value: { id: r.id, accountId: r.accountId, type: r.type, key: r.key, revision: null, hash: null,
+              localOnly: true, localOnlyReason: 'before_server_deletion', localOnlyAt: t1 } });
+          } else ops.push({ store: 'entitySync', type: 'delete', key: r.id });
+        }
         for (const r of await this.db.getAllByIndex('conflicts', 'byAccount', userId)) ops.push({ store: 'conflicts', type: 'delete', key: r.id });
         if (ops.length) await this.db.write(ops);
       });
       await this.store.updateAccount(userId, (a) => ({
         ...a, generationCutoff: Math.max(cutoff, a.generationCutoff || 0), dataGeneration: st && Number.isFinite(Number(st.dataGeneration)) ? Number(st.dataGeneration) : a.dataGeneration,
-        pull: {}, tombstoneCursor: 0, pullSeenCursor: null, notice: { kind: 'server_data_deleted', at: this.now(), clearedAt: cutoff },
+        pull: {}, tombstoneCursor: 0, pullSeenCursor: null,
+        notice: { kind: 'server_data_deleted', at: this.now(), clearedAt: Number.isFinite(clearedAt) ? clearedAt : null, cutoff, cutoffMode, skewMs: skewMs == null ? null : skewMs },
       }));
       const a = await this._account(userId);
       await this.api.request('POST', '/v1/sync/acknowledge-generation', { deviceId: a.deviceId });
