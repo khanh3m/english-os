@@ -62,21 +62,21 @@
 
 ---
 
-## `CU-04` — Supabase Dev G1 Preflight, Backup Rehearsal & Post-Apply Verification (Phase 4/5B/6B / IDA-04 / IDA-06 / WP1-F-03)
+## `CU-04` — Supabase Dev G1 Preflight, Backup Rehearsal & Post-Apply Verification (Phase 4/5B/6B / `0011` + `0012`)
 
-- **Target Environment:** PO Local Machine (Docker Desktop + `supabase/postgres:17.12.0.006` + `central-db` CLI) + Supabase Dashboard (`english-os-dev`)
-- **Linked Findings:** `WP1-F-03` (HIGH), `IDA-06-002`, `IDA-06-004`, `IDA-08-001`
-- **Preconditions:** **Explicit PO `GO` for G1**; fresh short-lived least-privilege PAT supplied via secure secret form (NOT revoked Phase 5B PAT); `WP1_G1_MIGRATION_PLAN.md` (`f64d572`+) open.
+- **Target Environment:** PO Local Machine (Docker Desktop + `supabase/postgres:17.12.0.006` container `eosdb` + `central-db` CLI @ `4c8db4c`) + Supabase Dashboard (`english-os-dev`)
+- **Linked Findings:** `WP1-F-03`, `IDA-06-002`, `IDA-06-003`, `IDA-06-004` (`TD-01`), `IDA-08-001`
+- **Preconditions:** **Explicit PO `GO` for G1** naming `0011` (`ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff`) and `0012` (`13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f`); fresh short-lived least-privilege PAT via secure secret form; `WP1_G1_MIGRATION_PLAN.md` (`4c8db4c`) open.
 - **Steps:**
-  1. **Step 0 (Read-Only):** Confirm migration `20261218000100` (`0011`) is NOT yet applied on `english-os-dev` (`schema_migrations` count = `10`).
-  2. Run `node central-db/scripts/remote.mjs verify --stage post-5b` and confirm `eos_api` role checks (`LOGIN`, `CONNECT`, `NOINHERIT`, no `SUPERUSER`/`BYPASSRLS`/`CREATEDB`/`CREATEROLE`, `CREATE` privilege check `TD-5`).
-  3. Capture `pg_dump --schema=eos --data-only` + `g1-integrity-snapshot.sql` from `english-os-dev` and run `node central-db/scripts/g1-restore-rehearsal.mjs` locally against Docker PG17 (verify snapshot match + dry-run `0011` parity = `0`).
-  4. Apply `0011` (SHA-256 `ed5c1294...05bff`), re-run `g1-integrity-snapshot.sql` & `g1-parity-check.sql`, confirm `0` data loss.
+  1. **Step 0 (Read-Only):** Confirm migrations `20261218000100` (`0011`) and `20261219000100` (`0012`) are NOT yet applied on `english-os-dev` (`schema_migrations` count = `10`).
+  2. Run `node central-db/scripts/remote.mjs preflight` & `verify --stage post-5b` confirming `eos_api` role checks (`LOGIN`, `CONNECT`, `NOINHERIT`, no `SUPERUSER`/`BYPASSRLS`/`CREATEDB`/`CREATEROLE`, no `CREATE` on DB) and collation check `lower('ĐỊA CHỈ') = 'địa chỉ'`.
+  3. Pause sync on all devices (§1.5), verify `select count(*), max(received_at) from eos.sync_batches;` matches before dump and after snapshot, capture `pg_dump --schema=eos --data-only` + `g1-integrity-snapshot.sql`, and run `node central-db/scripts/g1-restore-rehearsal.mjs` locally against `eosdb` (must exit `0` with `12 / 0.3.1` parity = `0`).
+  4. Apply `0011` then `0012` (`remote.mjs apply --confirm jtcpsngwjogwugbesmiu`), re-run `verify --stage post-5b`, `g1-integrity-snapshot.sql`, `g1-parity-check.sql` (`mismatches = 0`), and `backend/scripts/remote-deploy.mjs check` + `smoke`.
   5. Immediately **revoke** the temporary G1 PAT in Supabase Dashboard and verify `HTTP 401` against Management API (`C10`).
-  6. Review Phase 5B ops items `C7` (schedule `eos.run_maintenance()`) and `C11` (signup policy) (`IDA-06-004`).
-- **Expected:** Pre-apply rehearsal 100% matched; `0011` applied cleanly with 0 row/parity drift; PAT revoked (`401`).
+  6. Keep `O1` (`C2` E7 cleanup) → `O2` (`C11` disable signup) → `O3` (`C7` daily `run_maintenance` cron) & backend `0.2` deploy (`TD-02`/`TD-04`) as separate PO-approved operations.
+- **Expected:** Pre-apply rehearsal 100% matched; `0011` + `0012` applied cleanly (`12 / 0.3.1`) with `0` row/parity drift; `remote-deploy.mjs check` & `smoke` PASS; PAT verified `401` post-revocation.
 - **Actual:** *(BLOCKED pending PO G1 GO)*
-- **Acceptance Criteria:** Zero data loss; `remote.mjs verify --stage post-5b` PASS; PAT verified `401` post-revocation.
+- **Acceptance Criteria:** Zero data loss; `remote.mjs verify --stage post-5b` PASS (`12 / 0.3.1`); PAT verified `401` post-revocation.
 
 ---
 
