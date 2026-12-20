@@ -143,6 +143,15 @@ class FakeEos {
       if (d) d.revoked = true;
       return resp(200, { deviceId: m[1], revoked: true });
     }
+    // WP4 (backend 0.2.0): thiết bị báo phiên bản sau nâng cấp.
+    if (method === 'PATCH' && (m = /^\/v1\/devices\/([^/]+)$/.exec(p))) {
+      const d = dev(m[1]);
+      if (!d) return err(403, 'device_not_registered', 'register_device');
+      if (d.revoked) return err(403, 'device_revoked', 'never');
+      d.extensionVersion = body.extensionVersion;
+      d.schemaVersion = body.schemaVersion;
+      return resp(200, { deviceId: d.deviceId, extensionVersion: d.extensionVersion, schemaVersion: d.schemaVersion });
+    }
     if (method === 'GET' && p === '/v1/consent') {
       return resp(200, { items: Object.entries(S.consent).map(([type, g]) => ({ type, status: g ? 'granted' : 'revoked' })) });
     }
@@ -157,6 +166,7 @@ class FakeEos {
         resyncRequired: !!(d && !d.revoked && d.generation < S.generation), consent: { ...S.consent }, serverCounts: { events: S.events.size },
         changeCursor: S.seq, // như eos.sync_status: bộ đếm thay đổi đơn điệu theo người dùng
         ...(this.capabilities ? { capabilities: { ...this.capabilities } } : {}),
+        ...(this.recommendedExtensionVersion !== undefined ? { recommendedExtensionVersion: this.recommendedExtensionVersion } : {}),
       });
     }
     if (method === 'POST' && p === '/v1/sync/acknowledge-generation') {
@@ -229,6 +239,30 @@ class FakeEos {
         S.tombstones.push({ entityType: type, entityKey: key, deletedAt: new Date(this.now()).toISOString(), changeSeq: ++S.seq });
         return resp(200, { deleted: 1 });
       }
+    }
+    // WP4: xoá chọn lọc (C-12, > 10 mục) và xoá kiến thức theo bộ lọc — như eos.delete_my_records / delete_my_knowledge_by_filter.
+    const tomb = (type, key) => {
+      S.entities[type].delete(key);
+      S.tombstones.push({ entityType: type, entityKey: key, deletedAt: new Date(this.now()).toISOString(), changeSeq: ++S.seq });
+    };
+    if (method === 'POST' && p === '/v1/privacy/delete-records') {
+      if (!Array.isArray(body.keys) || body.keys.length < 1 || body.keys.length > 500) return err(400, 'invalid_request', 'never');
+      let n = 0;
+      for (const k of body.keys) if (S.entities[body.entityType] && S.entities[body.entityType].has(k)) (tomb(body.entityType, k), n++);
+      return resp(200, { deleted: n });
+    }
+    if (method === 'POST' && p === '/v1/privacy/delete-knowledge') {
+      if (body.confirm !== 'DELETE_KNOWLEDGE_SELECTION') return err(400, 'invalid_request', 'never');
+      const types = body.types || [];
+      const from = body.from ? Date.parse(body.from) : null;
+      const to = body.to ? Date.parse(body.to) : null;
+      if (!types.length && from == null && to == null) return err(400, 'invalid_request', 'never');
+      let n = 0;
+      for (const [k, v] of [...S.entities.knowledge.entries()]) {
+        const r = v.record;
+        if ((!types.length || types.includes(r.type)) && (from == null || r.createdAt >= from) && (to == null || r.createdAt < to)) (tomb('knowledge', k), n++);
+      }
+      return resp(200, { deleted: n, filter: { types, from: body.from || null, to: body.to || null } });
     }
     if (method === 'POST' && p === '/v1/privacy/delete-all') {
       S.events.clear();

@@ -253,3 +253,52 @@ test('W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500);
   const g = await gateway();
   try { assert.equal((await api(g.url, u.token, 'GET', '/v1/sync/changes/review-log')).status, 200, 'khôi phục 0.3.2 → chạy lại'); } finally { await g.close(); }
 });
+
+test('W6: PATCH /v1/devices/{id} — báo phiên bản sau nâng cấp; upgradeRecommended chỉ khi máy chủ công bố bản mới hơn; kiểm đầu vào; thiết bị người khác/đã thu hồi bị chặn', async () => {
+  const getRec = () => superDb(async (c) => (await c.query(`select value from eos.db_meta where key = 'extension_recommended_version'`)).rows[0].value);
+  const setRec = (v) => superDb((c) => c.query(`update eos.db_meta set value = $1 where key = 'extension_recommended_version'`, [v]));
+  const before = await getRec();
+  const g = await gateway();
+  try {
+    const u = await user13(g.url);
+    const other = await user13(g.url);
+    const st = () => api(g.url, u.token, 'GET', `/v1/sync/status?deviceId=${u.deviceId}`);
+    assert.equal((await st()).body.upgradeRecommended, false, 'chưa công bố bản khuyến nghị → không đề xuất');
+
+    await setRec('0.5.0');
+    let s = (await st()).body;
+    assert.equal(s.recommendedExtensionVersion, '0.5.0');
+    assert.equal(s.upgradeRecommended, true, 'thiết bị khai báo 0.4.0 < 0.5.0');
+
+    const r = await api(g.url, u.token, 'PATCH', `/v1/devices/${u.deviceId}`, { extensionVersion: '0.5.0', schemaVersion: '1.3.0' });
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(r.body, { deviceId: u.deviceId, extensionVersion: '0.5.0', schemaVersion: '1.3.0' });
+    s = (await st()).body;
+    assert.equal(s.upgradeRecommended, false, 'đã báo 0.5.0 → hết đề xuất');
+    const row = await superDb(async (c) => (await c.query('select extension_version, schema_version from eos.devices where device_id = $1', [u.deviceId])).rows[0]);
+    assert.deepEqual(row, { extension_version: '0.5.0', schema_version: '1.3.0' });
+
+    for (const [body, field] of [
+      [{ extensionVersion: '0.5', schemaVersion: '1.3.0' }, 'extensionVersion'],
+      [{ extensionVersion: '0.5.0', schemaVersion: 'x' }, 'schemaVersion'],
+      [{ extensionVersion: '0.5.0' }, 'schemaVersion'],
+    ]) {
+      const bad = await api(g.url, u.token, 'PATCH', `/v1/devices/${u.deviceId}`, body);
+      assert.equal(bad.status, 400, JSON.stringify(body));
+      assert.equal(bad.body.error.field, field);
+    }
+    assert.equal((await api(g.url, u.token, 'PATCH', '/v1/devices/not-a-uuid', { extensionVersion: '0.5.0', schemaVersion: '1.3.0' })).status, 400);
+    const foreign = await api(g.url, other.token, 'PATCH', `/v1/devices/${u.deviceId}`, { extensionVersion: '9.9.9', schemaVersion: '1.3.0' });
+    assert.equal(foreign.status, 403, 'thiết bị của người khác: ' + foreign.text);
+    assert.equal((await superDb(async (c) => (await c.query('select extension_version from eos.devices where device_id = $1', [u.deviceId])).rows[0].extension_version)), '0.5.0', 'không bị người khác sửa');
+    assert.equal((await api(g.url, null, 'PATCH', `/v1/devices/${u.deviceId}`, { extensionVersion: '0.5.0', schemaVersion: '1.3.0' })).status, 401);
+
+    await api(g.url, u.token, 'POST', `/v1/devices/${u.deviceId}/revoke`, {});
+    const revoked = await api(g.url, u.token, 'PATCH', `/v1/devices/${u.deviceId}`, { extensionVersion: '0.5.1', schemaVersion: '1.3.0' });
+    assert.equal(revoked.status, 403);
+    assert.equal(revoked.body.error.code, 'device_revoked');
+  } finally {
+    await setRec(before);
+    await g.close();
+  }
+});

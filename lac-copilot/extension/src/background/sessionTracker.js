@@ -1467,6 +1467,62 @@
         if (r && apply(r)) b.putResult(r);
       }
     }
+
+    // ------------------------------------------------------------------ WP4 (Track B): xoá kiến thức theo bộ lọc (K10 "theo nhóm")
+    /**
+     * Chuẩn hoá bộ lọc { types: string[] (0..10, loại hợp lệ), from, to: ms | null } — khoảng [from, to) theo createdAt.
+     * Cần ít nhất một điều kiện (không bao giờ "xoá tất cả" ngầm qua bộ lọc rỗng — đã có thao tác xoá toàn bộ riêng).
+     */
+    static knowledgeFilter(f) {
+      const x = f || {};
+      const types = x.types == null ? [] : x.types;
+      if (!Array.isArray(types) || types.length > 10 || types.some((t) => !KM.isType(t))) throw new TrackerError('invalid_types');
+      const num = (v) => (v == null || v === '' ? null : Number(v));
+      const from = num(x.from);
+      const to = num(x.to);
+      if ((from != null && !Number.isFinite(from)) || (to != null && !Number.isFinite(to))) throw new TrackerError('invalid_range');
+      if (!types.length && from == null && to == null) throw new TrackerError('filter_required');
+      if (from != null && to != null && from >= to) throw new TrackerError('invalid_range');
+      return { types: [...new Set(types)], from, to };
+    }
+
+    async _knowledgeMatching(f) {
+      const { types, from, to } = SessionTracker.knowledgeFilter(f);
+      return (await this.db.getAll('knowledge')).filter((k) => (!types.length || types.includes(k.type))
+        && (from == null || (Number.isFinite(k.createdAt) && k.createdAt >= from))
+        && (to == null || (Number.isFinite(k.createdAt) && k.createdAt < to)));
+    }
+
+    /** Xem trước (chỉ đọc): số mục và số lượt ôn sẽ bị xoá, theo loại. */
+    async previewKnowledgeFilter(f) {
+      const items = await this._knowledgeMatching(f);
+      const byType = {};
+      let reviews = 0;
+      for (const k of items) {
+        byType[k.type] = (byType[k.type] || 0) + 1;
+        reviews += await this.db.count('reviewLog', 'byKnowledge', k.knowledgeId);
+      }
+      return { count: items.length, reviews, byType };
+    }
+
+    /**
+     * Xoá trên máy mọi mục khớp bộ lọc + nhật ký ôn của chúng, MỘT giao dịch; mỗi mục một event KNOWLEDGE_DELETED (như deleteKnowledge)
+     * → khi đồng bộ kiến thức đang bật, CloudSync gửi lệnh xoá máy chủ (C-12). Không đụng bản nháp/gợi ý (store riêng).
+     */
+    async deleteKnowledgeByFilter(f) {
+      const items = await this._knowledgeMatching(f);
+      if (!items.length) return { deleted: 0, knowledgeIds: [] };
+      const b = await this._begin();
+      const s = await this._personalSession(b);
+      const ts = this.now();
+      for (const k of items) {
+        b.extraOps.push({ store: 'knowledge', type: 'delete', key: k.knowledgeId });
+        for (const e of await this.db.getAllByIndex('reviewLog', 'byKnowledge', k.knowledgeId)) b.extraOps.push({ store: 'reviewLog', type: 'delete', key: e.reviewId });
+        this._append(b, s, { eventId: U.uuid(), eventType: ET.KNOWLEDGE_DELETED, ts, testId: s.testId, resultId: null, payload: { knowledgeId: k.knowledgeId } }, 'sidepanel');
+      }
+      await this._commit(b);
+      return { deleted: items.length, knowledgeIds: items.map((k) => k.knowledgeId) };
+    }
   }
 
   SessionTracker.RULES = RULES;

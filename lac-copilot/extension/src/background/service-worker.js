@@ -393,6 +393,27 @@ importScripts(
       }
       case M.SYNC_NOW:
         return { ok: true, result: await runSync('manual') };
+      // ── WP4 (Track B): xoá kiến thức theo nhóm trên MÁY NÀY (dryRun = xem trước, chỉ đọc) và xuất CSV kho kiến thức.
+      // Khi đồng bộ kiến thức đang bật, mỗi mục đã xoá được CloudSync gửi lệnh xoá máy chủ ở lượt đồng bộ sau (C-12).
+      case M.PRIVACY_DELETE_KNOWLEDGE: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        try {
+          if (msg.dryRun === true) return { ok: true, preview: await tracker.previewKnowledgeFilter(msg.filter || {}) };
+          const res = await exclusive(() => tracker.deleteKnowledgeByFilter(msg.filter || {}));
+          broadcast(null);
+          scheduleSync();
+          return { ok: true, deleted: res.deleted };
+        } catch (e) {
+          if (e instanceof LAC.SessionTracker.TrackerError) return { ok: false, error: e.code || e.message };
+          throw e;
+        }
+      }
+      case M.EXPORT_CSV: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        const r = await exclusive(() => LAC.JsonExport.buildKnowledgeCsv({ db, includeTestData: msg.includeTestData === true }));
+        return { ok: true, csv: r.csv, rows: r.rows };
+      }
       default:
         if (typeof msg.type === 'string' && msg.type.startsWith('LAC_CLOUD_')) {
           if (!fromExt) return { ok: false, error: 'extension_only' };
@@ -462,6 +483,9 @@ importScripts(
         case M.CLOUD_DISMISS_NOTICE:
           await cloud.dismissNotice();
           return { ok: true };
+        // ── WP4 (Track B): xoá kiến thức trên máy chủ theo bộ lọc (không xoá dữ liệu cục bộ).
+        case M.CLOUD_DELETE_SERVER_KNOWLEDGE:
+          return { ok: true, result: await cloud.deleteServerKnowledge(msg.filter || {}, msg.confirm) };
         default:
           return { ok: false, error: 'unknown_type' };
       }

@@ -133,6 +133,18 @@ export const ROUTES = [
     },
   },
   {
+    method: 'PATCH', path: '/v1/devices/{deviceId}', scope: 'write', maxBody: 4 * KIB, tag: 'devices',
+    summary: 'WP4: thiết bị báo phiên bản extension/schema hiện tại (sau nâng cấp) — để máy chủ tính đúng upgradeRecommended.',
+    body: { extensionVersion: 'x.y.z', schemaVersion: 'x.y.z' },
+    handler: async ({ q, params, body }) => {
+      const id = v.uuid(params.deviceId, 'deviceId');
+      v.obj(body, 'body');
+      const ext = v.text(body.extensionVersion, 'extensionVersion', { max: 11, required: true, pattern: DEVICE_SCHEMA_VERSION_RE });
+      const sv = v.text(body.schemaVersion, 'schemaVersion', { max: 11, required: true, pattern: DEVICE_SCHEMA_VERSION_RE });
+      return (await one(q, 'select eos.touch_device($1, $2, $3) as r', [id, ext, sv])).r;
+    },
+  },
+  {
     method: 'POST', path: '/v1/devices/{deviceId}/revoke', scope: 'device', maxBody: 4 * KIB, tag: 'devices',
     summary: 'Thu hồi thiết bị: thiết bị đó dừng đồng bộ; dữ liệu đã có trên máy chủ giữ nguyên.',
     body: { reason: 'string ≤ 120 (tuỳ chọn)' },

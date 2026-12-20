@@ -311,13 +311,15 @@
     if (c.notice && c.notice.kind === 'server_data_deleted') {
       parts.push(el('div', { class: 'warn-box small', id: 'cloud-notice' }, el('p', { text: `Dữ liệu học tập trên máy chủ đã được xoá toàn bộ (${fmtAgo(c.notice.clearedAt || c.notice.at)}). Dữ liệu cũ trên máy này được GIỮ nhưng sẽ không tự gửi lại; chỉ dữ liệu mới được đồng bộ.` }), el('button', { class: 'btn small', text: 'Đã hiểu', onclick: () => cloudCall({ type: M.CLOUD_DISMISS_NOTICE }) })));
     }
+    // WP4: máy chủ khuyến nghị phiên bản extension mới hơn (chỉ thông báo; không tự cập nhật).
+    if (a.upgrade && a.upgrade.recommended) parts.push(el('p', { class: 'small warn-text', id: 'cloud-upgrade', text: `Máy chủ khuyến nghị cập nhật LAC Copilot lên phiên bản ${a.upgrade.version} trở lên. Đồng bộ vẫn hoạt động với phiên bản hiện tại.` }));
     if (a.deviceRevoked) parts.push(el('p', { class: 'small warn-text', text: 'Thiết bị này đã bị thu hồi quyền đồng bộ. Dữ liệu trên máy vẫn được giữ nguyên. Đăng xuất rồi đăng nhập lại để đăng ký thiết bị mới.' }));
     parts.push(
       el('dl', { class: 'kv' },
         el('dt', { text: 'Tài khoản' }), el('dd', { text: c.emailMasked || '—' }),
         el('dt', { text: 'Thiết bị' }), el('dd', { text: a.deviceLabel || '—' }),
         el('dt', { text: 'Lần đồng bộ gần nhất' }), el('dd', { id: 'cloud-last', text: c.lastRun ? `${fmtAgo(c.lastRun.finishedAt || c.lastRun.at)}${c.lastRun.error ? ' · ' + c.lastRun.error.message : ''}` : 'Chưa đồng bộ' }),
-        el('dt', { text: 'Chờ đồng bộ' }), el('dd', { id: 'cloud-pending', text: `${p.events || 0} sự kiện · ${p.entities || 0} bản ghi` }),
+        el('dt', { text: 'Chờ đồng bộ' }), el('dd', { id: 'cloud-pending', text: `${p.events || 0} sự kiện · ${p.entities || 0} bản ghi${p.reviews ? ` · ${p.reviews} lượt ôn` : ''}${p.deletes ? ` · ${p.deletes} lệnh xoá` : ''}` }),
         el('dt', { text: 'Chỉ trên máy' }), el('dd', { text: `${p.localOnly || 0} sự kiện (lịch sử trước khi bật / ngoài phạm vi)` }),
         p.dead ? el('dt', { text: 'Lỗi vĩnh viễn' }) : null, p.dead ? el('dd', {}, `${p.dead} sự kiện `, el('button', { class: 'btn small', text: 'Thử lại', onclick: () => cloudCall({ type: M.CLOUD_RETRY_DEAD }, 'Đã đưa lại vào hàng đợi') })) : null
       ),
@@ -1120,6 +1122,96 @@
       }
       file.value = '';
     });
+    // ── WP4 (Track B): kho kiến thức — xuất CSV (K10) và xoá theo nhóm loại/khoảng ngày tạo, trên máy này hoặc chỉ trên máy chủ (C-12).
+    function knowledgeDataCard() {
+      const KERR = {
+        filter_required: 'Chọn ít nhất một loại hoặc một mốc ngày',
+        invalid_types: 'Loại kiến thức không hợp lệ',
+        invalid_range: 'Khoảng ngày không hợp lệ (ngày bắt đầu phải trước ngày kết thúc)',
+      };
+      // Trạng thái form giữ trong S → không mất khi side panel render lại (làm mới nền / chuyển tab).
+      const F = (S.kdel = S.kdel || { open: false, types: [], from: '', to: '', scope: 'device', out: '' });
+      const typeBoxes = C.KnowledgeTypes.map((t) => el('label', { class: 'switch small' }, el('input', {
+        type: 'checkbox', value: t.id, 'data-ktype': t.id, checked: F.types.includes(t.id),
+        onchange: (e) => (F.types = e.target.checked ? [...new Set([...F.types, t.id])] : F.types.filter((x) => x !== t.id)),
+      }), t.label));
+      const from = el('input', { type: 'date', id: 'kdel-from', 'aria-label': 'Tạo từ ngày', value: F.from, onchange: (e) => (F.from = e.target.value) });
+      const to = el('input', { type: 'date', id: 'kdel-to', 'aria-label': 'Tạo đến hết ngày', value: F.to, onchange: (e) => (F.to = e.target.value) });
+      const canServer = !!(S.cloud && S.cloud.configured && S.cloud.signedIn);
+      const knowledgeSync = !!(cloudActive() && S.cloud.account && S.cloud.account.consent && S.cloud.account.consent.knowledge);
+      const scope = el('select', { id: 'kdel-scope', 'aria-label': 'Phạm vi xoá', onchange: (e) => (F.scope = e.target.value) },
+        el('option', { value: 'device', text: 'Máy này', selected: F.scope !== 'server' }),
+        canServer ? el('option', { value: 'server', text: 'Chỉ trên máy chủ ENGLISH OS', selected: F.scope === 'server' }) : null);
+      const out = el('p', { class: 'small', id: 'kdel-preview', role: 'status', text: F.out });
+      const say = (t) => (out.textContent = F.out = t);
+      const dayStart = (v) => (v ? new Date(v + 'T00:00:00').getTime() : null); // nửa đêm giờ máy
+      const filter = () => ({
+        types: typeBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value),
+        from: dayStart(from.value),
+        to: to.value ? dayStart(to.value) + 24 * 3600 * 1000 : null, // "đến hết ngày" → [from, to)
+      });
+      const describe = (f) => {
+        const lab = Object.fromEntries(C.KnowledgeTypes.map((t) => [t.id, t.label]));
+        const parts = [];
+        if (f.types.length) parts.push('loại: ' + f.types.map((t) => lab[t] || t).join(', '));
+        if (from.value) parts.push('tạo từ ' + from.value);
+        if (to.value) parts.push('đến hết ' + to.value);
+        return parts.join('; ') || '(chưa chọn)';
+      };
+      const previewBtn = el('button', { class: 'btn small', id: 'kdel-preview-btn', text: 'Xem trước', onclick: async () => {
+        if (scope.value === 'server') return say('Máy chủ không cho xem trước: số mục bị xoá sẽ hiển thị sau khi xoá.');
+        const r = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: filter(), dryRun: true });
+        say(r.ok ? `${r.preview.count} mục khớp (kèm ${r.preview.reviews} lượt ôn) trên máy này.` : KERR[r.error] || r.message || 'Không xem trước được');
+      } });
+      const delBtn = el('button', { class: 'btn danger small', id: 'kdel-run', text: 'Xoá các mục khớp', onclick: async () => {
+        const f = filter();
+        if (scope.value === 'server') {
+          const ans = prompt(`Xoá trên MÁY CHỦ mọi mục kiến thức khớp (${describe(f)}).\nDữ liệu trên máy này KHÔNG bị xoá; thiết bị khác sẽ được hỏi trước khi xoá bản của chúng.\nGõ XOA KIEN THUC để xác nhận:`);
+          if (ans !== 'XOA KIEN THUC') return toast('Đã huỷ');
+          const r = await send({ type: M.CLOUD_DELETE_SERVER_KNOWLEDGE, filter: f, confirm: 'DELETE_KNOWLEDGE_SELECTION' });
+          if (!r.ok) return toast(KERR[r.error] || r.message || 'Không xoá được', 4500);
+          toast(`Đã xoá ${(r.result && r.result.deleted) || 0} mục trên máy chủ`, 4000);
+          Object.assign(F, { types: [], from: '', to: '', out: '' });
+          return load();
+        }
+        const pv = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: f, dryRun: true });
+        if (!pv.ok) return toast(KERR[pv.error] || pv.message || 'Không xoá được', 4500);
+        if (!pv.preview.count) return toast('Không có mục nào khớp');
+        const where = knowledgeSync
+          ? 'Đồng bộ kiến thức đang BẬT: các mục này cũng sẽ bị xoá trên máy chủ ở lần đồng bộ tới; thiết bị khác sẽ được hỏi trước khi xoá bản của chúng.'
+          : 'Chỉ xoá trên máy này; dữ liệu trên máy chủ (nếu có) không bị ảnh hưởng.';
+        if (!confirm(`Xoá ${pv.preview.count} mục kiến thức (kèm ${pv.preview.reviews} lượt ôn) trên máy này — ${describe(f)}.\n${where}\nKhông hoàn tác được (trừ khi bạn có bản xuất JSON).`)) return toast('Đã huỷ');
+        const r = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: f });
+        toast(r.ok ? `Đã xoá ${r.deleted} mục kiến thức` : KERR[r.error] || r.message || 'Không xoá được', 4000);
+        if (r.ok) Object.assign(F, { types: [], from: '', to: '', out: '' }); // xoá xong → bỏ chọn bộ lọc (tránh bấm nhầm lần hai)
+        load();
+      } });
+      return el('div', { class: 'card', id: 'knowledge-data-card' },
+        el('h3', { text: 'Kho kiến thức: xuất CSV & xoá theo nhóm' }),
+        el('p', { class: 'muted small', text: 'CSV mở được bằng Excel/Google Sheets: một dòng mỗi mục đã xác nhận (không gồm bản nháp hay mục đã từ chối).' }),
+        el('button', { class: 'btn small', id: 'export-csv', text: 'Xuất CSV kho kiến thức', onclick: async () => {
+          const r = await send({ type: M.EXPORT_CSV, includeTestData: incTD.checked });
+          if (!r.ok) return toast('Không xuất được');
+          const d = new Date();
+          const name = `lac-knowledge-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.csv`;
+          // Tải trực tiếp với MIME text/csv (ui.download() cố định application/json — không sửa file dùng chung).
+          const url = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
+          const link = el('a', { href: url, download: name });
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(() => (URL.revokeObjectURL(url), link.remove()), 1000);
+          toast(`Đã tạo file ${name} (${r.rows} mục)`);
+        } }),
+        el('details', { class: 'privacy', id: 'kdel', open: F.open, ontoggle: (e) => (F.open = e.target.open) },
+          el('summary', { text: 'Xoá kiến thức theo loại hoặc khoảng ngày' }),
+          el('fieldset', { class: 'grid2' }, el('legend', { class: 'small', text: 'Loại (bỏ trống = mọi loại)' }), typeBoxes),
+          el('label', { class: 'field' }, 'Tạo từ ngày', from),
+          el('label', { class: 'field' }, 'Tạo đến hết ngày', to),
+          el('label', { class: 'field' }, 'Phạm vi', scope),
+          el('div', { class: 'row' }, previewBtn, delBtn),
+          out)
+      );
+    }
     root.replaceChildren(
       ...[
       el(
@@ -1214,7 +1306,9 @@
             load();
           },
         })
-      )
+      ),
+      // WP4 (Track B): xuất CSV + xoá kiến thức theo nhóm — đặt cuối để không đổi thứ tự các thẻ có sẵn.
+      knowledgeDataCard()
       ].filter(Boolean)
     );
   }

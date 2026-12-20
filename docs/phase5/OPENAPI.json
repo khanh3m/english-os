@@ -426,6 +426,117 @@
         "x-eos-rate-scope": "device"
       }
     },
+    "/v1/devices/{deviceId}": {
+      "patch": {
+        "operationId": "patchV1DevicesDeviceId",
+        "summary": "WP4: thiết bị báo phiên bản extension/schema hiện tại (sau nâng cấp) — để máy chủ tính đúng upgradeRecommended.",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body vượt 4096 byte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extensionVersion": {
+                    "description": "x.y.z"
+                  },
+                  "schemaVersion": {
+                    "description": "x.y.z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-eos-max-body-bytes": 4096,
+        "x-eos-rate-scope": "write"
+      }
+    },
     "/v1/devices/{deviceId}/revoke": {
       "post": {
         "operationId": "postV1DevicesDeviceIdRevoke",

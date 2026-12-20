@@ -82,6 +82,12 @@
     account_mismatch: 'Phiên làm mới thuộc tài khoản khác. Đã đăng xuất để an toàn.',
     export_restart_required: 'Dữ liệu trên máy chủ thay đổi trong lúc xuất; đang xuất lại từ đầu.',
     not_enabled: 'Chức năng này chưa được bật trên máy chủ.',
+    // WP4 (backend 0.2.0)
+    db_version_unsupported: 'Máy chủ đang được nâng cấp cơ sở dữ liệu. Dữ liệu vẫn được giữ trên máy và sẽ gửi lại sau.',
+    invalid_request: 'Yêu cầu không hợp lệ.',
+    filter_required: 'Chọn ít nhất một loại hoặc một mốc ngày.',
+    invalid_types: 'Loại kiến thức không hợp lệ.',
+    invalid_range: 'Khoảng ngày không hợp lệ (ngày bắt đầu phải trước ngày kết thúc).',
   });
 
   function errInfo(e) {
@@ -202,6 +208,9 @@
         out.account = {
           deviceId: a.deviceId || null, deviceLabel: a.deviceLabel || null, consent: { activity: !!(a.consent && a.consent.activity), knowledge: !!(a.consent && a.consent.knowledge) },
           includeHistory: !!a.includeHistory, paused: !!a.paused, deviceRevoked: !!a.deviceRevoked, generationCutoff: a.generationCutoff || null,
+          // WP4 (TD-2): đề xuất cập nhật extension — chỉ khi máy chủ công bố bản tương thích MỚI HƠN bản đang chạy (không bao giờ ép).
+          upgrade: a.upgrade && a.upgrade.recommended ? { recommended: true, version: a.upgrade.version } : null,
+          serverApiVersion: (a.serverCaps && a.serverCaps.apiVersion) || null,
         };
         out.lastRun = a.lastRun || null;
         out.notice = a.notice || null;
@@ -235,7 +244,7 @@
     async pendingCounts(userId, account) {
       const ctx = await this.windowCtx(userId, account);
       const any = ctx.consent.activity || ctx.consent.knowledge;
-      const out = { events: 0, entities: 0, localOnly: 0, dead: 0, total: 0 };
+      const out = { events: 0, entities: 0, localOnly: 0, dead: 0, reviews: 0, deletes: 0, total: 0 };
       if (!any) return out;
       const SS = C.SyncStatus;
       for (const st of [SS.PENDING, SS.FAILED, SS.INFLIGHT]) {
@@ -246,7 +255,13 @@
       }
       out.dead = await this.db.count('events', 'bySyncStatus', SS.DEAD);
       for (const type of PUSH_ORDER) out.entities += (await this._dirtyEntities(type, ctx, { countOnly: true })).length;
-      out.total = out.events + out.entities;
+      // WP4: lượt ôn chờ gửi + lệnh xoá máy chủ chờ gửi (C-12).
+      if (ctx.consent.knowledge) {
+        const caps = (account && account.serverCaps) || null;
+        if (CloudSync.reviewLogPushAllowed(caps)) out.reviews = (await this._dirtyReviewLog(ctx)).length;
+        out.deletes = [...(await this._syncRows(userId, 'knowledge')).values()].filter((r) => r.pendingServerDelete && !r.serverDeleted).length;
+      }
+      out.total = out.events + out.entities + out.reviews + out.deletes;
       return out;
     }
 
@@ -448,6 +463,22 @@
             reviewLogSync: caps.reviewLogSync === true,
           };
           await this.store.updateAccount(s.userId, (x) => ({ ...x, serverCaps }));
+          // WP4 (TD-2): báo phiên bản sau nâng cấp (PATCH /v1/devices/{id}, backend ≥ 0.2.0) — một lần mỗi phiên bản; lỗi không chặn lượt.
+          if (serverCaps.apiVersion && KM.compareVersion(serverCaps.apiVersion, '0.2.0') >= 0) {
+            const want = C.EXTENSION_VERSION + '|' + C.SCHEMA_VERSION;
+            const acc = await this._account(s.userId);
+            if (acc.reportedVersion !== want && acc.deviceId) {
+              try {
+                await this.api.request('PATCH', `/v1/devices/${acc.deviceId}`, { extensionVersion: C.EXTENSION_VERSION, schemaVersion: C.SCHEMA_VERSION });
+                await this.store.updateAccount(s.userId, (x) => ({ ...x, reportedVersion: want }));
+              } catch (e) {
+                if (e && (e.retry === 'reauth' || e.code === 'device_revoked')) throw e;
+              }
+            }
+          }
+          const rec = typeof st.recommendedExtensionVersion === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(st.recommendedExtensionVersion) ? st.recommendedExtensionVersion : null;
+          const upgrade = { recommended: !!rec && KM.compareVersion(C.EXTENSION_VERSION, rec) < 0, version: rec };
+          await this.store.updateAccount(s.userId, (x) => ({ ...x, upgrade }));
         }
         for (const scope of ['activity', 'knowledge']) {
           if (a.consent[scope] && st.consent && st.consent[CONSENT_TYPE[scope]] === false) await this._applyConsentOff(s.userId, scope);
@@ -1215,6 +1246,33 @@
         const st = await this.api.request('GET', `/v1/sync/status?deviceId=${a.deviceId}`);
         if (st.resyncRequired) await this._handleResync(s.userId, st);
       }
+      this.onChange();
+      return r;
+    }
+
+    /**
+     * WP4: xoá kiến thức trên MÁY CHỦ theo bộ lọc { types, from, to (ms, [from, to) theo thời điểm tạo) } — không xoá dữ liệu trên máy này.
+     * Máy chủ để bia mộ; thiết bị khác (và máy này, nếu còn bản cục bộ) nhận thẻ xung đột "đã xoá trên máy chủ" để người dùng quyết định.
+     */
+    async deleteServerKnowledge(filter, confirm) {
+      await this._requireSession();
+      if (confirm !== 'DELETE_KNOWLEDGE_SELECTION') throw Object.assign(new Error('confirm'), { code: 'invalid_request' });
+      const f = filter || {};
+      const iso = (v) => {
+        const n = Number(v);
+        if (!Number.isFinite(n)) throw Object.assign(new Error('invalid_range'), { code: 'invalid_range' });
+        return new Date(n).toISOString();
+      };
+      const fail = (code) => Object.assign(new Error(code), { code });
+      const types = f.types == null ? [] : f.types;
+      if (!Array.isArray(types) || types.length > 10 || types.some((t) => !KM.isType(t))) throw fail('invalid_types');
+      const body = { confirm };
+      if (types.length) body.types = [...new Set(types)];
+      if (f.from != null && f.from !== '') body.from = iso(f.from);
+      if (f.to != null && f.to !== '') body.to = iso(f.to);
+      if (!body.types && !body.from && !body.to) throw fail('filter_required');
+      if (body.from && body.to && Date.parse(body.from) >= Date.parse(body.to)) throw fail('invalid_range');
+      const r = await this.api.request('POST', '/v1/privacy/delete-knowledge', body);
       this.onChange();
       return r;
     }

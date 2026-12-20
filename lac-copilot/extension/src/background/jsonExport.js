@@ -300,7 +300,52 @@
     return importBundle({ db, bundle, knownTestDataResultIds });
   }
 
-  const JsonExport = { FORMAT, MAX_IMPORT_BYTES, ImportError, buildBundle, parseImportText, validateBundle, importBundle, importText };
+  // ------------------------------------------------------------------ WP4 (Track B): xuất CSV kho kiến thức (C-07, K11)
+  // Một dòng / mục; enum giữ nguyên giá trị gốc (type, learningStatus, origin) để nhập lại / lọc trong bảng tính; thời điểm ISO 8601 UTC.
+  // UTF-8 có BOM (Excel nhận đúng tiếng Việt), CRLF, thoát " theo RFC 4180, chặn chèn công thức. Không có bản nháp / gợi ý bị từ chối.
+  const CSV_COLUMNS = Object.freeze([
+    'knowledgeId', 'type', 'title', 'senseKey', 'meaning', 'fields', 'note', 'tags', 'learningStatus', 'masteryLevel', 'reviewCount',
+    'lastReviewedAt', 'dueAt', 'origin', 'createdAt', 'updatedAt', 'testData',
+  ]);
+  // OWASP CSV injection: ô bắt đầu bằng = + - @ (và tab/CR mà một số trình bảng tính bỏ qua rồi đọc tiếp) được thêm ' ở đầu.
+  const FORMULA_START = /^[=+\-@\t\r]/;
+  function csvCell(v) {
+    let t = v == null ? '' : typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    if (FORMULA_START.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) || t !== t.trim() ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+  const isoOrEmpty = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : '');
+
+  function knowledgeCsvRow(raw) {
+    const k = KM.upgrade(raw);
+    const f = k.fields && typeof k.fields === 'object' ? k.fields : {};
+    const meaning = [f.meaningVi, f.meaning, f.paraphrase, f.usage, f.rule, f.content, f.description].find((x) => typeof x === 'string' && x.trim()) || '';
+    const m = k.mastery || {};
+    const srs = k.srs || null;
+    return {
+      knowledgeId: k.knowledgeId, type: k.type, title: k.title || '', senseKey: k.senseKey || '', meaning, fields: f, note: k.note || '',
+      tags: (k.tags || []).join('; '), learningStatus: k.learningStatus || '', masteryLevel: Number.isFinite(m.level) ? m.level : '',
+      reviewCount: Number.isFinite(m.reviewCount) ? m.reviewCount : '', lastReviewedAt: isoOrEmpty(m.lastReviewedAt), dueAt: isoOrEmpty(srs && srs.dueAt),
+      origin: k.origin || '', createdAt: isoOrEmpty(k.createdAt), updatedAt: isoOrEmpty(k.updatedAt), testData: k.testData ? 'true' : 'false',
+    };
+  }
+
+  /** @returns {{csv: string, rows: number}} csv có BOM. includeTestData=false bỏ mục dữ liệu thử nghiệm. */
+  async function buildKnowledgeCsv({ db, includeTestData = true }) {
+    const rows = (await db.getAll('knowledge'))
+      .map((k) => KM.upgrade(k))
+      .filter((k) => k.reviewState === 'confirmed' && (includeTestData || !k.testData))
+      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || (a.knowledgeId < b.knowledgeId ? -1 : 1));
+    const lines = [CSV_COLUMNS.join(',')];
+    for (const k of rows) {
+      const r = knowledgeCsvRow(k);
+      lines.push(CSV_COLUMNS.map((c) => csvCell(r[c])).join(','));
+    }
+    return { csv: '\uFEFF' + lines.join('\r\n') + '\r\n', rows: rows.length };
+  }
+
+  const JsonExport = { FORMAT, MAX_IMPORT_BYTES, ImportError, buildBundle, parseImportText, validateBundle, importBundle, importText,
+    CSV_COLUMNS, csvCell, knowledgeCsvRow, buildKnowledgeCsv };
   LAC.JsonExport = JsonExport;
   if (typeof module !== 'undefined' && module.exports) module.exports = JsonExport;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

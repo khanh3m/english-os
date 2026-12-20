@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { gateway, ROOT, uuid, LOCAL_PUBLISHABLE_KEY, api, legacyBuild010 } from './helpers.js';
+import { gateway, ROOT, uuid, LOCAL_PUBLISHABLE_KEY, api, legacyBuild010, superDb } from './helpers.js';
 import { waitForCode } from '../scripts/smtp-sink.mjs';
 
 const EXT_ROOT = path.resolve(ROOT, '..', 'lac-copilot');
@@ -387,6 +387,64 @@ test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức 
   const ra3 = await A.cloud.run('a3');
   assert.equal(ra3.serverDeletes.deleted, 0);
   assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k2}?clientSchema=1.3.0`)).status, 200, 'k2 vẫn trên máy chủ');
+});
+
+test('EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete-records; xoá trên máy chủ theo loại → máy còn bản cục bộ nhận thẻ hỏi; báo phiên bản + thông báo nâng cấp', async () => {
+  const getRec = () => superDb(async (c) => (await c.query(`select value from eos.db_meta where key = 'extension_recommended_version'`)).rows[0].value);
+  const setRec = (v) => superDb((c) => c.query(`update eos.db_meta set value = $1 where key = 'extension_recommended_version'`, [v]));
+  const before = await getRec();
+  try {
+    const email = `ext-${uuid()}@example.test`;
+    const A = extension();
+    await signIn(A, email);
+    await sleep(5);
+    await A.cloud.setConsent('knowledge', true);
+    await sleep(5);
+    const C = A.LAC.Constants;
+    const deviceId = (await A.cloud.status()).account.deviceId;
+    // Giả lập thiết bị đã đăng ký từ bản cũ rồi được cập nhật: máy chủ còn ghi 0.3.1; máy chủ khuyến nghị đúng bản đang chạy.
+    await superDb((c) => c.query(`update eos.devices set extension_version = '0.3.1', schema_version = '1.2.0' where device_id = $1`, [deviceId]));
+    await setRec(C.EXTENSION_VERSION);
+    const t = uuid().slice(0, 6);
+    const colls = [];
+    for (let i = 0; i < 11; i++) colls.push((await A.tracker.saveKnowledge({ type: 'collocation', fields: { term: `meet a deadline ${t} ${i}` } })).knowledgeId);
+    const idiom = (await A.tracker.saveKnowledge({ type: 'idiom', fields: { term: 'once in a blue moon ' + t, meaning: 'hiếm khi' } })).knowledgeId;
+    const keep = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'quota ' + t, meaningVi: 'hạn ngạch' } })).knowledgeId;
+    const r1 = await A.cloud.run('a1');
+    assert.equal(r1.state, 'ok', JSON.stringify(r1.error));
+    const dev = await superDb(async (c) => (await c.query('select extension_version, schema_version from eos.devices where device_id = $1', [deviceId])).rows[0]);
+    assert.deepEqual(dev, { extension_version: C.EXTENSION_VERSION, schema_version: C.SCHEMA_VERSION }, 'PATCH /v1/devices/{id} thật');
+    assert.equal((await A.cloud.status()).account.upgrade, null, 'đã đúng bản khuyến nghị');
+    const token = (await A.authStore.get('session')).accessToken;
+    assert.equal((await api(g.url, token, 'GET', `/v1/sync/status?deviceId=${deviceId}`)).body.upgradeRecommended, false);
+
+    // Xoá theo nhóm trên máy (11 mục > 10) → một lệnh /v1/privacy/delete-records.
+    assert.equal((await A.tracker.deleteKnowledgeByFilter({ types: ['collocation'] })).deleted, 11);
+    const r2 = await A.cloud.run('a2');
+    assert.equal(r2.state, 'ok', JSON.stringify(r2.error));
+    assert.deepEqual({ status: r2.serverDeletes.status, deleted: r2.serverDeletes.deleted }, { status: 'ok', deleted: 11 });
+    for (const k of colls) assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k}?clientSchema=1.3.0`)).status, 410);
+    const pr = await superDb(async (c) => (await c.query(`select count(*)::int n from eos.privacy_requests p join eos.devices d on d.user_id = p.user_id where d.device_id = $1 and p.request_type = 'delete_selected'`, [deviceId])).rows[0].n);
+    assert.equal(pr, 1, 'một lệnh xoá chọn lọc (không 11 lệnh)');
+
+    // Xoá trên máy chủ theo loại (không xoá trên máy) → lượt kéo sau: thẻ "đã xoá trên máy chủ", không tự xoá.
+    const del = await A.cloud.deleteServerKnowledge({ types: ['idiom'] }, 'DELETE_KNOWLEDGE_SELECTION');
+    assert.equal(del.deleted, 1);
+    assert.ok(await A.db.get('knowledge', idiom), 'dữ liệu trên máy giữ nguyên');
+    assert.equal((await A.cloud.run('a3')).state, 'ok');
+    const cs = await A.cloud.conflicts();
+    assert.deepEqual(cs.map((c) => [c.key, c.reason]), [[idiom, 'deleted_on_server']]);
+    assert.ok(await A.db.get('knowledge', idiom), 'chưa xoá khi người dùng chưa chọn');
+    assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${keep}?clientSchema=1.3.0`)).status, 200, 'mục khác không bị đụng');
+
+    // Máy chủ khuyến nghị bản mới hơn → chỉ thông báo, đồng bộ vẫn chạy.
+    await setRec('0.9.0');
+    const r4 = await A.cloud.run('a4');
+    assert.equal(r4.state, 'ok');
+    assert.deepEqual((await A.cloud.status()).account.upgrade, { recommended: true, version: '0.9.0' });
+  } finally {
+    await setRec(before);
+  }
 });
 
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {
