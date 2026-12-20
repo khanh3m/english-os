@@ -17,6 +17,7 @@
   const U = LAC.Util || require('../shared/util.js');
   const P = LAC.SyncPolicy || require('./syncPolicy.js');
   const KM = LAC.KnowledgeModel || require('../shared/knowledgeModel.js');
+  const ReviewLog = LAC.ReviewLog || require('../shared/reviewLog.js');
 
   const POLICY_VERSION = 'lac-sync-2026-12';
   const PULL_TYPES = Object.freeze(['note', 'review_item', 'knowledge']);
@@ -28,6 +29,17 @@
   const MAX_EVENT_BATCHES_PER_RUN = 20;
   const MAX_ENTITY_BATCHES_PER_RUN = 10;
   const MAX_PULL_PAGES_PER_RUN = 20;
+  // WP4: nhật ký ôn (chỉ-thêm) đi cùng đường lô bền của thực thể, dưới một "loại" giả chỉ có trong cloudSync/entitySync.
+  // Lượt ôn bị từ chối vĩnh viễn (deleted_on_server, review_conflict, test_data_mismatch, review_log_full) KHÔNG tạo "xung đột"
+  // (không có gì để người dùng chọn) — chỉ ngừng gửi lại (rejectedHash). knowledge_not_found (retryable) → thử lại có giãn cách.
+  const REVIEW_LOG = 'review_log';
+  // C-12: lệnh xoá máy chủ cho mục đã xoá trên máy. ≤ 10 mục/lượt → DELETE từng khoá (nhóm 'write', 60/phút); nhiều hơn → một lệnh
+  // POST /v1/privacy/delete-records (≤ 500 khoá, nhóm 'privacy' 5/giờ) để không cạn hạn mức khi xoá hàng loạt.
+  const DELETE_ONE_BY_ONE_MAX = 10;
+  const DELETE_RECORDS_MAX = 500;
+  const KNOWLEDGE_DELETE_SCAN = 'knowledgeDeleteScan';
+  // Trường knowledge là DẪN XUẤT của nhật ký ôn (cùng updatedAt mà mỗi lượt ôn đặt lại) — xem _autoMergeDerived.
+  const DERIVED_SYNC_KEYS = Object.freeze(['learningStatus', 'mastery', 'updatedAt']);
 
   // Nhãn trạng thái (side panel + trang ENGLISH OS) — tiếng Việt, không hiện "xanh" chỉ vì đã đăng nhập.
   const STATE_LABELS = Object.freeze({
@@ -146,6 +158,17 @@
       const c = caps || {};
       if (KM.compareVersion(c.knowledgeSchema || '1.2.0', KM.SCHEMA_V13) < 0) return true;
       return c.knowledgePull === 'client_schema';
+    }
+
+    /** WP4: đẩy nhật ký ôn cần backend ≥ 0.2.0 (POST /v1/sync/review-log) và DB lưu được nhật ký (≥ 0011, capabilities.reviewLog). */
+    static reviewLogPushAllowed(caps) {
+      const c = caps || {};
+      return c.reviewLog === true && typeof c.apiVersion === 'string' && KM.compareVersion(c.apiVersion, '0.2.0') >= 0;
+    }
+
+    /** WP4: kéo nhật ký ôn cần backend 0.2.0 + DB 0.3.2 (eos.pull_review_log) — máy chủ báo bằng capabilities.reviewLogSync. */
+    static reviewLogPullAllowed(caps) {
+      return !!(caps && caps.reviewLogSync === true && CloudSync.reviewLogPushAllowed(caps));
     }
 
     async _openWindow(userId, scope) {
@@ -330,6 +353,8 @@
       if (granted) {
         await this.store.updateAccount(s.userId, (x) => ({ ...x, consent: { ...x.consent, [scope]: true } }));
         await this._openWindow(s.userId, scope);
+        // C-12: mục xoá khi đồng bộ kiến thức đang TẮT chỉ xoá trên máy (đúng như hộp xác nhận lúc đó) → không lan truyền hồi tố.
+        if (scope === 'knowledge') await this._resetKnowledgeDeleteScan();
       } else {
         await this._applyConsentOff(s.userId, scope);
       }
@@ -418,6 +443,9 @@
             knowledgeSchema: typeof caps.knowledgeSchema === 'string' ? caps.knowledgeSchema.slice(0, 11) : '1.2.0',
             knowledgePull: typeof caps.knowledgePull === 'string' ? caps.knowledgePull.slice(0, 30) : null,
             reviewLog: caps.reviewLog === true,
+            // WP4 (backend 0.2.0): phiên bản API + kéo được nhật ký ôn (DB ≥ 0.3.2). Backend 0.1 không có hai trường này.
+            apiVersion: typeof caps.apiVersion === 'string' ? caps.apiVersion.slice(0, 11) : null,
+            reviewLogSync: caps.reviewLogSync === true,
           };
           await this.store.updateAccount(s.userId, (x) => ({ ...x, serverCaps }));
         }
@@ -450,6 +478,20 @@
           const stop = this._stopFrom(r);
           if (stop) return this._handleStop(s.userId, run, stop);
         }
+        if (ctx.consent.knowledge && CloudSync.reviewLogPushAllowed((await this._account(s.userId)).serverCaps)) {
+          // Sau knowledge: lượt ôn chỉ được gửi khi mục cha đã có trên máy chủ (tránh knowledge_not_found).
+          const r = await this._pushEntities(REVIEW_LOG, s.userId, a.deviceId, epoch, ctx);
+          run.entities[REVIEW_LOG] = r;
+          const stop = this._stopFrom(r);
+          if (stop) return this._handleStop(s.userId, run, stop);
+        }
+        if (ctx.consent.knowledge) {
+          await this.exclusive(() => this._collectKnowledgeDeletes(s.userId));
+          const r = await this._flushServerDeletes(s.userId);
+          run.serverDeletes = r;
+          const stop = this._stopFrom(r);
+          if (stop) return this._handleStop(s.userId, run, stop);
+        }
         if (ctx.consent.knowledge) {
           // Tiết kiệm lượt gọi: changeCursor (bộ đếm thay đổi đơn điệu theo người dùng trên máy chủ) không đổi kể từ lượt kéo
           // HOÀN CHỈNH trước → không có gì mới để kéo, bỏ qua 4 yêu cầu. Dùng giá trị đọc ở ĐẦU lượt (bảo thủ: thay đổi trong lượt,
@@ -469,6 +511,10 @@
               run.pulled[type] = await this._pull(type, s.userId);
               complete = complete && run.pulled[type].complete;
             }
+            if (CloudSync.reviewLogPullAllowed(caps)) {
+              run.pulled[REVIEW_LOG] = await this._pullReviewLog(s.userId);
+              complete = complete && run.pulled[REVIEW_LOG].complete;
+            }
             const t = await this._pullTombstones(s.userId);
             run.tombstones = t.count;
             complete = complete && t.complete;
@@ -476,7 +522,7 @@
           }
         }
         await this.batches.prune(7).catch(() => 0);
-        const backoff = [run.events, ...Object.values(run.entities)].find((r) => r && ['offline', 'rate_limited', 'error', 'waiting'].includes(r.status));
+        const backoff = [run.events, ...Object.values(run.entities), run.serverDeletes].find((r) => r && ['offline', 'rate_limited', 'error', 'waiting'].includes(r.status));
         if (backoff && backoff.status !== 'waiting') {
           run.state = backoff.status === 'offline' ? 'offline' : 'ok';
           run.error = errInfo({ code: backoff.error || backoff.status });
@@ -604,6 +650,40 @@
       return out.sort((x, y) => x.createdAt - y.createdAt);
     }
 
+    /** Bản gửi đi của một lượt ôn: đúng 13 khoá của hợp đồng 1.3 (máy chủ từ chối khoá lạ). */
+    static reviewWire(e) {
+      const out = {};
+      for (const k of ReviewLog.ENTRY_KEYS) out[k] = e[k] === undefined ? null : e[k];
+      out.clockSkew = out.clockSkew === true;
+      out.testData = out.testData === true;
+      return out;
+    }
+
+    /**
+     * WP4: lượt ôn cần gửi = chưa từng được máy chủ xác nhận (entitySync review_log không có hash / rejectedHash), mục cha ĐÃ có
+     * trên máy chủ của chính tài khoản này (có revision, chưa bị xoá, không chỉ-trên-máy) và có đồng ý kiến thức, không trước mốc
+     * xoá toàn bộ. Lượt ôn là bất biến: đã có hash = xong (không bao giờ gửi lại).
+     */
+    async _dirtyReviewLog(ctx, { exclude = new Set() } = {}) {
+      const rows = await this._syncRows(ctx.accountId, REVIEW_LOG);
+      const parents = await this._syncRows(ctx.accountId, 'knowledge');
+      const now = this.now();
+      const out = [];
+      for (const e of await this.db.getAll('reviewLog')) {
+        const key = e && e.reviewId ? String(e.reviewId) : null;
+        if (!key || exclude.has(key) || ReviewLog.entryError(e)) continue;
+        const es = rows.get(key);
+        if (es && (es.hash || es.rejectedHash || es.localOnly)) continue;
+        if (es && Number.isFinite(es.nextAttemptAt) && es.nextAttemptAt > now) continue;
+        const ps = parents.get(String(e.knowledgeId));
+        if (!ps || ps.revision == null || ps.serverDeleted || ps.localOnly || ps.localDeleted) continue;
+        if (!P.windowDecision(ctx, 'knowledge', Number.isFinite(e.createdAt) ? e.createdAt : e.reviewedAt, { knownToAccount: true }).eligible) continue;
+        const wire = CloudSync.reviewWire(e);
+        out.push({ key, wire, hash: P.hash(wire), baseRevision: undefined, createdAt: e.reviewedAt || 0, seq: e.clientSeq || 0 });
+      }
+      return out.sort((x, y) => x.createdAt - y.createdAt || x.seq - y.seq);
+    }
+
     async _pushEntities(type, userId, deviceId, epoch, ctx) {
       const kind = 'entity:' + type;
       let last = { status: 'idle', pushed: 0 };
@@ -619,7 +699,7 @@
         let batch = mine.find((b) => b.nextAttemptAt == null || b.nextAttemptAt <= now) || null;
         if (!batch && mine.length) return { status: 'waiting', nextAttemptAt: Math.min(...mine.map((b) => b.nextAttemptAt)) };
         if (!batch) {
-          const dirty = await this._dirtyEntities(type, ctx, { exclude: reserved });
+          const dirty = type === REVIEW_LOG ? await this._dirtyReviewLog(ctx, { exclude: reserved }) : await this._dirtyEntities(type, ctx, { exclude: reserved });
           if (!dirty.length) return last;
           const items = dirty.map((d) => ({ record: d.wire, baseRevision: d.baseRevision, _d: d }));
           const packed = P.packBatch(items, {
@@ -640,7 +720,9 @@
         }
         let res;
         try {
-          res = await this.api.request('POST', `/v1/sync/entities/${type}`, { deviceId: batch.deviceId, batchId: batch.batchId, records: batch.payload.records });
+          res = type === REVIEW_LOG
+            ? await this.api.request('POST', '/v1/sync/review-log', { deviceId: batch.deviceId, batchId: batch.batchId, entries: batch.payload.records.map((x) => x.record) })
+            : await this.api.request('POST', `/v1/sync/entities/${type}`, { deviceId: batch.deviceId, batchId: batch.batchId, records: batch.payload.records });
         } catch (e) {
           return this._entityBatchError(type, batch, e);
         }
@@ -664,7 +746,7 @@
         const key = String(r.eventId);
         if (!ids.includes(key) || acked.has(key)) continue;
         failed++;
-        if (CONFLICT_REASONS.includes(r.reason)) {
+        if (type !== REVIEW_LOG && CONFLICT_REASONS.includes(r.reason)) {
           conflicts.push({ key, reason: r.reason, currentRevision: Number.isFinite(r.currentRevision) ? r.currentRevision : null });
         } else if (r.retryable === false) {
           patches.push({ key, patch: { rejectedHash: batch.payload.hashes[key], rejectReason: String(r.reason || 'rejected').slice(0, 80) } });
@@ -800,10 +882,198 @@
           applied++;
           continue;
         }
+        if (type === 'knowledge' && (await this._autoMergeDerived(userId, key, local, serverRec, it.revision, es))) { applied++; continue; }
         await this._addConflict(userId, type, key, 'remote_changed', { serverRevision: it.revision, server: serverRec, serverUpdatedAt: it.serverUpdatedAt || null });
         conflicts++;
       }
       return { applied, conflicts };
+    }
+
+    /**
+     * WP4: hai thiết bị cùng ôn một mục (không sửa nội dung) → bản máy chủ và bản trên máy CHỈ khác ở trường dẫn xuất từ nhật ký ôn
+     * (learningStatus, mastery, updatedAt). Đây không phải xung đột của người dùng: nội dung giống hệt, dẫn xuất = phát lại TOÀN BỘ
+     * nhật ký. Tự hợp nhất: lấy bản máy chủ + phát lại nhật ký trên máy, updatedAt = max; revision = của máy chủ → nếu dẫn xuất khác
+     * bản máy chủ, lượt sau gửi lại kèm baseRevision mới (hội tụ). Chỉ áp dụng khi trên máy đã có ≥ 1 lượt ôn của mục (khi đó mastery
+     * luôn là dẫn xuất); mọi khác biệt ở trường nội dung → xung đột như cũ, không bao giờ ghi đè.
+     */
+    async _autoMergeDerived(userId, key, local, serverRec, revision, es) {
+      const content = (r) => {
+        // null ≡ vắng, kể cả lồng nhau (máy chủ trả testDataReason: null, gộp source toàn null thành null; bản trên máy thì ngược lại).
+        const prune = (v) => {
+          if (Array.isArray(v)) return v.map(prune);
+          if (!v || typeof v !== 'object') return v;
+          const o = {};
+          for (const [k, x] of Object.entries(v)) {
+            const y = prune(x);
+            if (y != null && !(typeof y === 'object' && !Array.isArray(y) && Object.keys(y).length === 0)) o[k] = y;
+          }
+          return o;
+        };
+        const w = prune(P.toWire('knowledge', r));
+        for (const k of DERIVED_SYNC_KEYS) delete w[k];
+        return P.hash(w);
+      };
+      if (!local || !serverRec || content(local) !== content(serverRec)) return false;
+      const log = await this.db.getAllByIndex('reviewLog', 'byKnowledge', key);
+      if (!log.length) return false;
+      const rp = ReviewLog.replay(log, key, { parentTestData: !!serverRec.testData });
+      const next = { ...ReviewLog.applyToKnowledge(KM.upgrade(serverRec), rp), updatedAt: Math.max(Number(local.updatedAt) || 0, Number(serverRec.updatedAt) || 0) };
+      const id = this._esId(userId, 'knowledge', key);
+      const ops = [
+        { store: 'knowledge', type: 'put', value: next },
+        { store: 'entitySync', type: 'put', value: { ...(es || { id, accountId: userId, type: 'knowledge', key }), revision, hash: P.hash(P.toWire('knowledge', serverRec)), syncedAt: this.now(), autoMerged: 'derived_only' } },
+      ];
+      if (await this.db.get('conflicts', id)) ops.push({ store: 'conflicts', type: 'delete', key: id });
+      await this.db.write(ops);
+      return true;
+    }
+
+    // ================================================================ C-12: lan truyền xoá knowledge (WP4)
+    async _resetKnowledgeDeleteScan() {
+      const t = await this.db.get('meta', 'tracker');
+      const top = t && Number.isFinite(t.globalSeq) ? t.globalSeq : 0;
+      await this.db.write([{ store: 'meta', type: 'put', value: { key: KNOWLEDGE_DELETE_SCAN, seq: top, since: this.now() } }]);
+    }
+
+    /**
+     * Đọc event KNOWLEDGE_DELETED mới (globalSeq > mốc) — event bền, ghi CÙNG giao dịch với lần xoá (xoá thường và gộp thủ công C-04).
+     * Mục đã có trên máy chủ của tài khoản này (revision, chưa bị xoá, không chỉ-trên-máy) → đánh dấu pendingServerDelete trong
+     * entitySync (hàng đợi bền; entitySync được giữ qua CLEAR_ALL nhưng mốc quét nằm ở meta nên CLEAR_ALL KHÔNG sinh lệnh xoá).
+     * Lần đầu (cài mới / nâng cấp / sau CLEAR_ALL): đặt mốc = hiện tại, không áp dụng hồi tố cho lần xoá đã hứa "chỉ trên máy".
+     */
+    async _collectKnowledgeDeletes(userId) {
+      const t = await this.db.get('meta', 'tracker');
+      const top = t && Number.isFinite(t.globalSeq) ? t.globalSeq : 0;
+      const mark = await this.db.get('meta', KNOWLEDGE_DELETE_SCAN);
+      if (!mark || !Number.isFinite(mark.seq) || mark.seq > top) {
+        await this._resetKnowledgeDeleteScan();
+        return 0;
+      }
+      if (mark.seq === top) return 0;
+      const ET = C.EventType;
+      const events = (await this.db.getAll('events'))
+        .filter((e) => e && e.eventType === ET.KNOWLEDGE_DELETED && e.globalSeq > mark.seq && e.globalSeq <= top)
+        .sort((x, y) => x.globalSeq - y.globalSeq);
+      const ops = [];
+      for (const e of events) {
+        const kid = e.payload && e.payload.knowledgeId != null ? String(e.payload.knowledgeId) : null;
+        if (!kid || (await this.db.get('knowledge', kid))) continue;
+        const id = this._esId(userId, 'knowledge', kid);
+        const es = await this.db.get('entitySync', id);
+        if (!es || es.revision == null || es.serverDeleted || es.localOnly || es.pendingServerDelete) continue;
+        ops.push({ store: 'entitySync', type: 'put', value: { ...es, localDeleted: true, pendingServerDelete: true, pendingSince: Number.isFinite(e.createdAt) ? e.createdAt : this.now() } });
+      }
+      ops.push({ store: 'meta', type: 'put', value: { ...mark, key: KNOWLEDGE_DELETE_SCAN, seq: top } });
+      await this.db.write(ops);
+      return ops.length - 1;
+    }
+
+    /** Gửi lệnh xoá máy chủ cho các mục pendingServerDelete (bia mộ trên máy chủ → thiết bị khác nhận qua /v1/sync/tombstones). */
+    async _flushServerDeletes(userId) {
+      const now = this.now();
+      const rows = [...(await this._syncRows(userId, 'knowledge')).values()].filter((r) => r.pendingServerDelete && !r.serverDeleted);
+      if (!rows.length) return { status: 'idle', deleted: 0 };
+      const due = rows.filter((r) => !Number.isFinite(r.deleteNextAttemptAt) || r.deleteNextAttemptAt <= now).sort((x, y) => (x.pendingSince || 0) - (y.pendingSince || 0));
+      if (!due.length) return { status: 'waiting', pending: rows.length, nextAttemptAt: Math.min(...rows.map((r) => r.deleteNextAttemptAt)) };
+      const done = (keys) => this._esPut(userId, 'knowledge', keys.map((key) => ({ key, patch: { pendingServerDelete: false, serverDeleted: true, localDeleted: true, serverDeletedAt: this.now(), deleteFailAttempts: 0, deleteNextAttemptAt: null } })));
+      let deleted = 0;
+      let left = due;
+      try {
+        if (due.length <= DELETE_ONE_BY_ONE_MAX) {
+          for (const r of due) {
+            await this.api.request('DELETE', `/v1/entities/knowledge/${encodeURIComponent(r.key)}`);
+            await done([r.key]);
+            deleted++;
+            left = left.slice(1);
+          }
+        } else {
+          const keys = due.slice(0, DELETE_RECORDS_MAX).map((r) => r.key);
+          await this.api.request('POST', '/v1/privacy/delete-records', { entityType: 'knowledge', keys });
+          await done(keys);
+          deleted = keys.length;
+          left = due.slice(keys.length);
+        }
+      } catch (e) {
+        const info = errInfo(e);
+        const n = Math.max(...left.map((r) => r.deleteFailAttempts || 0)) + 1;
+        const wait = Math.max(this.engine.backoff(n), Number.isFinite(e && e.retryAfter) ? e.retryAfter * 1000 : 0);
+        await this._esPut(userId, 'knowledge', left.map((r) => ({ key: r.key, patch: { deleteFailAttempts: n, deleteNextAttemptAt: this.now() + wait, deleteError: info.code } })));
+        return { status: info.code === 'network' ? 'offline' : info.code === 'rate_limited' ? 'rate_limited' : 'error', error: info.code, retry: info.retry, deleted, pending: left.length };
+      }
+      return { status: 'ok', deleted, pending: rows.length - deleted };
+    }
+
+    // ================================================================ nhật ký ôn: kéo (WP4)
+    async _pullReviewLog(userId) {
+      let cursor = ((await this._account(userId)).pull || {})[REVIEW_LOG];
+      cursor = Number.isFinite(cursor) ? cursor : 0;
+      let applied = 0;
+      let skipped = 0;
+      let complete = false;
+      for (let page = 0; page < MAX_PULL_PAGES_PER_RUN; page++) {
+        const r = await this.api.request('GET', `/v1/sync/changes/review-log?after=${cursor}&limit=200`);
+        const res = await this.exclusive(() => this._applyPulledReviewLog(userId, r.items || []));
+        applied += res.applied;
+        skipped += res.skipped;
+        cursor = Number.isFinite(Number(r.nextCursor)) ? Number(r.nextCursor) : cursor;
+        await this.store.updateAccount(userId, (x) => ({ ...x, pull: { ...(x.pull || {}), [REVIEW_LOG]: cursor } }));
+        if (!r.hasMore) { complete = true; break; }
+      }
+      return { applied, skipped, cursor, complete };
+    }
+
+    /**
+     * Áp dụng lượt ôn kéo về (chỉ-thêm, không bao giờ sửa lượt ôn đã có):
+     *   đã có trên máy (của chính máy này hoặc đã kéo) → chỉ ghi nhận đã đồng bộ;
+     *   mục cha đã bị xoá trên máy / trên máy chủ → BỎ (bia mộ thắng — không hồi sinh lượt ôn của mục đã xoá);
+     *   còn lại → thêm vào nhật ký + phát lại SRS của mục (srs/learningStatus/mastery là dẫn xuất của TOÀN BỘ nhật ký; updatedAt giữ nguyên).
+     * Nếu phát lại làm learningStatus/mastery khác bản đã đồng bộ, mục thành "có thay đổi" và được gửi lại kèm baseRevision (hội tụ
+     * về cùng kết quả trên mọi thiết bị; sửa đồng thời → xung đột như thường, không ghi đè).
+     */
+    async _applyPulledReviewLog(userId, items) {
+      const ops = [];
+      const touched = new Map(); // knowledgeId → lượt ôn mới
+      let applied = 0;
+      let skipped = 0;
+      const max = C.KnowledgeLimits.reviewEntriesPerItemMax;
+      for (const it of items) {
+        const e = it && it.record;
+        if (!e || typeof e !== 'object' || ReviewLog.entryError(e)) { skipped++; continue; }
+        const key = String(e.reviewId);
+        const id = this._esId(userId, REVIEW_LOG, key);
+        const wire = CloudSync.reviewWire(e);
+        const mark = { store: 'entitySync', type: 'put', value: { id, accountId: userId, type: REVIEW_LOG, key, revision: null, hash: P.hash(wire), syncedAt: this.now(), pulled: true } };
+        if (await this.db.get('reviewLog', key)) {
+          const es = await this.db.get('entitySync', id);
+          if (!es || !es.hash) ops.push(es ? { ...mark, value: { ...es, hash: mark.value.hash, syncedAt: mark.value.syncedAt } } : mark);
+          continue;
+        }
+        const kid = String(e.knowledgeId);
+        const parentEs = await this.db.get('entitySync', this._esId(userId, 'knowledge', kid));
+        const parent = await this.db.get('knowledge', kid);
+        if (!parent || (parentEs && (parentEs.serverDeleted || parentEs.localDeleted))) {
+          // Không có mục cha trên máy: đã xoá ở đây (hoặc trên máy chủ) → không lưu lượt ôn mồ côi. Ghi nhận để không xử lý lại.
+          ops.push({ ...mark, value: { ...mark.value, dropped: 'parent_missing' } });
+          skipped++;
+          continue;
+        }
+        const list = touched.get(kid) || [];
+        const have = (await this.db.getAllByIndex('reviewLog', 'byKnowledge', kid)).length + list.length;
+        if (have >= max) { ops.push({ ...mark, value: { ...mark.value, dropped: 'review_log_limit' } }); skipped++; continue; }
+        const entry = { ...wire };
+        list.push(entry);
+        touched.set(kid, list);
+        ops.push({ store: 'reviewLog', type: 'add', value: entry }, mark);
+        applied++;
+      }
+      for (const [kid, fresh] of touched) {
+        const k = KM.upgrade(await this.db.get('knowledge', kid));
+        const all = [...(await this.db.getAllByIndex('reviewLog', 'byKnowledge', kid)), ...fresh];
+        const rp = ReviewLog.replay(all, kid, { parentTestData: !!k.testData });
+        ops.push({ store: 'knowledge', type: 'put', value: ReviewLog.applyToKnowledge(k, rp) });
+      }
+      if (ops.length) await this.db.write(ops);
+      return { applied, skipped };
     }
 
     async _pullTombstones(userId) {
@@ -900,6 +1170,8 @@
         } else if (choice === 'delete_local') {
           if (c.reason !== 'deleted_on_server') throw Object.assign(new Error('invalid_choice'), { code: 'invalid_request' });
           ops.push({ store, type: 'delete', key: c.key });
+          // WP4: xoá mục kiến thức thì xoá cả nhật ký ôn của nó trên máy (bia mộ thắng — như deleteKnowledge; máy chủ đã cascade).
+          if (c.type === 'knowledge') for (const e of await this.db.getAllByIndex('reviewLog', 'byKnowledge', c.key)) ops.push({ store: 'reviewLog', type: 'delete', key: e.reviewId });
           ops.push({ store: 'entitySync', type: 'put', value: { ...es, serverDeleted: true, localDeleted: true } });
         } else if (choice === 'keep_local') {
           ops.push({ store: 'entitySync', type: 'put', value: { ...es, localOnly: true } });

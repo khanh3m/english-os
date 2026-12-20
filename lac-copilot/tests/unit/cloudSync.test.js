@@ -438,6 +438,7 @@ test('xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ"
   const a = env({ server, now });
   await ready(a, { activity: false, knowledge: true });
   const kid = await addKnowledge(a, 'in charge of');
+  const kept = await addKnowledge(a, 'take over');
   await a.cloud.run('push');
   await a.tracker.deleteKnowledge(kid);
   // Máy chủ có thay đổi mới cho chính bản ghi đó (từ máy khác).
@@ -445,10 +446,17 @@ test('xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ"
   server.user(a.uid).entities.knowledge.set(kid, { ...s, record: { ...s.record, note: 'máy khác' }, revision: 2, changeSeq: ++server.user(a.uid).seq });
   await a.cloud.run('pull');
   assert.equal(await a.db.get('knowledge', kid), undefined, 'không chèn lại bản đã xoá trên máy');
+  // WP4 (C-12, PO duyệt 2026-12-20): xoá MỘT mục khi đồng bộ kiến thức đang bật → lệnh xoá máy chủ (bia mộ). Trước WP4: chỉ trên máy.
+  assert.equal(server.user(a.uid).entities.knowledge.has(kid), false, 'C-12: mục đã xoá trên máy được xoá trên máy chủ');
+  assert.equal(server.user(a.uid).entities.knowledge.has(kept), true);
   await a.storage.clearAll();
   assert.ok((await a.db.getAll('entitySync')).length >= 1, 'sổ entitySync giữ lại');
   assert.equal((await a.db.getAll('syncBatches')).length, 0, 'lô (có nội dung) bị xoá');
   assert.equal(server.user(a.uid).entities.knowledge.size, 1, 'xoá cục bộ không xoá dữ liệu máy chủ');
+  // "Xoá dữ liệu cục bộ" KHÔNG phải xoá từng mục: lượt đồng bộ sau đó không sinh lệnh xoá máy chủ, không kéo lại bản đã xoá trên máy.
+  await a.cloud.run('after-clear');
+  assert.equal(server.user(a.uid).entities.knowledge.has(kept), true, 'CLEAR_ALL không lan truyền xoá lên máy chủ');
+  assert.equal(await a.db.get('knowledge', kept), undefined, 'không tự khôi phục dữ liệu đã xoá trên máy');
 });
 
 test('bia mộ: bản ghi bị xoá trên máy chủ → hỏi người dùng (không tự xoá trên máy)', async () => {

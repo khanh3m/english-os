@@ -237,6 +237,158 @@ test('EXT3c ma trận (WP4): client 0.4.0 × backend 0.2 × DB 0013 — capabili
   assert.deepEqual(await A.cloud.conflicts(), []);
 });
 
+test('EXT8 (WP4) nhật ký ôn hai thiết bị: A ôn → B kéo lượt ôn + phát lại SRS giống A; B ôn tiếp → A hội tụ; không xung đột, không gửi lặp', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const { knowledgeId } = await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'agenda ' + uuid().slice(0, 6), meaningVi: 'chương trình nghị sự' } });
+  await A.tracker.recordReview({ knowledgeId, grade: 'good' });
+  await sleep(2);
+  await A.tracker.recordReview({ knowledgeId, grade: 'hard' });
+  const ra = await A.cloud.run('a1');
+  assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+  assert.equal(ra.entities.review_log.acked, 2, 'hai lượt ôn của A lên máy chủ sau mục cha');
+  const token = (await A.authStore.get('session')).accessToken;
+  assert.equal((await api(g.url, token, 'GET', '/v1/sync/changes/review-log?after=0')).body.items.length, 2);
+
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  const rb = await B.cloud.run('b1');
+  assert.equal(rb.state, 'ok', JSON.stringify(rb.error));
+  assert.equal(rb.pulled.review_log.applied, 2);
+  const kA = await A.db.get('knowledge', knowledgeId);
+  let kB = await B.db.get('knowledge', knowledgeId);
+  assert.equal((await B.db.getAllByIndex('reviewLog', 'byKnowledge', knowledgeId)).length, 2);
+  assert.deepEqual(kB.srs, kA.srs, 'SRS phát lại trên B trùng A');
+  assert.equal(kB.learningStatus, kA.learningStatus);
+  assert.deepEqual(kB.mastery, kA.mastery);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+  const rb2 = await B.cloud.run('b2');
+  assert.equal((rb2.entities.knowledge || {}).pushed || 0, 0, 'phát lại không làm mục "bẩn" giả');
+  assert.equal((rb2.entities.review_log || {}).pushed || 0, 0, 'lượt ôn kéo về không bị gửi ngược lên');
+
+  await sleep(2);
+  await B.tracker.recordReview({ knowledgeId, grade: 'again' });
+  const rb3 = await B.cloud.run('b3');
+  assert.equal(rb3.entities.review_log.acked, 1);
+  const ra2 = await A.cloud.run('a2');
+  assert.equal(ra2.state, 'ok', JSON.stringify(ra2.error));
+  assert.equal(ra2.pulled.review_log.applied, 1, 'A nhận đúng một lượt ôn mới (của B)');
+  const kA2 = await A.db.get('knowledge', knowledgeId);
+  kB = await B.db.get('knowledge', knowledgeId);
+  assert.equal(kA2.srs.reviewCount, 3);
+  assert.deepEqual(kA2.srs, kB.srs, 'hai thiết bị hội tụ cùng SRS');
+  assert.equal(kA2.srs.lastGrade, 'again');
+  assert.deepEqual(await A.cloud.conflicts(), []);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+  assert.equal((await api(g.url, token, 'GET', '/v1/sync/changes/review-log?after=0')).body.items.length, 3, 'máy chủ có đúng 3 lượt, không trùng');
+});
+
+test('EXT9 (WP4) ôn ĐỒNG THỜI cùng một mục trên hai máy (ngoại tuyến) → tự hợp nhất dẫn xuất, không xung đột giả; sửa NỘI DUNG đồng thời vẫn là xung đột', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const { knowledgeId } = await A.tracker.saveKnowledge({ type: 'collocation', fields: { term: 'meet a deadline ' + uuid().slice(0, 6), meaningVi: 'kịp hạn chót' } });
+  assert.equal((await A.cloud.run('a0')).state, 'ok');
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  assert.equal((await B.cloud.run('b0')).state, 'ok');
+  assert.ok(await B.db.get('knowledge', knowledgeId));
+
+  // Cả hai ôn khi chưa đồng bộ với nhau.
+  await A.tracker.recordReview({ knowledgeId, grade: 'good' });
+  await sleep(3);
+  await B.tracker.recordReview({ knowledgeId, grade: 'again' });
+  assert.equal((await A.cloud.run('a1')).state, 'ok');
+  const rb1 = await B.cloud.run('b1');
+  assert.equal(rb1.state, 'ok', JSON.stringify(rb1.error));
+  assert.equal(rb1.entities.knowledge.conflicts, 1, 'tiền đề: đẩy knowledge của B bị máy chủ từ chối vì revision cũ');
+  assert.deepEqual(await B.cloud.conflicts(), [], 'nhưng chỉ khác dẫn xuất → tự hợp nhất khi kéo, không hỏi người dùng');
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await A.cloud.run('a' + (i + 2))).state, 'ok');
+    assert.equal((await B.cloud.run('b' + (i + 2))).state, 'ok');
+  }
+  const kA = await A.db.get('knowledge', knowledgeId);
+  const kB = await B.db.get('knowledge', knowledgeId);
+  assert.equal(kA.srs.reviewCount, 2);
+  assert.deepEqual(kA.srs, kB.srs, 'hội tụ: cùng SRS phát lại từ cùng 2 lượt ôn');
+  assert.equal(kA.learningStatus, kB.learningStatus);
+  assert.deepEqual(kA.mastery, kB.mastery);
+  assert.deepEqual(await A.cloud.conflicts(), []);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+
+  // Sửa nội dung đồng thời: vẫn là xung đột thật (không tự gộp nội dung).
+  const okA = await A.db.get('knowledge', knowledgeId);
+  await A.db.write([{ store: 'knowledge', type: 'put', value: { ...okA, note: 'ghi chú của A', updatedAt: Date.now() } }]);
+  const okB = await B.db.get('knowledge', knowledgeId);
+  await B.db.write([{ store: 'knowledge', type: 'put', value: { ...okB, note: 'ghi chú của B', updatedAt: Date.now() } }]);
+  assert.equal((await A.cloud.run('a9')).state, 'ok');
+  assert.equal((await B.cloud.run('b9')).state, 'ok');
+  const cs = await B.cloud.conflicts();
+  assert.equal(cs.length, 1, 'khác nội dung → người dùng chọn');
+  assert.equal((await B.db.get('knowledge', knowledgeId)).note, 'ghi chú của B', 'không ghi đè bản trên máy');
+});
+
+test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức BẬT → máy chủ xoá (bia mộ) → B nhận bia mộ, xoá cục bộ kèm nhật ký ôn; không hồi sinh; xoá khi TẮT đồng bộ không lan truyền', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const t = uuid().slice(0, 6);
+  const k1 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'invoice ' + t, meaningVi: 'hoá đơn' } })).knowledgeId;
+  const k2 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'receipt ' + t, meaningVi: 'biên lai' } })).knowledgeId;
+  await A.tracker.recordReview({ knowledgeId: k1, grade: 'good' });
+  assert.equal((await A.cloud.run('a1')).state, 'ok');
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  assert.equal((await B.cloud.run('b1')).state, 'ok');
+  assert.equal((await B.db.getAllByIndex('reviewLog', 'byKnowledge', k1)).length, 1);
+
+  await A.tracker.deleteKnowledge(k1);
+  const ra = await A.cloud.run('a2');
+  assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+  assert.deepEqual({ status: ra.serverDeletes.status, deleted: ra.serverDeletes.deleted }, { status: 'ok', deleted: 1 });
+  const token = (await A.authStore.get('session')).accessToken;
+  assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k1}?clientSchema=1.3.0`)).status, 410, 'máy chủ: bia mộ');
+  assert.equal((await api(g.url, token, 'GET', '/v1/sync/changes/review-log?after=0')).body.items.length, 0, 'nhật ký ôn trên máy chủ đi theo');
+
+  const rb = await B.cloud.run('b2');
+  assert.equal(rb.state, 'ok');
+  const cs = await B.cloud.conflicts();
+  assert.deepEqual(cs.map((c) => [c.key, c.reason]), [[k1, 'deleted_on_server']], 'B nhận bia mộ (hỏi trước khi xoá trên máy)');
+  await B.cloud.resolveConflict(cs[0].id, 'delete_local');
+  assert.equal(await B.db.get('knowledge', k1), undefined);
+  assert.equal((await B.db.getAllByIndex('reviewLog', 'byKnowledge', k1)).length, 0, 'bia mộ thắng: nhật ký ôn trên B cũng xoá');
+  for (const x of [A, B]) {
+    assert.equal((await x.cloud.run('again')).state, 'ok');
+    assert.equal(await x.db.get('knowledge', k1), undefined, 'không hồi sinh');
+  }
+  assert.ok(await B.db.get('knowledge', k2), 'mục khác không bị đụng');
+
+  // Không hồi tố: xoá khi đồng bộ kiến thức TẮT → chỉ trên máy (như hộp xác nhận lúc đó), bật lại không gửi lệnh xoá.
+  await A.cloud.setConsent('knowledge', false);
+  await A.tracker.deleteKnowledge(k2);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  const ra3 = await A.cloud.run('a3');
+  assert.equal(ra3.serverDeletes.deleted, 0);
+  assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k2}?clientSchema=1.3.0`)).status, 200, 'k2 vẫn trên máy chủ');
+});
+
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {
   const x = extension();
   await signIn(x, `ext-${uuid()}@example.test`);
