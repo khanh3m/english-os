@@ -7,9 +7,9 @@
 | Client cũ | extension **0.3.1** (schema 1.2.0, IDB v2) — đang cài thật |
 | Client mới | extension **0.4.0** (schema 1.3.0, IDB v3) — WP1, chưa phát hành |
 | Backend cũ | `eos-api` **0.1.0** — đang chạy trên dev |
-| Backend mới | `eos-api` **0.2.0** — **WP4, chưa tồn tại** |
+| Backend mới | `eos-api` **0.2.0** — WP4 (nhánh `feature/phase6b-wp4`), chỉ stack local, **chưa deploy** |
 | DB cũ | central-db **0.2.0** (10 migration) — đang ở dev |
-| DB mới | central-db **0.3.0** (11 migration, có 0011) — chỉ ở DB local và DB test |
+| DB mới | central-db **0.3.0** (11 migration, có 0011) / **0.3.1** (+0012, WP1.2) / **0.3.2** (+0013, WP4) — chỉ ở DB local và DB test |
 
 **Mức bằng chứng**
 
@@ -26,10 +26,11 @@ Chưa có tổ hợp nào được kiểm thử trên Supabase dev; việc đó 
 | C1 | 0.3.1 | 0.1 | 0.2 | Hiện trạng, không đổi | Bộ test Phase 5 (backend 53, central-db 244) | Đã test thật |
 | C2 | 0.3.1 | 0.1 | **0.3** | Đồng bộ, kéo, xuất, xoá như cũ. Ảnh chụp 1.2 **không** làm mất `senseKey`/`context`/`provenance`/`origin` đã lưu, và không hạ `schema_version`. Mục loại mới bị ẩn khỏi pull/get (con trỏ vẫn tiến). Ảnh chụp 1.2 lên mục loại mới → `type_not_supported_by_client` | pgTAP `070` L4–L5; node `knowledge_v2` M1 (nâng cấp DB có dữ liệu), M4; backend 54/54 chạy trên DB có 0011 (EXT1–EXT9 với mã extension 0.4.0) | Đã test thật ở tầng DB và HTTP. **Chưa** có E2E với gói 0.3.1 qua HTTP (xem §3) |
 | C3 | 0.4.0 | 0.1 | 0.2 | `capabilities` vắng → client hiểu là máy chủ cũ: knowledge 1.3 **được giữ lại** trên máy (lý do `server_schema_outdated`), event/ghi chú/phiên vẫn đồng bộ. Kéo knowledge vẫn chạy (DB cũ không có trường mới nên không có gì để ghi đè) | unit SYNC1; node M3 (DB 0.2 nhận 1.3 → `ignoredFields`, chứng minh vì sao phải giữ lại) | Mô phỏng + đã test thật ở tầng DB |
-| C4 | 0.4.0 | 0.1 | **0.3** | `capabilities.knowledgeSchema = 1.3.0` đi xuyên backend 0.1 → client **đẩy** knowledge 1.3 (DB lưu đủ trường). `knowledgePull = legacy_1_2` → client **không kéo** knowledge (`skipped: legacy_projection`) để phép chiếu 1.2 không ghi đè `senseKey`/`origin`. Máy B **không** nhận mục từ máy A cho tới khi có backend 0.2. reviewLog chỉ lưu cục bộ (backend 0.1 không có route) | backend EXT3b (stack local + Chromium + mã extension thật); unit SYNC2 | Đã test thật |
-| C5 | 0.4.0 | **0.2** | 0.3 | Mục tiêu: kéo bằng `p_client_schema = 1.3.0` (hình dạng đầy đủ), đồng bộ reviewLog hai chiều, hai máy hội tụ, không hồi sinh mục đã xoá | unit SYNC3 (FakeEos đóng vai backend 0.2); pgTAP `070` L6–L7 (`ingest_review_log`, thứ tự, trùng, lệch đồng hồ, bia mộ, đồng ý); node M7 (2 thiết bị × 60 lượt, hội tụ) | Mô phỏng (HTTP thuộc WP4) |
-| C6 | 0.3.1 | **0.2** | 0.3 | Backend 0.2 phải tiếp tục gọi bản 3 tham số (phép chiếu 1.2) cho client không gửi `schemaVersion ≥ 1.3`. Kết quả như C2 | Hợp đồng DB đã sẵn sàng (pgTAP L4–L5) | Chưa test (WP4) |
-| C7 | bất kỳ | **0.2** | **0.2** | **Không cho phép.** Backend 0.2 phải kiểm `db_meta.db_version ≥ 0.3.0` khi khởi động | — | Ràng buộc triển khai |
+| C4 | 0.4.0 | 0.1 | **0.3** | `capabilities.knowledgeSchema = 1.3.0` đi xuyên backend 0.1 → client **đẩy** knowledge 1.3 (DB lưu đủ trường). `knowledgePull = legacy_1_2` → client **không kéo** knowledge (`skipped: legacy_projection`) để phép chiếu 1.2 không ghi đè `senseKey`/`origin`. Máy B **không** nhận mục từ máy A cho tới khi có backend 0.2. reviewLog chỉ lưu cục bộ (backend 0.1 không có route) | backend EXT3b — từ WP4 chạy **mã eos-api 0.1.0 thật** (dựng từ git `4c8db4c`) trên DB 0013 với mã extension 0.4.0 thật; unit SYNC2 | Đã test thật |
+| C5 | 0.4.0 | **0.2** | 0.3 | Mục tiêu: kéo bằng `p_client_schema = 1.3.0` (hình dạng đầy đủ), đồng bộ reviewLog hai chiều, hai máy hội tụ, không hồi sinh mục đã xoá | WP4: backend EXT3c (B kéo idiom/senseKey/context/origin đủ trường), EXT8 (nhật ký ôn hai máy hội tụ), EXT9 (ôn đồng thời → tự hợp nhất dẫn xuất; sửa nội dung đồng thời vẫn xung đột), EXT10–EXT11 (C-12, bia mộ, xoá theo nhóm), `wp4` W1–W4, W6; pgTAP `100` (0013). Trước đó: unit SYNC3, pgTAP `070` L6–L7, node M7 | **Đã test thật** (stack local, DB 0.3.2, mã extension thật). Chưa trên Supabase dev |
+| C6 | 0.3.1 | **0.2** | 0.3 | Backend 0.2 phải tiếp tục gọi bản 3 tham số (phép chiếu 1.2) cho client không gửi `schemaVersion ≥ 1.3`. Kết quả như C2 | `wp4` W2: không gửi `clientSchema` → hình dạng 1.2, loại 1.3 bị ẩn; `clientSchema=1.3.0` thấy đủ; sai dạng → 400 | Đã test thật ở tầng HTTP. **Chưa** chạy gói extension 0.3.1 thật qua backend 0.2 |
+| C7 | bất kỳ | **0.2** | **0.2** | **Không cho phép.** Backend 0.2 đọc `db_meta.db_version` (đệm 60 s) và trả 503 `db_version_unsupported` cho mọi route `/v1` khi DB < 0.3.0; `/health` vẫn 200. `remote-deploy.mjs check` chặn deploy 0.2.0 lên DB 10/0.2.0 | `wp4` W5 (DB 0.2.0 → 503), W0 (công cụ deploy) | Đã test thật (local) |
+| C8 | 0.4.0 | **0.2** | 0.3.0 / 0.3.1 | Route 0013 (`GET /v1/sync/changes/review-log`, `POST /v1/privacy/delete-knowledge`) → 503 `db_version_unsupported`; `capabilities.reviewLogSync = false` nên client **chỉ đẩy** nhật ký ôn, không kéo; `/v1/knowledge` lùi về `pull_entities(…, '1.3.0')`; phần còn lại chạy | `wp4` W5 (DB 0.3.1); unit WP4-U2 (không có `apiVersion` → không đẩy nhật ký ôn, không PATCH thiết bị) | Đã test thật (local) |
 
 ## 2. Quyền sở hữu trường khi trộn phiên bản
 
@@ -55,7 +56,7 @@ Chưa có tổ hợp nào được kiểm thử trên Supabase dev; việc đó 
 ## 4. Thứ tự triển khai bắt buộc
 
 1. **DB 0.3.0 (G1).** An toàn với client 0.3.1 và backend 0.1 (C2). Có thể dừng ở bước này vô thời hạn.
-2. **Backend 0.2 (WP4, G-riêng).** Gọi bản 4 tham số, có route reviewLog, kiểm `db_version`.
+2. **Backend 0.2 (WP4, G-riêng).** Gọi bản 4 tham số, có route reviewLog, kiểm `db_version` (đã cài đặt ở WP4, chỉ local). Nên áp 0013 (DB 0.3.2) **cùng** G1 hoặc trước khi deploy 0.2 để có kéo nhật ký ôn và xoá theo bộ lọc; 0.2 trên DB 0.3.0/0.3.1 vẫn an toàn (C8).
 3. **Extension 0.4.0.** Chỉ phát hành sau backend 0.2. Nếu phát hành sớm thì vẫn an toàn (C3/C4: không mất dữ liệu), nhưng kiến thức không đồng bộ giữa các máy.
 
 Không được đảo thứ tự 1 ↔ 2 (C7).

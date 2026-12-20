@@ -2,6 +2,31 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### WP4 (Track B) — Knowledge Sync (2026-12-20, nhánh `feature/phase6b-wp4`, vẫn CHƯA phát hành; phiên bản 0.4.0, schema 1.3.0, IndexedDB v3)
+Chỉ hoạt động đầy đủ với backend 0.2.0 + DB 0.3.2 (chưa deploy). Với backend 0.1 extension tự lùi về hành vi WP1.2.
+- **Nhật ký ôn đồng bộ** (`cloudSync.js`): đẩy `POST /v1/sync/review-log` khi `capabilities.reviewLog` + `apiVersion ≥ 0.2.0`; kéo
+  `GET /v1/sync/changes/review-log` khi `reviewLogSync`; lượt ôn của mục cha đã xoá/không có → bỏ (`parent_missing`); phát lại SRS cục bộ.
+- **Tự hợp nhất trường dẫn xuất**: ôn đồng thời trên hai máy (chỉ khác `learningStatus`/`mastery`/`updatedAt`) → không tạo xung đột giả;
+  sửa nội dung đồng thời vẫn là xung đột cho người dùng chọn.
+- **C-12 lan truyền xoá**: mục xoá trên máy khi đồng bộ kiến thức BẬT → lệnh xoá máy chủ (≤ 10: `DELETE` từng khoá; > 10: một
+  `POST /v1/privacy/delete-records`); không hồi tố mục xoá khi đồng bộ tắt; lỗi → giữ lệnh, thử lại có giãn cách.
+  *Thay đổi kỳ vọng test có chủ ý:* `tests/unit/cloudSync.test.js` "xoá trên máy không bị kéo về lại" nay kiểm máy chủ **cũng** xoá (C-12)
+  — không nới assertion nào khác.
+- **Kéo kiến thức theo schema client**: gửi `clientSchema=1.3.0` khi kéo/đọc knowledge (backend 0.1 bỏ qua tham số → vẫn an toàn).
+- **Xoá kiến thức theo nhóm** (`sessionTracker.js`): `previewKnowledgeFilter` / `deleteKnowledgeByFilter` theo loại (≤ 10) và/hoặc
+  khoảng ngày tạo `[from, to)`; bắt buộc ít nhất một điều kiện; một giao dịch, mỗi mục một `KNOWLEDGE_DELETED`, kèm nhật ký ôn.
+- **Xoá trên máy chủ theo bộ lọc**: `CloudSync.deleteServerKnowledge` → `POST /v1/privacy/delete-knowledge` (kiểm bộ lọc trước khi gọi mạng;
+  không xoá dữ liệu trên máy; máy còn bản cục bộ nhận thẻ "đã xoá trên máy chủ").
+- **Xuất CSV** (`jsonExport.buildKnowledgeCsv`, contract C-07): UTF-8 BOM, CRLF, RFC 4180, ô bắt đầu bằng `= + - @` tab/CR được thêm `'`,
+  enum gốc, một dòng/mục đã xác nhận, không bản nháp/mục bị từ chối; testData theo lựa chọn.
+- **Phiên bản thiết bị**: `PATCH /v1/devices/{id}` một lần mỗi phiên bản extension (backend ≥ 0.2.0); thông báo nâng cấp chỉ khi máy chủ
+  khuyến nghị bản mới hơn (không chặn đồng bộ).
+- **Thông điệp mới (C-09, chỉ trang extension):** `LAC_PRIVACY_DELETE_KNOWLEDGE`, `LAC_EXPORT_CSV`, `LAC_CLOUD_DELETE_SERVER_KNOWLEDGE`.
+- **Side panel:** thẻ "Kho kiến thức: xuất CSV & xoá theo nhóm" cuối tab Dữ liệu (form giữ trạng thái khi render lại; hộp xác nhận nêu
+  phạm vi: chỉ máy này, hoặc máy chủ + thiết bị khác khi đồng bộ kiến thức bật); thẻ đồng bộ hiện thông báo nâng cấp, lượt ôn/lệnh xoá chờ;
+  thông điệp lỗi tiếng Việt cho `db_version_unsupported`, `filter_required`, `invalid_types`, `invalid_range`.
+- Test: `wp4TrackB` (9 unit), `wp4Router` (1 DOM), `wp4Data` (1 E2E, 280 px) → **264 unit + 28 DOM + 41 E2E = 333**.
+
 ### WP1.2 — Ổn định hoá sau kiểm toán độc lập (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3)
 - **IDA-02-002** `db.js` / `authStore.js`: đóng và mở lại kết nối sau `onversionchange` hoặc handle bị đóng bất ngờ (không còn `InvalidStateError` vĩnh viễn).
 - **IDA-02-003** `storageService.js` / `authStore.update`: khoá tuần tự cho đọc–sửa–ghi (10/10 cập nhật đồng thời được giữ).

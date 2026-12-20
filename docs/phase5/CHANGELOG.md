@@ -10,6 +10,21 @@ Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-centra
 | Backend `eos-api` | — | **0.1.0** |
 | Trang ENGLISH OS | V3.6 (không đổi, SHA `6f6f8724…ae89`) | **V3.7 Connected** (file mới, SHA `e0b50920…eaf5`) |
 
+## WP4 — Track B (2026-12-20, nhánh `feature/phase6b-wp4`) — backend `eos-api` **0.2.0** + DB **0.3.2**, CHƯA deploy, CHƯA migration remote
+- **Phiên bản:** `VERSION = 0.2.0`, `MIN_DB_VERSION = 0.3.0`; route có `minDb` (0013 → 0.3.2). DB thấp hơn → 503 `db_version_unsupported`
+  (`Retry-After: 300`), đọc `eos.db_meta` trong giao dịch người dùng, đệm 60 s. `/health` không cần DB.
+- **Route mới:** `POST /v1/sync/review-log`, `GET /v1/sync/changes/review-log` (0.3.2), `PATCH /v1/devices/{deviceId}`,
+  `POST /v1/privacy/delete-knowledge` (0.3.2). `clientSchema` cho `changes/{type}`, `entities/{type}/{key}`; `/v1/knowledge` dùng
+  `list_my_knowledge` khi DB ≥ 0.3.2. `sync/status` ghi đè `capabilities` (`apiVersion`, `knowledgePull: client_schema`, `reviewLogSync`).
+  OpenAPI 32 route. Không route cũ nào đổi hình dạng phản hồi.
+- **Migration tiến 0013** `20261221000100_knowledge_sync_v2.sql` (DB 0.3.2): `eos.pull_review_log`, `eos.list_my_knowledge`,
+  `eos.delete_my_knowledge_by_filter`; không thêm bảng. Xem `central-db/CHANGELOG.md`.
+- **Công cụ:** `remote-deploy.mjs` chặn 0.2.0 trên DB 10/0.2.0, nhận 11–13 (cảnh báo khi < 0.3.2); smoke nhận 0.1.0 (dev hiện tại) và 0.2.0.
+  `remote.mjs` biết 13 migration / 0.3.2. Không chạy lệnh remote nào.
+- **Test (cục bộ, dữ liệu tổng hợp):** `wp4` (8: W0–W6 + W4b), EXT3b (mã eos-api **0.1.0 thật** từ git `4c8db4c` × client 0.4.0 × DB 0013),
+  EXT3c, EXT8–EXT11 → backend **80/80**, edge smoke **7/7**; central-db pgTAP **391/391** + Node **78/78**.
+- Chi tiết: `docs/phase6/WP4_REPORT.md`.
+
 ## WP1.2 (2026-12-19, nhánh `feature/phase6b-wp1-2`) — backend `eos-api`, CHƯA deploy, phiên bản vẫn 0.1.0
 - **IDA-06-001** `db.js`: TLS fail-closed — từ chối `host`/`hostaddr`/`port` trong query (đường vòng `127.0.0.1?host=…` mới phát hiện),
   không CA thì chỉ nhận đúng một `sslmode=verify-full`; có CA thì xoá mọi tham số TLS trong URL (không phân biệt hoa thường).
