@@ -66,4 +66,21 @@ E6 cần biến `AXE_CORE`; nếu thiếu, test **skip** (không tính đạt) v
 | K2 thời gian (trung vị ≤ 10 giây, 10 lần đo) | Chưa đo — cần người dùng |
 | K14 phím tắt trên máy thật (ma trận UX §3.1, xung đột phím) | **Chưa kiểm**; vì vậy không đặt `suggested_key`. `chrome.commands` chỉ kiểm tĩnh (không có test E2E bấm phím: Playwright không phát được lệnh extension) |
 | STUDY4 thật | Không dùng. Chỉ fixture mock |
-| Tích hợp với Track B | Chưa — chờ WP1.2 nghiệm thu + PO duyệt. Điểm chạm đã biết: `sidepanel.js` (B sở hữu `renderData`/`cloudCard`), `constants.js` và `service-worker.js` (khối riêng mỗi track), `CHANGELOG.md` (tiểu mục riêng) |
+| Tích hợp **chính thức** với Track B | Chưa — chờ WP1.2 nghiệm thu + PO duyệt |
+
+## 5. Thử tích hợp local A + B (2026-12-20, KHÔNG push, không phải tích hợp chính thức)
+
+Nhánh tạm **chỉ trên máy** `local/trial-6b-ab` (worktree `english-os-wt/trial-ab`) = `feature/phase6b-wp4` (`71acc63`) merge
+`feature/phase6b-wp2-wp3` (`f4d1a77`) → `2ea0d7f`.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Xung đột | **1**, đúng điểm dự kiến: `lac-copilot/CHANGELOG.md` (hai tiểu mục kề nhau) → giữ cả hai. `sidepanel.js`, `constants.js`, `service-worker.js`, `sessionTracker.js` tự merge sạch (khối riêng mỗi track) |
+| `npm run schema` | DATA_SCHEMA không đổi |
+| Extension (`npm test`, có `AXE_CORE`) | **371/371** = 293 unit + 29 DOM + 49 E2E, 0 skip (= 360 của A + 11 riêng của B) |
+| Backend (stack 13 migration / DB 0.3.2, gồm EXT/FE chạy mã extension tích hợp + Chromium) | **80/80**; `edge:smoke` **ok** |
+| Central DB | A không đổi DB → kết quả của B giữ nguyên (391 pgTAP + 78 Node, chạy ở Track B); không chạy lại trên bản thử |
+| V3.6 | SHA-256 không đổi |
+
+Kết luận: hai luồng ghép được mà không cần sửa mã. Khi PO duyệt tích hợp chính thức: lặp lại merge này trên nhánh tích hợp được chỉ
+định, chạy lại toàn bộ regression (gồm central-db), cập nhật CLAUDE.md (số test, trạng thái) — Track không tự sửa CLAUDE.md.
