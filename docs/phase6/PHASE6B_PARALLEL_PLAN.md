@@ -120,7 +120,7 @@ WP1 Report, WP1 Compatibility Matrix, Finding Registry (`git show 4015272:docs/i
 | Tạo từ | `feature/phase6b-parallel-base` | `feature/phase6b-parallel-base` | `43ef851` |
 | Worktree | `/home/user/english-os-wt/track-a` | `/home/user/english-os-wt/track-b` | checkout chính `/home/user/english-os` |
 | Postgres test | container `eosdb` @ `127.0.0.1:54322` (mặc định) | container riêng `eosdb-wp4` @ `127.0.0.1:54332` (cùng image `supabase/postgres:17.12.0.006`) | |
-| Biến môi trường central-db | mặc định | `EOS_DB_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54332/postgres` · `EOS_DB_URL=postgresql://postgres:postgres@127.0.0.1:54332/eos_test` | |
+| Biến môi trường central-db | mặc định | `EOS_DB_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54332/postgres` · `EOS_DB_URL=postgresql://postgres:postgres@127.0.0.1:54332/eos_test` · `EOS_DOCKER_CONTAINER=eosdb-wp4` (pg_dump/pg_restore/psql trong test sao lưu) | |
 | Stack backend (`eos_stack`, GoTrue :9999, SMTP giả :2500, gateway :54321) | Chỉ khi chạy hồi quy backend, có **khoá** | **Chủ sở hữu** | Tài nguyên duy nhất (cổng cố định) |
 
 **Khoá stack backend:** trước khi `node scripts/stack.mjs up --recreate` ở một worktree, tạo thư mục khoá
@@ -129,7 +129,7 @@ của worktree trước (bài học WP1.2: OTP rơi sang thư mục mail của w
 (`--recreate`) từ worktree đang chạy test để `eos_stack` có đúng tập migration của nhánh đó.
 
 **Không dùng chung DB test:** central-db test Node tạo DB `eos_*` cố định tên (`eos_k13_upgrade`, `eos_mig_*` …), nên hai track chạy
-đồng thời trên một container sẽ giẫm nhau. Tách container giải quyết điều này mà không phải sửa test. Mọi DB là DB test `eos_*`
+đồng thời trên một container sẽ giẫm nhau. Tách container giải quyết điều này mà không phải sửa logic test. Kiểm chứng 2026-12-20 trên `eosdb-wp4`: pgTAP 357/357; Node 78/78 sau khi test `g1_restore_rehearsal` đọc `EOS_DOCKER_CONTAINER` thay vì tên cứng `eosdb` (commit đầu của Track B; assertion không đổi). Mọi DB là DB test `eos_*`
 dùng một lần với **dữ liệu tổng hợp**.
 
 ---
