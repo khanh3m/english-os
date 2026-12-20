@@ -1,5 +1,22 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.2 — 2026-12-20 (Phase 6B WP4 / Track B, chỉ cục bộ — CHƯA áp lên Supabase; chưa tích hợp chính thức)
+
+Migration tiến `20261221000100_knowledge_sync_v2.sql` (0013, một giao dịch, SHA-256 tại thời điểm viết
+`e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc` — chưa áp ở đâu ngoài DB test `eos_*`, có thể còn đổi trước khi
+tích hợp; 0001–0012 không đổi). Không thêm bảng/cột; chỉ thêm 3 hàm `security definer` (`search_path = ''`, chỉ `authenticated`):
+- `eos.pull_review_log(p_after, p_limit)` — kéo nhật ký ôn theo `change_seq` (khoá 12 trường `to_client_review_entry`, kẹp 1..500,
+  `eos:invalid_cursor` khi con trỏ âm).
+- `eos.list_my_knowledge(p_after, p_limit)` — kho kiến thức cho web/V3.7 (hình dạng 1.3.0 + `normalizedKey` của máy chủ).
+- `eos.delete_my_knowledge_by_filter(p_types, p_from, p_to, p_confirm)` — xoá kiến thức theo loại/khoảng thời gian tạo
+  (xác nhận `DELETE_KNOWLEDGE_SELECTION`; lỗi `confirmation_required`, `filter_required`, `invalid_types`, `invalid_range`),
+  ghi bia mộ `user_request` (đẩy lại → `deleted_on_server`), nhật ký ôn đi theo cascade, ghi `privacy_requests` `delete_selected`.
+- `db_meta.db_version` = 0.3.2. `scripts/remote.mjs` `EXPECTED_BY_MIGRATIONS` thêm 13/0.3.2 và **sửa** đếm `history_rows`
+  (`version like '2026121%'` bỏ sót migration `20261221…` → `version >= '20261216000100'`); `remote-deploy.mjs` nhận 13/0.3.2;
+  `g1-restore-rehearsal.mjs` `LATEST_DB_VERSION` = 0.3.2; `g1_restore_rehearsal.test.js` đọc `EOS_DOCKER_CONTAINER` (DB test riêng Track B).
+- Test: `100_wp4_knowledge_sync.test.sql` (34) → **391 pgTAP + 78 Node** (chạy thật trên container `eosdb-wp4`, 2026-12-20).
+  Kỳ vọng số migration / phiên bản trong 010, M1, R3, PROBE-A/H, OPS4 cập nhật sang 13/0.3.2 (không nới: vẫn từ chối 13+0.3.1, 14/0.3.3).
+
 ## 0.3.1 — 2026-12-19 (Phase 6B WP1.2, chỉ cục bộ — CHƯA áp lên Supabase; G1 = 0011 + 0012, chờ PO duyệt)
 
 Migration tiến `20261219000100_wp1_2_stabilization.sql` (0012, một giao dịch, SHA-256

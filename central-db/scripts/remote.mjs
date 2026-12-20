@@ -25,11 +25,13 @@ const API = 'https://api.supabase.com';
 const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 'eu-west-1' };
 // Trạng thái hợp lệ theo số migration đã áp trên remote (verify chỉ đọc — remote có thể chưa áp migration mới nhất của repo).
 // 10 = Phase 5 (db 0.2.0, 20 bảng); 11 = + 0011 Phase 6B WP1 (db 0.3.0, + knowledge_review_log); 12 = + 0012 WP1.2 (db 0.3.1,
-// không thêm bảng). 11 và 12 chỉ sau khi PO duyệt G1; 11 là trạng thái trung gian hợp lệ (dừng giữa 0011 và 0012).
+// không thêm bảng); 13 = + 0013 WP4 (db 0.3.2, không thêm bảng — chỉ hàm đồng bộ). 11–13 chỉ sau khi PO duyệt; 11 và 12 là trạng thái
+// trung gian hợp lệ (dừng giữa các migration tiến).
 export const EXPECTED_BY_MIGRATIONS = {
   10: { dbVersion: '0.2.0', tables: 20 },
   11: { dbVersion: '0.3.0', tables: 21 },
   12: { dbVersion: '0.3.1', tables: 21 },
+  13: { dbVersion: '0.3.2', tables: 21 },
 };
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
@@ -305,7 +307,8 @@ export const VERIFY_SQL = `select
          from pg_catalog.pg_roles where rolname = 'eos_api') as eos_api,
       (select pg_catalog.json_agg(r.rolname order by r.rolname) from pg_catalog.pg_auth_members m join pg_catalog.pg_roles r on r.oid = m.roleid
          join pg_catalog.pg_roles u on u.oid = m.member where u.rolname = 'eos_api') as eos_api_member_of,
-      (select count(*) from supabase_migrations.schema_migrations where version like '2026121%')::int as history_rows,
+      -- WP4: trước đây 'like ''2026121%''' — bỏ sót migration từ 2026-12-20 trở đi (0013 = 20261221…) → đếm thiếu, verify báo lệch.
+      (select count(*) from supabase_migrations.schema_migrations where version >= '20261216000100')::int as history_rows,
       (select count(*) from supabase_migrations.eos_migration_checksums)::int as checksum_rows`;
 
 // Giai đoạn vai trò eos_api (WP1.1 F-03):
@@ -321,7 +324,7 @@ export function verifyChecks(r, { stage = 'post-5b' } = {}) {
   const a = r.eos_api && typeof r.eos_api === 'object' ? r.eos_api : null;
   const role = JSON.stringify(r.eos_api);
   const list = [
-    ['số migration đã áp là trạng thái đã biết (10, 11 hoặc 12)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
+    ['số migration đã áp là trạng thái đã biết (10, 11, 12 hoặc 13)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
     [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
     [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],
     ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],

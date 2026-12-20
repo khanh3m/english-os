@@ -391,6 +391,54 @@ begin
 end $$;
 
 --
+-- Name: delete_my_knowledge_by_filter(text[], timestamp with time zone, timestamp with time zone, text); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.delete_my_knowledge_by_filter(p_types text[], p_from timestamp with time zone, p_to timestamp with time zone, p_confirm text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  uid uuid := eos.require_user(); req uuid; n int; t text; types text[] := coalesce(p_types, '{}');
+begin
+  if p_confirm is distinct from 'DELETE_KNOWLEDGE_SELECTION' then raise exception 'eos:confirmation_required' using errcode = '22023'; end if;
+  if cardinality(types) > 10 then raise exception 'eos:invalid_types' using errcode = '22023'; end if;
+  foreach t in array types loop
+    if t is null or not (t = any (eos.knowledge_types())) then raise exception 'eos:invalid_types' using errcode = '22023'; end if;
+  end loop;
+  -- Bắt buộc có ít nhất một điều kiện: "xoá toàn bộ" đã có hàm riêng (delete_all_my_learning_data) với xác nhận riêng.
+  if cardinality(types) = 0 and p_from is null and p_to is null then raise exception 'eos:filter_required' using errcode = '22023'; end if;
+  if p_from is not null and p_to is not null and p_from >= p_to then raise exception 'eos:invalid_range' using errcode = '22023'; end if;
+
+  insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_selected', 'pending') returning request_id into req;
+  with del as (
+    delete from eos.knowledge_entries k
+    where k.user_id = uid
+      and (cardinality(types) = 0 or k.type = any (types))
+      and (p_from is null or k.client_created_at >= p_from)
+      and (p_to is null or k.client_created_at < p_to)
+    returning k.knowledge_id
+  )
+  insert into eos.data_tombstones (user_id, entity_type, entity_key, reason, request_id)
+  select uid, 'knowledge', d.knowledge_id::text, 'user_request', req from del d
+  on conflict (user_id, entity_type, entity_key) do update set deleted_at = now(), request_id = excluded.request_id;
+  get diagnostics n = row_count;
+
+  update eos.privacy_requests set status = 'completed', completed_at = now(),
+    affected = jsonb_build_object('entityType', 'knowledge', 'filter', jsonb_build_object('types', to_jsonb(types),
+               'from', p_from, 'to', p_to), 'deleted', n)
+  where request_id = req;
+  return jsonb_build_object('requestId', req, 'entityType', 'knowledge', 'deleted', n, 'types', to_jsonb(types),
+                            'from', p_from, 'to', p_to);
+end $$;
+
+--
+-- Name: FUNCTION delete_my_knowledge_by_filter(p_types text[], p_from timestamp with time zone, p_to timestamp with time zone, p_confirm text); Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON FUNCTION eos.delete_my_knowledge_by_filter(p_types text[], p_from timestamp with time zone, p_to timestamp with time zone, p_confirm text) IS 'WP4 (R11/K10): xoá kiến thức của CHÍNH người dùng theo loại và/hoặc khoảng ngày tạo [from, to). Bia mộ từng mục. Không xoá dữ liệu cục bộ.';
+
+--
 -- Name: delete_my_records(text, text[]); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -1589,6 +1637,29 @@ CREATE FUNCTION eos.knowledge_types_v12() RETURNS text[]
     AS $$ select array['vocabulary','grammar','collocation','paraphrase','tip','errorPattern','personalNote'] $$;
 
 --
+-- Name: list_my_knowledge(bigint, integer); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.list_my_knowledge(p_after bigint, p_limit integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare uid uuid := eos.require_user(); p jsonb;
+begin
+  p := eos.pull_entities('knowledge', p_after, p_limit, '1.3.0');
+  return jsonb_set(p, '{items}', coalesce((
+    select jsonb_agg(i || jsonb_build_object('record', (i -> 'record') || jsonb_build_object('normalizedKey', k.normalized_key)) order by o)
+    from jsonb_array_elements(p -> 'items') with ordinality as a(i, o)
+    join eos.knowledge_entries k on k.user_id = uid and k.knowledge_id = (i ->> 'key')::uuid), '[]'::jsonb));
+end $$;
+
+--
+-- Name: FUNCTION list_my_knowledge(p_after bigint, p_limit integer); Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON FUNCTION eos.list_my_knowledge(p_after bigint, p_limit integer) IS 'WP4 (T5): kho kiến thức hình dạng 1.3 + normalizedKey (dẫn xuất) cho trang web CHỈ ĐỌC. Không dùng cho đồng bộ ghi.';
+
+--
 -- Name: map_event(jsonb); Type: FUNCTION; Schema: eos; Owner: -
 --
 
@@ -2170,6 +2241,41 @@ begin
   return jsonb_build_object('entityType', p_entity_type, 'items', items, 'nextCursor', coalesce(last, p_after),
                             'hasMore', more, 'dataGeneration', coalesce(gen, 0));
 end $$;
+
+--
+-- Name: pull_review_log(bigint, integer); Type: FUNCTION; Schema: eos; Owner: -
+--
+
+CREATE FUNCTION eos.pull_review_log(p_after bigint, p_limit integer) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  uid uuid := eos.require_user(); lim int; items jsonb; scanned int; last bigint; gen bigint;
+begin
+  if p_after is null or p_after < 0 then raise exception 'eos:invalid_cursor' using errcode = '22023'; end if;
+  lim := least(greatest(coalesce(p_limit, 200), 1), 500);
+  select data_generation into gen from eos.profiles where user_id = uid;
+  select coalesce(jsonb_agg(x.item order by x.seq) filter (where x.rn <= lim), '[]'), count(*), max(x.seq) filter (where x.rn <= lim)
+    into items, scanned, last
+  from (
+    select r.change_seq seq, row_number() over (order by r.change_seq) rn,
+           jsonb_build_object('key', r.review_id, 'changeSeq', r.change_seq, 'receivedAt', eos.ts_ms(r.received_at),
+                              'sourceDeviceId', r.source_device_id, 'record', eos.to_client_review_entry(r)) item
+    from eos.knowledge_review_log r
+    where r.user_id = uid and r.change_seq > p_after
+    order by r.change_seq
+    limit lim + 1
+  ) x;
+  return jsonb_build_object('entityType', 'review_log', 'items', items, 'nextCursor', coalesce(last, p_after),
+                            'hasMore', scanned > lim, 'dataGeneration', coalesce(gen, 0));
+end $$;
+
+--
+-- Name: FUNCTION pull_review_log(p_after bigint, p_limit integer); Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON FUNCTION eos.pull_review_log(p_after bigint, p_limit integer) IS 'WP4: nhật ký ôn của CHÍNH người dùng theo change_seq (tăng dần, phân trang 1..500). Không chứa nội dung câu hỏi/đáp án.';
 
 --
 -- Name: pull_tombstones(bigint, integer); Type: FUNCTION; Schema: eos; Owner: -
