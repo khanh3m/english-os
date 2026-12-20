@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Nhánh | `feature/phase6b-wp4` (worktree riêng), nhánh gốc `feature/phase6b-parallel-base` (từ checkpoint WP1.2 `4c8db4c`) |
-| Commit | `6624c4e` DB 0013 · `f64ff7a` eos-api 0.2.0 · `fb7ebbc` extension đồng bộ nhật ký ôn + C-12 · `31ecf83` xoá theo nhóm, CSV, PATCH thiết bị, thông báo nâng cấp |
+| Commit | `6624c4e` DB 0013 · `f64ff7a` eos-api 0.2.0 · `fb7ebbc` extension đồng bộ nhật ký ôn + C-12 · `31ecf83` xoá theo nhóm, CSV, PATCH thiết bị, thông báo nâng cấp · commit áp quyết định PO Q1/Q2 (2026-12-20, xem §6) |
 | Phiên bản | DB **0.3.2** (13 migration) · backend `eos-api` **0.2.0** · extension giữ **0.4.0** / schema 1.3.0 / IndexedDB v3 (C-01, C-10) |
 | Trạng thái | Hoàn thành **ở mức local**. **Chưa** deploy, **chưa** áp migration lên Supabase, **chưa** tích hợp chính thức với Track A. Đồng bộ từ xa cho người dùng thật **chưa** hoạt động |
 | Dữ liệu | Chỉ dữ liệu tổng hợp. Không dùng dữ liệu STUDY4 thật |
@@ -44,6 +44,7 @@ Không route 0.1 nào đổi hình dạng phản hồi.
 - **Kéo kiến thức theo schema client**: gửi `clientSchema=1.3.0` (lỗi thật lộ ra khi EXT3b chạy mã backend 0.1.0 thật — đã sửa).
 - **C-12 lan truyền xoá**: mỗi `KNOWLEDGE_DELETED` khi đồng bộ kiến thức BẬT → lệnh xoá máy chủ bền (≤ 10 mục: `DELETE` từng khoá; > 10:
   một `POST /v1/privacy/delete-records` ≤ 500 khoá để không cạn hạn mức privacy). Không hồi tố mục xoá khi đồng bộ đang tắt. Lỗi → giữ lệnh, giãn cách.
+  **Thiết bị khác tự xoá theo (PO Q1, 2026-12-20)** — xem §6.
 - **Xoá kiến thức theo nhóm** trên máy (loại ≤ 10 và/hoặc khoảng ngày tạo; bắt buộc ≥ 1 điều kiện; một giao dịch; mỗi mục một
   `KNOWLEDGE_DELETED` kèm nhật ký ôn) và **xoá trên máy chủ theo bộ lọc** (kiểm bộ lọc trước khi gọi mạng; không xoá dữ liệu trên máy).
 - **Xuất CSV** (C-07): UTF-8 BOM, CRLF, RFC 4180, chặn công thức (`= + - @`, tab, CR → thêm `'`), enum gốc, chỉ mục đã xác nhận.
@@ -66,7 +67,7 @@ Không route 0.1 nào đổi hình dạng phản hồi.
 | C-09 | Đạt | Thêm `CLOUD_DELETE_SERVER_KNOWLEDGE` (thuộc không gian `CLOUD_*` của Track B) |
 | C-10 | Đạt | Backend 0.2.0, DB 0.3.2 |
 | C-11 | Giữ | Không đổi giới hạn độ dài |
-| C-12 | Đạt, **một điểm cần PO quyết** | Máy xoá → máy chủ có bia mộ → thiết bị khác nhận bia mộ qua **thẻ xung đột "đã xoá trên máy chủ"** và người dùng chọn xoá bản cục bộ (EXT10), chứ không tự xoá. Đây là hành vi sẵn có của Phase 5 (không bao giờ tự xoá dữ liệu trên máy khi chưa hỏi). Xem câu hỏi Q1 §6 |
+| C-12 | Đạt (PO đã quyết Q1: tự xoá theo) | Máy xoá → máy chủ có bia mộ → thiết bị khác đang bật đồng bộ kiến thức **tự xoá** bản cục bộ ở lần kéo kế tiếp và hiện thông báo đếm số mục (EXT10, WP4-S2/S3). Ngoại lệ và chi tiết ở §6. Ghi chú lịch sử: bản đầu của WP4 dùng thẻ xung đột "đã xoá trên máy chủ" (hành vi Phase 5) và đưa câu hỏi Q1 cho PO |
 
 Thay đổi kỳ vọng test có chủ ý (không nới assertion): `lac-copilot/tests/unit/cloudSync.test.js` "xoá trên máy không bị kéo về lại…" trước đây
 khẳng định máy chủ **giữ** mục đã xoá trên máy; theo C-12 nay khẳng định máy chủ **xoá**, và thêm mục đối chứng không bị xoá.
@@ -78,9 +79,9 @@ khẳng định máy chủ **giữ** mục đã xoá trên máy; theo C-12 nay k
 | central-db pgTAP + Node | container riêng Track B `eosdb-wp4` (`supabase/postgres:17.12.0.006`, cổng 54332), DB test `eos_*` | **391/391** pgTAP + **78/78** Node (gồm `100_wp4_knowledge_sync` 34) |
 | backend | stack local: Postgres 13 migration (DB 0.3.2) + GoTrue + SMTP giả + gateway; Chromium cho EXT/FE | **80/80** (gồm `wp4` W0–W6 + W4b; EXT3b mã eos-api **0.1.0 thật** từ git `4c8db4c`; EXT3c; EXT8–EXT11) |
 | edge smoke | Supabase edge-runtime (Deno) local | **7/7** |
-| extension | Node + fake-indexeddb; jsdom; Playwright Chromium + extension thật trên mock STUDY4, mạng ngoài bị chặn | **333/333** = 264 unit + 28 DOM + 41 E2E |
+| extension | Node + fake-indexeddb; jsdom; Playwright Chromium + extension thật trên mock STUDY4, mạng ngoài bị chặn | **334/334** = 265 unit + 28 DOM + 41 E2E (sau Q1; trước Q1: 333/333) |
 
-Test mới của WP4: pgTAP `100` (34); backend `wp4.test.js` (8), EXT3c, EXT8, EXT9, EXT10, EXT11 (EXT3b viết lại); extension `wp4TrackB` (9 unit),
+Test mới của WP4: pgTAP `100` (34); backend `wp4.test.js` (8), EXT3c, EXT8, EXT9, EXT10, EXT11 (EXT3b viết lại; EXT10/EXT11 viết lại theo Q1); extension `wp4TrackB` (10 unit, gồm WP4-S2 viết lại + WP4-S3 mới theo Q1),
 `wp4Router` (1 DOM), `wp4Data` (1 E2E 280 px). Không test nào bị skip hay xoá. Ảnh E2E sinh lại trong `docs/screenshots` đã được khôi phục
 (chỉ giữ ảnh mới `screenshots/wp4/`).
 
@@ -107,11 +108,29 @@ chạy gói 0.3.1 thật qua 0.2), C7 (503 + chặn deploy), C8 mới (backend 0
 - CSV chặn công thức (CSV injection). CSV/JSON không chứa bản nháp, mục bị từ chối, email, token hay định danh STUDY4.
 - Danh tính luôn từ JWT; không route nào nhận `user_id`. Mọi ghi qua hàm `SECURITY DEFINER`.
 
-## 6. Câu hỏi cho PO
-- **Q1 (C-12):** Khi một máy xoá mục kiến thức và đồng bộ kiến thức đang bật, thiết bị khác hiện **hỏi** trước khi xoá bản cục bộ (thẻ "đã xoá trên
-  máy chủ"). Giữ như vậy (an toàn, khớp nguyên tắc "không tự xoá dữ liệu trên máy") hay cho phép **tự xoá** khi bản cục bộ không có sửa đổi chưa đồng bộ?
-- **Q2:** Áp 0013 cùng đợt G1 (0011 + 0012 + 0013) hay tách G1 rồi một cửa riêng cho 0013 trước G2? Backend 0.2 chạy an toàn trên 0.3.0/0.3.1 (C8)
-  nhưng thiếu kéo nhật ký ôn và xoá theo bộ lọc.
+## 6. Quyết định của PO (2026-12-20)
+
+Câu hỏi đã gửi: **Q1 (C-12)** — thiết bị khác nhận bia mộ kiến thức thì hỏi (thẻ "đã xoá trên máy chủ") hay tự xoá? **Q2** — áp 0013 cùng G1
+hay một cửa riêng trước G2?
+
+**Q1 = "Tự xoá theo".** Đã cài đặt và kiểm thử ở local (`cloudSync.js` `_pullTombstones` → `_autoDeleteKnowledge`):
+- Khi kéo bia mộ loại `knowledge` mà máy còn bản cục bộ và đồng bộ kiến thức đang BẬT → xoá bản cục bộ trong một giao dịch, kèm thẻ xung đột
+  và nhật ký ôn của mục đó. **Không** ghi event `KNOWLEDGE_DELETED` → không sinh lệnh xoá ngược lên máy chủ.
+- Ngoại lệ — **giữ** bản cục bộ, không hỏi: (a) mục đã được đánh dấu "chỉ trên máy này" (`localOnly`), gồm trường hợp chính máy này vừa ra lệnh
+  "Chỉ trên máy chủ" (`deleteServerKnowledge` đánh dấu các mục khớp bộ lọc `kept_after_server_delete` → máy ra lệnh không tự xoá bản của mình và
+  không gửi lại); (b) đồng ý đồng bộ kiến thức đang tắt → không kéo bia mộ kiến thức; bật lại thì lần kéo sau xoá theo (WP4-S3).
+- Ghi chú và câu cần ôn (không phải kiến thức) **vẫn** dùng thẻ hỏi như Phase 5.
+- Minh bạch: thẻ đồng bộ hiện `#cloud-remote-deletes` "N mục kiến thức đã được xoá trên máy này vì bạn đã xoá chúng ở thiết bị khác" + nút
+  "Đã hiểu" (`CLOUD_DISMISS_NOTICE kind: 'remote_knowledge_deletes'`). Câu chữ hộp xác nhận xoá nêu rõ thiết bị khác sẽ tự xoá.
+- Rủi ro chấp nhận: một lần xoá nhầm lan sang mọi thiết bị đang bật đồng bộ kiến thức; dữ liệu đã xoá không tự khôi phục (nguyên tắc dự án).
+  Giảm thiểu: hộp xác nhận nêu phạm vi trước khi xoá; xuất JSON/CSV trước khi xoá hàng loạt.
+- Test: unit `cloudSync` (bia mộ knowledge + localOnly giữ), `wp4TrackB` WP4-S2 (A server-only giữ bản, B tự xoá, không lệnh ngược) và
+  WP4-S3 (consent tắt/bật lại); backend EXT10 (B tự xoá, không thẻ hỏi) và EXT11 (máy ra lệnh giữ bản, không thẻ hỏi).
+
+**Q2 = "Gộp vào G1".** `WP1_G1_MIGRATION_PLAN.md` cập nhật: G1 = 0011 + 0012 + 0013 trong một phiên, một PAT; thêm SHA 0013
+(`e43551dd…a6ebdcc`), bước 0/1/5/6 (13/13, DB 0.3.2, kiểm quyền EXECUTE 3 hàm mới), điều kiện dừng 12/0.3.1, phục hồi bằng migration 0014.
+Công cụ `remote.mjs`, `remote-deploy.mjs`, `g1-restore-rehearsal.mjs` đã hỗ trợ 13/0.3.2 từ trước — không đổi mã. **Chưa chạy gì trên remote**;
+G1 vẫn cần WP1.2 + 0013 được nghiệm thu, PO duyệt bằng câu ở §1.2 của kế hoạch và PAT mới ngắn hạn.
 
 ## 7. Giới hạn đã biết / chưa làm
 - Chưa chạy gói extension **0.3.1 thật** qua backend 0.2 (C6 mới kiểm ở tầng HTTP).
@@ -125,6 +144,6 @@ chạy gói 0.3.1 thật qua 0.2), C7 (503 + chặn deploy), C8 mới (backend 0
 ## 8. Việc cần phê duyệt riêng (không tự làm)
 | Cửa | Việc | Trạng thái |
 |---|---|---|
-| G1 (+0013) | Áp migration 0011, 0012 (và 0013 theo Q2) lên `english-os-dev` theo `WP1_G1_MIGRATION_PLAN.md`; cần PAT mới quyền tối thiểu | Chờ PO |
+| G1 | Áp migration 0011 + 0012 + 0013 (PO Q2: gộp) lên `english-os-dev` theo `WP1_G1_MIGRATION_PLAN.md`; cần nghiệm thu + PAT mới quyền tối thiểu | Chờ PO |
 | G2 | Deploy `eos-api` 0.2.0 lên dev (sau G1; `remote-deploy.mjs check` phải xanh) | Chờ PO |
 | — | Phát hành extension 0.4.0 | Chỉ sau G2 |

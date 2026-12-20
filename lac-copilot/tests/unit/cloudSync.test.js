@@ -429,7 +429,9 @@ test('tiết kiệm lượt gọi: changeCursor không đổi → bỏ qua kéo 
   await b.cloud.deleteServerRecord('knowledge', kid);
   const r2 = await a.cloud.run('after-delete');
   assert.notEqual(r2.pullSkipped, true);
-  assert.equal((await a.cloud.conflicts())[0].reason, 'deleted_on_server');
+  // C-12 (PO 2026-12-20): bia mộ knowledge → tự xoá theo trên máy này (không còn thẻ hỏi).
+  assert.equal(await a.db.get('knowledge', kid), undefined);
+  assert.equal((await a.cloud.status()).remoteKnowledgeDeletes.count, 1);
 });
 
 test('xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ" giữ sổ entitySync (không nội dung)', async () => {
@@ -459,19 +461,24 @@ test('xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ"
   assert.equal(await a.db.get('knowledge', kept), undefined, 'không tự khôi phục dữ liệu đã xoá trên máy');
 });
 
-test('bia mộ: bản ghi bị xoá trên máy chủ → hỏi người dùng (không tự xoá trên máy)', async () => {
+test('bia mộ knowledge (C-12, PO 2026-12-20): bản ghi bị xoá trên máy chủ → tự xoá trên máy, không gửi lại; mục đã chọn "giữ chỉ trên máy" thì giữ', async () => {
   const server = new FakeEos();
   const a = env({ server });
   await ready(a, { activity: false, knowledge: true });
   const kid = await addKnowledge(a, 'look forward to');
+  const kept = await addKnowledge(a, 'keep up with');
   await a.cloud.run('push');
+  // Người dùng từng chọn giữ "kept" chỉ trên máy (localOnly) → bia mộ sau đó không xoá, không hỏi lại.
+  const esId = `${a.uid}|knowledge|${kept}`;
+  const es = await a.db.get('entitySync', esId);
+  assert.ok(es, 'sổ entitySync có mục');
+  await a.db.write([{ store: 'entitySync', type: 'put', value: { ...es, localOnly: true } }]);
   await a.cloud.deleteServerRecord('knowledge', kid);
+  await a.cloud.deleteServerRecord('knowledge', kept);
   await a.cloud.run('pull');
-  assert.ok(await a.db.get('knowledge', kid), 'chưa tự xoá');
-  const [c] = await a.cloud.conflicts();
-  assert.equal(c.reason, 'deleted_on_server');
-  await a.cloud.resolveConflict(c.id, 'delete_local');
-  assert.equal(await a.db.get('knowledge', kid), undefined);
+  assert.equal(await a.db.get('knowledge', kid), undefined, 'tự xoá theo');
+  assert.ok(await a.db.get('knowledge', kept), 'mục giữ chỉ trên máy không bị xoá');
+  assert.deepEqual(await a.cloud.conflicts(), [], 'không có thẻ hỏi');
   const n = server.requests('/v1/sync/entities/knowledge').length;
   await a.cloud.run('again');
   assert.equal(server.requests('/v1/sync/entities/knowledge').length, n, 'không gửi lại bản đã xoá');

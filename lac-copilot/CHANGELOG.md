@@ -12,11 +12,15 @@ Chỉ hoạt động đầy đủ với backend 0.2.0 + DB 0.3.2 (chưa deploy).
   `POST /v1/privacy/delete-records`); không hồi tố mục xoá khi đồng bộ tắt; lỗi → giữ lệnh, thử lại có giãn cách.
   *Thay đổi kỳ vọng test có chủ ý:* `tests/unit/cloudSync.test.js` "xoá trên máy không bị kéo về lại" nay kiểm máy chủ **cũng** xoá (C-12)
   — không nới assertion nào khác.
+- **C-12 thiết bị khác tự xoá theo** (quyết định PO 2026-12-20): bia mộ `knowledge` khi đồng bộ kiến thức BẬT → xoá bản cục bộ + thẻ xung đột +
+  nhật ký ôn của mục, không ghi `KNOWLEDGE_DELETED` (không lệnh xoá ngược); giữ bản nếu mục `localOnly` hoặc consent kiến thức tắt; thông báo
+  `#cloud-remote-deletes` có nút "Đã hiểu". Ghi chú/câu cần ôn vẫn hỏi như Phase 5. *Thay đổi kỳ vọng test có chủ ý:* `cloudSync` (bia mộ),
+  `wp4TrackB` WP4-S2, backend EXT10/EXT11 nay kiểm tự xoá / giữ bản thay cho thẻ hỏi.
 - **Kéo kiến thức theo schema client**: gửi `clientSchema=1.3.0` khi kéo/đọc knowledge (backend 0.1 bỏ qua tham số → vẫn an toàn).
 - **Xoá kiến thức theo nhóm** (`sessionTracker.js`): `previewKnowledgeFilter` / `deleteKnowledgeByFilter` theo loại (≤ 10) và/hoặc
   khoảng ngày tạo `[from, to)`; bắt buộc ít nhất một điều kiện; một giao dịch, mỗi mục một `KNOWLEDGE_DELETED`, kèm nhật ký ôn.
 - **Xoá trên máy chủ theo bộ lọc**: `CloudSync.deleteServerKnowledge` → `POST /v1/privacy/delete-knowledge` (kiểm bộ lọc trước khi gọi mạng;
-  không xoá dữ liệu trên máy; máy còn bản cục bộ nhận thẻ "đã xoá trên máy chủ").
+  không xoá dữ liệu trên máy; máy ra lệnh đánh dấu các mục khớp là "chỉ trên máy này" nên giữ bản; thiết bị khác tự xoá theo).
 - **Xuất CSV** (`jsonExport.buildKnowledgeCsv`, contract C-07): UTF-8 BOM, CRLF, RFC 4180, ô bắt đầu bằng `= + - @` tab/CR được thêm `'`,
   enum gốc, một dòng/mục đã xác nhận, không bản nháp/mục bị từ chối; testData theo lựa chọn.
 - **Phiên bản thiết bị**: `PATCH /v1/devices/{id}` một lần mỗi phiên bản extension (backend ≥ 0.2.0); thông báo nâng cấp chỉ khi máy chủ

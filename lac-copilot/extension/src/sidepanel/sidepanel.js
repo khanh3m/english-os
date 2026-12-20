@@ -313,6 +313,10 @@
     }
     // WP4: máy chủ khuyến nghị phiên bản extension mới hơn (chỉ thông báo; không tự cập nhật).
     if (a.upgrade && a.upgrade.recommended) parts.push(el('p', { class: 'small warn-text', id: 'cloud-upgrade', text: `Máy chủ khuyến nghị cập nhật LAC Copilot lên phiên bản ${a.upgrade.version} trở lên. Đồng bộ vẫn hoạt động với phiên bản hiện tại.` }));
+    // C-12 (PO 2026-12-20): mục kiến thức bị xoá ở thiết bị khác được xoá theo trên máy này — báo cho người dùng biết.
+    if (c.remoteKnowledgeDeletes) {
+      parts.push(el('div', { class: 'card soft small', id: 'cloud-remote-deletes', role: 'status' }, el('p', { text: `${c.remoteKnowledgeDeletes.count} mục kiến thức đã được xoá trên máy này vì bạn đã xoá chúng ở thiết bị khác (gần nhất ${fmtAgo(c.remoteKnowledgeDeletes.at)}).` }), el('button', { class: 'btn small', text: 'Đã hiểu', onclick: () => cloudCall({ type: M.CLOUD_DISMISS_NOTICE, kind: 'remote_knowledge_deletes' }) })));
+    }
     if (a.deviceRevoked) parts.push(el('p', { class: 'small warn-text', text: 'Thiết bị này đã bị thu hồi quyền đồng bộ. Dữ liệu trên máy vẫn được giữ nguyên. Đăng xuất rồi đăng nhập lại để đăng ký thiết bị mới.' }));
     parts.push(
       el('dl', { class: 'kv' },
@@ -1166,7 +1170,7 @@
       const delBtn = el('button', { class: 'btn danger small', id: 'kdel-run', text: 'Xoá các mục khớp', onclick: async () => {
         const f = filter();
         if (scope.value === 'server') {
-          const ans = prompt(`Xoá trên MÁY CHỦ mọi mục kiến thức khớp (${describe(f)}).\nDữ liệu trên máy này KHÔNG bị xoá; thiết bị khác sẽ được hỏi trước khi xoá bản của chúng.\nGõ XOA KIEN THUC để xác nhận:`);
+          const ans = prompt(`Xoá trên MÁY CHỦ mọi mục kiến thức khớp (${describe(f)}).\nDữ liệu trên máy này KHÔNG bị xoá; thiết bị khác đang bật đồng bộ kiến thức sẽ tự xoá bản của chúng ở lần đồng bộ tới.\nGõ XOA KIEN THUC để xác nhận:`);
           if (ans !== 'XOA KIEN THUC') return toast('Đã huỷ');
           const r = await send({ type: M.CLOUD_DELETE_SERVER_KNOWLEDGE, filter: f, confirm: 'DELETE_KNOWLEDGE_SELECTION' });
           if (!r.ok) return toast(KERR[r.error] || r.message || 'Không xoá được', 4500);
@@ -1178,7 +1182,7 @@
         if (!pv.ok) return toast(KERR[pv.error] || pv.message || 'Không xoá được', 4500);
         if (!pv.preview.count) return toast('Không có mục nào khớp');
         const where = knowledgeSync
-          ? 'Đồng bộ kiến thức đang BẬT: các mục này cũng sẽ bị xoá trên máy chủ ở lần đồng bộ tới; thiết bị khác sẽ được hỏi trước khi xoá bản của chúng.'
+          ? 'Đồng bộ kiến thức đang BẬT: các mục này cũng sẽ bị xoá trên máy chủ ở lần đồng bộ tới, và thiết bị khác đang bật đồng bộ kiến thức sẽ tự xoá bản của chúng.'
           : 'Chỉ xoá trên máy này; dữ liệu trên máy chủ (nếu có) không bị ảnh hưởng.';
         if (!confirm(`Xoá ${pv.preview.count} mục kiến thức (kèm ${pv.preview.reviews} lượt ôn) trên máy này — ${describe(f)}.\n${where}\nKhông hoàn tác được (trừ khi bạn có bản xuất JSON).`)) return toast('Đã huỷ');
         const r = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: f });

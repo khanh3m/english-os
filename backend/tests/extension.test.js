@@ -339,7 +339,7 @@ test('EXT9 (WP4) ôn ĐỒNG THỜI cùng một mục trên hai máy (ngoại tu
   assert.equal((await B.db.get('knowledge', knowledgeId)).note, 'ghi chú của B', 'không ghi đè bản trên máy');
 });
 
-test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức BẬT → máy chủ xoá (bia mộ) → B nhận bia mộ, xoá cục bộ kèm nhật ký ôn; không hồi sinh; xoá khi TẮT đồng bộ không lan truyền', async () => {
+test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức BẬT → máy chủ xoá (bia mộ) → B nhận bia mộ, TỰ xoá cục bộ kèm nhật ký ôn (PO 2026-12-20); không hồi sinh; xoá khi TẮT đồng bộ không lan truyền', async () => {
   const email = `ext-${uuid()}@example.test`;
   const A = extension();
   await signIn(A, email);
@@ -368,10 +368,10 @@ test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức 
 
   const rb = await B.cloud.run('b2');
   assert.equal(rb.state, 'ok');
-  const cs = await B.cloud.conflicts();
-  assert.deepEqual(cs.map((c) => [c.key, c.reason]), [[k1, 'deleted_on_server']], 'B nhận bia mộ (hỏi trước khi xoá trên máy)');
-  await B.cloud.resolveConflict(cs[0].id, 'delete_local');
-  assert.equal(await B.db.get('knowledge', k1), undefined);
+  // C-12 (PO 2026-12-20): B nhận bia mộ → TỰ XOÁ theo (không thẻ hỏi), được thông báo.
+  assert.deepEqual(await B.cloud.conflicts(), [], 'không có thẻ hỏi');
+  assert.equal(await B.db.get('knowledge', k1), undefined, 'B tự xoá theo');
+  assert.equal((await B.cloud.status()).remoteKnowledgeDeletes.count, 1);
   assert.equal((await B.db.getAllByIndex('reviewLog', 'byKnowledge', k1)).length, 0, 'bia mộ thắng: nhật ký ôn trên B cũng xoá');
   for (const x of [A, B]) {
     assert.equal((await x.cloud.run('again')).state, 'ok');
@@ -389,7 +389,7 @@ test('EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức 
   assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k2}?clientSchema=1.3.0`)).status, 200, 'k2 vẫn trên máy chủ');
 });
 
-test('EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete-records; xoá trên máy chủ theo loại → máy còn bản cục bộ nhận thẻ hỏi; báo phiên bản + thông báo nâng cấp', async () => {
+test('EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete-records; xoá trên máy chủ theo loại → máy ra lệnh giữ bản cục bộ, không thẻ hỏi; báo phiên bản + thông báo nâng cấp', async () => {
   const getRec = () => superDb(async (c) => (await c.query(`select value from eos.db_meta where key = 'extension_recommended_version'`)).rows[0].value);
   const setRec = (v) => superDb((c) => c.query(`update eos.db_meta set value = $1 where key = 'extension_recommended_version'`, [v]));
   const before = await getRec();
@@ -427,14 +427,13 @@ test('EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete
     const pr = await superDb(async (c) => (await c.query(`select count(*)::int n from eos.privacy_requests p join eos.devices d on d.user_id = p.user_id where d.device_id = $1 and p.request_type = 'delete_selected'`, [deviceId])).rows[0].n);
     assert.equal(pr, 1, 'một lệnh xoá chọn lọc (không 11 lệnh)');
 
-    // Xoá trên máy chủ theo loại (không xoá trên máy) → lượt kéo sau: thẻ "đã xoá trên máy chủ", không tự xoá.
+    // Xoá trên máy chủ theo loại (không xoá trên máy) → lượt kéo sau: máy ra lệnh GIỮ bản trên máy, không thẻ hỏi (C-12, PO 2026-12-20).
     const del = await A.cloud.deleteServerKnowledge({ types: ['idiom'] }, 'DELETE_KNOWLEDGE_SELECTION');
     assert.equal(del.deleted, 1);
     assert.ok(await A.db.get('knowledge', idiom), 'dữ liệu trên máy giữ nguyên');
     assert.equal((await A.cloud.run('a3')).state, 'ok');
-    const cs = await A.cloud.conflicts();
-    assert.deepEqual(cs.map((c) => [c.key, c.reason]), [[idiom, 'deleted_on_server']]);
-    assert.ok(await A.db.get('knowledge', idiom), 'chưa xoá khi người dùng chưa chọn');
+    assert.deepEqual(await A.cloud.conflicts(), [], 'người dùng đã chọn giữ trên máy → không hỏi lại');
+    assert.ok(await A.db.get('knowledge', idiom), 'dữ liệu trên máy ra lệnh vẫn giữ (đúng hộp xác nhận)');
     assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${keep}?clientSchema=1.3.0`)).status, 200, 'mục khác không bị đụng');
 
     // Máy chủ khuyến nghị bản mới hơn → chỉ thông báo, đồng bộ vẫn chạy.

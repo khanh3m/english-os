@@ -55,8 +55,8 @@ Chưa có tổ hợp nào được kiểm thử trên Supabase dev; việc đó 
 
 ## 4. Thứ tự triển khai bắt buộc
 
-1. **DB 0.3.0 (G1).** An toàn với client 0.3.1 và backend 0.1 (C2). Có thể dừng ở bước này vô thời hạn.
-2. **Backend 0.2 (WP4, G-riêng).** Gọi bản 4 tham số, có route reviewLog, kiểm `db_version` (đã cài đặt ở WP4, chỉ local). Nên áp 0013 (DB 0.3.2) **cùng** G1 hoặc trước khi deploy 0.2 để có kéo nhật ký ôn và xoá theo bộ lọc; 0.2 trên DB 0.3.0/0.3.1 vẫn an toàn (C8).
+1. **DB 0.3.x (G1 = 0011 + 0012 + 0013 → 0.3.2, theo quyết định PO Q2 2026-12-20).** An toàn với client 0.3.1 và backend 0.1 (C2, C4). Có thể dừng ở bước này vô thời hạn; dừng giữa chừng ở 0.3.0/0.3.1 cũng an toàn.
+2. **Backend 0.2 (WP4, G-riêng).** Gọi bản 4 tham số, có route reviewLog, kiểm `db_version` (đã cài đặt ở WP4, chỉ local). PO đã chọn áp 0013 (DB 0.3.2) **cùng** G1, nên khi deploy 0.2 đã có kéo nhật ký ôn và xoá theo bộ lọc; nếu G1 dừng ở 0.3.0/0.3.1 thì 0.2 vẫn an toàn (C8).
 3. **Extension 0.4.0.** Chỉ phát hành sau backend 0.2. Nếu phát hành sớm thì vẫn an toàn (C3/C4: không mất dữ liệu), nhưng kiến thức không đồng bộ giữa các máy.
 
 Không được đảo thứ tự 1 ↔ 2 (C7).

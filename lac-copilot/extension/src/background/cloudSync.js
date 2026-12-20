@@ -214,6 +214,7 @@
         };
         out.lastRun = a.lastRun || null;
         out.notice = a.notice || null;
+        out.remoteKnowledgeDeletes = a.remoteKnowledgeDeletes && a.remoteKnowledgeDeletes.count ? { count: a.remoteKnowledgeDeletes.count, at: a.remoteKnowledgeDeletes.at || null } : null;
         out.conflicts = (await this.db.getAllByIndex('conflicts', 'byAccount', s.userId)).length;
         out.pending = await this.pendingCounts(s.userId, a);
       }
@@ -1120,11 +1121,20 @@
           const key = String(t.entityKey);
           await this._esPut(userId, type, [{ key, patch: { serverDeleted: true } }]);
           const local = await this.db.get(P.STORE_FOR[type], key);
-          // Bia mộ → KHÔNG tự xoá trên máy: hỏi người dùng (xoá trên máy này / giữ chỉ trên máy).
-          if (local) {
-            await this._addConflict(userId, type, key, 'deleted_on_server', { deletedAt: t.deletedAt || null });
-            n++;
+          if (!local) continue;
+          // C-12 (PO quyết định 2026-12-20): bia mộ KNOWLEDGE → thiết bị nhận TỰ XOÁ theo (bia mộ thắng, kể cả sửa chưa gửi).
+          // Ngoại lệ (vẫn hỏi): đồng bộ kiến thức đang tắt trên máy này, hoặc người dùng đã chọn giữ mục CHỈ trên máy (localOnly —
+          // gồm mục do chính máy này "xoá chỉ trên máy chủ"). Ghi chú / câu ôn (Phase 5) vẫn hỏi như trước.
+          if (type === 'knowledge') {
+            const how = await this._autoDeleteKnowledge(userId, key);
+            if (how === 'kept') continue; // người dùng đã chọn giữ chỉ trên máy → không hỏi lại
+            if (how === 'deleted') {
+              n++;
+              continue;
+            }
           }
+          await this._addConflict(userId, type, key, 'deleted_on_server', { deletedAt: t.deletedAt || null });
+          n++;
         }
         cursor = Number.isFinite(Number(r.nextCursor)) ? Number(r.nextCursor) : cursor;
         await this.store.updateAccount(userId, (x) => ({ ...x, tombstoneCursor: cursor }));
@@ -1132,6 +1142,31 @@
         a = await this._account(userId);
       }
       return { count: n, complete };
+    }
+
+    /**
+     * C-12: xoá mục knowledge trên máy theo bia mộ từ máy chủ. KHÔNG ghi event KNOWLEDGE_DELETED (không sinh lệnh xoá máy chủ ngược lại).
+     * Trả 'deleted' | 'kept' (mục giữ chỉ trên máy — localOnly — hoặc đã không còn) | null (đồng bộ kiến thức tắt → người gọi tạo thẻ hỏi như cũ).
+     */
+    async _autoDeleteKnowledge(userId, key) {
+      const a = (await this._account(userId)) || {};
+      const es = await this.db.get('entitySync', this._esId(userId, 'knowledge', key));
+      if (es && es.localOnly) return 'kept';
+      if (!(a.consent && a.consent.knowledge)) return null;
+      const done = await this.exclusive(async () => {
+        if (!(await this.db.get('knowledge', key))) return false;
+        const ops = [{ store: 'knowledge', type: 'delete', key }, { store: 'conflicts', type: 'delete', key: this._esId(userId, 'knowledge', key) }];
+        for (const e of await this.db.getAllByIndex('reviewLog', 'byKnowledge', key)) ops.push({ store: 'reviewLog', type: 'delete', key: e.reviewId });
+        await this.db.write(ops);
+        return true;
+      });
+      if (!done) return 'kept'; // đã biến mất trong lúc chờ khoá → không còn gì để xoá hay hỏi
+      const at = this.now();
+      await this.store.updateAccount(userId, (x) => {
+        const prev = x.remoteKnowledgeDeletes || { count: 0 };
+        return { ...x, remoteKnowledgeDeletes: { count: (prev.count || 0) + 1, at } };
+      });
+      return 'deleted';
     }
 
     // ================================================================ xung đột
@@ -1255,7 +1290,7 @@
      * Máy chủ để bia mộ; thiết bị khác (và máy này, nếu còn bản cục bộ) nhận thẻ xung đột "đã xoá trên máy chủ" để người dùng quyết định.
      */
     async deleteServerKnowledge(filter, confirm) {
-      await this._requireSession();
+      const s0 = await this._requireSession();
       if (confirm !== 'DELETE_KNOWLEDGE_SELECTION') throw Object.assign(new Error('confirm'), { code: 'invalid_request' });
       const f = filter || {};
       const iso = (v) => {
@@ -1273,8 +1308,29 @@
       if (!body.types && !body.from && !body.to) throw fail('filter_required');
       if (body.from && body.to && Date.parse(body.from) >= Date.parse(body.to)) throw fail('invalid_range');
       const r = await this.api.request('POST', '/v1/privacy/delete-knowledge', body);
+      // C-12: "Dữ liệu trên máy này KHÔNG bị xoá" → đánh dấu bản trên máy khớp bộ lọc là CHỈ-TRÊN-MÁY, để bia mộ sắp kéo về không
+      // tự xoá chúng (thiết bị khác thì tự xoá theo). Cùng điều kiện lọc với máy chủ: loại + createdAt trong [from, to).
+      await this._keepLocalAfterServerDelete(s0.userId, body);
       this.onChange();
       return r;
+    }
+
+    async _keepLocalAfterServerDelete(userId, body) {
+      const from = body.from ? Date.parse(body.from) : null;
+      const to = body.to ? Date.parse(body.to) : null;
+      await this.exclusive(async () => {
+        const ops = [];
+        for (const k of await this.db.getAll('knowledge')) {
+          if (body.types && !body.types.includes(k.type)) continue;
+          if (from != null && !(k.createdAt >= from)) continue;
+          if (to != null && !(k.createdAt < to)) continue;
+          const id = this._esId(userId, 'knowledge', String(k.knowledgeId));
+          const es = await this.db.get('entitySync', id);
+          if (!es || es.revision == null) continue; // chưa từng lên máy chủ → không có gì bị xoá ở đó
+          ops.push({ store: 'entitySync', type: 'put', value: { ...es, serverDeleted: true, localOnly: true, localOnlyReason: 'kept_after_server_delete', localOnlyAt: this.now() } });
+        }
+        if (ops.length) await this.db.write(ops);
+      });
     }
 
     /**
@@ -1345,9 +1401,11 @@
       this.onChange();
     }
 
-    async dismissNotice() {
+    async dismissNotice(kind) {
       const s = await this._requireSession();
-      await this.store.updateAccount(s.userId, (a) => ({ ...a, notice: null }));
+      // C-12: thông báo "đã xoá theo thiết bị khác" được bỏ riêng, không đụng thông báo quan trọng khác (xoá toàn bộ / thu hồi thiết bị).
+      if (kind === 'remote_knowledge_deletes') await this.store.updateAccount(s.userId, (a) => ({ ...a, remoteKnowledgeDeletes: null }));
+      else await this.store.updateAccount(s.userId, (a) => ({ ...a, notice: null }));
       this.onChange();
     }
   }

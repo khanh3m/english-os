@@ -192,25 +192,80 @@ test('WP4-S1: deleteServerKnowledge — cần xác nhận, kiểm bộ lọc tr�
   assert.ok(S.entities.knowledge.has(ids.v1) && S.entities.knowledge.has(ids.g2) && S.entities.knowledge.has(ids.i1));
 });
 
-test('WP4-S2: sau xoá trên máy chủ, máy còn bản cục bộ nhận thẻ "đã xoá trên máy chủ" (hỏi trước khi xoá), không tự xoá, không gửi lại', async () => {
+test('WP4-S2 (C-12, PO 2026-12-20): "xoá chỉ trên máy chủ" — máy ra lệnh GIỮ bản trên máy (không hỏi, không gửi lại); thiết bị khác TỰ XOÁ theo kèm nhật ký ôn và được thông báo', async () => {
   const now = clock(T0);
   const server = new FakeEos();
-  const a = cloudEnv({ server, now, name: 'wp4s2' });
+  const a = cloudEnv({ server, now, name: 'wp4s2a' });
   await signIn(a, 'wp4s2@example.test');
   const ids = await seed(a);
   await a.cloud.run('push');
+  const b = cloudEnv({ server, now, name: 'wp4s2b' });
+  await signIn(b, 'wp4s2@example.test');
+  await b.cloud.run('pull');
+  assert.ok(await b.db.get('knowledge', ids.i1), 'B đã có bản của idiom');
+  // Lượt ôn trên B (đồng bộ nhật ký ôn giữa máy được kiểm ở backend thật — fake server không có route review-log).
+  await b.tracker.recordReview({ knowledgeId: ids.i1, grade: 'good' });
+  assert.equal((await b.db.getAllByIndex('reviewLog', 'byKnowledge', ids.i1)).length, 1);
+
   now.add(1000);
   await a.cloud.deleteServerKnowledge({ types: ['idiom'] }, 'DELETE_KNOWLEDGE_SELECTION');
   now.add(1000);
   await a.cloud.run('pull');
-  assert.ok(await a.db.get('knowledge', ids.i1), 'không tự xoá bản cục bộ');
-  const cf = await a.cloud.conflicts();
-  assert.ok(cf.some((c) => c.key === ids.i1 && c.type === 'knowledge' && c.reason === 'deleted_on_server'), JSON.stringify(cf.map((c) => [c.key, c.reason])));
+  assert.ok(await a.db.get('knowledge', ids.i1), 'máy ra lệnh: dữ liệu trên máy KHÔNG bị xoá (đúng hộp xác nhận)');
+  assert.deepEqual((await a.cloud.conflicts()).map((c) => c.key), [], 'không hỏi lại: người dùng đã chọn giữ trên máy');
+  assert.equal((await a.cloud.status()).remoteKnowledgeDeletes, null);
   // Sửa bản cục bộ cũng không làm máy chủ "hồi sinh" mục.
   now.add(1000);
   await a.tracker.saveKnowledge({ knowledgeId: ids.i1, type: 'idiom', fields: { term: 'break the ice', meaning: 'làm quen' } });
   await a.cloud.run('push');
   assert.ok(!server.user(a.uid).entities.knowledge.has(ids.i1));
+
+  // Thiết bị khác: tự xoá theo (bia mộ thắng), kèm nhật ký ôn; không có thẻ hỏi; được thông báo; mục khác không bị đụng.
+  await b.cloud.run('pull');
+  assert.equal(await b.db.get('knowledge', ids.i1), undefined, 'B tự xoá theo');
+  assert.equal((await b.db.getAllByIndex('reviewLog', 'byKnowledge', ids.i1)).length, 0, 'nhật ký ôn của mục cũng xoá');
+  assert.ok(await b.db.get('knowledge', ids.v1), 'mục khác giữ nguyên');
+  assert.deepEqual(await b.cloud.conflicts(), []);
+  const st = await b.cloud.status();
+  assert.equal(st.remoteKnowledgeDeletes.count, 1);
+  // Không sinh event KNOWLEDGE_DELETED trên B → không có lệnh xoá máy chủ ngược lại.
+  assert.equal((await b.db.getAll('events')).filter((e) => e.eventType === 'KNOWLEDGE_DELETED').length, 0);
+  const before = server.requests('/v1/entities/knowledge/').length + server.requests('/v1/privacy/delete-records').length;
+  await b.cloud.run('again');
+  assert.equal(server.requests('/v1/entities/knowledge/').length + server.requests('/v1/privacy/delete-records').length, before);
+  // Bỏ thông báo riêng, không đụng thông báo khác.
+  await b.cloud.dismissNotice('remote_knowledge_deletes');
+  assert.equal((await b.cloud.status()).remoteKnowledgeDeletes, null);
+});
+
+test('WP4-S3 (C-12): đồng bộ kiến thức đã TẮT (đồng ý theo tài khoản) → không kéo bia mộ, không tự xoá; bật lại thì xoá theo', async () => {
+  const now = clock(T0);
+  const server = new FakeEos();
+  const a = cloudEnv({ server, now, name: 'wp4s3a' });
+  await signIn(a, 'wp4s3@example.test');
+  await a.cloud.setConsent('activity', true);
+  const ids = await seed(a);
+  await a.cloud.run('push');
+  const b = cloudEnv({ server, now, name: 'wp4s3b' });
+  await signIn(b, 'wp4s3@example.test');
+  await b.cloud.setConsent('activity', true);
+  await b.cloud.run('pull');
+  assert.ok(await b.db.get('knowledge', ids.v2));
+  now.add(60000);
+  await a.tracker.deleteKnowledge(ids.v2);
+  const ra = await a.cloud.run('manual');
+  assert.equal(ra.serverDeletes && ra.serverDeletes.deleted, 1, 'A lan truyền xoá lên máy chủ');
+  await b.cloud.setConsent('knowledge', false);
+  const tomb = server.requests('/v1/sync/tombstones').length;
+  now.add(60000);
+  await b.cloud.run('manual');
+  assert.equal(server.requests('/v1/sync/tombstones').length, tomb, 'không kéo bia mộ khi đồng bộ kiến thức tắt');
+  assert.ok(await b.db.get('knowledge', ids.v2), 'không tự xoá');
+  assert.deepEqual(await b.cloud.conflicts(), []);
+  await b.cloud.setConsent('knowledge', true);
+  now.add(60000);
+  await b.cloud.run('manual');
+  assert.equal(await b.db.get('knowledge', ids.v2), undefined, 'bật lại → nhận bia mộ, xoá theo');
 });
 
 // =========================================================================== CSV

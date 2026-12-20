@@ -481,7 +481,7 @@ importScripts(
           await cloud.clearExport();
           return { ok: true };
         case M.CLOUD_DISMISS_NOTICE:
-          await cloud.dismissNotice();
+          await cloud.dismissNotice(msg.kind === 'remote_knowledge_deletes' ? msg.kind : undefined);
           return { ok: true };
         // ── WP4 (Track B): xoá kiến thức trên máy chủ theo bộ lọc (không xoá dữ liệu cục bộ).
         case M.CLOUD_DELETE_SERVER_KNOWLEDGE:

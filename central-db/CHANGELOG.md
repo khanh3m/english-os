@@ -16,6 +16,8 @@ tích hợp; 0001–0012 không đổi). Không thêm bảng/cột; chỉ thêm 
   `g1-restore-rehearsal.mjs` `LATEST_DB_VERSION` = 0.3.2; `g1_restore_rehearsal.test.js` đọc `EOS_DOCKER_CONTAINER` (DB test riêng Track B).
 - Test: `100_wp4_knowledge_sync.test.sql` (34) → **391 pgTAP + 78 Node** (chạy thật trên container `eosdb-wp4`, 2026-12-20).
   Kỳ vọng số migration / phiên bản trong 010, M1, R3, PROBE-A/H, OPS4 cập nhật sang 13/0.3.2 (không nới: vẫn từ chối 13+0.3.1, 14/0.3.3).
+- **Quyết định PO Q2 (2026-12-20): gộp 0013 vào G1** → G1 = 0011 + 0012 + 0013 (một phiên, một PAT; kế hoạch
+  `docs/phase6/WP1_G1_MIGRATION_PLAN.md`). Chưa chạy gì trên remote; G1 vẫn chờ nghiệm thu + PO duyệt + PAT ngắn hạn.
 
 ## 0.3.1 — 2026-12-19 (Phase 6B WP1.2, chỉ cục bộ — CHƯA áp lên Supabase; G1 = 0011 + 0012, chờ PO duyệt)
 
