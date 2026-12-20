@@ -153,3 +153,7 @@ dùng một lần với **dữ liệu tổng hợp**.
 |---|---|---|---|---|
 | 2026-12-20 | C-01…C-11 | Chốt lần đầu | — | Chốt |
 | 2026-12-20 | C-12 (mới), C-04, C-06 | Ghi rõ: xoá một mục hiện chỉ cục bộ; lan bia mộ là việc của WP4 qua `KNOWLEDGE_DELETED`. Thêm mã `merge_stale` | A (phát hiện khi viết MRG7) | Chốt; B nhận việc |
+| 2026-12-20 | C-05 | Bổ sung (không phá vỡ): `PATCH /v1/devices/{deviceId}` (`touch_device` của 0011) để thiết bị báo phiên bản sau nâng cấp; `reviewLogSync` = DB ≥ 0.3.2 (không luôn `true`); kiểm `db_version` theo request, đệm 60 s (Edge Function không có pha khởi động có danh tính); backend 0.2 cần DB ≥ 0.3.0, route 0013 cần 0.3.2 → 503 `db_version_unsupported` | B (WP4) | Đã cài đặt local; A không cần đổi gì |
+| 2026-12-20 | C-09 | Thêm `CLOUD_DELETE_SERVER_KNOWLEDGE` (không gian `CLOUD_*` của B) cho xoá trên máy chủ theo bộ lọc | B | Đã cài đặt local |
+| 2026-12-20 | C-12 | Thiết bị khác nhận bia mộ qua thẻ xung đột `deleted_on_server` (người dùng chọn xoá bản cục bộ) — không tự xoá. Lệnh xoá > 10 mục gộp thành một `delete-records` (hạn mức `privacy` 5/giờ). Câu hỏi PO: có cho tự xoá khi bản cục bộ không có sửa đổi chưa đồng bộ? (`WP4_REPORT.md` Q1) | B | Chờ PO |
+| 2026-12-20 | Sở hữu file | Side panel: thẻ WP4 là hàm lồng trong `renderData()`, đặt **cuối** tab Dữ liệu (không đổi thứ tự thẻ có sẵn; test cũ chọn `button.btn.danger` đầu tiên). Unit `cloudSync.test.js` "xoá trên máy không bị kéo về lại" đổi kỳ vọng theo C-12 (máy chủ cũng xoá) — có chủ ý, không nới assertion | B | Ghi nhận; A lưu ý khi tích hợp |
