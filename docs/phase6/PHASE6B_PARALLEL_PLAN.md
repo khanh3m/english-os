@@ -108,8 +108,9 @@ WP1 Report, WP1 Compatibility Matrix, Finding Registry (`git show 4015272:docs/i
 - Track A **không** viết migration. Nếu WP2/WP3 thấy cần thay đổi DB → yêu cầu phối hợp (§6); Track B đưa vào 0013 hoặc migration sau.
 - Nếu nghiệm thu WP1.2 cần migration sửa lỗi, migration đó thuộc nhánh WP1.2 và lấy timestamp **trước** `20261221000100`
   (dành `20261220xxxxxx`). Track B đổi tên 0013 nếu cần để giữ thứ tự, trước khi tích hợp.
-- Không sửa 0011 (`ed5c1294…5bff`) và 0012 (`13f3154c…a18f`). Không áp migration nào lên remote. G1 hiện là 0011 + 0012; nếu PO muốn
-  gộp 0013 vào G1 thì cập nhật `WP1_G1_MIGRATION_PLAN.md` ở bước tích hợp và xin duyệt riêng.
+- Không sửa 0011 (`ed5c1294…5bff`) và 0012 (`13f3154c…a18f`). Không áp migration nào lên remote. PO đã chọn **gộp 0013 vào G1**
+  (2026-12-20): `WP1_G1_MIGRATION_PLAN.md` cập nhật trên nhánh `feature/phase6b-wp4` (`146ace0`) thành 0011 + 0012 + 0013. G1 vẫn cần
+  nghiệm thu + PO duyệt rõ ràng + PAT ngắn hạn; không track nào chạy remote.
 
 ---
 
@@ -155,5 +156,7 @@ dùng một lần với **dữ liệu tổng hợp**.
 | 2026-12-20 | C-12 (mới), C-04, C-06 | Ghi rõ: xoá một mục hiện chỉ cục bộ; lan bia mộ là việc của WP4 qua `KNOWLEDGE_DELETED`. Thêm mã `merge_stale` | A (phát hiện khi viết MRG7) | Chốt; B nhận việc |
 | 2026-12-20 | C-05 | Bổ sung (không phá vỡ): `PATCH /v1/devices/{deviceId}` (`touch_device` của 0011) để thiết bị báo phiên bản sau nâng cấp; `reviewLogSync` = DB ≥ 0.3.2 (không luôn `true`); kiểm `db_version` theo request, đệm 60 s (Edge Function không có pha khởi động có danh tính); backend 0.2 cần DB ≥ 0.3.0, route 0013 cần 0.3.2 → 503 `db_version_unsupported` | B (WP4) | Đã cài đặt local; A không cần đổi gì |
 | 2026-12-20 | C-09 | Thêm `CLOUD_DELETE_SERVER_KNOWLEDGE` (không gian `CLOUD_*` của B) cho xoá trên máy chủ theo bộ lọc | B | Đã cài đặt local |
-| 2026-12-20 | C-12 | Thiết bị khác nhận bia mộ qua thẻ xung đột `deleted_on_server` (người dùng chọn xoá bản cục bộ) — không tự xoá. Lệnh xoá > 10 mục gộp thành một `delete-records` (hạn mức `privacy` 5/giờ). Câu hỏi PO: có cho tự xoá khi bản cục bộ không có sửa đổi chưa đồng bộ? (`WP4_REPORT.md` Q1) | B | Chờ PO |
+| 2026-12-20 | C-12 | Thiết bị khác nhận bia mộ qua thẻ xung đột `deleted_on_server` (người dùng chọn xoá bản cục bộ) — không tự xoá. Lệnh xoá > 10 mục gộp thành một `delete-records` (hạn mức `privacy` 5/giờ). Câu hỏi PO: có cho tự xoá khi bản cục bộ không có sửa đổi chưa đồng bộ? (`WP4_REPORT.md` Q1) | B | Đã quyết — xem dòng PO bên dưới |
 | 2026-12-20 | Sở hữu file | Side panel: thẻ WP4 là hàm lồng trong `renderData()`, đặt **cuối** tab Dữ liệu (không đổi thứ tự thẻ có sẵn; test cũ chọn `button.btn.danger` đầu tiên). Unit `cloudSync.test.js` "xoá trên máy không bị kéo về lại" đổi kỳ vọng theo C-12 (máy chủ cũng xoá) — có chủ ý, không nới assertion | B | Ghi nhận; A lưu ý khi tích hợp |
+| 2026-12-20 | C-12 | **Quyết định PO Q1 "Tự xoá theo"**: thiết bị khác đang bật đồng bộ kiến thức nhận bia mộ `knowledge` → tự xoá bản cục bộ (kèm thẻ xung đột và nhật ký ôn của mục), không ghi `KNOWLEDGE_DELETED` nên không có lệnh xoá ngược; hiện thông báo đếm số mục + "Đã hiểu". Giữ bản khi mục `localOnly` (gồm máy vừa ra lệnh "Chỉ trên máy chủ") hoặc consent kiến thức tắt. Ghi chú/câu cần ôn vẫn dùng thẻ hỏi. Câu chữ xoá của WP3 ("cũng sẽ bị xoá trên máy chủ và ở các thiết bị khác khi chúng đồng bộ") đã khớp | PO | Đã cài đặt local ở B (`146ace0`); A không cần đổi mã |
+| 2026-12-20 | Phát hành / G1 | **Quyết định PO Q2 "Gộp vào G1"**: G1 = 0011 + 0012 + 0013 (DB 0.3.2) trong một phiên, một PAT. Kế hoạch cập nhật trên nhánh B; công cụ remote đã hỗ trợ 13/0.3.2. Không chạy remote | PO | Kế hoạch đã cập nhật; G1 chờ nghiệm thu + duyệt |
