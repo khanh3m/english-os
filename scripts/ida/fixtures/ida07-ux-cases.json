@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "audit": "IDA-07",
+    "synthetic": true,
+    "warning": "100% synthetic UI/UX, XSS, localStorage, SRS parity, and architecture consistency test cases"
+  },
+  "xssInputs": {
+    "title": "<img src=x onerror=\"window.__P6_XSS=1\">'\" onclick=\"window.__P6_XSS=2\"",
+    "meaning": "<script>window.__P6_XSS=3</script><b>bold</b>",
+    "senseKey": "n. <svg onload=\"window.__P6_XSS=4\">",
+    "tag": "tag\" onmouseover=\"window.__P6_XSS=5"
+  },
+  "normParitySamples": [
+    { "type": "vocabulary", "title": "To the address..." },
+    { "type": "vocabulary", "title": "a   book!!!" },
+    { "type": "phrasalVerb", "title": "to put off" },
+    { "type": "idiom", "title": "tell someone about something" },
+    { "type": "collocation", "title": "rely on somebody’s advice — well" },
+    { "type": "grammar", "title": "ĐỊA CHỈ   nâng cao…" }
+  ]
+}
