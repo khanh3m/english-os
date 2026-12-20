@@ -32,17 +32,19 @@ Ghi chú về môi trường:
 
 ## 2. Test mới
 
-Mỗi test mới được viết **trước khi sửa** và chạy trên mã baseline để xác nhận nó tái hiện lỗi.
+Mỗi test mới được chạy trên mã baseline `f64d572` để xác nhận nó tái hiện lỗi. Khi test gọi hàm hoặc export **chưa có** trên baseline, file test không nạp được — đó **không** phải bằng chứng tái hiện hành vi. Với những test đó, WP1.2 chạy một **biến thể chỉ dùng API cũ** (lưu ở `wp1_2-evidence/baseline-variants/`) hoặc dựa vào probe IDA tương ứng. Bảng dưới ghi rõ từng trường hợp.
 
-| File | Số test | FAIL trên `f64d572` | Bằng chứng "trước" |
+| File | Số test | Kết quả trên `f64d572` | Bằng chứng "trước" |
 |---|---|---|---|
-| `lac-copilot/tests/unit/wp1_2D1.test.js` | 26 | 26/26 | `wp12_D1_before.txt` |
-| `lac-copilot/tests/unit/wp1_2D3.test.js` | 5 | 5/5 (D3-3 tái hiện "hồi sinh") | `wp12_D3_before_ext.txt` |
-| `central-db/supabase/tests/090_wp1_2.test.sql` | 35 | Bản gốc dừng ở hàm chưa tồn tại. Biến thể chỉ dùng API cũ: 8 FAIL (kết quả 116.67% được nhận, view đếm test_data, timestamp `t`/`z`) | `wp12_D2_before_pgtap*.txt` |
-| `central-db/tests/node/wp1_2_multidevice.test.js` | 9 | MD1 (`constraint:learning_sessions_pkey`), MD4 (chỉ đổi thẻ bị coi unchanged), MD8 (vượt giới hạn 6 lần) | `wp12_D2_before_md.txt` |
-| `central-db/tests/node/wp1_2_perf_env.test.js` | 5 | PE5 (literal image), PE1–PE4 (hàm chưa có) | — |
-| `backend/tests/wp1_2.test.js` | 6 | W12-1…W12-6 | — |
-| `backend/tests/wp1_2_ops.test.js` | 6 | OPS1, OPS3 (`wp12_D4_before_tls.txt`), OPS4, OPS5, OPS6 | `wp12_D4_before_tls.txt` |
+| `lac-copilot/tests/unit/wp1_2D1.test.js` | 26 | 26/26 FAIL, **đều do hành vi**: `InvalidStateError` (IDA-02-002), mất lỗi/thiết lập khi ghi đồng thời, email Unicode không bị che, `RangeError: Invalid time value`, `__proto__` lọt, đọc không chờ `bootReady`, event không mang `testData`, `saveManualResult` không từ chối, mất thời gian học khi đồng hồ lùi, selector không hợp lệ, rò `SYNTH_CSRF_SECRET_1`… | `wp12_D1_before.txt` |
+| `lac-copilot/tests/unit/wp1_2D3.test.js` | 5 | 5/5 FAIL. D3-3, D3-4, D3-5 **do hành vi** (D3-3 tái hiện "hồi sinh"). D3-1, D3-2 FAIL vì hàm `resyncCutoff` chưa có | `wp12_D3_before_ext.txt` |
+| `central-db/supabase/tests/090_wp1_2.test.sql` | 35 | Bản gốc dừng ở hàm chưa tồn tại (`result_summary_bounds_error`). Biến thể chỉ dùng API cũ: **8 FAIL** ở S1–S3 (timestamp `t`/`z` bị từ chối, thiếu giây/múi giờ được nhận, kết quả 116.67% được nhận, view đếm phiên test_data), rồi **dừng ở S4** (truy vấn view cũ lỗi `more than one row returned`) — **S4, S5 không chạy được trên DB cũ**. Bằng chứng trước cho S4/S5 là probe P04-05, P04-06, P05-01 (đều FAIL trên baseline) | `wp12_D2_before_pgtap*.txt`, `wp12_before_ida04*.txt`, `wp12_before_ida05*.txt` |
+| `central-db/tests/node/wp1_2_multidevice.test.js` | 9 | MD1 (`constraint:learning_sessions_pkey`), MD4 (chỉ đổi thẻ bị coi unchanged), MD8 (vượt giới hạn 6 lần) FAIL do hành vi | `wp12_D2_before_md.txt` |
+| `central-db/tests/node/wp1_2_perf_env.test.js` | 5 | Không nạp được — file mới `scripts/perf-env.mjs` chưa có. Bằng chứng trước của CODEX-QA-04 là P04-07 (perf.mjs cứng tên image) FAIL | `wp12_review_before_PE.txt`, `wp12_before_ida04*.txt` |
+| `backend/tests/wp1_2.test.js` | 6 | Bản gốc không nạp được (thiếu export `clientIp`). Biến thể baseline (bỏ W12-4 — unit của hàm mới): **5/5 FAIL do hành vi** — W12-1 thử lại trả 500; W12-2 đếm 2/2/3 thay vì 1/1/1; W12-3 8/8 request lọt; W12-5 trả 400; W12-6 thiếu `serverTime` | `wp12_review_before_backend_variant.txt` |
+| `backend/tests/wp1_2_ops.test.js` | 6 | Bản gốc không nạp được (thiếu export `DB_STATES`). Biến thể baseline: OPS1, OPS2, OPS3, OPS6 chạy **nguyên văn** → FAIL (sslmode trùng được nhận; `SSLMODE=` chữ hoa không bị xoá; `?host=` được nhận; favicon 404). OPS4, OPS5 thay bằng bản kiểm tương đương trên API cũ → FAIL (cứng `0.2.0/10`; `COMMIT` không bị chặn) | `wp12_review_before_backend_variant.txt`, `wp12_D4_before_tls.txt` |
+
+Các biến thể baseline được chạy lại khi rà soát tài liệu (2026-12-20) trên stack dựng từ chính mã `f64d572` (11 migration). Sau đó stack được dựng lại từ mã hiện tại và chạy: W12 + OPS **12/12 PASS** (`wp12_review_after_backend_W12_OPS.txt`), backend đầy đủ **67/67 PASS** (`wp12_review_backend_full.tail.txt`).
 
 Các test MD2, MD3, MD5, MD6, MD7, MD9 PASS ngay trên DB cũ. Đây là test **bảo vệ** cho các kịch bản đa thiết bị bắt buộc (xem `WP1_2_MULTI_DEVICE_SYNC_REPORT.md`), không phải test tái hiện lỗi.
 
@@ -105,7 +107,7 @@ Harness **không đổi điều kiện PASS/FAIL** của probe. Nó chỉ sửa 
 | ida04 P04-03 | Commit/rollback **ngay khi từng lời gọi** `register_device` trả về | Probe gốc chờ mọi lời gọi xong rồi mới commit. Với khoá hàng `for update` đúng, lời gọi thứ 2 chờ lời gọi thứ 1 commit → deadlock phía client. Đã chạy bản gốc và xác nhận nó treo; tiến trình được dừng và backend bị terminate |
 | ida06 P06-03 | Bắt exception `EOS_TX_CONTROL` | `buildMigrationRequest` nay ném lỗi khi gặp `BEGIN` / `COMMIT` top-level |
 
-Trên `f64d572`, harness ida04 cho **6/8 FAIL** (`wp12_before_ida04_harness.txt`). Riêng P04-03 không tái hiện được trong lần chạy đó vì kết quả phụ thuộc thời điểm. MD8 là bằng chứng tái hiện tất định cho cùng lỗi: vượt giới hạn 6 lần.
+Trên `f64d572`, **probe gốc** ida04 tái hiện P04-03: 8/8 lần đăng ký đồng thời đều lọt, tổng 27 thiết bị (`wp12_before_ida04-central-db-probes.txt`). Harness ida04 trên `f64d572` cho 6/8 FAIL (`wp12_before_ida04_harness.txt`); riêng P04-03 không tái hiện trong lần chạy harness đó vì kết quả phụ thuộc thời điểm. MD8 là bằng chứng tái hiện tất định cho cùng lỗi (vượt giới hạn 6 lần).
 
 ## 5. Các tiêu chí khác
 

@@ -17,7 +17,7 @@
 | `WP1_2_TEST_REPORT.md` | 831 test, probe, thay đổi test |
 | `WP1_2_MULTI_DEVICE_SYNC_REPORT.md` | 7 kịch bản bắt buộc, EOS10 |
 | `WP1_2_SECURITY_PRIVACY_REPORT.md` | TLS, XFF, xoá tài khoản, testData |
-| `WP1_2_TECHNICAL_DEBT.md` | 10 hạng mục trì hoãn |
+| `WP1_2_TECHNICAL_DEBT.md` | 12 hạng mục trì hoãn / nợ kỹ thuật (TD-01…TD-12) |
 | `WP1_G1_MIGRATION_PLAN.md` | Cập nhật cho G1 = 0011 + 0012 |
 | `wp1_2-evidence/` | Log trước/sau |
 
@@ -39,7 +39,7 @@
    - Toàn bộ `IDA-01…06_REPORT.md` (nguyên nhân gốc và bằng chứng tái hiện của từng finding).
    - `IDA_WAVE1_SUMMARY.md`, `IDA_WAVE2_SUMMARY.md`, `FINDING_REGISTRY.md`.
    - Các probe trong `scripts/ida/`.
-   - Báo cáo WP1 của Antigravity (`490b515`).
+   - Báo cáo WP1 của Antigravity (`490b515`, `WP1_ANTIGRAVITY_QA_REPORT.md`). Ở checkpoint WP1.2, phần này dựa vào lần đọc đầy đủ trong WP1.1 (F-01…F-10 đã FIXED_VERIFIED). Khi rà soát tài liệu (2026-12-20) đã **đọc lại toàn văn**: không có finding nào ngoài F-01…F-10; các nợ kỹ thuật T1–T12 của WP1 vẫn mở và được ghi lại ở `WP1_2_TECHNICAL_DEBT.md` TD-12.
    - Báo cáo Codex QA (`lac-copilot/docs/qa/FINDINGS.md`).
    - `WP1_1_REMEDIATION_REPORT.md`, `WP1_G1_MIGRATION_PLAN.md`.
 5. **Phân loại** (chi tiết ở ma trận §1):
@@ -133,12 +133,13 @@ Extension không xoá dữ liệu local. Dữ liệu mới hợp lệ vẫn đư
 
 So với checkpoint (739) là +92 test mới. Không test nào bị xoá, skip hay nới. Riêng `resultMatching` có **đổi đặc tả có chủ đích**, kiểm nhiều assertion hơn (xem TEST_REPORT §3).
 
-**Mỗi finding đã sửa có test tái hiện FAIL trên `f64d572` và PASS trên `c2f11f9`:**
-- D1: 26/26 FAIL → PASS;
-- D3: 5/5 FAIL → PASS;
+**Mỗi finding đã sửa có bằng chứng FAIL trên `f64d572` và PASS trên `c2f11f9`** (chi tiết từng finding: ma trận §2; cách tái hiện: TEST_REPORT §2):
+- D1: 26/26 FAIL do hành vi → PASS;
+- D3: D3-3/4/5 FAIL do hành vi (D3-3 tái hiện "hồi sinh"); D3-1/2 FAIL vì hàm mới chưa có → PASS;
 - MD1, MD4, MD8: FAIL → PASS;
-- 090: 8 FAIL → PASS;
-- OPS1, OPS3–OPS6 và W12-*: FAIL → PASS.
+- 090: 8 FAIL ở S1–S3 → PASS. S4/S5 không chạy được trên DB cũ; bằng chứng trước là probe P04-05, P04-06, P05-01;
+- W12 và OPS: file gốc không nạp được trên baseline (thiếu export mới), nên dùng **biến thể chỉ dùng API cũ**: 11/11 FAIL do hành vi → bản gốc 12/12 PASS trên mã hiện tại;
+- PE1–PE5: file mới; bằng chứng trước của CODEX-QA-04 là probe P04-07.
 
 **Probe Wave 1 + 2: 11/44 → 41/44.** Ba FAIL còn lại:
 - P01-01, P02-01: ghi nhận lịch sử;

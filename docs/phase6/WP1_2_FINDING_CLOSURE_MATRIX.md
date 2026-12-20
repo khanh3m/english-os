@@ -15,7 +15,7 @@ Nguồn finding: `docs/ida/FINDING_REGISTRY.md` tại `4015272` (32 finding IDA 
 
 | Trạng thái | Ý nghĩa |
 |---|---|
-| FIXED_VERIFIED | Đã sửa mã. Có test tái hiện chạy **FAIL trên `f64d572`** và **PASS trên `c2f11f9`**. Probe IDA tương ứng PASS. |
+| FIXED_VERIFIED | Đã sửa mã. Có bằng chứng **FAIL trên `f64d572`** và **PASS trên `c2f11f9`**, theo một trong ba cách: (1) chính test mới; (2) **biến thể chỉ dùng API cũ** của test đó, khi test gọi hàm/export chưa có trên baseline (`wp1_2-evidence/baseline-variants/`); (3) probe IDA tương ứng. Cột "Test trước → sau" ghi rõ cách nào. Probe IDA tương ứng PASS sau sửa. |
 | DEFERRED | Chưa đóng. Lý do, rủi ro, phương án giảm thiểu, WP chịu trách nhiệm và tiêu chí nghiệm thu ghi trong `WP1_2_TECHNICAL_DEBT.md`. |
 | HISTORICAL_FIXED | Đã sửa ở commit trước WP1.2. Probe chỉ còn ghi nhận lịch sử. |
 | MERGED_DUPLICATE | Trùng nguyên nhân gốc với finding khác và được đóng theo finding đó. |
@@ -75,8 +75,8 @@ Kết quả probe trước khi sửa:
 | IDA-03-002 | HIGH | Kết quả nhập tay có `testId=null`; `resultId` lớn chặn nhận diện bài nộp thật | FIXED_VERIFIED | D1 | D1 ×2: FAIL → PASS (+ đổi đặc tả `resultMatching`, xem TEST_REPORT §3) | P03-02 PASS (harness) | ext |
 | IDA-04-001 | HIGH | Hai thiết bị cùng chèn bản ghi mới → `23505`, `retryable:false` | FIXED_VERIFIED | D2 | MD1: FAIL (`constraint:learning_sessions_pkey`) → PASS; harness P04-01 FAIL → PASS | P04-01 PASS | G1 |
 | IDA-04-002 | HIGH | `apply_snapshot` bỏ qua cập nhật chỉ đổi thẻ hoặc chỉ đổi khoảng thời gian | FIXED_VERIFIED | D2 | MD4: FAIL (coi là unchanged) → PASS; MD5 | P04-02 PASS | G1 |
-| IDA-05-001 | HIGH | Thử lại xoá tài khoản bị `23503` (FK `privacy_requests`) sau khi bước DB đã xoá | FIXED_VERIFIED | D2 + D3 | S5 (pgTAP) + W12-1: FAIL → PASS | P05-01 PASS | G1 + deploy |
-| IDA-05-002 | HIGH | EOS10: thiết bị đồng hồ nhanh "hồi sinh" dữ liệu đã xoá trên máy chủ | FIXED_VERIFIED | D3 | D3-1…D3-5: FAIL → PASS (D3-3 tái hiện hồi sinh); W12-6 | P05-02 PASS | ext + deploy (serverTime) |
+| IDA-05-001 | HIGH | Thử lại xoá tài khoản bị `23503` (FK `privacy_requests`) sau khi bước DB đã xoá | FIXED_VERIFIED | D2 + D3 | W12-1 (biến thể baseline): FAIL — lần thử lại trả 500 → PASS; S5 (pgTAP) PASS sau sửa (không chạy được trên DB cũ, xem TEST_REPORT §2) | P05-01: FAIL (500) → PASS | G1 + deploy |
+| IDA-05-002 | HIGH | EOS10: thiết bị đồng hồ nhanh "hồi sinh" dữ liệu đã xoá trên máy chủ | FIXED_VERIFIED | D3 | D3-3, D3-4, D3-5: FAIL do hành vi (D3-3 tái hiện hồi sinh) → PASS; D3-1, D3-2 FAIL vì hàm `resyncCutoff` chưa có → PASS; W12-6 (biến thể baseline): FAIL — thiếu `serverTime` → PASS | P05-02 PASS | ext + deploy (serverTime) |
 | IDA-01-002 | MED | Regex route bắt buộc `/` cuối → `/practice`, `/start` bị nhận sai | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P01-02 PASS | ext |
 | IDA-01-003 | MED | `parsePercent` / `manualSummary` cho phép điểm âm hoặc > 100%; `.incorrect` bị coi là bỏ trống | FIXED_VERIFIED | D1 (+ DB ở IDA-04-004) | D1 ×2: FAIL → PASS | P01-06 PASS | ext |
 | IDA-02-003 | MED | `StorageService` đọc–sửa–ghi không khoá → mất 9/10 cập nhật | FIXED_VERIFIED | D1 | D1 ×2: FAIL → PASS | P02-03 PASS (10/10) | ext |
@@ -85,22 +85,22 @@ Kết quả probe trước khi sửa:
 | IDA-03-003 | MED | Đồng hồ lùi làm mất thời gian học và kéo lùi mốc tương tác | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P03-03 PASS | ext |
 | IDA-03-004 | MED | DST 25 giờ mất khung 23:00–23:59; phiên qua nửa đêm mâu thuẫn; `knowledgeCount` đếm testData | FIXED_VERIFIED | D1 | D1 ×2: FAIL → PASS | P03-04 PASS | ext |
 | IDA-03-005 | MED | Đóng tab / mở đề cùng tab bỏ qua phiên `SUBMIT_PENDING` | FIXED_VERIFIED | D1 | D1 ×2: FAIL → PASS | P03-05 PASS | ext |
-| IDA-04-003 | MED | `register_device` đồng thời vượt giới hạn 20 thiết bị (lên 27) | FIXED_VERIFIED (phần còn lại sau F-06) | D2 | MD8: FAIL (vượt 6 lần) → PASS (đúng 20, 7 lần bị từ chối) | P04-03 PASS (harness) | G1 |
+| IDA-04-003 | MED | `register_device` đồng thời vượt giới hạn 20 thiết bị (lên 27) | FIXED_VERIFIED (phần còn lại sau F-06) | D2 | MD8: FAIL (vượt 6 lần) → PASS (đúng 20, 7 lần bị từ chối) | P04-03: probe gốc FAIL trên `f64d572` (8/8 lần đăng ký lọt, 27 thiết bị) → harness PASS | G1 |
 | IDA-04-004 | MED | `result_summary_error` cho phép 150% / 999% → làm hỏng `v_practice_accuracy` | FIXED_VERIFIED | D2 | S2 (biến thể trên DB cũ: kết quả 116.67% được nhận) → PASS | P04-04 PASS | G1 |
-| IDA-04-005 | MED | Bản ghi con của phiên `test_data` lọt vào view; `v_knowledge_duplicates` gộp sai senseKey | FIXED_VERIFIED | D2 | S3, S4: FAIL → PASS | P04-05 PASS | G1 |
-| IDA-05-003 | MED | `/v1/analytics/overview` ghi `testDataExcluded:true` nhưng vẫn đếm dữ liệu thử nghiệm | FIXED_VERIFIED | D3 | W12-2: FAIL → PASS | P05-03 PASS | deploy |
-| IDA-05-004 | MED | Giả mạo phần bên trái `X-Forwarded-For` né được giới hạn theo IP | FIXED_VERIFIED (mã); topology thật → DEFERRED | D3 | W12-3, W12-4: FAIL → PASS | P05-04 PASS (0/20) | deploy + xác minh trên Supabase thật |
-| IDA-05-005 | MED | Tài khoản mới: manifest trả generation 0, trang xuất trả 400 | FIXED_VERIFIED | D3 | W12-5: FAIL → PASS | P05-05 PASS | deploy |
-| IDA-06-001 | MED | `sslmode` trùng lặp vượt kiểm tra fail-closed → kết nối không mã hoá | FIXED_VERIFIED, kèm đường vòng mới `?host=` | D4 | OPS1, OPS2, OPS3: FAIL → PASS (`wp12_D4_before_tls.txt`) | P06-01 PASS | deploy |
-| IDA-06-002 | MED | `remote-deploy` cứng 0.2.0/10 → chặn deploy sau G1 | FIXED_VERIFIED | D4 | OPS4: FAIL → PASS | P06-02 PASS | công cụ |
+| IDA-04-005 | MED | Bản ghi con của phiên `test_data` lọt vào view; `v_knowledge_duplicates` gộp sai senseKey | FIXED_VERIFIED | D2 | S3: FAIL → PASS (biến thể trên DB cũ); S4 (senseKey) không chạy được trên DB cũ (truy vấn lỗi) → bằng chứng trước là P04-05 | P04-05: FAIL → PASS | G1 |
+| IDA-05-003 | MED | `/v1/analytics/overview` ghi `testDataExcluded:true` nhưng vẫn đếm dữ liệu thử nghiệm | FIXED_VERIFIED | D3 | W12-2 (biến thể baseline): FAIL — đếm 2/2/3 thay vì 1/1/1 → PASS | P05-03: FAIL → PASS | deploy |
+| IDA-05-004 | MED | Giả mạo phần bên trái `X-Forwarded-For` né được giới hạn theo IP | FIXED_VERIFIED (mã); topology thật → DEFERRED | D3 | W12-3 (biến thể baseline): FAIL — 8/8 request lọt → PASS; W12-4 là unit của hàm mới `clientIp` | P05-04: FAIL (20/20) → PASS (0/20) | deploy + xác minh trên Supabase thật |
+| IDA-05-005 | MED | Tài khoản mới: manifest trả generation 0, trang xuất trả 400 | FIXED_VERIFIED | D3 | W12-5 (biến thể baseline): FAIL — 400 → PASS | P05-05: FAIL → PASS | deploy |
+| IDA-06-001 | MED | `sslmode` trùng lặp vượt kiểm tra fail-closed → kết nối không mã hoá | FIXED_VERIFIED, kèm đường vòng mới `?host=` | D4 | OPS1, OPS2, OPS3 (chạy nguyên văn trên mã cũ): FAIL → PASS (`wp12_D4_before_tls.txt`, `wp12_review_before_backend_variant.txt`) | P06-01 PASS | deploy |
+| IDA-06-002 | MED | `remote-deploy` cứng 0.2.0/10 → chặn deploy sau G1 | FIXED_VERIFIED | D4 | OPS4-baseline (kiểm mã nguồn cũ): FAIL — cứng `0.2.0/10` → OPS4 PASS | P06-02: FAIL → PASS | công cụ |
 | IDA-01-001 | LOW | `study4_dom_probe.js` chép `value` của csrf/ẩn | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P01-01 FAIL **chỉ do ghi nhận lịch sử** (`70e9cb8`); mã hiện tại `leaked=[]` | công cụ |
 | IDA-01-004 | LOW | `pane.id` không escape trong `querySelector` → `SyntaxError` | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P01-04 PASS | ext |
 | IDA-01-005 | LOW | `readTimeLimitMin` biến `""` / `null` thành 0 | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P01-05 PASS | ext |
 | IDA-01-006 | LOW | `/tests/analytics/` bỏ qua dấu hiệu lỗi / đăng xuất | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P01-03 PASS | ext |
 | IDA-02-006 | LOW | `deepMerge` không chặn `__proto__` / `constructor` / `prototype` | FIXED_VERIFIED | D1 | D1: FAIL → PASS | P02-06 PASS | ext |
 | IDA-02-007 | LOW | Đọc khi cold start bỏ qua `boot()` | FIXED_VERIFIED | D1 | D1: FAIL → PASS | không có probe riêng (IDA-02 xác nhận bằng đọc mã); P02-08 (khôi phục in-flight) PASS | ext |
-| IDA-04-006 | LOW | Xoá tài khoản còn để UUID trong `api_rate_counters` | FIXED_VERIFIED | D2 | S5: FAIL → PASS | P04-06 PASS | G1 |
-| IDA-06-003 | LOW | `buildMigrationRequest` không chặn `BEGIN` / `COMMIT` top-level | FIXED_VERIFIED | D4 | OPS5: FAIL → PASS | P06-03 PASS (harness) | công cụ |
+| IDA-04-006 | LOW | Xoá tài khoản còn để UUID trong `api_rate_counters` | FIXED_VERIFIED | D2 | S5 PASS sau sửa (không chạy được trên DB cũ) | P04-06: FAIL (còn UUID) → PASS | G1 |
+| IDA-06-003 | LOW | `buildMigrationRequest` không chặn `BEGIN` / `COMMIT` top-level | FIXED_VERIFIED | D4 | OPS5-baseline: FAIL — `buildMigrationRequest` không chặn `COMMIT` → OPS5 PASS | P06-03: FAIL → PASS (harness) | công cụ |
 | IDA-06-004 | LOW (Ops) | Việc 5B còn mở (C7 cron, C11 signup) cộng dồn rủi ro dung lượng Free Tier | **DEFERRED** — cần phê duyệt thao tác cloud | (kế hoạch O1–O5 trong G1 plan §6) | — | không có probe mã | cần phê duyệt cloud |
 | IDA-02-001 | HIGH (lịch sử) | Leo thang quyền content-script | HISTORICAL_FIXED (`9f3e55a`) | — | — | P02-01 FAIL **chỉ do ghi nhận lịch sử** v0.1.0/v0.1.1 | — |
 | IDA-03-006 | LOW | `reviewLog` mồ côi khi nhập | MERGED_DUPLICATE → WP1-F-04 | WP1.1 | — | P03-06 PASS | ext |
@@ -112,8 +112,8 @@ Kết quả probe trước khi sửa:
 | CODEX-QA-01 | HISTORICAL_FIXED (`143db49`) | — | P03-06 PASS |
 | CODEX-QA-02 | FIXED_VERIFIED: phần còn hở được đóng qua IDA-02-004 | D1 | D1 (scrub) + P02-04 PASS |
 | CODEX-QA-03 | FIXED_VERIFIED: `try_timestamptz` nhận RFC 3339 (`t` / `z` viết thường, thiếu giây bị từ chối như DATE_TIME của extension) | D2 | S1: FAIL → PASS; P04-07 PASS |
-| CODEX-QA-04 | FIXED_VERIFIED: `perf.mjs` không còn literal tên image; image xác minh bằng `system_identifier` | D2 | PE1–PE5; P04-07 PASS |
-| CODEX-QA-05 | FIXED_VERIFIED: `/favicon.ico` trả 204 | D4 | OPS6; P06-04 PASS |
+| CODEX-QA-04 | FIXED_VERIFIED: `perf.mjs` không còn literal tên image; image xác minh bằng `system_identifier` | D2 | P04-07: FAIL (literal image) → PASS; PE1–PE5 là test của file mới `perf-env.mjs` (không có trên baseline) |
+| CODEX-QA-05 | FIXED_VERIFIED: `/favicon.ico` trả 204 | D4 | OPS6: FAIL (404) → PASS; P06-04: FAIL → PASS |
 
 ## 4. Finding WP1 (Antigravity) — không sửa lại
 

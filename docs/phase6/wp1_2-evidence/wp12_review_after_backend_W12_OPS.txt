@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+ok 1 - W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+  ---
+  duration_ms: 548.840035
+  type: 'test'
+  ...
+# Subtest: W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+ok 2 - W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+  ---
+  duration_ms: 430.247831
+  type: 'test'
+  ...
+# Subtest: W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+ok 3 - W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+  ---
+  duration_ms: 20.843371
+  type: 'test'
+  ...
+# Subtest: W12-4 (IDA-05-004): clientIp — nguồn cấu hình rõ, hop thứ N từ bên phải, giá trị lạ → unknown; cấu hình sai bị từ chối
+ok 4 - W12-4 (IDA-05-004): clientIp — nguồn cấu hình rõ, hop thứ N từ bên phải, giá trị lạ → unknown; cấu hình sai bị từ chối
+  ---
+  duration_ms: 0.712486
+  type: 'test'
+  ...
+# Subtest: W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+ok 5 - W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+  ---
+  duration_ms: 232.422517
+  type: 'test'
+  ...
+# Subtest: W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+ok 6 - W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+  ---
+  duration_ms: 205.407879
+  type: 'test'
+  ...
+# Subtest: OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+ok 7 - OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+  ---
+  duration_ms: 2.086846
+  type: 'test'
+  ...
+# Subtest: OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+ok 8 - OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+  ---
+  duration_ms: 1.11206
+  type: 'test'
+  ...
+# Subtest: OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+ok 9 - OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+  ---
+  duration_ms: 1.260418
+  type: 'test'
+  ...
+# Subtest: OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1; trạng thái lạ bị chặn; khớp bảng của remote.mjs
+ok 10 - OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1; trạng thái lạ bị chặn; khớp bảng của remote.mjs
+  ---
+  duration_ms: 0.323846
+  type: 'test'
+  ...
+# Subtest: OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+ok 11 - OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+  ---
+  duration_ms: 15.04881
+  type: 'test'
+  ...
+# Subtest: OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+ok 12 - OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+  ---
+  duration_ms: 33.848566
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1737.514292

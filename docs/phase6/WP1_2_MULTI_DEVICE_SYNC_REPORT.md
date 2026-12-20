@@ -66,15 +66,15 @@ Bổ sung bằng probe IDA-04 (harness), 8/8 PASS:
 
 | Test | Nội dung | Trên `f64d572` | Sau sửa |
 |---|---|---|---|
-| D3-1 | Thiết bị nhanh / chậm | — | PASS |
-| D3-2 | Chế độ bảo thủ | — | PASS |
+| D3-1 | Thiết bị nhanh / chậm | FAIL (hàm chưa có) | PASS |
+| D3-2 | Chế độ bảo thủ | FAIL (hàm chưa có) | PASS |
 | D3-3 | Thiết bị nhanh 15 phút: event trước mốc không quay lại; event sau mốc vẫn gửi | **FAIL — tái hiện hồi sinh** | PASS |
-| D3-4 | Máy chủ cũ không có `serverTime` | — | PASS |
-| D3-5 | Kiến thức đã đồng bộ ở thế hệ cũ → `localOnly`, không gửi lại khi sửa | — | PASS |
-| W12-6 | `/v1/me` trả `serverTime` lệch < 5 s | — | PASS |
+| D3-4 | Máy chủ cũ không có `serverTime` | FAIL | PASS |
+| D3-5 | Kiến thức đã đồng bộ ở thế hệ cũ → `localOnly`, không gửi lại khi sửa | FAIL | PASS |
+| W12-6 | `/v1/me` trả `serverTime` lệch < 5 s | FAIL (biến thể baseline: không có `serverTime`) | PASS |
 | P05-02 (probe gốc) | — | FAIL | PASS |
 
-Cả 5 test D3 đều FAIL trên `f64d572`.
+Cả 5 test D3 đều FAIL trên `f64d572`: D3-3, D3-4, D3-5 do hành vi; D3-1, D3-2 vì hàm `resyncCutoff` chưa tồn tại. W12-6 FAIL trên mã cũ (biến thể chỉ dùng API cũ) vì `/v1/me` chưa trả `serverTime`.
 
 **Rủi ro còn lại.** Xem `WP1_2_TECHNICAL_DEBT.md` TD-03.
 

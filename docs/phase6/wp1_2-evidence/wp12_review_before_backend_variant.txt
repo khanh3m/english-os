@@ -1,0 +1,297 @@
+TAP version 13
+# Subtest: W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+not ok 1 - W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+  ---
+  duration_ms: 416.244514
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    thử lại phải hoàn tất (trước: 500 sqlstate 23503) — {"error":{"code":"internal_error","message":"Đã xảy ra lỗi máy chủ. Dữ liệu được giữ lại để thử lại sau.","retry":"backoff","requestId":"a2e81752-bb6f-43f0-8181-25015b6e7f91"}}
+    
+    500 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 500
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:29:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+not ok 2 - W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+  ---
+  duration_ms: 342.737147
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    chỉ đếm bản ghi thật (trước: 2 / 2 / 3)
+    + actual - expected
+    
+      {
+    +   knowledge: 2,
+    +   notes: 3,
+    +   reviewItems: 2
+    -   knowledge: 1,
+    -   notes: 1,
+    -   reviewItems: 1
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    knowledge: 1
+    reviewItems: 1
+    notes: 1
+  actual:
+    knowledge: 2
+    reviewItems: 2
+    notes: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:67:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+not ok 3 - W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+  ---
+  duration_ms: 10.933888
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    trước: 8/8 = 200 vì lấy phần tử ngoài cùng bên trái
+    + actual - expected
+    
+      [
+        200,
+        200,
+        200,
+        200,
+        200,
+    +   200,
+    +   200,
+    +   200
+    -   429,
+    -   429,
+    -   429
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 200
+    1: 200
+    2: 200
+    3: 200
+    4: 200
+    5: 429
+    6: 429
+    7: 429
+  actual:
+    0: 200
+    1: 200
+    2: 200
+    3: 200
+    4: 200
+    5: 200
+    6: 200
+    7: 200
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:79:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+not ok 4 - W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+  ---
+  duration_ms: 156.705954
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    trước: 400 field=generation reason=range — {"error":{"code":"invalid_request","message":"Yêu cầu không hợp lệ.","retry":"never","requestId":"8602e0bf-34e4-4267-a849-89f2cdc9668e","field":"generation","reason":"range"}}
+    
+    400 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:91:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+not ok 5 - W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+  ---
+  duration_ms: 147.593397
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:98:1'
+  failureType: 'testCodeFailure'
+  error: 'The "string" argument must be of type string. Received type undefined (undefined)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2.baseline.test.js:104:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+not ok 6 - OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+  ---
+  duration_ms: 0.909697
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:16:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: sslmode=verify-full&sslmode=disable'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:20:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+not ok 7 - OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+  ---
+  duration_ms: 0.815646
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    có CA: bỏ mọi tham số TLS, kể cả chữ hoa
+    + actual - expected
+    
+    + 'postgresql://eos_api:x@db.example.com:6543/postgres?SSLMODE=disable&Ssl=false&application_name=x'
+    - 'postgresql://eos_api:x@db.example.com:6543/postgres?application_name=x'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'postgresql://eos_api:x@db.example.com:6543/postgres?application_name=x'
+  actual: 'postgresql://eos_api:x@db.example.com:6543/postgres?SSLMODE=disable&Ssl=false&application_name=x'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:28:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+not ok 8 - OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+  ---
+  duration_ms: 0.249586
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:32:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: postgresql://eos_api:x@127.0.0.1:5432/postgres?host=db.example.com'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:37:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: OPS4-baseline (IDA-06-002): remote-deploy không được cứng điều kiện 0.2.0/10
+not ok 9 - OPS4-baseline (IDA-06-002): remote-deploy không được cứng điều kiện 0.2.0/10
+  ---
+  duration_ms: 0.162225
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:44:1'
+  failureType: 'testCodeFailure'
+  error: 'cứng 0.2.0/10 → chặn deploy sau G1'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:46:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: OPS5-baseline (IDA-06-003): buildMigrationRequest từ chối COMMIT top-level
+not ok 10 - OPS5-baseline (IDA-06-003): buildMigrationRequest từ chối COMMIT top-level
+  ---
+  duration_ms: 0.282701
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:48:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:49:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+not ok 11 - OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+  ---
+  duration_ms: 18.276992
+  type: 'test'
+  location: '<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    404 !== 204
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 204
+  actual: 404
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree f64d572>/backend/tests/wp1_2_ops.baseline.test.js:58:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 0
+# fail 11
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1255.715632

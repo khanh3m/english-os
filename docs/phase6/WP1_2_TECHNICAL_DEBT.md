@@ -23,6 +23,8 @@ Không hạng mục nào dưới đây được đóng chỉ bằng tài liệu.
 | TD-08 | Probe IDA gốc cần harness | (d) | Thấp | Nhóm IDA / Wave 3 |
 | TD-09 | Phiên bản backend vẫn 0.1.0 | (a) | Thấp | WP4 |
 | TD-10 | WP1-F-10 (ENV_ONLY) | — | Thấp | Không đổi so với WP1.1 |
+| TD-11 | Hiệu năng của khoá tuần tự hoá và so sánh dữ liệu con trong 0012 chưa được đo | (d) | Thấp (dev) / Trung bình (khi nhiều người dùng) | Trước WP5 (cùng T12 của WP1) |
+| TD-12 | Nợ kỹ thuật T1–T12 của WP1 vẫn mở (không thuộc phạm vi WP1.2) | (a) | Thấp–Trung bình | WP3 / WP4 / WP5 theo từng mục |
 
 ## Chi tiết từng hạng mục
 
@@ -139,6 +141,23 @@ Phạm vi: service worker restart, cold start, nhiều tab, nâng cấp extensio
 ### TD-10 — WP1-F-10
 
 Phân loại ENV_ONLY như WP1.1, không đổi.
+
+### TD-11 — Hiệu năng của 0012 chưa được đo
+
+- **Lý do (d).** 0012 thêm khoá advisory theo người dùng + loại thực thể cho **mọi** lô ảnh chụp, và so sánh thêm dữ liệu con (thẻ; instance + khoảng thời gian) trong `apply_snapshot`. WP1.2 chỉ kiểm tính đúng; chưa chạy `npm run bench` / `perf.mjs` để so trước–sau.
+- **Rủi ro.** Thấp trên dev (vài người dùng tổng hợp). Khi một người dùng có nhiều thiết bị cùng đẩy lô, các lô cùng loại thực thể của **cùng người dùng** sẽ chạy tuần tự (giữa các người dùng khác nhau không bị ảnh hưởng). So sánh dữ liệu con thêm truy vấn đọc thẻ / instance + khoảng thời gian đã lưu cho mỗi bản ghi kiến thức / phiên đã tồn tại trong lô.
+- **Giảm thiểu.** Khoá chỉ trong phạm vi một người dùng, giải phóng khi giao dịch kết thúc. Thứ tự khoá cố định nên không có deadlock giữa hai lô (MD1, MD8, P04-01/03 chạy đồng thời không treo).
+- **Tiêu chí nghiệm thu.** Chạy benchmark local trước/sau 0012 (lô 100–500 mục, 1 và 3 thiết bị đồng thời); ghi p50/p95 vào báo cáo hiệu năng; ngưỡng chấp nhận do PO đặt trước WP5.
+
+### TD-12 — Nợ kỹ thuật T1–T12 của WP1
+
+- **Lý do (a).** Đây là nợ đã ghi trong `WP1_REPORT.md` §4 và được Antigravity đánh giá độc lập (`490b515` §5). WP1.2 không làm thay đổi các mục này.
+- **Rủi ro.** Theo đánh giá của Antigravity, các mục cần chú ý nhất:
+  - T6 — JS đếm UTF-16 code units, SQL đếm code points (fail-closed ở client; cần thống nhất);
+  - T8 — khoá chuẩn hoá phụ thuộc collation/ICU khi đổi môi trường (đã rào bằng bước kiểm trong G1);
+  - T11 — chưa có E2E qua HTTP với gói 0.3.1 thật trên DB 0.3 (trước backend 0.2 / extension 0.4.0);
+  - T12 — chưa benchmark `knowledge_precheck` / `srs_replay` ở giới hạn 20k / 10k (trước WP5).
+- **Tiêu chí nghiệm thu.** Theo từng mục trong `WP1_REPORT.md` §4; T11 bắt buộc trước khi phát hành backend 0.2.
 
 ## Ghi chú về G1
 
