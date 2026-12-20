@@ -41,7 +41,7 @@ test.before(async () => {
     }
     snapshot = (await u.query(fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8'))).rows[0].g1_snapshot;
   } finally { await u.end(); }
-  const r = spawnSync('docker', ['exec', 'eosdb', 'pg_dump', '-U', 'postgres', '-d', SRC, '--data-only', '--schema=eos'], { maxBuffer: 1 << 28, encoding: 'utf8' });
+  const r = spawnSync('docker', ['exec', process.env.EOS_DOCKER_CONTAINER || 'eosdb', 'pg_dump', '-U', 'postgres', '-d', SRC, '--data-only', '--schema=eos'], { maxBuffer: 1 << 28, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   dumpFile = path.join(tmp, 'eos_data.sql');
   fs.writeFileSync(dumpFile, r.stdout);
