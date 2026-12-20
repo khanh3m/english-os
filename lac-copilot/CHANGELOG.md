@@ -2,6 +2,13 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### WP2/WP3 (Track A, nhánh `feature/phase6b-wp2-wp3`) — vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3
+- **WP2 — chặn trùng & gộp thủ công** (`docs/phase6/WP2_REPORT.md`): `KnowledgeModel.classifyDuplicates` (trùng mục / hỏi nghĩa /
+  nghĩa khác / khác loại / gần trùng), `mergePreview`, `defaultKeep`; `SessionTracker.checkKnowledgeDuplicates`, `previewKnowledgeMerge`,
+  `mergeKnowledge` (một giao dịch, `merge_stale`); thông điệp `KNOWLEDGE_CHECK_DUPLICATE` / `KNOWLEDGE_MERGE_PREVIEW` / `KNOWLEDGE_MERGE`;
+  tab Kho: ô "Từ loại / nghĩa này", hộp trùng/hỏi nghĩa, hộp gộp có xem trước. Không bao giờ tự gộp.
+- Test: `wp2Dedup` (24 unit), `wp2Knowledge` (2 E2E) → **279 unit + 27 DOM + 42 E2E = 348**.
+
 ### WP1.2 — Ổn định hoá sau kiểm toán độc lập (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3)
 - **IDA-02-002** `db.js` / `authStore.js`: đóng và mở lại kết nối sau `onversionchange` hoặc handle bị đóng bất ngờ (không còn `InvalidStateError` vĩnh viễn).
 - **IDA-02-003** `storageService.js` / `authStore.update`: khoá tuần tự cho đọc–sửa–ghi (10/10 cập nhật đồng thời được giữ).

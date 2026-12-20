@@ -335,6 +335,21 @@ importScripts(
         scheduleSync();
         return { ok: true, ...res };
       }
+      // ── WP2/WP3 (Track A): kiểm trùng (chỉ đọc), xem trước gộp (chỉ đọc), gộp thủ công (ghi, cần người dùng xác nhận ở UI).
+      case M.KNOWLEDGE_CHECK_DUPLICATE:
+      case M.KNOWLEDGE_MERGE_PREVIEW: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        if (msg.type === M.KNOWLEDGE_CHECK_DUPLICATE) return { ok: true, result: await tracker.checkKnowledgeDuplicates(msg.item || {}) };
+        return { ok: true, preview: await tracker.previewKnowledgeMerge(msg.data || {}) };
+      }
+      case M.KNOWLEDGE_MERGE: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        const res = await exclusive(() => tracker.mergeKnowledge(msg.data || {}));
+        broadcast(null);
+        scheduleSync();
+        return { ok: true, ...res };
+      }
       case M.LIST_KNOWLEDGE: {
         await bootReady;
         const items = await db.getAll('knowledge');

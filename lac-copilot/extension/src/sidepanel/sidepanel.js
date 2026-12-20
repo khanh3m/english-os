@@ -23,6 +23,7 @@
     kFilter: 'all',
     kQuery: '',
     kEditing: null,
+    kMerge: null, // WP2: { a, b, keepId } — hộp gộp thủ công
     noteDrafts: {},
     reviewOpen: {},
     lastRenderKey: null,
@@ -986,6 +987,10 @@
     lvl.addEventListener('input', setLvl);
     setLvl();
     const note = el('textarea', { placeholder: 'Ghi chú thêm', value: k.note || '' });
+    // WP2: senseKey phân biệt các nghĩa / từ loại của cùng một thuật ngữ (tuỳ chọn).
+    const sense = el('input', { type: 'text', id: 'k-sense', maxlength: String(C.KnowledgeLimits.senseKeyMax), value: k.senseKey || '', placeholder: 'vd. n. địa chỉ', 'aria-describedby': 'k-sense-hint' });
+    const dupBox = el('div', { id: 'k-dup', 'aria-live': 'polite' });
+    let senseConfirmed = false;
     const src = k.source && (k.source.questionNumber != null || k.source.testId) ? el('p', { class: 'muted small', text: `Nguồn: đề #${k.source.testId || '?'}${k.source.questionNumber != null ? ' · câu ' + k.source.questionNumber : ''}` }) : null;
     return el(
       'div',
@@ -994,18 +999,32 @@
       el('p', { class: 'muted small', text: 'Hãy viết bằng lời của bạn. LAC không sao chép lời giải, transcript hay đáp án của STUDY4.' }),
       el('label', { class: 'field' }, 'Loại', type),
       box,
+      el('label', { class: 'field' }, 'Từ loại / nghĩa này (tuỳ chọn)', sense, el('span', { class: 'muted small', id: 'k-sense-hint', text: 'Dùng khi một từ có nhiều nghĩa, ví dụ "address": n. địa chỉ / v. giải quyết.' })),
       el('label', { class: 'field' }, 'Mức độ nắm vững (chỉ để bạn tự theo dõi)', el('div', { class: 'row' }, lvl, lvlLabel)),
       note,
       src,
+      dupBox,
       el('div', { class: 'row', style: 'margin-top:6px' }, el('button', {
         class: 'btn primary',
+        id: 'k-save',
         text: 'Lưu',
         onclick: async () => {
           const fields = {};
           for (const [f, i] of Object.entries(inputs)) fields[f] = i.value;
-          const res = await send({ type: M.SAVE_KNOWLEDGE, item: { knowledgeId: k.knowledgeId, type: type.value, fields, masteryLevel: Number(lvl.value), note: note.value, errorCategory: k.errorCategory || null, source: k.source || null } });
+          const item = { knowledgeId: k.knowledgeId, type: type.value, fields, senseKey: sense.value, masteryLevel: Number(lvl.value), note: note.value, errorCategory: k.errorCategory || null, source: k.source || null };
+          // WP2 (contract C-03): kiểm trùng TRƯỚC khi lưu. Chỉ trùng mục bị chặn; cùng thuật ngữ chưa phân nghĩa → hỏi.
+          const chk = await send({ type: M.KNOWLEDGE_CHECK_DUPLICATE, item });
+          const d = chk.ok ? chk.result : null;
+          if (d && d.exact) return showExactDuplicate(dupBox, d.exact);
+          if (d && d.senseAmbiguous && !senseConfirmed) {
+            return showSenseQuestion(dupBox, d.otherSenses, () => {
+              senseConfirmed = true;
+              document.getElementById('k-save').click();
+            });
+          }
+          const res = await send({ type: M.SAVE_KNOWLEDGE, item });
           if (res.ok) {
-            toast('Đã lưu vào kho kiến thức');
+            toast(['Đã lưu vào kho kiến thức', d ? dupNotice(d) : ''].filter(Boolean).join(' · '));
             anim.react(MS.CELEBRATE);
             S.kEditing = null;
             await loadKnowledge();
@@ -1015,6 +1034,96 @@
         },
       }))
     );
+  }
+
+  // ------------------------------------------------------------------ WP2: trùng mục, hỏi nghĩa, gộp thủ công
+  const senseLabel = (x) => (x.senseKey ? `${x.title} (${x.senseKey})` : `${x.title} (chưa ghi nghĩa)`);
+  const findK = (id) => S.knowledge.find((x) => x.knowledgeId === id);
+  const itemLabel = (x) => (x.senseKey ? `${x.title} (${x.senseKey})` : x.title);
+  const fieldLabel = (type, f) => ((K_FIELDS[type] || []).find((x) => x[0] === f) || [f, f])[1];
+  function showExactDuplicate(box, ex) {
+    const full = findK(ex.knowledgeId);
+    box.replaceChildren(
+      el('div', { class: 'card warn', role: 'alert' },
+        el('p', { text: `Mục này đã có trong kho: “${senseLabel(ex)}”. LAC không lưu bản trùng.` }),
+        el('div', { class: 'row' }, el('button', { class: 'btn small primary', text: 'Mở để bổ sung', onclick: () => full && openKnowledgeForm({ ...full, masteryLevel: full.mastery && full.mastery.level }) })))
+    );
+  }
+  function showSenseQuestion(box, senses, onNewSense) {
+    box.replaceChildren(
+      el('div', { class: 'card soft', role: 'group', 'aria-label': 'Nghĩa mới hay cùng nghĩa' },
+        el('p', { text: `Bạn đã có: ${senses.map(senseLabel).join('; ')}. Đây là nghĩa mới hay cùng nghĩa?` }),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn small primary', id: 'k-new-sense', text: 'Lưu thành nghĩa mới', onclick: onNewSense }),
+          ...senses.slice(0, 3).map((x) => el('button', { class: 'btn small', text: `Cùng nghĩa: mở “${senseLabel(x)}”`, onclick: () => { const f = findK(x.knowledgeId); if (f) openKnowledgeForm({ ...f, masteryLevel: f.mastery && f.mastery.level }); } }))),
+        el('p', { class: 'muted small', text: 'Mẹo: điền ô "Từ loại / nghĩa này" để LAC phân biệt các nghĩa.' }))
+    );
+    const b = document.getElementById('k-new-sense');
+    if (b) b.focus();
+  }
+  function dupNotice(d) {
+    const out = [];
+    if (d.otherSenses.length) out.push(`đã có ${d.otherSenses.length} nghĩa khác của từ này`);
+    if (d.otherTypes.length) out.push(`“${d.otherTypes[0].title}” cũng có ở loại khác`);
+    if (d.near.length) out.push(`có thể liên quan: ${d.near.slice(0, 3).map((x) => x.title).join(', ')}`);
+    return out.join(' · ');
+  }
+  const MERGE_WARN = { fields_truncated: 'Quá 20 trường — một số trường của mục bị gộp không được giữ.', tags_truncated: 'Quá 10 thẻ — chỉ giữ 10 thẻ đầu.', note_truncated: 'Ghi chú gộp quá 3.000 ký tự — phần cuối bị cắt.' };
+  const MERGE_ERR = { merge_stale: 'Dữ liệu vừa thay đổi — hãy xem trước lại.', merge_type_mismatch: 'Chỉ gộp được hai mục cùng loại.', merge_not_found: 'Không tìm thấy mục.', merge_same_item: 'Hãy chọn hai mục khác nhau.' };
+  function mergeCard() {
+    const m = S.kMerge;
+    const a = findK(m.a);
+    if (!a) return null;
+    const KMm = LAC.KnowledgeModel;
+    const ak = KMm.normalizeKey(a.type, a.title);
+    // Ứng viên: cùng loại; ưu tiên cùng thuật ngữ / gần trùng.
+    const cands = S.knowledge
+      .filter((x) => x.type === a.type && x.knowledgeId !== a.knowledgeId)
+      .map((x) => { const xk = KMm.normalizeKey(x.type, x.title); return { x, score: xk === ak ? 0 : KMm.isNear(ak, xk) ? 1 : 2 }; })
+      .sort((p, q) => p.score - q.score || String(p.x.title).localeCompare(String(q.x.title)))
+      .slice(0, 50);
+    const pick = el('select', { id: 'k-merge-with', 'aria-label': 'Gộp với mục' }, el('option', { value: '', text: '— chọn mục —' }), cands.map(({ x, score }) => el('option', { value: x.knowledgeId, text: (score < 2 ? '★ ' : '') + itemLabel(x), selected: m.b === x.knowledgeId })));
+    const body = el('div', { id: 'k-merge-preview', 'aria-live': 'polite' });
+    const close = () => ((S.kMerge = null), render());
+    const doPreview = async () => {
+      const b = findK(pick.value);
+      if (!b) return body.replaceChildren(el('p', { class: 'muted small', text: 'Chọn một mục để xem trước.' }));
+      const keep = KMm.defaultKeep(a, b, (a.srs && a.srs.reviewCount) || 0, (b.srs && b.srs.reviewCount) || 0);
+      const keepId = m.keepId && [a.knowledgeId, b.knowledgeId].includes(m.keepId) ? m.keepId : keep.knowledgeId;
+      const dropId = keepId === a.knowledgeId ? b.knowledgeId : a.knowledgeId;
+      const r = await send({ type: M.KNOWLEDGE_MERGE_PREVIEW, data: { keepId, dropId } });
+      if (!r.ok) return body.replaceChildren(el('p', { class: 'small', text: MERGE_ERR[r.error] || 'Không xem trước được.' }));
+      const p = r.preview;
+      const keepRec = findK(keepId);
+      body.replaceChildren(
+        el('fieldset', { class: 'field' }, el('legend', { text: 'Giữ lại mục' }),
+          ...[keepId, dropId].map((id) => el('label', { class: 'row small' }, el('input', { type: 'radio', name: 'k-keep', value: id, checked: id === keepId, onchange: () => { S.kMerge.keepId = id; S.kMerge.b = pick.value; doPreview(); } }), itemLabel(findK(id))))),
+        el('div', { class: 'qitem' },
+          el('b', { text: itemLabel(p.record) }),
+          ...Object.entries(p.record.fields || {}).filter(([, v]) => v).map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: fieldLabel(p.record.type, f) + ': ' }), v)),
+          p.record.tags.length ? el('p', { class: 'small muted', text: 'Thẻ: ' + p.record.tags.join(', ') }) : null,
+          p.record.note ? el('p', { class: 'small muted', text: p.record.note }) : null),
+        el('p', { class: 'small', id: 'k-merge-scope', text: `“${p.dropped.title}” sẽ bị xoá sau khi gộp${p.droppedReviewCount ? ` và ${p.droppedReviewCount} lượt ôn của nó không được chuyển sang` : ''}. Nếu đang bật đồng bộ kiến thức, mục bị gộp cũng sẽ bị xoá ở các thiết bị khác và không tự khôi phục.` }),
+        ...p.warnings.map((w) => el('p', { class: 'small', role: 'note', text: MERGE_WARN[w] || w })),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn small primary', id: 'k-merge-confirm', text: 'Gộp', onclick: async () => {
+            const res = await send({ type: M.KNOWLEDGE_MERGE, data: { keepId, dropId, keepUpdatedAt: p.keepUpdatedAt, dropUpdatedAt: p.dropUpdatedAt } });
+            if (!res.ok) return toast(MERGE_ERR[res.error] || 'Không gộp được');
+            toast(`Đã gộp vào “${keepRec ? keepRec.title : ''}”`);
+            S.kMerge = null;
+            await loadKnowledge();
+            render();
+          } }),
+          el('button', { class: 'btn small', text: 'Huỷ', onclick: close }))
+      );
+    };
+    pick.addEventListener('change', () => { S.kMerge.b = pick.value; S.kMerge.keepId = null; doPreview(); });
+    if (m.b) setTimeout(doPreview, 0);
+    return el('div', { class: 'card', id: 'k-merge' },
+      el('div', { class: 'card-head' }, el('h2', { text: 'Gộp mục' }), el('button', { class: 'btn small', text: 'Đóng', onclick: close })),
+      el('p', { class: 'muted small', text: `Gộp “${itemLabel(a)}” với một mục cùng loại. LAC không bao giờ tự gộp — bạn xem trước rồi mới xác nhận.` }),
+      el('label', { class: 'field' }, 'Gộp với', pick),
+      body);
   }
 
   function renderKnowledge() {
@@ -1049,6 +1158,7 @@
     root.replaceChildren(
       ...[
           S.kEditing ? knowledgeForm() : null,
+          S.kMerge ? mergeCard() : null,
           el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), el('div', { class: 'kfilters' }, filter, search), q || S.kFilter !== 'all' ? el('p', { class: 'muted small', id: 'k-count', text: `Hiển thị ${items.length}/${S.knowledge.length} mục` }) : null),
           items.length
             ? el(
@@ -1058,12 +1168,12 @@
                   el(
                     'div',
                     { class: 'qitem' },
-                    el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
+                    el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), k.senseKey ? el('span', { class: 'muted small', text: `(${k.senseKey})` }) : null, el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
                     ...Object.entries(k.fields || {})
                       .filter(([, v]) => v)
                       .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: ((K_FIELDS[k.type] || []).find((x) => x[0] === f) || [f, f])[1] + ': ' }), v)),
                     k.note ? el('p', { class: 'muted small', text: k.note }) : null,
-                    el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', {
+                    el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', { class: 'btn small', text: 'Gộp…', 'aria-label': `Gộp “${k.title}” với mục khác`, onclick: () => { S.kMerge = { a: k.knowledgeId, b: null, keepId: null }; render(); } }), el('button', {
                       class: 'btn small danger',
                       text: 'Xoá',
                       onclick: async () => {

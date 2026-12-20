@@ -1305,6 +1305,65 @@
       });
     }
 
+    // ------------------------------------------------------------------ WP2: kiểm trùng + gộp thủ công (contract C-03/C-04)
+    /**
+     * Phân loại trùng cho mục sắp lưu (không ghi gì). `item` có cùng hình dạng như saveKnowledge (title có thể suy từ fields).
+     * Trả { exact, senseAmbiguous, otherSenses, otherTypes, near } — chỉ `exact` bị saveKnowledge chặn.
+     */
+    async checkKnowledgeDuplicates(item) {
+      if (!item || !KM.isType(item.type)) throw new TrackerError('invalid_knowledge_type');
+      const fields = {};
+      for (const [k, v] of Object.entries(item.fields || {})) fields[k] = String(v == null ? '' : v);
+      const title = SessionTracker.knowledgeTitle(item, fields);
+      const all = await this.db.getAll('knowledge');
+      return KM.classifyDuplicates({ type: item.type, title, senseKey: item.senseKey, knowledgeId: item.knowledgeId || null }, all);
+    }
+
+    async _mergePair(keepId, dropId) {
+      const keep = keepId ? await this.db.get('knowledge', keepId) : null;
+      const drop = dropId ? await this.db.get('knowledge', dropId) : null;
+      if (!keep || !drop) throw new TrackerError('merge_not_found');
+      let pv;
+      try {
+        pv = KM.mergePreview(keep, drop);
+      } catch (e) {
+        throw new TrackerError(e.code || 'merge_invalid');
+      }
+      const reviews = await this.db.getAllByIndex('reviewLog', 'byKnowledge', dropId);
+      return { keep, drop, pv, droppedReviews: reviews };
+    }
+
+    /** Xem trước gộp: bản ghi kết quả, cảnh báo, số lượt ôn của mục bị gộp sẽ KHÔNG chuyển sang (UI phải nói rõ). */
+    async previewKnowledgeMerge({ keepId, dropId } = {}) {
+      const { keep, drop, pv, droppedReviews } = await this._mergePair(keepId, dropId);
+      return { record: pv.record, warnings: pv.warnings, dropped: pv.dropped, droppedReviewCount: droppedReviews.length, keepUpdatedAt: keep.updatedAt, dropUpdatedAt: drop.updatedAt };
+    }
+
+    /**
+     * Gộp thủ công (người dùng đã xem bản xem trước và xác nhận). MỘT giao dịch IndexedDB:
+     *   KNOWLEDGE_SAVED (mục giữ lại, nội dung gộp) + KNOWLEDGE_DELETED (mục bị gộp, cùng nhật ký ôn của nó) — y như sửa + xoá thường,
+     *   nên đồng bộ tạo bia mộ cho mục bị gộp và không hồi sinh. `keepUpdatedAt`/`dropUpdatedAt` (từ bản xem trước) phải còn khớp,
+     *   nếu không → merge_stale (dữ liệu đã đổi sau khi xem trước). Không bao giờ được gọi tự động.
+     */
+    async mergeKnowledge({ keepId, dropId, keepUpdatedAt, dropUpdatedAt } = {}) {
+      const { keep, drop, pv, droppedReviews } = await this._mergePair(keepId, dropId);
+      if ((keepUpdatedAt != null && keepUpdatedAt !== keep.updatedAt) || (dropUpdatedAt != null && dropUpdatedAt !== drop.updatedAt)) throw new TrackerError('merge_stale');
+      const now = this.now();
+      const rec = KM.upgrade({ ...pv.record, updatedAt: now });
+      const errs = KM.validate(rec);
+      if (errs.length) throw new TrackerError(errs[0]);
+      const b = await this._begin();
+      const s = await this._personalSession(b);
+      const level = rec.mastery && Number.isFinite(rec.mastery.level) ? rec.mastery.level : 0;
+      this._append(b, s, { eventId: U.uuid(), eventType: ET.KNOWLEDGE_SAVED, ts: now, testId: s.testId, resultId: s.resultId || null, payload: { knowledgeId: rec.knowledgeId, type: rec.type, masteryLevel: level } }, 'sidepanel');
+      this._append(b, s, { eventId: U.uuid(), eventType: ET.KNOWLEDGE_DELETED, ts: now, testId: s.testId, resultId: s.resultId || null, payload: { knowledgeId: drop.knowledgeId } }, 'sidepanel');
+      b.extraOps.push({ store: 'knowledge', type: 'put', value: rec });
+      b.extraOps.push({ store: 'knowledge', type: 'delete', key: drop.knowledgeId });
+      for (const e of droppedReviews) b.extraOps.push({ store: 'reviewLog', type: 'delete', key: e.reviewId });
+      await this._commit(b);
+      return { knowledgeId: rec.knowledgeId, droppedId: drop.knowledgeId, droppedReviewCount: droppedReviews.length, warnings: pv.warnings };
+    }
+
     // ------------------------------------------------------------------ nhật ký ôn (schema 1.3.0)
     async _reviewCursor() {
       const m = await this.db.get('meta', 'reviewLog');
