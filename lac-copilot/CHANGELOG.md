@@ -8,6 +8,13 @@
   `mergeKnowledge` (một giao dịch, `merge_stale`); thông điệp `KNOWLEDGE_CHECK_DUPLICATE` / `KNOWLEDGE_MERGE_PREVIEW` / `KNOWLEDGE_MERGE`;
   tab Kho: ô "Từ loại / nghĩa này", hộp trùng/hỏi nghĩa, hộp gộp có xem trước. Không bao giờ tự gộp.
 - Test: `wp2Dedup` (24 unit), `wp2Knowledge` (2 E2E) → **279 unit + 27 DOM + 42 E2E = 348**.
+- **WP3 — Quick Capture, trang chi tiết, tìm & lọc** (`docs/phase6/WP3_REPORT.md`): `knowledgeSearch.js` (tìm bỏ dấu theo tiền tố,
+  lọc 9 nhóm / trạng thái / mức / nguồn / thẻ / đề / ngày, lọc nhanh, sắp xếp; 1.000 mục < 100 ms); nút "＋ Lưu nhanh" ở header (Enter = lưu,
+  đoán loại từ chữ gõ, "Ví dụ của bạn" → `context` own_sentence, gắn phiên); form đủ 10 loại và **giữ thẻ khi sửa** (trước đây bị mất);
+  trang chi tiết (các nghĩa khác, nguồn gốc, học tập, liên quan, Đánh dấu đã thuộc / Lưu trữ qua thông điệp mới `KNOWLEDGE_SET_STATUS`
+  → mục nhật ký `status_set`); xoá nêu phạm vi (C-12); `settings.hideAiFeatures` (C-08) "Ẩn mọi tính năng AI và gợi ý"; manifest
+  `commands["quick-capture"]` không `suggested_key`. DATA_SCHEMA không đổi.
+- Test WP3: `wp3Search` (5 unit), `wp3Router` (1 DOM), `wp3Knowledge` (6 E2E, gồm axe) → **284 unit + 28 DOM + 48 E2E = 360**.
 
 ### WP1.2 — Ổn định hoá sau kiểm toán độc lập (2026-12-19, vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3)
 - **IDA-02-002** `db.js` / `authStore.js`: đóng và mở lại kết nối sau `onversionchange` hoặc handle bị đóng bất ngờ (không còn `InvalidStateError` vĩnh viễn).

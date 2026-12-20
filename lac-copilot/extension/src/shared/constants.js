@@ -250,6 +250,7 @@
     KNOWLEDGE_CHECK_DUPLICATE: 'LAC_KNOWLEDGE_CHECK_DUPLICATE',
     KNOWLEDGE_MERGE_PREVIEW: 'LAC_KNOWLEDGE_MERGE_PREVIEW',
     KNOWLEDGE_MERGE: 'LAC_KNOWLEDGE_MERGE',
+    KNOWLEDGE_SET_STATUS: 'LAC_KNOWLEDGE_SET_STATUS', // WP3: Đánh dấu đã thuộc / Lưu trữ / Bỏ lưu trữ (mục nhật ký status_set)
     SAVE_MANUAL_RESULT: 'LAC_SAVE_MANUAL_RESULT',
     FLAG_TEST_DATA: 'LAC_FLAG_TEST_DATA',
     CONFIRM_RESULT_LINK: 'LAC_CONFIRM_RESULT_LINK',
@@ -286,6 +287,9 @@
     CLOUD_DISMISS_NOTICE: 'LAC_CLOUD_DISMISS_NOTICE',
   });
 
+  /** WP3 (Track A): khoá cờ trong chrome.storage.session — lệnh bàn phím "quick-capture" yêu cầu side panel mở "Lưu nhanh". */
+  const QUICK_CAPTURE_FLAG = 'lac.quickCaptureRequestedAt';
+
   const DEFAULT_SETTINGS = Object.freeze({
     schemaVersion: SCHEMA_VERSION,
     consentGiven: false, // theo dõi chỉ bắt đầu sau khi người dùng đồng ý ở Side Panel
@@ -311,6 +315,7 @@
       aiAssist: false, // chưa có trong v0.1, không thể bật
     },
     sync: { adapter: 'local-only' },
+    hideAiFeatures: false, // WP3 (contract C-08): ẩn đoán loại / gợi ý "có thể liên quan" trong kho
   });
 
   const Constants = {
@@ -343,6 +348,7 @@
     KNOWN_TEST_DATA_RESULT_IDS,
     Msg,
     DEFAULT_SETTINGS,
+    QUICK_CAPTURE_FLAG,
   };
 
   LAC.Constants = Constants;

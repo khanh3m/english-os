@@ -44,6 +44,11 @@
       "all_frames": false
     }
   ],
+  "commands": {
+    "quick-capture": {
+      "description": "Lưu nhanh vào kho kiến thức (tự gán phím tại chrome://extensions/shortcuts)"
+    }
+  },
   "side_panel": {
     "default_path": "src/sidepanel/sidepanel.html"
   },
