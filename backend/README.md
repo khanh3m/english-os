@@ -1,4 +1,4 @@
-# ENGLISH OS backend v0.1.0 — Supabase Edge Function `eos-api` (Phase 5)
+# ENGLISH OS backend v0.2.0 — Supabase Edge Function `eos-api` (Phase 5; Phase 6B WP4 = 0.2.0, chỉ local)
 
 **Trạng thái:** đã triển khai và kiểm thử **cục bộ**. **Chưa deploy** lên `english-os-dev` (chờ phê duyệt).
 

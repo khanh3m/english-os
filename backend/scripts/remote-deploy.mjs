@@ -11,6 +11,8 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { VERSION, MIN_DB_VERSION } from '../supabase/functions/_shared/eos/app.js';
+import { semverCmp } from '../supabase/functions/_shared/eos/validate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://api.supabase.com';
@@ -24,12 +26,20 @@ const PLACEHOLDER_TOKEN = 'sbp_' + '0'.repeat(40); // không phải token thật
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
 // IDA-06-002: trước đây ghi cứng 0.2.0 / 10 → chặn deploy ngay sau G1. Bảng này PHẢI khớp central-db/scripts/remote.mjs
-// EXPECTED_BY_MIGRATIONS (test backend/tests/wp1_2_ops.test.js kiểm). eos-api 0.1.0 chạy được với cả ba trạng thái (đã test
-// local với DB 12 migration); trạng thái lạ (13+, lệch phiên bản) → chặn.
+// EXPECTED_BY_MIGRATIONS (test backend/tests/wp1_2_ops.test.js kiểm). eos-api 0.1.0 chạy được với các trạng thái này (đã test
+// local với DB 12 migration); trạng thái lạ (14+, lệch phiên bản) → chặn. eos-api 0.2.0 thêm điều kiện dbStateOkForBackend.
 export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1', 13: '0.3.2' });
 export function dbStateOk(r) {
   return !!r && Object.prototype.hasOwnProperty.call(DB_STATES, r.n) && DB_STATES[r.n] === r.v;
 }
+// WP4: bản backend sắp deploy (VERSION, đọc từ mã nguồn) cần DB ≥ MIN_DB_VERSION — eos-api 0.2.0 trên DB 10/0.2.0 bị chặn
+// (thứ tự phát hành DB 0.3 → backend 0.2). DB 0.3.0/0.3.1 chạy được nhưng route của 0013 trả 503 → cảnh báo không chặn.
+export function dbStateOkForBackend(r) {
+  return dbStateOk(r) && semverCmp(r.v, MIN_DB_VERSION) >= 0;
+}
+export const FULL_DB_VERSION = '0.3.2';
+// /health của function đang chạy: chấp nhận các bản đã biết (0.1.0 đang chạy trên dev; 0.2.0 sau khi deploy bản này).
+export const KNOWN_BACKEND_VERSIONS = Object.freeze(['0.1.0', VERSION]);
 if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
 
 function die(msg) {
@@ -87,6 +97,9 @@ async function check() {
   add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0, 12/0.3.1 hoặc 13/0.3.2)', await attempt(async () => {
     const [r] = await ro(`select (select value from eos.db_meta where key = 'db_version') as v,
         (select count(*)::int from supabase_migrations.eos_migration_checksums) as n`);
+    out.push({ name: `DB đủ cho eos-api ${VERSION} (≥ ${MIN_DB_VERSION})`, blocking: true, ok: dbStateOkForBackend(r),
+      detail: `db_version=${r.v}` + (dbStateOkForBackend(r) && semverCmp(r.v, FULL_DB_VERSION) < 0
+        ? ` — chạy được, nhưng route cần ${FULL_DB_VERSION} (kéo nhật ký ôn, xoá kiến thức theo bộ lọc) sẽ trả 503 db_version_unsupported` : '') });
     return { ok: dbStateOk(r), detail: `db_version=${r.v} · checksum=${r.n}` };
   }));
 
@@ -127,7 +140,7 @@ async function smoke() {
   const results = [];
   const h = await fetch(`${FN_URL}/health`);
   const hb = await h.json().catch(() => ({}));
-  results.push(['GET /health → 200 ok, version 0.1.0', h.status === 200 && hb.status === 'ok' && hb.version === '0.1.0', `${h.status} ${JSON.stringify(hb).slice(0, 120)}`]);
+  results.push([`GET /health → 200 ok, version ∈ {${KNOWN_BACKEND_VERSIONS.join(', ')}}`, h.status === 200 && hb.status === 'ok' && KNOWN_BACKEND_VERSIONS.includes(hb.version), `${h.status} ${JSON.stringify(hb).slice(0, 120)}`]);
   const d = await fetch(`${FN_URL}/health?deep=1`);
   const db = await d.json().catch(() => ({}));
   results.push(['GET /health?deep=1 → database ok (eos_api qua pooler + TLS ghim CA)', d.status === 200 && db.database === 'ok', `${d.status} ${JSON.stringify(db).slice(0, 160)}`]);

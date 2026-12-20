@@ -4,14 +4,20 @@ import { ApiError, MESSAGES, toApiError } from './errors.js';
 import { bearerToken } from './auth.js';
 import { compileRoutes, ROUTES } from './routes.js';
 import { dbRateLimit, createIpLimiter, DEFAULT_LIMITS } from './ratelimit.js';
+import { semverCmp } from './validate.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
+// WP4 (C-05/C-10): backend 0.2.0 cần DB ≥ 0.3.0 (hàm 0011: pull/get theo clientSchema, ingest_review_log). Route dùng hàm của 0013
+// khai báo `minDb: '0.3.2'`. DB thấp hơn → 503 db_version_unsupported (client giữ dữ liệu, thử lại sau) — không bao giờ 500 mơ hồ.
+export const MIN_DB_VERSION = '0.3.0';
+const DB_VERSION_TTL_MS = 60_000;
 const REQ_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const DEFAULT_MAX_BODY = 16 * 1024;
 const ALLOW_HEADERS = 'authorization, content-type, x-request-id, apikey, x-client-info';
 const ALLOW_METHODS = 'GET, POST, PATCH, DELETE, OPTIONS';
 const PATH_PREFIXES = ['/functions/v1/eos-api', '/eos-api'];
 
+MESSAGES.db_version_unsupported = 'Máy chủ chưa được cập nhật cho chức năng này. Dữ liệu được giữ trên thiết bị để thử lại sau.';
 MESSAGES.account_deletion_incomplete = 'Dữ liệu học tập đã được xoá nhưng chưa xoá xong tài khoản đăng nhập. Hãy thử lại.';
 
 export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetch, log = defaultLog, ipLimiter } = {}) {
@@ -25,6 +31,18 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
     clientIp: resolveClientIpConfig(config),
   };
   const routes = compileRoutes(ROUTES);
+  // Phiên bản DB đọc trong giao dịch của người dùng (db_meta có policy SELECT cho authenticated), nhớ đệm theo isolate.
+  const dbVerTtl = config.dbVersionTtlMs == null ? DB_VERSION_TTL_MS : config.dbVersionTtlMs;
+  let dbVer = null;
+  let dbVerAt = 0;
+  async function dbVersionOf(q) {
+    if (dbVer == null || Date.now() - dbVerAt >= dbVerTtl) {
+      const r = await q(`select value from eos.db_meta where key = 'db_version'`);
+      dbVer = r.rows[0]?.value || '0.0.0';
+      dbVerAt = Date.now();
+    }
+    return dbVer;
+  }
   const ipHit = ipLimiter || createIpLimiter(config.ipLimit || {});
 
   async function handle(req) {
@@ -82,7 +100,13 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
       if (route.auth === false) {
         data = await route.handler(ctx);
       } else {
-        data = await db.withUser(claims, (q) => route.handler({ ...ctx, q }));
+        data = await db.withUser(claims, async (q) => {
+          const dbVersion = await dbVersionOf(q);
+          if (semverCmp(dbVersion, route.minDb || MIN_DB_VERSION) < 0) {
+            throw new ApiError(503, 'db_version_unsupported', { retry: 'backoff', headers: { 'Retry-After': '300' } });
+          }
+          return route.handler({ ...ctx, q, dbVersion });
+        });
         if (data === 'DELETE_ACCOUNT') data = await deleteAccount(claims);
       }
       status = route.status || 200;
@@ -96,7 +120,7 @@ export function createApp({ config = {}, db, verify, fetchImpl = globalThis.fetc
       const body = { error: { code: err.code, message: MESSAGES[err.code] || MESSAGES.internal_error, retry: err.retry, requestId } };
       if (err.field) body.error.field = err.field;
       if (err.code === 'invalid_request' && err.extra?.reason) body.error.reason = err.extra.reason;
-      if (err.code === 'rate_limited' || err.code === 'service_unavailable') body.error.retryAfterSeconds = Number(err.headers['Retry-After']) || undefined;
+      if (err.code === 'rate_limited' || err.code === 'service_unavailable' || err.code === 'db_version_unsupported') body.error.retryAfterSeconds = Number(err.headers['Retry-After']) || undefined;
       const headers = { ...cors, ...err.headers, 'X-Request-Id': requestId };
       if (status === 401) headers['WWW-Authenticate'] = 'Bearer';
       return json(status, body, headers);

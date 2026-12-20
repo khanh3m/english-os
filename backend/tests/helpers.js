@@ -21,6 +21,24 @@ export async function gateway(envOverride = {}, opts = {}) {
   return g;
 }
 
+// Ma trận tương thích (WP4, C5/C6): mã eos-api 0.1.0 NGUYÊN VẸN lấy từ git tại checkpoint WP1.2 (4c8db4c) — bản đang chạy trên dev.
+// Ghi vào backend/.local (gitignore) để import 'pg'/'jose' dùng node_modules của backend. Không sửa byte nào của mã cũ.
+export const LEGACY_010_REF = '4c8db4c79a6229ba5394326766abeb061dfe71d8';
+const EOS_FILES = ['app.js', 'auth.js', 'config.js', 'db.js', 'errors.js', 'ratelimit.js', 'routes.js', 'validate.js'];
+export async function legacyBuild010() {
+  const { execFileSync } = await import('node:child_process');
+  const { pathToFileURL } = await import('node:url');
+  const dir = path.join(ROOT, '.local', `legacy-${LEGACY_010_REF.slice(0, 7)}`, 'eos');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of EOS_FILES) {
+    const src = execFileSync('git', ['show', `${LEGACY_010_REF}:backend/supabase/functions/_shared/eos/${f}`], { cwd: ROOT, maxBuffer: 8 << 20 });
+    fs.writeFileSync(path.join(dir, f), src);
+  }
+  const app = await import(pathToFileURL(path.join(dir, 'app.js')).href);
+  if (app.VERSION !== '0.1.0') throw new Error(`legacy: mong đợi eos-api 0.1.0, thấy ${app.VERSION}`);
+  return (await import(pathToFileURL(path.join(dir, 'config.js')).href)).buildFromEnv;
+}
+
 export async function signIn(base, email = `u-${uuid()}@example.test`) {
   const since = Date.now();
   const h = { apikey: LOCAL_PUBLISHABLE_KEY, 'content-type': 'application/json' };

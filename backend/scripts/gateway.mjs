@@ -7,8 +7,9 @@ import { buildFromEnv } from '../supabase/functions/_shared/eos/config.js';
 
 export const LOCAL_PUBLISHABLE_KEY = 'sb_publishable_eos_local_only_not_a_secret';
 
-export async function startGateway({ env = process.env, port = 54321, host = '127.0.0.1', gotrue = 'http://127.0.0.1:9999', log = () => {}, apikey = LOCAL_PUBLISHABLE_KEY, fetchImpl } = {}) {
-  const { app, db } = buildFromEnv((k) => env[k], { log, fetchImpl });
+// build: thay buildFromEnv (test ma trận WP4 chạy mã eos-api 0.1.0 lấy từ git — tests/helpers.js legacyBuild010).
+export async function startGateway({ env = process.env, port = 54321, host = '127.0.0.1', gotrue = 'http://127.0.0.1:9999', log = () => {}, apikey = LOCAL_PUBLISHABLE_KEY, fetchImpl, build = buildFromEnv } = {}) {
+  const { app, db } = build((k) => env[k], { log, fetchImpl });
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${host}:${port}`);

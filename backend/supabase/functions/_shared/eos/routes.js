@@ -190,19 +190,51 @@ export const ROUTES = [
   {
     method: 'GET', path: '/v1/sync/status', scope: 'read', tag: 'sync', summary: 'Trạng thái đồng bộ của thiết bị: thế hệ dữ liệu, đồng ý, thu hồi, con trỏ.',
     query: { deviceId: 'uuid (bắt buộc)' },
-    handler: async ({ q, query }) => {
+    handler: async ({ q, query, config, dbVersion }) => {
       const id = v.uuid(query.get('deviceId'), 'deviceId');
-      return (await one(q, 'select eos.sync_status($1) as r', [id])).r;
+      const r = (await one(q, 'select eos.sync_status($1) as r', [id])).r;
+      // WP4 (C-05): DB báo knowledgePull='legacy_1_2' vì backend 0.1 gọi pull_entities 3 tham số; backend 0.2 truyền clientSchema
+      // nên ghi đè. reviewLogSync chỉ true khi kéo được nhật ký ôn (eos.pull_review_log của 0013, DB ≥ 0.3.2).
+      r.capabilities = {
+        ...(r.capabilities && typeof r.capabilities === 'object' ? r.capabilities : {}),
+        apiVersion: config.version,
+        knowledgePull: 'client_schema',
+        reviewLogSync: v.semverCmp(dbVersion, '0.3.2') >= 0,
+      };
+      return r;
+    },
+  },
+  {
+    // Phải đứng TRƯỚC /v1/sync/changes/{type}: router chọn route khớp đầu tiên.
+    method: 'POST', path: '/v1/sync/review-log', scope: 'sync', maxBody: SYNC_BODY_MAX, tag: 'sync',
+    summary: 'WP4: đẩy một lô 1–50 lượt ôn (chỉ-thêm, schema ≥ 1.3.0). Idempotent theo batchId + reviewId. Cần đồng ý đồng bộ kiến thức.',
+    body: { deviceId: 'uuid', batchId: 'uuid (giữ nguyên khi retry)', entries: 'ReviewEntry 1.3 [1..50]' },
+    handler: async ({ q, body }) => {
+      const { deviceId, batchId, items } = batchBody(body, 'entries');
+      return (await one(q, 'select eos.ingest_review_log($1, $2, $3::jsonb) as r', [deviceId, batchId, JSON.stringify(items)])).r;
+    },
+  },
+  {
+    method: 'GET', path: '/v1/sync/changes/review-log', scope: 'read', tag: 'sync', minDb: '0.3.2',
+    summary: 'WP4: kéo nhật ký ôn tăng dần theo change_seq (để thiết bị khác phát lại SRS).',
+    query: { after: 'integer ≥ 0 (con trỏ)', limit: '1..500 (mặc định 200)' },
+    handler: async ({ q, query }) => {
+      const after = v.intQuery(query, 'after', { def: 0, max: Number.MAX_SAFE_INTEGER });
+      const limit = v.intQuery(query, 'limit', { def: 200, min: 1, max: 500 });
+      return (await one(q, 'select eos.pull_review_log($1, $2) as r', [after, limit])).r;
     },
   },
   {
     method: 'GET', path: '/v1/sync/changes/{type}', scope: 'read', tag: 'sync', summary: 'Kéo tăng dần theo change_seq (note/review_item/knowledge).',
-    query: { after: 'integer ≥ 0 (con trỏ)', limit: '1..200 (mặc định 50)' },
+    query: { after: 'integer ≥ 0 (con trỏ)', limit: '1..200 (mặc định 50)',
+      clientSchema: 'x.y.z (tuỳ chọn, WP4): ≥ 1.3.0 → kiến thức hình dạng 1.3 + mọi loại; bỏ trống → hình dạng 1.2 như backend 0.1' },
     handler: async ({ q, params, query }) => {
       const type = v.oneOf(params.type, v.PULL_ENTITY_TYPES, 'type');
       const after = v.intQuery(query, 'after', { def: 0, max: Number.MAX_SAFE_INTEGER });
       const limit = v.intQuery(query, 'limit', { def: 50, min: 1, max: 200 });
-      return (await one(q, 'select eos.pull_entities($1, $2, $3) as r', [type, after, limit])).r;
+      const cs = v.schemaQuery(query);
+      if (cs == null) return (await one(q, 'select eos.pull_entities($1, $2, $3) as r', [type, after, limit])).r;
+      return (await one(q, 'select eos.pull_entities($1, $2, $3, $4) as r', [type, after, limit, cs])).r;
     },
   },
   {
@@ -225,10 +257,14 @@ export const ROUTES = [
   },
   {
     method: 'GET', path: '/v1/entities/{type}/{key}', scope: 'read', tag: 'entities', summary: 'Đọc một thực thể + revision (404 nếu không có, 410 nếu đã xoá).',
-    handler: async ({ q, params }) => {
+    query: { clientSchema: 'x.y.z (tuỳ chọn, WP4): ≥ 1.3.0 → kiến thức hình dạng 1.3; client cũ không thấy loại mới (404)' },
+    handler: async ({ q, params, query }) => {
       const type = v.oneOf(params.type, v.PULL_ENTITY_TYPES, 'type');
       const key = v.key(params.key, 'key');
-      const r = (await one(q, 'select eos.get_entity($1, $2) as r', [type, key])).r;
+      const cs = v.schemaQuery(query);
+      const r = cs == null
+        ? (await one(q, 'select eos.get_entity($1, $2) as r', [type, key])).r
+        : (await one(q, 'select eos.get_entity($1, $2, $3) as r', [type, key, cs])).r;
       if (!r) throw new ApiError(404, 'not_found');
       if (r.deleted) throw new ApiError(410, 'gone', { extra: { key } });
       return r;
@@ -283,12 +319,15 @@ export const ROUTES = [
     },
   },
   {
-    method: 'GET', path: '/v1/knowledge', scope: 'read', tag: 'history', summary: 'Kho kiến thức trên máy chủ (định dạng client), kéo theo con trỏ.',
+    method: 'GET', path: '/v1/knowledge', scope: 'read', tag: 'history',
+    summary: 'Kho kiến thức trên máy chủ (hình dạng 1.3 + normalizedKey/senseKey, mọi loại), kéo theo con trỏ.',
     query: { after: 'integer ≥ 0', limit: '1..200 (mặc định 50)' },
-    handler: async ({ q, query }) => {
+    handler: async ({ q, query, dbVersion }) => {
       const after = v.intQuery(query, 'after', { def: 0, max: Number.MAX_SAFE_INTEGER });
       const limit = v.intQuery(query, 'limit', { def: 50, min: 1, max: 200 });
-      return (await one(q, `select eos.pull_entities('knowledge', $1, $2) as r`, [after, limit])).r;
+      // DB 0.3.2 (0013) thêm normalizedKey của máy chủ; DB 0.3.0/0.3.1 vẫn trả hình dạng 1.3 (không có normalizedKey) thay vì 503.
+      if (v.semverCmp(dbVersion, '0.3.2') >= 0) return (await one(q, 'select eos.list_my_knowledge($1, $2) as r', [after, limit])).r;
+      return (await one(q, `select eos.pull_entities('knowledge', $1, $2, '1.3.0') as r`, [after, limit])).r;
     },
   },
   {
@@ -338,6 +377,25 @@ export const ROUTES = [
       const type = v.oneOf(body.entityType, [...v.DELETE_ENTITY_TYPES, 'event'], 'entityType');
       const keys = v.arr(body.keys, 'keys', { min: 1, max: 500 }).map((k, i) => v.key(k, `keys[${i}]`));
       return (await one(q, 'select eos.delete_my_records($1, $2::text[]) as r', [type, keys])).r;
+    },
+  },
+  {
+    method: 'POST', path: '/v1/privacy/delete-knowledge', scope: 'privacy', maxBody: 4 * KIB, tag: 'privacy', minDb: '0.3.2',
+    summary: 'WP4: xoá kiến thức trên máy chủ theo nhóm loại và/hoặc khoảng thời gian tạo [from, to) (bia mộ; nhật ký ôn đi kèm). Không xoá dữ liệu cục bộ.',
+    body: { confirm: '"DELETE_KNOWLEDGE_SELECTION"', types: 'string[0..10] (tuỳ chọn)', from: 'RFC 3339 (tuỳ chọn)', to: 'RFC 3339 (tuỳ chọn)' },
+    handler: async ({ q, body }) => {
+      v.obj(body, 'body');
+      if (body.confirm !== 'DELETE_KNOWLEDGE_SELECTION') throw v.bad('confirm', 'confirmation');
+      const types = body.types == null ? [] : v.arr(body.types, 'types', { min: 0, max: 10 }).map((t, i) => {
+        if (typeof t !== 'string' || !v.KNOWLEDGE_TYPE_RE.test(t)) throw v.bad(`types[${i}]`, 'enum');
+        return t;
+      });
+      const from = v.isoBody(body.from, 'from');
+      const to = v.isoBody(body.to, 'to');
+      if (types.length === 0 && from == null && to == null) throw v.bad('types', 'filter_required');
+      if (from != null && to != null && Date.parse(from) >= Date.parse(to)) throw v.bad('to', 'invalid_range');
+      return (await one(q, 'select eos.delete_my_knowledge_by_filter($1::text[], $2::timestamptz, $3::timestamptz, $4) as r',
+        [types, from, to, 'DELETE_KNOWLEDGE_SELECTION'])).r;
     },
   },
   {

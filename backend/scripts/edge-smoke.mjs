@@ -1,5 +1,6 @@
 // Smoke test: chạy ĐÚNG mã eos-api trong supabase/edge-runtime (Deno) — cục bộ, không phải cloud.
 // Auth/JWKS qua cổng cục bộ (Node) ở 54321; DB = eos_stack. Yêu cầu `node scripts/stack.mjs up`.
+import { VERSION } from '../supabase/functions/_shared/eos/app.js';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -39,7 +40,7 @@ try {
     return { status: res.status, body: await res.json() };
   };
   const checks = [
-    ['GET /health', health.status === 'ok' && health.version === '0.1.0'],
+    ['GET /health', health.status === 'ok' && health.version === VERSION],
     ['GET /v1/me (JWT ES256 qua JWKS)', (await call('GET', '/v1/me')).body.userId === u.userId],
     ['GET /v1/me không token → 401', (await fetch(base + '/v1/me')).status === 401],
     ['POST /v1/sync/events → ack', await (async () => { const e = event(uuid(), 1); const r = await call('POST', '/v1/sync/events', { deviceId: u.deviceId, batchId: uuid(), events: [e] }); return r.status === 200 && r.body.acked[0] === e.eventId; })()],

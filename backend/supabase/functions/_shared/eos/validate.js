@@ -80,3 +80,33 @@ export function cursorQuery(params, name, { max = 200 } = {}) {
   if (raw.length > max || /[\u0000-\u001f\u007f]/.test(raw)) throw bad(name, 'cursor');
   return raw;
 }
+
+// ---- WP4 (backend 0.2.0)
+export const SCHEMA_VERSION_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+// Tên loại kiến thức: chỉ kiểm dạng ở đây; danh sách hợp lệ do DB (eos.knowledge_types()) quyết định → reason invalid_types.
+export const KNOWLEDGE_TYPE_RE = /^[A-Za-z]{1,30}$/;
+
+/** So sánh x.y.z theo số (không theo chuỗi): -1 / 0 / 1. Chuỗi sai dạng coi như 0.0.0. */
+export function semverCmp(a, b) {
+  const p = (s) => (typeof s === 'string' && SCHEMA_VERSION_RE.test(s) ? s.split('.').map(Number) : [0, 0, 0]);
+  const x = p(a); const y = p(b);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+
+/** Tham số query clientSchema (x.y.z) tuỳ chọn; không có → null (client cũ, giữ hình dạng 1.2). */
+export function schemaQuery(params, name = 'clientSchema') {
+  const raw = params.get(name);
+  if (raw == null || raw === '') return null;
+  if (!SCHEMA_VERSION_RE.test(raw)) throw bad(name, 'schema_version');
+  return raw;
+}
+
+/** Thời điểm RFC 3339 trong body (bắt buộc múi giờ), tuỳ chọn. */
+export function isoBody(v, field) {
+  if (v == null) return null;
+  if (typeof v !== 'string' || v.length > 40 || !/^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?([Zz]|[+-]\d{2}:\d{2})$/.test(v) || Number.isNaN(Date.parse(v))) {
+    throw bad(field, 'timestamp');
+  }
+  return new Date(v).toISOString();
+}

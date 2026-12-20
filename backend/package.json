@@ -1,8 +1,8 @@
 {
   "name": "english-os-backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "ENGLISH OS backend v0.1.0 — Supabase Edge Function eos-api (Phase 5). Chạy được trong Deno (edge-runtime) và Node (test).",
+  "description": "ENGLISH OS backend v0.2.0 — Supabase Edge Function eos-api (Phase 5; WP4 Knowledge Sync). Chạy được trong Deno (edge-runtime) và Node (test).",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

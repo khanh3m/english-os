@@ -739,7 +739,11 @@
       let conflicts = 0;
       let complete = false;
       for (let page = 0; page < MAX_PULL_PAGES_PER_RUN; page++) {
-        const r = await this.api.request('GET', `/v1/sync/changes/${type}?after=${cursor}&limit=100`);
+        // WP4: khai báo schema client cho knowledge → backend 0.2 trả hình dạng 1.3 đủ trường (origin/provenance/senseKey/context)
+        // và mọi loại; không khai báo thì máy chủ trả phép chiếu 1.2 (dành cho client 0.3.x). Backend 0.1 bỏ qua tham số này, nhưng
+        // với backend 0.1 knowledge không được kéo (knowledgePullAllowed).
+        const cs = type === 'knowledge' ? `&clientSchema=${KM.SCHEMA_V13}` : '';
+        const r = await this.api.request('GET', `/v1/sync/changes/${type}?after=${cursor}&limit=100${cs}`);
         const res = await this.exclusive(() => this._applyPulled(type, userId, a.deviceId, r.items || []));
         applied += res.applied;
         conflicts += res.conflicts;
@@ -860,7 +864,8 @@
       let serverRevision = c.serverRevision;
       if ((choice === 'local' || choice === 'server' || choice === 'merge') && c.reason !== 'deleted_on_server' && PULL_TYPES.includes(c.type)) {
         try {
-          const cur = await this.api.request('GET', `/v1/entities/${c.type}/${encodeURIComponent(c.key)}`);
+          const cs = c.type === 'knowledge' ? `?clientSchema=${KM.SCHEMA_V13}` : '';
+          const cur = await this.api.request('GET', `/v1/entities/${c.type}/${encodeURIComponent(c.key)}${cs}`);
           server = cur.record;
           serverRevision = cur.revision;
         } catch (e) {

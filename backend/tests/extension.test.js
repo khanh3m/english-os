@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { gateway, ROOT, uuid, LOCAL_PUBLISHABLE_KEY, api } from './helpers.js';
+import { gateway, ROOT, uuid, LOCAL_PUBLISHABLE_KEY, api, legacyBuild010 } from './helpers.js';
 import { waitForCode } from '../scripts/smtp-sink.mjs';
 
 const EXT_ROOT = path.resolve(ROOT, '..', 'lac-copilot');
@@ -164,33 +164,77 @@ test('EXT3 hai thiết bị cùng tài khoản: kéo về, sửa đồng thời 
   assert.deepEqual(await A.cloud.conflicts(), []);
 });
 
-test('EXT3b ma trận: client 0.4.0 × backend 0.1 × DB 0011 — kiến thức 1.3 được GỬI đủ trường; KHÔNG kéo kiến thức (phép chiếu 1.2) → không mất trường', async () => {
+test('EXT3b ma trận: client 0.4.0 × backend 0.1 (mã 0.1.0 thật từ git) × DB 0013 — kiến thức 1.3 được GỬI đủ trường; KHÔNG kéo kiến thức (phép chiếu 1.2) → không mất trường', async () => {
+  // WP4: backend trong repo đã là 0.2.0 → kịch bản backend 0.1 (bản đang chạy trên dev) dùng đúng mã 0.1.0 tại checkpoint WP1.2.
+  // Extension chỉ cho phép http://127.0.0.1:54321 → tạm đóng gateway 0.2, chạy gateway 0.1.0 cùng cổng, mở lại 0.2 sau test.
+  const build = await legacyBuild010();
+  await g.close();
+  const lg = await gateway({}, { build });
+  try {
+    assert.equal((await api(lg.url, null, 'GET', '/health')).body.version, '0.1.0', 'đúng là eos-api 0.1.0');
+    const email = `ext-${uuid()}@example.test`;
+    const A = extension();
+    await signIn(A, email);
+    await sleep(5);
+    await A.cloud.setConsent('knowledge', true);
+    await sleep(5);
+    const k = await A.tracker.saveKnowledge({ type: 'idiom', fields: { term: 'break the ice ' + uuid().slice(0, 6), meaning: 'phá băng' }, senseKey: 'phá vỡ ngại ngùng',
+      context: { text: 'He told a joke to break the ice.', authoredBy: 'user', sourceKind: 'own_sentence' } });
+    const r = await A.cloud.run('a1');
+    assert.equal(r.state, 'ok');
+    assert.deepEqual(r.pulled.knowledge, { skipped: 'legacy_projection', complete: false }, 'backend 0.1 chỉ trả phép chiếu 1.2 → client 1.3 không kéo kiến thức');
+    const token = (await A.authStore.get('session')).accessToken;
+    const acc = await A.authStore.account(A.uid);
+    const st = await api(lg.url, token, 'GET', `/v1/sync/status?deviceId=${acc.deviceId}`);
+    assert.deepEqual(st.body.capabilities, { knowledgeSchema: '1.3.0', reviewLog: true, knowledgePull: 'legacy_1_2' }, 'capabilities đi xuyên backend 0.1');
+    assert.equal(st.body.serverCounts.knowledge, 1, 'mục 1.3 (loại idiom) đã lên máy chủ');
+    const pulled = await api(lg.url, token, 'GET', '/v1/sync/changes/knowledge?after=0&limit=50');
+    assert.equal(pulled.body.items.length, 0, 'phép chiếu 1.2 ẩn loại idiom với backend 0.1');
+    const B = extension();
+    await signIn(B, email);
+    await sleep(5);
+    await B.cloud.setConsent('knowledge', true);
+    assert.equal((await B.cloud.run('b1')).state, 'ok');
+    assert.equal(await B.db.get('knowledge', k.knowledgeId), undefined, 'B chưa nhận (cần backend 0.2 — xem EXT3c), không nhận bản thiếu trường');
+    const onA = await A.db.get('knowledge', k.knowledgeId);
+    assert.equal(onA.senseKey, 'phá vỡ ngại ngùng', 'bản trên A nguyên vẹn');
+  } finally { await lg.close(); g = await gateway(); }
+});
+
+test('EXT3c ma trận (WP4): client 0.4.0 × backend 0.2 × DB 0013 — capabilities client_schema → B kéo kiến thức 1.3 ĐỦ trường (loại idiom, senseKey, context, origin)', async () => {
   const email = `ext-${uuid()}@example.test`;
   const A = extension();
   await signIn(A, email);
   await sleep(5);
   await A.cloud.setConsent('knowledge', true);
   await sleep(5);
-  const k = await A.tracker.saveKnowledge({ type: 'idiom', fields: { term: 'break the ice ' + uuid().slice(0, 6), meaning: 'phá băng' }, senseKey: 'phá vỡ ngại ngùng',
-    context: { text: 'He told a joke to break the ice.', authoredBy: 'user', sourceKind: 'own_sentence' } });
-  const r = await A.cloud.run('a1');
-  assert.equal(r.state, 'ok');
-  assert.deepEqual(r.pulled.knowledge, { skipped: 'legacy_projection', complete: false }, 'backend 0.1 chỉ trả phép chiếu 1.2 → client 1.3 không kéo kiến thức');
+  const k = await A.tracker.saveKnowledge({ type: 'idiom', fields: { term: 'hit the books ' + uuid().slice(0, 6), meaning: 'học chăm' }, senseKey: 'ôn bài',
+    context: { text: 'I need to hit the books tonight.', authoredBy: 'user', sourceKind: 'own_sentence' } });
+  const ra = await A.cloud.run('a1');
+  assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+  assert.equal(ra.pulled.knowledge.skipped, undefined, 'backend 0.2: client 1.3 được kéo kiến thức');
   const token = (await A.authStore.get('session')).accessToken;
   const acc = await A.authStore.account(A.uid);
-  const st = await api(g.url, token, 'GET', `/v1/sync/status?deviceId=${acc.deviceId}`);
-  assert.deepEqual(st.body.capabilities, { knowledgeSchema: '1.3.0', reviewLog: true, knowledgePull: 'legacy_1_2' }, 'capabilities đi xuyên backend 0.1');
-  assert.equal(st.body.serverCounts.knowledge, 1, 'mục 1.3 (loại idiom) đã lên máy chủ');
-  const pulled = await api(g.url, token, 'GET', '/v1/sync/changes/knowledge?after=0&limit=50');
-  assert.equal(pulled.body.items.length, 0, 'phép chiếu 1.2 ẩn loại idiom với backend 0.1');
+  const caps = (await api(g.url, token, 'GET', `/v1/sync/status?deviceId=${acc.deviceId}`)).body.capabilities;
+  assert.equal(caps.knowledgePull, 'client_schema');
+  assert.equal(caps.apiVersion, '0.2.0');
   const B = extension();
   await signIn(B, email);
   await sleep(5);
   await B.cloud.setConsent('knowledge', true);
-  assert.equal((await B.cloud.run('b1')).state, 'ok');
-  assert.equal(await B.db.get('knowledge', k.knowledgeId), undefined, 'B chưa nhận (chờ backend 0.2 — WP4), không nhận bản thiếu trường');
+  const rb = await B.cloud.run('b1');
+  assert.equal(rb.state, 'ok', JSON.stringify(rb.error));
+  const onB = await B.db.get('knowledge', k.knowledgeId);
+  assert.ok(onB, 'B nhận mục idiom');
   const onA = await A.db.get('knowledge', k.knowledgeId);
-  assert.equal(onA.senseKey, 'phá vỡ ngại ngùng', 'bản trên A nguyên vẹn');
+  for (const f of ['type', 'senseKey', 'context', 'origin', 'provenance', 'schemaVersion', 'learningStatus', 'reviewState']) {
+    assert.deepEqual(onB[f], onA[f], `trường ${f} giữ nguyên qua máy chủ`);
+  }
+  assert.deepEqual(onB.fields, onA.fields);
+  assert.deepEqual(await B.cloud.conflicts(), [], 'không xung đột giả');
+  // Lượt sau của A: bản kéo về trùng băm → không xung đột, không đẩy lại.
+  assert.equal((await A.cloud.run('a2')).state, 'ok');
+  assert.deepEqual(await A.cloud.conflicts(), []);
 });
 
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {

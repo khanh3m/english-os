@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ENGLISH OS API (eos-api)",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Supabase Edge Function eos-api. Sinh tự động từ backend/supabase/functions/_shared/eos/routes.js — không sửa tay. Trạng thái: kiểm thử cục bộ; CHƯA deploy. Base URL cloud: https://<ref>.supabase.co/functions/v1/eos-api"
   },
   "servers": [
@@ -1015,6 +1015,202 @@
         "x-eos-rate-scope": "read"
       }
     },
+    "/v1/sync/review-log": {
+      "post": {
+        "operationId": "postV1SyncReviewLog",
+        "summary": "WP4: đẩy một lô 1–50 lượt ôn (chỉ-thêm, schema ≥ 1.3.0). Idempotent theo batchId + reviewId. Cần đồng ý đồng bộ kiến thức.",
+        "tags": [
+          "sync"
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body vượt 1064960 byte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "description": "uuid"
+                  },
+                  "batchId": {
+                    "description": "uuid (giữ nguyên khi retry)"
+                  },
+                  "entries": {
+                    "description": "ReviewEntry 1.3 [1..50]"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-eos-max-body-bytes": 1064960,
+        "x-eos-rate-scope": "sync"
+      }
+    },
+    "/v1/sync/changes/review-log": {
+      "get": {
+        "operationId": "getV1SyncChangesReviewLog",
+        "summary": "WP4: kéo nhật ký ôn tăng dần theo change_seq (để thiết bị khác phát lại SRS).",
+        "tags": [
+          "sync"
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "integer ≥ 0 (con trỏ)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1..500 (mặc định 200)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-eos-rate-scope": "read"
+      }
+    },
     "/v1/sync/changes/{type}": {
       "get": {
         "operationId": "getV1SyncChangesType",
@@ -1045,6 +1241,15 @@
             "in": "query",
             "required": false,
             "description": "1..200 (mặc định 50)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientSchema",
+            "in": "query",
+            "required": false,
+            "description": "x.y.z (tuỳ chọn, WP4): ≥ 1.3.0 → kiến thức hình dạng 1.3 + mọi loại; bỏ trống → hình dạng 1.2 như backend 0.1",
             "schema": {
               "type": "string"
             }
@@ -1325,6 +1530,15 @@
             "name": "key",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientSchema",
+            "in": "query",
+            "required": false,
+            "description": "x.y.z (tuỳ chọn, WP4): ≥ 1.3.0 → kiến thức hình dạng 1.3; client cũ không thấy loại mới (404)",
             "schema": {
               "type": "string"
             }
@@ -1688,7 +1902,7 @@
     "/v1/knowledge": {
       "get": {
         "operationId": "getV1Knowledge",
-        "summary": "Kho kiến thức trên máy chủ (định dạng client), kéo theo con trỏ.",
+        "summary": "Kho kiến thức trên máy chủ (hình dạng 1.3 + normalizedKey/senseKey, mọi loại), kéo theo con trỏ.",
         "tags": [
           "history"
         ],
@@ -2226,6 +2440,113 @@
         "x-eos-rate-scope": "privacy"
       }
     },
+    "/v1/privacy/delete-knowledge": {
+      "post": {
+        "operationId": "postV1PrivacyDeleteKnowledge",
+        "summary": "WP4: xoá kiến thức trên máy chủ theo nhóm loại và/hoặc khoảng thời gian tạo [from, to) (bia mộ; nhật ký ôn đi kèm). Không xoá dữ liệu cục bộ.",
+        "tags": [
+          "privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body vượt 4096 byte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "description": "\"DELETE_KNOWLEDGE_SELECTION\""
+                  },
+                  "types": {
+                    "description": "string[0..10] (tuỳ chọn)"
+                  },
+                  "from": {
+                    "description": "RFC 3339 (tuỳ chọn)"
+                  },
+                  "to": {
+                    "description": "RFC 3339 (tuỳ chọn)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-eos-max-body-bytes": 4096,
+        "x-eos-rate-scope": "privacy"
+      }
+    },
     "/v1/privacy/delete-all": {
       "post": {
         "operationId": "postV1PrivacyDeleteAll",
@@ -2646,6 +2967,7 @@
                   "auth_required",
                   "batch_id_conflict",
                   "consent_required",
+                  "db_version_unsupported",
                   "device_not_registered",
                   "device_revoked",
                   "export_restart_required",
