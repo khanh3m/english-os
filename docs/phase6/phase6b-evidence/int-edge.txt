@@ -1,0 +1,18 @@
+# Trích kết quả runner — checkpoint f66781f24918705e4eac8c1aa1e7bb5ab550ad23 (2026-12-21, local)
+# Chỉ dòng kết quả TAP (ok/not ok, tổng). Dữ liệu tổng hợp.
+      "name": "GET /health",
+      "pass": true
+      "name": "GET /v1/me (JWT ES256 qua JWKS)",
+      "pass": true
+      "name": "GET /v1/me không token → 401",
+      "pass": true
+      "name": "POST /v1/sync/events → ack",
+      "pass": true
+      "name": "đường dẫn có tiền tố /eos-api",
+      "pass": true
+      "name": "GET /v1/sync/status",
+      "pass": true
+      "name": "body quá lớn → 413",
+      "pass": true
+  "ok": true
+exit=0

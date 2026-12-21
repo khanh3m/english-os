@@ -2,6 +2,14 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### Tích hợp Phase 6B (2026-12-21, nhánh `feature/phase6b-integration` = Track A + Track B; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
+- **CX-WP11-01** (`jsonExport.importBundle`): giới hạn 10.000 lượt ôn **mỗi mục** áp cho kết quả SAU hợp nhất (đã có trên máy + lượt ôn
+  mới của file). Vượt → mã `review_log_limit`, từ chối CẢ file trước khi ghi (không ghi dở dang). Dữ liệu cũ đã vượt ngưỡng **không** bị xoá;
+  file không thêm lượt mới cho mục đó vẫn nhập được. Trước đây nhập 10.001 lượt cho một mục được lưu đủ 10.001.
+- Side panel: thông điệp tiếng Việt cho lỗi nhập `orphan_review_log`, `review_test_data_mismatch`, `review_log_limit`.
+- Dev: `axe-core` 4.14.1 là devDependency ghim; E2E WP3-E6 **thất bại** (không còn skip) khi không tìm thấy axe.
+- Test mới: `phase6bImportLimit` (6 unit), `phase6bQ1` (7 unit), `phase6bIntegration` (2 E2E) → **307 unit + 29 DOM + 51 E2E = 387**.
+
 ### WP2/WP3 (Track A, nhánh `feature/phase6b-wp2-wp3`) — vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3
 - **WP2 — chặn trùng & gộp thủ công** (`docs/phase6/WP2_REPORT.md`): `KnowledgeModel.classifyDuplicates` (trùng mục / hỏi nghĩa /
   nghĩa khác / khác loại / gần trùng), `mergePreview`, `defaultKeep`; `SessionTracker.checkKnowledgeDuplicates`, `previewKnowledgeMerge`,
