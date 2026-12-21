@@ -62,6 +62,7 @@
       loading: false,
       error: null,
       filter: { groups: [], origins: [] },
+      sessionLabel: '', // WP6.3: tên phiên khi lọc theo phiên (filter.sessionId)
       showFilter: false,
       sess: null,
       cards: {},
@@ -456,6 +457,7 @@
         el('div', { id: 'rv-home-title', class: 'sr-only', text: 'Ôn tập' }),
         head,
         R.showFilter ? filterBox() : null,
+        sessionFilterBox(),
         summary,
         sayBox(),
         offlineNote(),
@@ -474,7 +476,35 @@
         el('p', { class: 'small muted', text: 'Chỉ thẻ đến hạn được tính là ôn đúng lịch. “Ôn sớm” là lựa chọn của bạn: thẻ chưa đến hạn được ghi rõ, và mỗi lượt vẫn vào lịch ôn.' })
       );
     }
-    const activeFilters = () => R.filter.groups.length + R.filter.origins.length;
+    const activeFilters = () => R.filter.groups.length + R.filter.origins.length + (R.filter.sessionId ? 1 : 0);
+    const clearFilters = () => {
+      R.filter = { groups: [], origins: [] };
+      R.sessionLabel = '';
+      return refresh();
+    };
+    /** WP6.3: hộp "chỉ ôn mục của phiên …" — bỏ lọc phiên một chạm. */
+    function sessionFilterBox() {
+      if (!R.filter.sessionId) return null;
+      return el(
+        'div',
+        { class: 'qitem rv-session-filter', id: 'rv-session-filter' },
+        el('p', { class: 'small' }, el('b', { text: 'Chỉ mục đã lưu trong phiên: ' }), R.sessionLabel || 'phiên đã chọn'),
+        el('button', { class: 'btn small', type: 'button', id: 'rv-f-session-clear', text: 'Ôn toàn bộ kho', onclick: () => clearFilters().then(() => draw({ focus: 'rv-filter-toggle' })) })
+      );
+    }
+    /**
+     * WP6.3 — "Ôn ngay kiến thức vừa học" (người dùng bấm ở tổng kết phiên): lọc theo phiên rồi bắt đầu "Ôn hỗn hợp" (ôn sớm nếu
+     * người dùng chọn "Ôn sớm"). Có phiên ôn khác đang chạy → không cắt ngang, chỉ đặt bộ lọc cho lần sau.
+     */
+    async function focusSession({ sessionId, label = '', early = false } = {}) {
+      R.filter = { groups: [], origins: [], sessionId };
+      R.sessionLabel = String(label || '').slice(0, 120);
+      R.done = null;
+      R.showFilter = false;
+      await refresh();
+      if (R.sess && !R.sess.paused) return;
+      await start('mix', !!early);
+    }
     function groupChip(label, n, cls) {
       return el('span', { class: 'rv-g rv-g-' + cls, role: 'listitem' }, el('b', { text: String(n) }), ' ', label);
     }
@@ -490,7 +520,7 @@
         { class: 'kadv', id: 'rv-filter' },
         el('fieldset', {}, el('legend', { text: 'Loại kiến thức' }), el('div', { class: 'chips' }, groups.map((g) => el('button', { type: 'button', class: 'chip-btn' + (R.filter.groups.includes(g.id) ? ' on' : ''), id: `rv-f-groups-${g.id}`, 'aria-pressed': String(R.filter.groups.includes(g.id)), text: g.label, onclick: () => toggle('groups', g.id) })))),
         el('fieldset', {}, el('legend', { text: 'Nguồn' }), el('div', { class: 'chips' }, C.KnowledgeOrigin.map((o) => el('button', { type: 'button', class: 'chip-btn' + (R.filter.origins.includes(o) ? ' on' : ''), id: `rv-f-origins-${o}`, 'aria-pressed': String(R.filter.origins.includes(o)), text: ORIGIN_LABEL[o] || o, onclick: () => toggle('origins', o) })))),
-        activeFilters() ? el('button', { class: 'btn small', type: 'button', id: 'rv-f-clear', text: 'Bỏ lọc', onclick: () => ((R.filter = { groups: [], origins: [] }), refresh()) }) : null
+        activeFilters() ? el('button', { class: 'btn small', type: 'button', id: 'rv-f-clear', text: 'Bỏ lọc', onclick: () => clearFilters() }) : null
       );
     }
     function resumeBox(s) {
@@ -702,7 +732,7 @@
       if (!R.sess && !R.busy) refresh().catch(() => {});
     }
 
-    return { mount, show, draw, refresh, refreshIdle, _state: R };
+    return { mount, show, draw, refresh, refreshIdle, focusSession, _state: R };
   }
 
   LAC.ReviewView = { create, BREAK_LINE, REST_LINE, MODES, STORE_KEY };

@@ -126,6 +126,7 @@
       S.settings = ov.overview.settings;
     }
     if (S.view === 'knowledge') await loadKnowledge();
+    await sumView.load().catch(() => {}); // WP6: tổng kết phiên (chỉ đọc, tính lại từ dữ liệu gốc)
     applyTheme();
     render();
     if (S.view === 'review' && reviewMounted) rvTab.refreshIdle();
@@ -927,8 +928,9 @@
     );
   }
 
-  function renderNow() {
+  function renderNow({ focus } = {}) {
     const root = document.getElementById('view-now');
+    const keep = focus || (document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null);
     const tv = S.tabView;
     const parts = [];
     if (!tv || !tv.tab) {
@@ -969,10 +971,18 @@
       );
       anim.setBase(MS.IDLE);
     }
+    // WP6: dòng "Phiên vừa rồi đã sẵn sàng để xem." + thẻ tổng kết (khi người dùng mở) — không tự mở, không popup.
+    const sum = sumView.nodes();
+    parts.push(...sum.slice(0, 3));
     parts.push(compatCard(tv));
     // "Phiên gần đây" (lịch sử) nằm ở tab Dữ liệu; tab Hiện tại chỉ giữ thông tin phiên hiện tại + "Hôm nay".
     parts.push(todayCard());
+    parts.push(sum[3]); // WP6.4: tổng kết các phiên trước (thu gọn)
     root.replaceChildren(...parts.filter(Boolean));
+    if (keep) {
+      const t = root.querySelector('#' + CSS.escape(keep));
+      if (t) t.focus({ preventScroll: false });
+    }
   }
 
   // ------------------------------------------------------------------ KNOWLEDGE view
@@ -1961,6 +1971,12 @@
         sw(!!s.hideAiFeatures, 'Ẩn mọi tính năng AI và gợi ý', 'Không đoán loại khi Lưu nhanh, không gợi ý mục "có thể liên quan". Nhãn 🔧 (mục tạo theo quy tắc) vẫn hiện để bạn biết nguồn gốc.', async (e) => {
           await updateSettings({ hideAiFeatures: e.target.checked });
           render();
+        }),
+        // WP6 (C-08, UX §2.9): thông báo tổng kết phiên — chỉ chấm nhỏ; tắt thì vẫn xem lại được ở tab "Hiện tại".
+        sw(s.sessionSummaryNotice !== false, 'Báo khi có tổng kết phiên', 'Chỉ là chấm nhỏ trên tab "Hiện tại". Không tự mở, không âm thanh. Tắt thì bạn vẫn xem lại được tổng kết các phiên trước.', async (e) => {
+          await updateSettings({ sessionSummaryNotice: e.target.checked });
+          await sumView.load().catch(() => {});
+          render();
         })
       ),
       el(
@@ -2034,9 +2050,22 @@
     );
   }
 
+  /** WP6.2: chấm nhỏ trên tab "Hiện tại" khi có tổng kết phiên mới (không âm thanh, không animation, không tự mở). */
+  function renderSummaryDot() {
+    const tab = document.querySelector('.tab[data-view="now"]');
+    if (!tab) return;
+    let d = tab.querySelector('.tab-dot');
+    const on = sumView.dot();
+    if (on && !d) {
+      d = el('span', { class: 'tab-dot', id: 'sum-dot' }, el('span', { class: 'sr-only', text: ' (có tổng kết phiên mới)' }));
+      tab.appendChild(d);
+    } else if (!on && d) d.remove();
+  }
+
   function render() {
     applyView();
     renderHeader();
+    renderSummaryDot();
     if (S.view === 'now') renderNow();
     else if (S.view === 'knowledge') renderKnowledge();
     else if (S.view === 'review') renderReview();
@@ -2060,6 +2089,22 @@
         .catch(() => {});
     },
   });
+  // ------------------------------------------------------------------ Phase 6C WP6: tổng kết phiên (sidepanel/summary.js)
+  const sumView = LAC.SummaryView.create({
+    anim,
+    rerender: ({ focus } = {}) => {
+      renderSummaryDot();
+      if (S.view === 'now') renderNow({ focus });
+    },
+    openQuickCapture: () => openQuickCapture(),
+    openReview: ({ sessionId, label, early }) => {
+      S.view = 'review';
+      applyView();
+      render();
+      rvTab.focusSession({ sessionId, label, early }).catch(() => {});
+    },
+  });
+
   let reviewMounted = false;
   function renderReview() {
     if (!reviewMounted) {
