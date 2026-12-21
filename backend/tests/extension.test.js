@@ -501,6 +501,111 @@ test('EXT12 (Phase 6B tích hợp WP2 × WP3 × WP4, C-12) A gộp thủ công +
   assert.equal((await B.cloud.status()).remoteKnowledgeDeletes.count, 1, 'không đếm lại');
 });
 
+test('EXT13 (Phase 6C WP5) luồng ôn của side panel (ReviewService + reviewId do giao diện sinh) trên hai thiết bị NGOẠI TUYẾN, B lệch đồng hồ +2 ngày → hợp nhất, kẹp effectiveAt, cùng hàng đợi ôn; gửi lại reviewId không tạo lượt mới; đồng ý tắt/bật; xoá giữa lúc ôn không hồi sinh', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const t = uuid().slice(0, 6);
+  const k1 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'postpone' + t, meaningVi: 'hoãn lại', example: `We had to postpone${t} the meeting.` } })).knowledgeId;
+  const k2 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'invoice' + t, meaningVi: 'hoá đơn' } })).knowledgeId;
+  assert.equal((await A.cloud.run('a0')).state, 'ok');
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  assert.equal((await B.cloud.run('b0')).state, 'ok');
+  assert.ok(await B.db.get('knowledge', k1));
+  const token = (await A.authStore.get('session')).accessToken;
+  const serverLog = async () => (await api(g.url, token, 'GET', '/v1/sync/changes/review-log?after=0')).body.items.map((x) => x.record);
+
+  // Ngoại tuyến (không chạy đồng bộ): A ôn qua đúng đường của side panel, bấm 2 lần cùng reviewId.
+  const rA = uuid();
+  const a1 = await A.reviews.record({ knowledgeId: k1, grade: 'good', reviewId: rA });
+  const a1b = await A.reviews.record({ knowledgeId: k1, grade: 'good', reviewId: rA });
+  assert.equal(a1.duplicate, false);
+  assert.equal(a1b.duplicate, true, 'bấm lặp / gửi lại → trùng, không ghi thêm');
+  // B có đồng hồ chạy nhanh 2 ngày khi ôn.
+  const rB = uuid();
+  const origNow = B.tracker.now;
+  B.tracker.now = () => Date.now() + 2 * 86400000;
+  try {
+    await B.reviews.record({ knowledgeId: k1, grade: 'again', reviewId: rB });
+  } finally {
+    B.tracker.now = origNow;
+  }
+  for (let i = 0; i < 2; i++) {
+    const ra = await A.cloud.run('a' + (i + 1));
+    assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+    const rb = await B.cloud.run('b' + (i + 1));
+    assert.equal(rb.state, 'ok', JSON.stringify(rb.error));
+  }
+  let srv = await serverLog();
+  assert.deepEqual(srv.map((e) => e.reviewId).sort(), [rA, rB].sort(), 'máy chủ có đúng 2 lượt, không trùng');
+  const skewed = srv.find((e) => e.reviewId === rB);
+  assert.equal(skewed.clockSkew, true, 'lượt của đồng hồ nhanh bị kẹp');
+  assert.ok(skewed.effectiveAt <= Date.now() + 5 * 60000, 'effectiveAt không ở tương lai xa');
+  for (const x of [A, B]) {
+    const log = await x.db.getAllByIndex('reviewLog', 'byKnowledge', k1);
+    assert.equal(log.length, 2);
+    assert.equal(log.find((e) => e.reviewId === rB).clockSkew, true, 'bản có effectiveAt của máy chủ thắng trên cả hai máy');
+  }
+  const kA = await A.db.get('knowledge', k1);
+  const kB = await B.db.get('knowledge', k1);
+  assert.deepEqual(kA.srs, kB.srs, 'cùng SRS phát lại');
+  assert.equal(kA.srs.reviewCount, 2);
+  const oA = await A.reviews.overview();
+  const oB = await B.reviews.overview();
+  assert.deepEqual(oA.counts, oB.counts, 'cùng hàng đợi ôn trên hai thiết bị');
+  assert.deepEqual(oA.progress.upcoming, oB.progress.upcoming);
+  assert.deepEqual(await A.cloud.conflicts(), []);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+
+  // Gửi lại reviewId đã đồng bộ (vd. side panel tải lại) → trùng, không có lượt đẩy mới.
+  assert.equal((await B.reviews.record({ knowledgeId: k1, grade: 'again', reviewId: rB })).duplicate, true);
+  const rb3 = await B.cloud.run('b3');
+  assert.equal((rb3.entities.review_log || {}).pushed || 0, 0);
+  await assert.rejects(B.reviews.record({ knowledgeId: k1, grade: 'good', reviewId: rB }), (e) => e.code === 'review_id_conflict', 'cùng reviewId khác điểm → xung đột, không ghi đè');
+
+  // Đồng ý đồng bộ kiến thức TẮT: ôn vẫn được trên máy, không gửi lên; BẬT lại → lượt đó mới được gửi.
+  await A.cloud.setConsent('knowledge', false);
+  await sleep(5);
+  const rC = uuid();
+  await A.reviews.record({ knowledgeId: k2, grade: 'good', reviewId: rC });
+  const ra4 = await A.cloud.run('a4');
+  assert.equal(ra4.state, 'local_only', 'không còn đồng ý nào → chỉ lưu trên máy, không gọi máy chủ');
+  assert.equal(((ra4.entities || {}).review_log || {}).pushed || 0, 0, 'đồng ý tắt → không gửi nhật ký ôn');
+  assert.equal((await serverLog()).length, 2);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const ra5 = await A.cloud.run('a5');
+  assert.equal(ra5.state, 'ok', JSON.stringify(ra5.error));
+  srv = await serverLog();
+  assert.ok(srv.some((e) => e.reviewId === rC), 'bật lại → lượt ôn lúc tắt được gửi (không mất)');
+  assert.equal(srv.length, 3);
+
+  // Xoá giữa lúc ôn: A xoá k1 và đồng bộ; B (chưa đồng bộ) vẫn ôn k1 ngoại tuyến → bia mộ thắng, không hồi sinh, không lượt mồ côi.
+  await A.tracker.deleteKnowledge(k1);
+  assert.equal((await A.cloud.run('a6')).state, 'ok');
+  const rD = uuid();
+  await B.reviews.record({ knowledgeId: k1, grade: 'good', reviewId: rD });
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await B.cloud.run('b' + (i + 6))).state, 'ok');
+    assert.equal((await A.cloud.run('a' + (i + 7))).state, 'ok');
+  }
+  assert.equal(await B.db.get('knowledge', k1), undefined, 'B tự xoá theo bia mộ');
+  assert.equal((await B.db.getAllByIndex('reviewLog', 'byKnowledge', k1)).length, 0);
+  assert.equal(await A.db.get('knowledge', k1), undefined, 'không hồi sinh trên A');
+  assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${k1}?clientSchema=1.3.0`)).status, 410);
+  srv = await serverLog();
+  assert.equal(srv.filter((e) => e.knowledgeId === k1).length, 0, 'máy chủ không giữ lượt ôn của mục đã xoá');
+  await assert.rejects(B.reviews.record({ knowledgeId: k1, grade: 'good', reviewId: uuid() }), (e) => e.code === 'unknown_knowledge');
+  const ov = await B.reviews.overview();
+  assert.equal(ov.counts.eligible, 1, 'hàng đợi chỉ còn mục hợp lệ');
+});
+
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {
   const x = extension();
   await signIn(x, `ext-${uuid()}@example.test`);

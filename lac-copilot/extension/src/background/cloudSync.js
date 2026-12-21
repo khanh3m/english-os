@@ -1065,6 +1065,7 @@
     async _applyPulledReviewLog(userId, items) {
       const ops = [];
       const touched = new Map(); // knowledgeId → lượt ôn mới
+      const patched = new Map(); // reviewId → lượt đã có trên máy, vừa nhận effectiveAt của máy chủ
       let applied = 0;
       let skipped = 0;
       const max = C.KnowledgeLimits.reviewEntriesPerItemMax;
@@ -1075,9 +1076,20 @@
         const id = this._esId(userId, REVIEW_LOG, key);
         const wire = CloudSync.reviewWire(e);
         const mark = { store: 'entitySync', type: 'put', value: { id, accountId: userId, type: REVIEW_LOG, key, revision: null, hash: P.hash(wire), syncedAt: this.now(), pulled: true } };
-        if (await this.db.get('reviewLog', key)) {
+        const local = await this.db.get('reviewLog', key);
+        if (local) {
           const es = await this.db.get('entitySync', id);
           if (!es || !es.hash) ops.push(es ? { ...mark, value: { ...es, hash: mark.value.hash, syncedAt: mark.value.syncedAt } } : mark);
+          // WP5 (hội tụ khi đồng hồ lệch): lượt do CHÍNH máy này ghi chưa có effectiveAt; máy chủ đã gán (có thể đã kẹp vì đồng hồ
+          // nhanh > 5 phút) → nhận effectiveAt/clockSkew của máy chủ (trường do máy chủ gán, KHÔNG phải nội dung) rồi phát lại SRS,
+          // để mọi thiết bị cùng thứ tự và cùng lịch ôn (như ReviewLog.merge). Khác nội dung → không đụng (không ghi đè).
+          if (!Number.isFinite(local.effectiveAt) && Number.isFinite(e.effectiveAt) && ReviewLog.sameContent(local, e)) {
+            const stamped = { ...local, effectiveAt: e.effectiveAt, clockSkew: e.clockSkew === true };
+            ops.push({ store: 'reviewLog', type: 'put', value: stamped });
+            patched.set(key, stamped);
+            const lk = String(local.knowledgeId);
+            if (!touched.has(lk)) touched.set(lk, []);
+          }
           continue;
         }
         const kid = String(e.knowledgeId);
@@ -1099,8 +1111,10 @@
         applied++;
       }
       for (const [kid, fresh] of touched) {
-        const k = KM.upgrade(await this.db.get('knowledge', kid));
-        const all = [...(await this.db.getAllByIndex('reviewLog', 'byKnowledge', kid)), ...fresh];
+        const raw = await this.db.get('knowledge', kid);
+        if (!raw) continue;
+        const k = KM.upgrade(raw);
+        const all = [...(await this.db.getAllByIndex('reviewLog', 'byKnowledge', kid)).map((x) => patched.get(x.reviewId) || x), ...fresh];
         const rp = ReviewLog.replay(all, kid, { parentTestData: !!k.testData });
         ops.push({ store: 'knowledge', type: 'put', value: ReviewLog.applyToKnowledge(k, rp) });
       }

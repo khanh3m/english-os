@@ -470,3 +470,15 @@ test('WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, kh�
   assert.deepEqual(errors, []);
   await panel.close();
 });
+
+test('WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào', async () => {
+  const panel = await b.openPanel(tabId, { width: 400, height: 900 });
+  const before = (await logAll()).length;
+  await panel.evaluate(() => chrome.storage.local.set({ 'lac.reviewSession': { mode: 'flash', day: 1, createdAt: Date.now(), items: [{ knowledgeId: '<script>', kind: 'flash', reviewId: 'x', grade: 'perfect', pending: true }] } }));
+  await openReview(panel);
+  await panel.waitForSelector('#rv-home');
+  assert.equal(await panel.locator('#rv-resume-box').count(), 0);
+  assert.equal(await panel.evaluate(() => chrome.storage.local.get('lac.reviewSession').then((x) => x['lac.reviewSession'] === undefined)), true, 'phiên hỏng bị xoá');
+  assert.equal((await logAll()).length, before);
+  await panel.close();
+});

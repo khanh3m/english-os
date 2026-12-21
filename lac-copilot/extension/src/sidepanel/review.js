@@ -41,7 +41,17 @@
     knowledge_incomplete: 'Mục này đang chờ bổ sung — LAC bỏ qua thẻ này.',
     review_log_limit: 'Mục này đã đạt giới hạn 10.000 lượt ôn — lịch sử vẫn được giữ nguyên.',
     review_id_conflict: 'Lượt ôn này mâu thuẫn với bản đã lưu — LAC giữ bản đã lưu.',
+    invalid_review_id: 'Lượt ôn này không hợp lệ — LAC bỏ qua.',
+    invalid_grade: 'Lượt ôn này không hợp lệ — LAC bỏ qua.',
   };
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const KINDS = ['flash', 'cloze', 'fix', 'match'];
+  /** Phiên đọc lại từ chrome.storage.local có thể bị sửa tay / hỏng → chỉ nhận đúng hình dạng mong đợi, còn lại bỏ phiên. */
+  function validSession(s) {
+    if (!s || typeof s !== 'object' || !Array.isArray(s.items) || s.items.length > 50 || !MODES.some((m) => m.id === s.mode && m.live)) return false;
+    if (!Number.isFinite(s.createdAt) || !Number.isFinite(s.day)) return false;
+    return s.items.every((x) => x && typeof x === 'object' && UUID_RE.test(String(x.knowledgeId)) && KINDS.includes(x.kind) && (x.reviewId == null || UUID_RE.test(String(x.reviewId))) && (x.grade == null || ['again', 'hard', 'good'].includes(x.grade)));
+  }
   const SKIP_ERRORS = Object.keys(ERR);
   const fmtDay = (t) => new Date(t).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
   const newId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : LAC.Util.uuid());
@@ -78,7 +88,12 @@
       const s = storage();
       if (!s) return null;
       const got = await s.get(STORE_KEY);
-      return got && got[STORE_KEY] ? got[STORE_KEY] : null;
+      const v = got && got[STORE_KEY] ? got[STORE_KEY] : null;
+      if (v && !validSession(v)) {
+        await s.remove(STORE_KEY); // hỏng → bỏ; nhật ký ôn đã ghi không bị ảnh hưởng
+        return null;
+      }
+      return v;
     }
     function lacSay(text, mood) {
       R.say = text;
@@ -111,7 +126,7 @@
     /** Phiên dở từ lần trước (tải lại / đóng side panel): còn trong ngày và < 12 giờ → tiếp tục; lượt chờ xác nhận được gửi lại. */
     async function restore() {
       const s = await loadStored();
-      if (!s || !Array.isArray(s.items)) return;
+      if (!s) return;
       const stale = !R.ov || s.day !== R.ov.today || Date.now() - (s.createdAt || 0) > SESSION_MAX_AGE;
       for (const it of s.items) if (it.pending && !it.done && it.reviewId && it.grade) await deliver(it, { quiet: true });
       if (stale) {
