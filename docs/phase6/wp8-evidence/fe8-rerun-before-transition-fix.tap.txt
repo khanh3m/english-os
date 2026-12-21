@@ -1,0 +1,74 @@
+TAP version 13
+# Subtest: FE8-1 bản dựng: V3.6 không đổi; V3.8 = V3.6 + thay thế liệt kê (đảo ngược ra đúng byte); V3.7 không đổi; demo tách riêng; câu nghỉ giữ nguyên
+ok 1 - FE8-1 bản dựng: V3.6 không đổi; V3.8 = V3.6 + thay thế liệt kê (đảo ngược ra đúng byte); V3.7 không đổi; demo tách riêng; câu nghỉ giữ nguyên
+  ---
+  duration_ms: 92.947372
+  type: 'test'
+  ...
+# Subtest: FE8-2 Connected: Kho/Ôn tập/Tiến độ/Lịch sử/Hôm nay từ dữ liệu thật; khớp API; chỉ GET; không dữ liệu minh hoạ; không XSS; bàn phím; axe sáng/tối; ảnh
+not ok 2 - FE8-2 Connected: Kho/Ôn tập/Tiến độ/Lịch sử/Hôm nay từ dữ liệu thật; khớp API; chỉ GET; không dữ liệu minh hoạ; không XSS; bàn phím; axe sáng/tối; ảnh
+  ---
+  duration_ms: 6673.703562
+  type: 'test'
+  location: '/home/user/english-os-wt/integration/backend/tests/frontend-v38.test.js:170:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    axe dark home
+    + actual - expected
+    
+    + [
+    +   'color-contrast: button[data-page="history"]'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'color-contrast: button[data-page="history"]'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/english-os-wt/integration/backend/tests/frontend-v38.test.js:287:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: FE8-3 responsive 390/768 + giảm chuyển động: không tràn ngang, spinner tắt; tài khoản trống → "—"/trống, không số giả
+ok 3 - FE8-3 responsive 390/768 + giảm chuyển động: không tràn ngang, spinner tắt; tài khoản trống → "—"/trống, không số giả
+  ---
+  duration_ms: 1549.106112
+  type: 'test'
+  ...
+# Subtest: FE8-4 trạng thái lỗi: hết phiên → đăng nhập lại; API không phản hồi; ngoại tuyến; DB chưa nâng cấp; chưa đăng nhập
+ok 4 - FE8-4 trạng thái lỗi: hết phiên → đăng nhập lại; API không phản hồi; ngoại tuyến; DB chưa nâng cấp; chưa đăng nhập
+  ---
+  duration_ms: 1777.956191
+  type: 'test'
+  ...
+# Subtest: FE8-5 IDA-07: 001 liên kết Daily Discovery đúng; 002 LAC bấm lần hai không kẹt; 004 localStorage đầy không vỡ; 003 phím tắt bỏ qua contentEditable
+ok 5 - FE8-5 IDA-07: 001 liên kết Daily Discovery đúng; 002 LAC bấm lần hai không kẹt; 004 localStorage đầy không vỡ; 003 phím tắt bỏ qua contentEditable
+  ---
+  duration_ms: 667.398177
+  type: 'test'
+  ...
+# Subtest: FE8-6 bản demo độc lập: không gọi mạng, nhãn DỮ LIỆU MINH HOẠ ở mọi trang, không nhãn "Dữ liệu thật", không ghi
+ok 6 - FE8-6 bản demo độc lập: không gọi mạng, nhãn DỮ LIỆU MINH HOẠ ở mọi trang, không nhãn "Dữ liệu thật", không ghi
+  ---
+  duration_ms: 3453.025601
+  type: 'test'
+  ...
+# Subtest: FE8-7 máy chủ tĩnh: /v3.8 và /v3.8-demo có CSP; "/" vẫn là V3.7
+ok 7 - FE8-7 máy chủ tĩnh: /v3.8 và /v3.8-demo có CSP; "/" vẫn là V3.7
+  ---
+  duration_ms: 13.946115
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14720.983318
+exit=1

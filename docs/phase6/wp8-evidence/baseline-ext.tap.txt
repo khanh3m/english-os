@@ -1,0 +1,2837 @@
+
+> lac-copilot@0.4.0 test
+> npm run test:unit && npm run test:dom && npm run test:e2e
+
+
+> lac-copilot@0.4.0 test:unit
+> node --test "tests/unit/*.test.js"
+
+TAP version 13
+# Subtest: mặc định: chưa cấu hình / chưa đăng nhập / chưa đồng ý → không có yêu cầu mạng nào, event giữ pending
+ok 1 - mặc định: chưa cấu hình / chưa đăng nhập / chưa đồng ý → không có yêu cầu mạng nào, event giữ pending
+  ---
+  duration_ms: 173.587509
+  type: 'test'
+  ...
+# Subtest: DB-009: HEARTBEAT không bao giờ được gửi, giữ nguyên pending (không failed/dead)
+ok 2 - DB-009: HEARTBEAT không bao giờ được gửi, giữ nguyên pending (không failed/dead)
+  ---
+  duration_ms: 16.765716
+  type: 'test'
+  ...
+# Subtest: cửa sổ đồng bộ: lịch sử trên máy trước khi bật đồng bộ chỉ gửi khi người dùng chọn "đưa cả lịch sử"
+ok 3 - cửa sổ đồng bộ: lịch sử trên máy trước khi bật đồng bộ chỉ gửi khi người dùng chọn "đưa cả lịch sử"
+  ---
+  duration_ms: 26.223813
+  type: 'test'
+  ...
+# Subtest: mất phản hồi sau khi máy chủ commit → gửi lại CÙNG batchId + cùng payload, máy chủ phát lại biên nhận, không nhân đôi
+ok 4 - mất phản hồi sau khi máy chủ commit → gửi lại CÙNG batchId + cùng payload, máy chủ phát lại biên nhận, không nhân đôi
+  ---
+  duration_ms: 17.779938
+  type: 'test'
+  ...
+# Subtest: service worker khởi động lại giữa chừng → lô đã ghi được gửi lại với cùng batchId
+ok 5 - service worker khởi động lại giữa chừng → lô đã ghi được gửi lại với cùng batchId
+  ---
+  duration_ms: 21.70957
+  type: 'test'
+  ...
+# Subtest: kích hoạt đồng thời → một lượt, một lô (không gửi trùng bản ghi)
+ok 6 - kích hoạt đồng thời → một lượt, một lô (không gửi trùng bản ghi)
+  ---
+  duration_ms: 8.303835
+  type: 'test'
+  ...
+# Subtest: batch_id_conflict → không phát lại mù: bỏ lô, gửi lại với batchId mới
+ok 7 - batch_id_conflict → không phát lại mù: bỏ lô, gửi lại với batchId mới
+  ---
+  duration_ms: 23.7386
+  type: 'test'
+  ...
+# Subtest: 413 → chia đôi lô rồi gửi tiếp; giới hạn đo theo byte UTF-8
+ok 8 - 413 → chia đôi lô rồi gửi tiếp; giới hạn đo theo byte UTF-8
+  ---
+  duration_ms: 23.934328
+  type: 'test'
+  ...
+# Subtest: 503 + Retry-After: lô chờ ≥ Retry-After, không tính là lỗi vĩnh viễn; quá 20 lần → dead nhưng KHÔNG xoá
+ok 9 - 503 + Retry-After: lô chờ ≥ Retry-After, không tính là lỗi vĩnh viễn; quá 20 lần → dead nhưng KHÔNG xoá
+  ---
+  duration_ms: 137.365882
+  type: 'test'
+  ...
+# Subtest: backoff: 30 s ×2 có jitter, trần 6 giờ
+ok 10 - backoff: 30 s ×2 có jitter, trần 6 giờ
+  ---
+  duration_ms: 1.026056
+  type: 'test'
+  ...
+# Subtest: chuyển tài khoản: dữ liệu và lô của A không bao giờ được gửi bằng tài khoản B; A đăng nhập lại → gửi tiếp cùng batchId
+ok 11 - chuyển tài khoản: dữ liệu và lô của A không bao giờ được gửi bằng tài khoản B; A đăng nhập lại → gửi tiếp cùng batchId
+  ---
+  duration_ms: 25.112443
+  type: 'test'
+  ...
+# Subtest: làm mới token single-flight: nhiều yêu cầu đồng thời → 1 lần gọi /token; refresh bị từ chối → cần đăng nhập lại
+ok 12 - làm mới token single-flight: nhiều yêu cầu đồng thời → 1 lần gọi /token; refresh bị từ chối → cần đăng nhập lại
+  ---
+  duration_ms: 5.348308
+  type: 'test'
+  ...
+# Subtest: đăng xuất: dừng đồng bộ, xoá token, GIỮ dữ liệu cục bộ; trạng thái không chứa token
+ok 13 - đăng xuất: dừng đồng bộ, xoá token, GIỮ dữ liệu cục bộ; trạng thái không chứa token
+  ---
+  duration_ms: 9.724757
+  type: 'test'
+  ...
+# Subtest: thiết bị bị thu hồi: dừng, giữ dữ liệu, không tự thử lại
+ok 14 - thiết bị bị thu hồi: dừng, giữ dữ liệu, không tự thử lại
+  ---
+  duration_ms: 4.212226
+  type: 'test'
+  ...
+# Subtest: đồng ý bị thu hồi ở thiết bị khác → dừng ngay, không gửi
+ok 15 - đồng ý bị thu hồi ở thiết bị khác → dừng ngay, không gửi
+  ---
+  duration_ms: 3.878455
+  type: 'test'
+  ...
+# Subtest: kiến thức: gửi kèm revision; sửa ở máy khác → máy này (chưa sửa) nhận bản mới; cả hai cùng sửa → xung đột, không LWW
+ok 16 - kiến thức: gửi kèm revision; sửa ở máy khác → máy này (chưa sửa) nhận bản mới; cả hai cùng sửa → xung đột, không LWW
+  ---
+  duration_ms: 53.586
+  type: 'test'
+  ...
+# Subtest: tiết kiệm lượt gọi: changeCursor không đổi → bỏ qua kéo về; thay đổi từ máy khác → kéo lại
+ok 17 - tiết kiệm lượt gọi: changeCursor không đổi → bỏ qua kéo về; thay đổi từ máy khác → kéo lại
+  ---
+  duration_ms: 53.227218
+  type: 'test'
+  ...
+# Subtest: xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ" giữ sổ entitySync (không nội dung)
+ok 18 - xoá trên máy không bị kéo về lại; "Xoá dữ liệu cục bộ" giữ sổ entitySync (không nội dung)
+  ---
+  duration_ms: 44.978362
+  type: 'test'
+  ...
+# Subtest: bia mộ knowledge (C-12, PO 2026-12-20): bản ghi bị xoá trên máy chủ → tự xoá trên máy, không gửi lại; mục đã chọn "giữ chỉ trên máy" thì giữ
+ok 19 - bia mộ knowledge (C-12, PO 2026-12-20): bản ghi bị xoá trên máy chủ → tự xoá trên máy, không gửi lại; mục đã chọn "giữ chỉ trên máy" thì giữ
+  ---
+  duration_ms: 24.412011
+  type: 'test'
+  ...
+# Subtest: EOS10: xoá toàn bộ trên máy chủ (từ thiết bị khác) → bỏ lô cũ, chặn dữ liệu trước mốc xoá, xác nhận SAU khi xử lý
+ok 20 - EOS10: xoá toàn bộ trên máy chủ (từ thiết bị khác) → bỏ lô cũ, chặn dữ liệu trước mốc xoá, xác nhận SAU khi xử lý
+  ---
+  duration_ms: 26.654558
+  type: 'test'
+  ...
+# Subtest: xuất đám mây: phân trang, tiếp tục sau gián đoạn, đủ dữ liệu
+ok 21 - xuất đám mây: phân trang, tiếp tục sau gián đoạn, đủ dữ liệu
+  ---
+  duration_ms: 22.078839
+  type: 'test'
+  ...
+# Subtest: cấu hình: từ chối khoá bí mật / service-role và địa chỉ lạ
+ok 22 - cấu hình: từ chối khoá bí mật / service-role và địa chỉ lạ
+  ---
+  duration_ms: 1.402169
+  type: 'test'
+  ...
+# Subtest: mỗi kết quả có đủ trường: pageState, confidence, selectorVersion, capabilities, missingRequired, verificationStatus, evidence
+ok 23 - mỗi kết quả có đủ trường: pageState, confidence, selectorVersion, capabilities, missingRequired, verificationStatus, evidence
+  ---
+  duration_ms: 115.098457
+  type: 'test'
+  ...
+# Subtest: ánh xạ trạng thái trang (mock fixtures)
+ok 24 - ánh xạ trạng thái trang (mock fixtures)
+  ---
+  duration_ms: 316.605298
+  type: 'test'
+  ...
+# Subtest: TOEIC layout mặc định → SUPPORTED + VERIFIED, mọi khả năng bật (trừ điểm quy đổi)
+ok 25 - TOEIC layout mặc định → SUPPORTED + VERIFIED, mọi khả năng bật (trừ điểm quy đổi)
+  ---
+  duration_ms: 49.104459
+  type: 'test'
+  ...
+# Subtest: TEST_INFO: loại đề đọc từ nhãn span.tag.gray (selector testInfo.examTag)
+ok 26 - TEST_INFO: loại đề đọc từ nhãn span.tag.gray (selector testInfo.examTag)
+  ---
+  duration_ms: 36.440708
+  type: 'test'
+  ...
+# Subtest: IELTS (biến thể mock) → UNVERIFIED, KHÔNG áp dụng cấu trúc/điểm TOEIC, vẫn đo thời gian
+ok 27 - IELTS (biến thể mock) → UNVERIFIED, KHÔNG áp dụng cấu trúc/điểm TOEIC, vẫn đo thời gian
+  ---
+  duration_ms: 125.88941
+  type: 'test'
+  ...
+# Subtest: đề không rõ loại trên layout mặc định → LIMITED_SUPPORT/PARTIAL; tắt đọc số liệu kết quả
+ok 28 - đề không rõ loại trên layout mặc định → LIMITED_SUPPORT/PARTIAL; tắt đọc số liệu kết quả
+  ---
+  duration_ms: 53.620313
+  type: 'test'
+  ...
+# Subtest: loại đề khác (vd HSK) → OTHER/UNVERIFIED; tiêu đề vừa TOEIC vừa IELTS → UNKNOWN (không đoán)
+ok 29 - loại đề khác (vd HSK) → OTHER/UNVERIFIED; tiêu đề vừa TOEIC vừa IELTS → UNKNOWN (không đoán)
+  ---
+  duration_ms: 37.7172
+  type: 'test'
+  ...
+# Subtest: toeic-v2: chỉ URL (chưa thấy \#toeic-test-root) → UNKNOWN, KHÔNG coi là đang làm bài
+ok 30 - toeic-v2: chỉ URL (chưa thấy \#toeic-test-root) → UNKNOWN, KHÔNG coi là đang làm bài
+  ---
+  duration_ms: 10.199074
+  type: 'test'
+  ...
+# Subtest: URL trang làm bài nhưng DOM chưa có (render chậm / không có doc) → UNKNOWN
+ok 31 - URL trang làm bài nhưng DOM chưa có (render chậm / không có doc) → UNKNOWN
+  ---
+  duration_ms: 6.457361
+  type: 'test'
+  ...
+# Subtest: selector bị đổi tên/thiếu → tắt đúng khả năng liên quan, phần còn lại vẫn chạy (graceful degradation)
+ok 32 - selector bị đổi tên/thiếu → tắt đúng khả năng liên quan, phần còn lại vẫn chạy (graceful degradation)
+  ---
+  duration_ms: 27.824896
+  type: 'test'
+  ...
+# Subtest: route không hợp lệ / trang không phải STUDY4 → UNKNOWN / NOT_APPLICABLE
+ok 33 - route không hợp lệ / trang không phải STUDY4 → UNKNOWN / NOT_APPLICABLE
+  ---
+  duration_ms: 0.579387
+  type: 'test'
+  ...
+# Subtest: summary() và can(): bản rút gọn để lưu; thiếu compat (dữ liệu v0.1.x) → giữ hành vi cũ
+ok 34 - summary() và can(): bản rút gọn để lưu; thiếu compat (dữ liệu v0.1.x) → giữ hành vi cũ
+  ---
+  duration_ms: 31.579733
+  type: 'test'
+  ...
+# Subtest: classifyStoredSession: suy ra phân loại cho phiên v0.1.x (dùng cho migration)
+ok 35 - classifyStoredSession: suy ra phân loại cho phiên v0.1.x (dùng cho migration)
+  ---
+  duration_ms: 0.358798
+  type: 'test'
+  ...
+# Subtest: bản xuất v0.1.1 (dữ liệu phong phú) hợp lệ theo cả validator nhúng và Ajv; nhập thành công
+ok 36 - bản xuất v0.1.1 (dữ liệu phong phú) hợp lệ theo cả validator nhúng và Ajv; nhập thành công
+  ---
+  duration_ms: 385.394638
+  type: 'test'
+  ...
+# Subtest: P1 tái hiện: data.sessions là chuỗi → bị từ chối (schema_invalid), không ném TypeError, DB giữ nguyên
+ok 37 - P1 tái hiện: data.sessions là chuỗi → bị từ chối (schema_invalid), không ném TypeError, DB giữ nguyên
+  ---
+  duration_ms: 22.090424
+  type: 'test'
+  ...
+# Subtest: JSON hỏng / không phải object / sai định dạng / sai phiên bản lớn
+ok 38 - JSON hỏng / không phải object / sai định dạng / sai phiên bản lớn
+  ---
+  duration_ms: 12.527041
+  type: 'test'
+  ...
+# Subtest: file quá lớn (> 10 MB) bị từ chối TRƯỚC khi parse
+ok 39 - file quá lớn (> 10 MB) bị từ chối TRƯỚC khi parse
+  ---
+  duration_ms: 46.02619
+  type: 'test'
+  ...
+# Subtest: sai kiểu / thiếu trường bắt buộc / UUID sai / timestamp sai / enum sai / vượt giới hạn số
+ok 40 - sai kiểu / thiếu trường bắt buộc / UUID sai / timestamp sai / enum sai / vượt giới hạn số
+  ---
+  duration_ms: 166.443432
+  type: 'test'
+  ...
+# Subtest: thuộc tính ngoài lược đồ và khoá nhạy cảm bị từ chối (không nhập dữ liệu không được phép)
+ok 41 - thuộc tính ngoài lược đồ và khoá nhạy cảm bị từ chối (không nhập dữ liệu không được phép)
+  ---
+  duration_ms: 80.949687
+  type: 'test'
+  ...
+# Subtest: payload lồng quá sâu (> 12 cấp) bị từ chối
+ok 42 - payload lồng quá sâu (> 12 cấp) bị từ chối
+  ---
+  duration_ms: 4.51462
+  type: 'test'
+  ...
+# Subtest: khoá trùng trong cùng một file → duplicate_id; event không thuộc phiên nào → orphan_event
+ok 43 - khoá trùng trong cùng một file → duplicate_id; event không thuộc phiên nào → orphan_event
+  ---
+  duration_ms: 33.64296
+  type: 'test'
+  ...
+# Subtest: nhập lại nhiều lần không nhân bản dữ liệu; globalSeq vẫn duy nhất
+ok 44 - nhập lại nhiều lần không nhân bản dữ liệu; globalSeq vẫn duy nhất
+  ---
+  duration_ms: 25.325527
+  type: 'test'
+  ...
+# Subtest: nhập là NGUYÊN TỬ: lỗi ghi giữa chừng (vi phạm unique index) → huỷ toàn bộ, DB giữ nguyên
+ok 45 - nhập là NGUYÊN TỬ: lỗi ghi giữa chừng (vi phạm unique index) → huỷ toàn bộ, DB giữ nguyên
+  ---
+  duration_ms: 3.89787
+  type: 'test'
+  ...
+# Subtest: settings trong file KHÔNG được nhập; bản xuất v0.1.0 (schema 1.0.0) vẫn nhập được
+ok 46 - settings trong file KHÔNG được nhập; bản xuất v0.1.0 (schema 1.0.0) vẫn nhập được
+  ---
+  duration_ms: 9.346291
+  type: 'test'
+  ...
+# Subtest: validator nhúng và Ajv cho cùng kết luận trên 400 biến thể ngẫu nhiên của bản xuất
+ok 47 - validator nhúng và Ajv cho cùng kết luận trên 400 biến thể ngẫu nhiên của bản xuất
+  ---
+  duration_ms: 841.35671
+  type: 'test'
+  ...
+# Subtest: v0.3.1 QA-01: validator nhúng và Ajv (date-time chặt, độc lập) cùng kết luận cho ngày không tồn tại / năm nhuận
+ok 48 - v0.3.1 QA-01: validator nhúng và Ajv (date-time chặt, độc lập) cùng kết luận cho ngày không tồn tại / năm nhuận
+  ---
+  duration_ms: 162.183446
+  type: 'test'
+  ...
+# Subtest: KM1: chuẩn hoá N1–N4 khớp bảng vector dùng chung với SQL (0011)
+ok 49 - KM1: chuẩn hoá N1–N4 khớp bảng vector dùng chung với SQL (0011)
+  ---
+  duration_ms: 1.832703
+  type: 'test'
+  ...
+# Subtest: KM2: 10 loại lưu trữ thuộc 9 nhóm hiển thị; paraphrase thuộc nhóm Từ vựng, không đổi enum
+ok 50 - KM2: 10 loại lưu trữ thuộc 9 nhóm hiển thị; paraphrase thuộc nhóm Từ vựng, không đổi enum
+  ---
+  duration_ms: 0.869589
+  type: 'test'
+  ...
+# Subtest: KM3: "Chờ bổ sung" dẫn xuất từ nội dung (khoá chuẩn 1.3 + khoá form cũ); insight không ôn; archived ưu tiên cao nhất
+ok 51 - KM3: "Chờ bổ sung" dẫn xuất từ nội dung (khoá chuẩn 1.3 + khoá form cũ); insight không ôn; archived ưu tiên cao nhất
+  ---
+  duration_ms: 0.737066
+  type: 'test'
+  ...
+# Subtest: KM4: validate — context/provenance/origin/reviewState/giới hạn/khoá nhạy cảm
+ok 52 - KM4: validate — context/provenance/origin/reviewState/giới hạn/khoá nhạy cảm
+  ---
+  duration_ms: 1.528912
+  type: 'test'
+  ...
+# Subtest: KM5: upgrade 1.2 → 1.3 chỉ bổ sung mặc định, idempotent; mastery ≥ 4 → reviewing
+ok 53 - KM5: upgrade 1.2 → 1.3 chỉ bổ sung mặc định, idempotent; mastery ≥ 4 → reviewing
+  ---
+  duration_ms: 0.288424
+  type: 'test'
+  ...
+# Subtest: KM6: chiếu 1.2 (toLegacy) bỏ trường 1.3; loại mới → null; mergePulled không mất trường 1.3 khi máy chủ trả hình dạng 1.2
+ok 54 - KM6: chiếu 1.2 (toLegacy) bỏ trường 1.3; loại mới → null; mergePulled không mất trường 1.3 khi máy chủ trả hình dạng 1.2
+  ---
+  duration_ms: 0.663654
+  type: 'test'
+  ...
+# Subtest: RL1: bảng giá trị SRS (vector dùng chung với SQL) — số nguyên, xác định
+ok 55 - RL1: bảng giá trị SRS (vector dùng chung với SQL) — số nguyên, xác định
+  ---
+  duration_ms: 2.11717
+  type: 'test'
+  ...
+# Subtest: RL2: đa thiết bị — mọi hoán vị thứ tự nhận (120) cho CÙNG kết quả; cả hai lượt song song đều được tính
+ok 56 - RL2: đa thiết bị — mọi hoán vị thứ tự nhận (120) cho CÙNG kết quả; cả hai lượt song song đều được tính
+  ---
+  duration_ms: 6.783852
+  type: 'test'
+  ...
+# Subtest: RL3: timestamp bằng nhau → thứ tự toàn phần (installId, clientSeq, reviewId), không ngẫu nhiên
+ok 57 - RL3: timestamp bằng nhau → thứ tự toàn phần (installId, clientSeq, reviewId), không ngẫu nhiên
+  ---
+  duration_ms: 0.695164
+  type: 'test'
+  ...
+# Subtest: RL4: lệch đồng hồ — tương lai > 5 phút bị kẹp + cờ; quá khứ xa vẫn hợp lệ; đồng hồ chạy lùi trên cùng máy không đảo thứ tự
+ok 58 - RL4: lệch đồng hồ — tương lai > 5 phút bị kẹp + cờ; quá khứ xa vẫn hợp lệ; đồng hồ chạy lùi trên cùng máy không đảo thứ tự
+  ---
+  duration_ms: 0.788895
+  type: 'test'
+  ...
+# Subtest: RL5: trùng sự kiện → bỏ qua; cùng reviewId khác nội dung → xung đột, KHÔNG ghi đè, kết quả xác định
+ok 59 - RL5: trùng sự kiện → bỏ qua; cùng reviewId khác nội dung → xung đột, KHÔNG ghi đè, kết quả xác định
+  ---
+  duration_ms: 0.366902
+  type: 'test'
+  ...
+# Subtest: RL6: đặt trạng thái thủ công là một mục nhật ký; lượt chấm sau thắng, trừ archived
+ok 60 - RL6: đặt trạng thái thủ công là một mục nhật ký; lượt chấm sau thắng, trừ archived
+  ---
+  duration_ms: 0.232409
+  type: 'test'
+  ...
+# Subtest: KT1: nhiều nghĩa của cùng thuật ngữ — "address" (n) và (v) cùng tồn tại; cùng nghĩa bị chặn; khác loại được lưu; không tự gộp
+ok 61 - KT1: nhiều nghĩa của cùng thuật ngữ — "address" (n) và (v) cùng tồn tại; cùng nghĩa bị chặn; khác loại được lưu; không tự gộp
+  ---
+  duration_ms: 37.300783
+  type: 'test'
+  ...
+# Subtest: KT2: sửa bằng form cũ (chỉ biết 7 loại + khoá form cũ) KHÔNG làm mất trường 1.3; origin bất biến; provenance.editedByUser
+ok 62 - KT2: sửa bằng form cũ (chỉ biết 7 loại + khoá form cũ) KHÔNG làm mất trường 1.3; origin bất biến; provenance.editedByUser
+  ---
+  duration_ms: 8.957813
+  type: 'test'
+  ...
+# Subtest: KT3: lưu đủ 10 loại (kể cả phrasalVerb/idiom/insight); loại lạ, origin ai, context sai bị từ chối
+ok 63 - KT3: lưu đủ 10 loại (kể cả phrasalVerb/idiom/insight); loại lạ, origin ai, context sai bị từ chối
+  ---
+  duration_ms: 16.866276
+  type: 'test'
+  ...
+# Subtest: KT4: ôn tập — mục "Chờ bổ sung"/insight không ôn được; nhật ký chỉ-thêm cập nhật srs/learningStatus; xoá mục xoá nhật ký
+ok 64 - KT4: ôn tập — mục "Chờ bổ sung"/insight không ôn được; nhật ký chỉ-thêm cập nhật srs/learningStatus; xoá mục xoá nhật ký
+  ---
+  duration_ms: 17.276688
+  type: 'test'
+  ...
+# Subtest: MIG1: IndexedDB v2 → v3 + migration 0002 — giữ 100% mục (500, tổng hợp), mặc định đúng, chạy lại không đổi gì, store mới trống
+ok 65 - MIG1: IndexedDB v2 → v3 + migration 0002 — giữ 100% mục (500, tổng hợp), mặc định đúng, chạy lại không đổi gì, store mới trống
+  ---
+  duration_ms: 224.021388
+  type: 'test'
+  ...
+# Subtest: MIG2: migration 0002 bị ngắt giữa chừng → chạy tiếp từ con trỏ, không ghi dở, kết quả như chạy một lần
+ok 66 - MIG2: migration 0002 bị ngắt giữa chừng → chạy tiếp từ con trỏ, không ghi dở, kết quả như chạy một lần
+  ---
+  duration_ms: 33.190906
+  type: 'test'
+  ...
+# Subtest: PRIV1: bản nháp / gợi ý bị từ chối không vào file xuất, không vào chẩn đoán; file có draft bị từ chối khi nhập; xoá cục bộ xoá cả hai store
+ok 67 - PRIV1: bản nháp / gợi ý bị từ chối không vào file xuất, không vào chẩn đoán; file có draft bị từ chối khi nhập; xoá cục bộ xoá cả hai store
+  ---
+  duration_ms: 9.06397
+  type: 'test'
+  ...
+# Subtest: PRIV2: chính sách đồng bộ chặn reviewState ≠ confirmed ở lớp 1, kể cả khi bản ghi lọt vào store knowledge
+ok 68 - PRIV2: chính sách đồng bộ chặn reviewState ≠ confirmed ở lớp 1, kể cả khi bản ghi lọt vào store knowledge
+  ---
+  duration_ms: 0.692948
+  type: 'test'
+  ...
+# Subtest: PRIV3: nhập file 1.2 (v0.3.1) → mục được nâng 1.3; nhập lại không nhân bản; nhật ký ôn trong file được nhập chỉ-thêm và srs tính lại
+ok 69 - PRIV3: nhập file 1.2 (v0.3.1) → mục được nâng 1.3; nhập lại không nhân bản; nhật ký ôn trong file được nhập chỉ-thêm và srs tính lại
+  ---
+  duration_ms: 14.512136
+  type: 'test'
+  ...
+# Subtest: SYNC1: máy chủ cũ (DB < 0011, không có capabilities) → GIỮ knowledge 1.3 trên máy (không mất trường), ghi chú vẫn đồng bộ; máy chủ nâng cấp → gửi đủ trường
+ok 70 - SYNC1: máy chủ cũ (DB < 0011, không có capabilities) → GIỮ knowledge 1.3 trên máy (không mất trường), ghi chú vẫn đồng bộ; máy chủ nâng cấp → gửi đủ trường
+  ---
+  duration_ms: 48.399942
+  type: 'test'
+  ...
+# Subtest: SYNC2: DB 0011 + backend cũ (knowledgePull legacy) → client 1.3 KHÔNG kéo knowledge (tránh chèn bản thiếu origin thật)
+ok 71 - SYNC2: DB 0011 + backend cũ (knowledgePull legacy) → client 1.3 KHÔNG kéo knowledge (tránh chèn bản thiếu origin thật)
+  ---
+  duration_ms: 24.848185
+  type: 'test'
+  ...
+# Subtest: SYNC3: hai máy 1.3 — máy B nhận mục đủ trường 1.3; B sửa (chưa sửa ở A) → A nhận, giữ srs của A; mục đã xoá ở A không bị kéo về lại
+ok 72 - SYNC3: hai máy 1.3 — máy B nhận mục đủ trường 1.3; B sửa (chưa sửa ở A) → A nhận, giữ srs của A; mục đã xoá ở A không bị kéo về lại
+  ---
+  duration_ms: 51.337784
+  type: 'test'
+  ...
+# Subtest: v0.1.0 → v0.2.0 (cùng IndexedDB, không gỡ cài đặt): chỉ BỔ SUNG compat, không xoá/không đổi dữ liệu cũ
+ok 73 - v0.1.0 → v0.2.0 (cùng IndexedDB, không gỡ cài đặt): chỉ BỔ SUNG compat, không xoá/không đổi dữ liệu cũ
+  ---
+  duration_ms: 43.023624
+  type: 'test'
+  ...
+# Subtest: v0.1.1 → v0.2.0: phiên TOEIC → SUPPORTED, phiên IELTS → UNVERIFIED; chạy lại không đổi gì (idempotent)
+ok 74 - v0.1.1 → v0.2.0: phiên TOEIC → SUPPORTED, phiên IELTS → UNVERIFIED; chạy lại không đổi gì (idempotent)
+  ---
+  duration_ms: 13.036577
+  type: 'test'
+  ...
+# Subtest: bị NGẮT giữa chừng (service worker dừng sau 1 lô) → lần khởi động sau chạy TIẾP từ con trỏ, không trùng, không sót
+ok 75 - bị NGẮT giữa chừng (service worker dừng sau 1 lô) → lần khởi động sau chạy TIẾP từ con trỏ, không trùng, không sót
+  ---
+  duration_ms: 13.11081
+  type: 'test'
+  ...
+# Subtest: lỗi giữa một lô → lô đó KHÔNG được ghi (all-or-nothing), lastError được ghi, lần sau thử lại thành công
+ok 76 - lỗi giữa một lô → lô đó KHÔNG được ghi (all-or-nothing), lastError được ghi, lần sau thử lại thành công
+  ---
+  duration_ms: 16.639561
+  type: 'test'
+  ...
+# Subtest: IndexedDB không mở được (lỗi khởi tạo storage) → run() trả về lỗi, KHÔNG ném, KHÔNG xoá gì
+ok 77 - IndexedDB không mở được (lỗi khởi tạo storage) → run() trả về lỗi, KHÔNG ném, KHÔNG xoá gì
+  ---
+  duration_ms: 1.956499
+  type: 'test'
+  ...
+# Subtest: summary() cho Diagnostics: chỉ id bước + số đếm, không chứa dữ liệu người dùng
+ok 78 - summary() cho Diagnostics: chỉ id bước + số đếm, không chứa dữ liệu người dùng
+  ---
+  duration_ms: 7.310246
+  type: 'test'
+  ...
+# Subtest: Db.write nguyên tử: op không hợp lệ hoặc bản ghi thiếu khoá ở GIỮA danh sách → không ghi gì (regression v0.2.0)
+ok 79 - Db.write nguyên tử: op không hợp lệ hoặc bản ghi thiếu khoá ở GIỮA danh sách → không ghi gì (regression v0.2.0)
+  ---
+  duration_ms: 3.541768
+  type: 'test'
+  ...
+# Subtest: nhiều bài cùng testId ở 2 tab: tab A nộp → chỉ phiên A COMPLETED; phiên B (cùng đề) giữ nguyên ACTIVE
+ok 80 - nhiều bài cùng testId ở 2 tab: tab A nộp → chỉ phiên A COMPLETED; phiên B (cùng đề) giữ nguyên ACTIVE
+  ---
+  duration_ms: 51.509439
+  type: 'test'
+  ...
+# Subtest: nhiều bài cùng testId: kết quả mở ở tab KHÁC cả hai (không referrer) → không ghép vào phiên nào
+ok 81 - nhiều bài cùng testId: kết quả mở ở tab KHÁC cả hai (không referrer) → không ghép vào phiên nào
+  ---
+  duration_ms: 6.670413
+  type: 'test'
+  ...
+# Subtest: trình duyệt bị ngắt ĐANG nộp (SW + Chrome khởi động lại), mở kết quả sau đó ở tab mới → không tự hoàn thành
+ok 82 - trình duyệt bị ngắt ĐANG nộp (SW + Chrome khởi động lại), mở kết quả sau đó ở tab mới → không tự hoàn thành
+  ---
+  duration_ms: 7.300631
+  type: 'test'
+  ...
+# Subtest: reload trang kết quả đã ghép → RESULT_VIEWED, không tạo lượt nộp thứ hai, phiên vẫn 1 kết quả
+ok 83 - reload trang kết quả đã ghép → RESULT_VIEWED, không tạo lượt nộp thứ hai, phiên vẫn 1 kết quả
+  ---
+  duration_ms: 5.641266
+  type: 'test'
+  ...
+# Subtest: chỉ có thao tác bấm Nộp bài (chưa có trang kết quả) → phiên SUBMIT_PENDING, KHÔNG COMPLETED
+ok 84 - chỉ có thao tác bấm Nộp bài (chưa có trang kết quả) → phiên SUBMIT_PENDING, KHÔNG COMPLETED
+  ---
+  duration_ms: 2.972936
+  type: 'test'
+  ...
+# Subtest: testData: chỉ resultId 39997781 được gắn; kết quả sau đó (39997782, 50000014) KHÔNG phải dữ liệu kiểm thử
+ok 85 - testData: chỉ resultId 39997781 được gắn; kết quả sau đó (39997782, 50000014) KHÔNG phải dữ liệu kiểm thử
+  ---
+  duration_ms: 10.0985
+  type: 'test'
+  ...
+# Subtest: điểm quy đổi: kết quả không bao giờ có điểm TOEIC/IELTS suy ra (selector UNVERIFIED → null)
+ok 86 - điểm quy đổi: kết quả không bao giờ có điểm TOEIC/IELTS suy ra (selector UNVERIFIED → null)
+  ---
+  duration_ms: 504.779754
+  type: 'test'
+  ...
+# Subtest: kho kiến thức: đủ danh mục Từ vựng / Ngữ pháp / Paraphrase / Lỗi sai cần ôn tập / Ghi chú cá nhân
+ok 87 - kho kiến thức: đủ danh mục Từ vựng / Ngữ pháp / Paraphrase / Lỗi sai cần ôn tập / Ghi chú cá nhân
+  ---
+  duration_ms: 2.485298
+  type: 'test'
+  ...
+# Subtest: kho kiến thức: chống trùng (cùng loại + cùng tiêu đề, không phân biệt hoa thường/khoảng trắng/dấu câu cuối); sửa mục cũ vẫn được
+ok 88 - kho kiến thức: chống trùng (cùng loại + cùng tiêu đề, không phân biệt hoa thường/khoảng trắng/dấu câu cuối); sửa mục cũ vẫn được
+  ---
+  duration_ms: 11.689892
+  type: 'test'
+  ...
+# Subtest: kho kiến thức: tiêu đề cho Paraphrase / Lỗi sai / Ghi chú cá nhân; mục không tiêu đề không bị chặn trùng
+ok 89 - kho kiến thức: tiêu đề cho Paraphrase / Lỗi sai / Ghi chú cá nhân; mục không tiêu đề không bị chặn trùng
+  ---
+  duration_ms: 4.364255
+  type: 'test'
+  ...
+# Subtest: kho kiến thức: lưu bền qua khởi động lại service worker; xoá thì mất thật, không tự khôi phục
+ok 90 - kho kiến thức: lưu bền qua khởi động lại service worker; xoá thì mất thật, không tự khôi phục
+  ---
+  duration_ms: 4.438989
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 a: đã có 9.999 + nhập 1 lượt MỚI → nhận (đúng 10.000)
+ok 91 - CX-WP11-01 a: đã có 9.999 + nhập 1 lượt MỚI → nhận (đúng 10.000)
+  ---
+  duration_ms: 14842.04042
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 b: đã có 9.999 + nhập 2 lượt MỚI → TỪ CHỐI cả file (review_log_limit), không ghi gì — kể cả mục khác trong cùng file
+ok 92 - CX-WP11-01 b: đã có 9.999 + nhập 2 lượt MỚI → TỪ CHỐI cả file (review_log_limit), không ghi gì — kể cả mục khác trong cùng file
+  ---
+  duration_ms: 11920.086438
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 c: nhập 10.001 lượt cho một mục (máy trống) → từ chối, không có mục hay lượt ôn nào được ghi; 10.000 thì nhận
+ok 93 - CX-WP11-01 c: nhập 10.001 lượt cho một mục (máy trống) → từ chối, không có mục hay lượt ôn nào được ghi; 10.000 thì nhận
+  ---
+  duration_ms: 5987.248772
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 d: file nhập lặp lại (cùng file hai lần; file một phần; reviewId lặp TRONG một file) → idempotent / từ chối nguyên khối, không vượt giới hạn giả
+ok 94 - CX-WP11-01 d: file nhập lặp lại (cùng file hai lần; file một phần; reviewId lặp TRONG một file) → idempotent / từ chối nguyên khối, không vượt giới hạn giả
+  ---
+  duration_ms: 34159.957891
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 e: dữ liệu CŨ đã vượt ngưỡng (10.005) → KHÔNG tự xoá; nhập lại không thêm gì vẫn được; thêm lượt mới bị từ chối; ôn mới bị chặn
+ok 95 - CX-WP11-01 e: dữ liệu CŨ đã vượt ngưỡng (10.005) → KHÔNG tự xoá; nhập lại không thêm gì vẫn được; thêm lượt mới bị từ chối; ôn mới bị chặn
+  ---
+  duration_ms: 8352.367879
+  type: 'test'
+  ...
+# Subtest: CX-WP11-01 f: giới hạn tính RIÊNG từng mục — hai mục mỗi mục 10.000 trong một file đều nhận
+ok 96 - CX-WP11-01 f: giới hạn tính RIÊNG từng mục — hai mục mỗi mục 10.000 trong một file đều nhận
+  ---
+  duration_ms: 8520.550148
+  type: 'test'
+  ...
+# Subtest: Q1-1: A xoá → B tự xoá theo (kèm nhật ký ôn, thẻ xung đột), mục khác không bị đụng, B được thông báo
+ok 97 - Q1-1: A xoá → B tự xoá theo (kèm nhật ký ôn, thẻ xung đột), mục khác không bị đụng, B được thông báo
+  ---
+  duration_ms: 143.976623
+  type: 'test'
+  ...
+# Subtest: Q1-2: B NGOẠI TUYẾN lúc A xoá → lượt đồng bộ offline không mất/không hỏng gì; có mạng lại → xoá theo
+ok 98 - Q1-2: B NGOẠI TUYẾN lúc A xoá → lượt đồng bộ offline không mất/không hỏng gì; có mạng lại → xoá theo
+  ---
+  duration_ms: 84.640125
+  type: 'test'
+  ...
+# Subtest: Q1-3: B có SỬA CHƯA ĐỒNG BỘ trên mục A đã xoá → bia mộ thắng: máy chủ từ chối bản sửa (deleted_on_server), B xoá theo, không hồi sinh
+ok 99 - Q1-3: B có SỬA CHƯA ĐỒNG BỘ trên mục A đã xoá → bia mộ thắng: máy chủ từ chối bản sửa (deleted_on_server), B xoá theo, không hồi sinh
+  ---
+  duration_ms: 45.990909
+  type: 'test'
+  ...
+# Subtest: Q1-4: mục "chỉ trên máy này" (localOnly) trên B → giữ bản, không hỏi, không gửi lên máy chủ; mục thường vẫn xoá theo
+ok 100 - Q1-4: mục "chỉ trên máy này" (localOnly) trên B → giữ bản, không hỏi, không gửi lên máy chủ; mục thường vẫn xoá theo
+  ---
+  duration_ms: 47.820032
+  type: 'test'
+  ...
+# Subtest: Q1-5: KHÔNG vòng lặp lệnh xoá và KHÔNG hồi sinh qua nhiều lượt đồng bộ của cả hai máy
+ok 101 - Q1-5: KHÔNG vòng lặp lệnh xoá và KHÔNG hồi sinh qua nhiều lượt đồng bộ của cả hai máy
+  ---
+  duration_ms: 65.015885
+  type: 'test'
+  ...
+# Subtest: Q1-6 (tích hợp WP2 × WP4): GỘP thủ công trên A → mục bị gộp có bia mộ, B tự xoá mục đó và nhận nội dung gộp của mục giữ lại
+ok 102 - Q1-6 (tích hợp WP2 × WP4): GỘP thủ công trên A → mục bị gộp có bia mộ, B tự xoá mục đó và nhận nội dung gộp của mục giữ lại
+  ---
+  duration_ms: 27.534223
+  type: 'test'
+  ...
+# Subtest: Q1-7: xoá theo nhóm (WP4) trên A → B xoá theo đúng các mục khớp; bia mộ của mục chưa từng có trên B không tạo gì
+ok 103 - Q1-7: xoá theo nhóm (WP4) trên A → B xoá theo đúng các mục khớp; bia mộ của mục chưa từng có trên B không tạo gì
+  ---
+  duration_ms: 41.966582
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên exam-practice (textSamples=false): không rò rỉ
+ok 104 - probe v1.1 trên exam-practice (textSamples=false): không rò rỉ
+  ---
+  duration_ms: 182.545577
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên exam-practice (textSamples=true): không rò rỉ
+ok 105 - probe v1.1 trên exam-practice (textSamples=true): không rò rỉ
+  ---
+  duration_ms: 103.028393
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên exam-full (textSamples=false): không rò rỉ
+ok 106 - probe v1.1 trên exam-full (textSamples=false): không rò rỉ
+  ---
+  duration_ms: 86.734401
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên exam-full (textSamples=true): không rò rỉ
+ok 107 - probe v1.1 trên exam-full (textSamples=true): không rò rỉ
+  ---
+  duration_ms: 81.393156
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên result-practice (textSamples=false): không rò rỉ
+ok 108 - probe v1.1 trên result-practice (textSamples=false): không rò rỉ
+  ---
+  duration_ms: 71.636518
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên result-practice (textSamples=true): không rò rỉ
+ok 109 - probe v1.1 trên result-practice (textSamples=true): không rò rỉ
+  ---
+  duration_ms: 74.396141
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên review-practice (textSamples=false): không rò rỉ
+ok 110 - probe v1.1 trên review-practice (textSamples=false): không rò rỉ
+  ---
+  duration_ms: 56.017187
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên review-practice (textSamples=true): không rò rỉ
+ok 111 - probe v1.1 trên review-practice (textSamples=true): không rò rỉ
+  ---
+  duration_ms: 71.128859
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên test-info (textSamples=false): không rò rỉ
+ok 112 - probe v1.1 trên test-info (textSamples=false): không rò rỉ
+  ---
+  duration_ms: 29.248867
+  type: 'test'
+  ...
+# Subtest: probe v1.1 trên test-info (textSamples=true): không rò rỉ
+ok 113 - probe v1.1 trên test-info (textSamples=true): không rò rỉ
+  ---
+  duration_ms: 22.95317
+  type: 'test'
+  ...
+# Subtest: probe v1.1: kiểm tra selector khớp với trang làm bài mock
+ok 114 - probe v1.1: kiểm tra selector khớp với trang làm bài mock
+  ---
+  duration_ms: 39.985744
+  type: 'test'
+  ...
+# Subtest: probe v1.1: danh sách selector đồng bộ với selectors.json (cùng selector chính)
+ok 115 - probe v1.1: danh sách selector đồng bộ với selectors.json (cùng selector chính)
+  ---
+  duration_ms: 1.706206
+  type: 'test'
+  ...
+# Subtest: QA-01 tái hiện trên v0.3.0: Date.parse của V8 chấp nhận các ngày không tồn tại (lý do không được dựa vào nó)
+ok 116 - QA-01 tái hiện trên v0.3.0: Date.parse của V8 chấp nhận các ngày không tồn tại (lý do không được dựa vào nó)
+  ---
+  duration_ms: 1.409504
+  type: 'test'
+  ...
+# Subtest: QA-01 date-time: từ chối 30/02, 29/02 năm không nhuận, 31/04 và các ngày 31 của tháng 30 ngày
+ok 117 - QA-01 date-time: từ chối 30/02, 29/02 năm không nhuận, 31/04 và các ngày 31 của tháng 30 ngày
+  ---
+  duration_ms: 1.508214
+  type: 'test'
+  ...
+# Subtest: QA-01 date-time: từ chối 24:00, phút/giây ngoài phạm vi, giây nhuận và lệch múi giờ không hợp lệ (hợp đồng RFC 3339 như toISOString)
+ok 118 - QA-01 date-time: từ chối 24:00, phút/giây ngoài phạm vi, giây nhuận và lệch múi giờ không hợp lệ (hợp đồng RFC 3339 như toISOString)
+  ---
+  duration_ms: 0.299222
+  type: 'test'
+  ...
+# Subtest: QA-01 date-time: chấp nhận 29/02 năm nhuận và mọi dạng hợp lệ mà extension tự sinh
+ok 119 - QA-01 date-time: chấp nhận 29/02 năm nhuận và mọi dạng hợp lệ mà extension tự sinh
+  ---
+  duration_ms: 3.095835
+  type: 'test'
+  ...
+# Subtest: QA-01 nhập JSON: date-time không tồn tại → schema_invalid, dữ liệu có sẵn giữ nguyên từng byte; 29/02 năm nhuận → nhập được
+ok 120 - QA-01 nhập JSON: date-time không tồn tại → schema_invalid, dữ liệu có sẵn giữ nguyên từng byte; 29/02 năm nhuận → nhập được
+  ---
+  duration_ms: 66.274008
+  type: 'test'
+  ...
+# Subtest: QA-02 tái hiện: scrub của v0.3.0 (chỉ URL + số dài) để lọt email và token
+ok 121 - QA-02 tái hiện: scrub của v0.3.0 (chỉ URL + số dài) để lọt email và token
+  ---
+  duration_ms: 0.409062
+  type: 'test'
+  ...
+# Subtest: QA-02 Diagnostics.scrub: che email, JWT, access/refresh token, OTP, khoá Supabase; idempotent
+ok 122 - QA-02 Diagnostics.scrub: che email, JWT, access/refresh token, OTP, khoá Supabase; idempotent
+  ---
+  duration_ms: 10.377363
+  type: 'test'
+  ...
+# Subtest: QA-02 Diagnostics.scrub giữ thông tin kỹ thuật cần thiết
+ok 123 - QA-02 Diagnostics.scrub giữ thông tin kỹ thuật cần thiết
+  ---
+  duration_ms: 1.364836
+  type: 'test'
+  ...
+# Subtest: QA-02 recordError + recordIngest: không lưu email/token/OTP vào chrome.storage.local, vẫn lưu mã lỗi
+ok 124 - QA-02 recordError + recordIngest: không lưu email/token/OTP vào chrome.storage.local, vẫn lưu mã lỗi
+  ---
+  duration_ms: 6.684462
+  type: 'test'
+  ...
+# Subtest: QA-02 dữ liệu chẩn đoán CŨ (do v0.3.0 ghi) được làm sạch khi service worker khởi động — không cần migration IndexedDB
+ok 125 - QA-02 dữ liệu chẩn đoán CŨ (do v0.3.0 ghi) được làm sạch khi service worker khởi động — không cần migration IndexedDB
+  ---
+  duration_ms: 1.038967
+  type: 'test'
+  ...
+# Subtest: QA-02 lỗi migration lưu vào meta và báo cáo chẩn đoán đều đã làm sạch
+ok 126 - QA-02 lỗi migration lưu vào meta và báo cáo chẩn đoán đều đã làm sạch
+  ---
+  duration_ms: 3.823009
+  type: 'test'
+  ...
+# Subtest: Bàn giao Phase 5B: sample-import-39997781.json = dữ liệu tổng hợp 2 phiên / 7 sự kiện / 1 kết quả, mọi bản ghi testData=true
+ok 127 - Bàn giao Phase 5B: sample-import-39997781.json = dữ liệu tổng hợp 2 phiên / 7 sự kiện / 1 kết quả, mọi bản ghi testData=true
+  ---
+  duration_ms: 7.398613
+  type: 'test'
+  ...
+# Subtest: EventQueue.validate: thiếu trường bắt buộc → lỗi
+ok 128 - EventQueue.validate: thiếu trường bắt buộc → lỗi
+  ---
+  duration_ms: 30.124918
+  type: 'test'
+  ...
+# Subtest: SyncEngine (local-only mặc định): không gửi gì ra ngoài, event giữ trạng thái pending
+ok 129 - SyncEngine (local-only mặc định): không gửi gì ra ngoài, event giữ trạng thái pending
+  ---
+  duration_ms: 39.668896
+  type: 'test'
+  ...
+# Subtest: SyncEngine + adapter giả: ack, retry có backoff, idempotency, dead-letter, khôi phục inflight
+ok 130 - SyncEngine + adapter giả: ack, retry có backoff, idempotency, dead-letter, khôi phục inflight
+  ---
+  duration_ms: 23.73371
+  type: 'test'
+  ...
+# Subtest: SyncEngine: backoff tăng theo cấp số nhân, có trần
+ok 131 - SyncEngine: backoff tăng theo cấp số nhân, có trần
+  ---
+  duration_ms: 1.233017
+  type: 'test'
+  ...
+# Subtest: EventQueue.prune: chỉ xoá event ĐÃ đồng bộ cũ; event chưa đồng bộ không bao giờ bị xoá
+ok 132 - EventQueue.prune: chỉ xoá event ĐÃ đồng bộ cũ; event chưa đồng bộ không bao giờ bị xoá
+  ---
+  duration_ms: 15.401368
+  type: 'test'
+  ...
+# Subtest: JSON Export hợp lệ theo DATA_SCHEMA.json; tùy chọn loại trừ testData
+ok 133 - JSON Export hợp lệ theo DATA_SCHEMA.json; tùy chọn loại trừ testData
+  ---
+  duration_ms: 293.704756
+  type: 'test'
+  ...
+# Subtest: Import: chống trùng theo id, gán lại globalSeq, gắn testData cho resultId 39997781
+ok 134 - Import: chống trùng theo id, gán lại globalSeq, gắn testData cho resultId 39997781
+  ---
+  duration_ms: 39.691451
+  type: 'test'
+  ...
+# Subtest: Mẫu import cho result 39997781 (tests/fixtures/sample-import-39997781.json) hợp lệ và được gắn testData
+ok 135 - Mẫu import cho result 39997781 (tests/fixtures/sample-import-39997781.json) hợp lệ và được gắn testData
+  ---
+  duration_ms: 158.196568
+  type: 'test'
+  ...
+# Subtest: StorageService: settings mặc định an toàn (chưa đồng ý, tính năng thu thập tắt, aiAssist không bật được)
+ok 136 - StorageService: settings mặc định an toàn (chưa đồng ý, tính năng thu thập tắt, aiAssist không bật được)
+  ---
+  duration_ms: 1.812105
+  type: 'test'
+  ...
+# Subtest: StorageService.clearAll: xoá dữ liệu học tập + outbox, giữ settings khi được yêu cầu
+ok 137 - StorageService.clearAll: xoá dữ liệu học tập + outbox, giữ settings khi được yêu cầu
+  ---
+  duration_ms: 12.652614
+  type: 'test'
+  ...
+# Subtest: Views: overview "hôm nay" không tính testData; tab view chế độ review có danh sách câu cần ôn
+ok 138 - Views: overview "hôm nay" không tính testData; tab view chế độ review có danh sách câu cần ôn
+  ---
+  duration_ms: 10.700869
+  type: 'test'
+  ...
+# Subtest: Diagnostics.scrub che URL và số dài trong thông báo lỗi
+ok 139 - Diagnostics.scrub che URL và số dài trong thông báo lỗi
+  ---
+  duration_ms: 4.015088
+  type: 'test'
+  ...
+# Subtest: P1 tái hiện: phiên ACTIVE + intent CANCELED + resultId cũ chưa biết, cùng tab/testId, navigate → KHÔNG COMPLETED
+ok 140 - P1 tái hiện: phiên ACTIVE + intent CANCELED + resultId cũ chưa biết, cùng tab/testId, navigate → KHÔNG COMPLETED
+  ---
+  duration_ms: 70.431366
+  type: 'test'
+  ...
+# Subtest: matchResult trực tiếp: canceled + same_tab → decision candidate, confidence low (không phải medium)
+ok 141 - matchResult trực tiếp: canceled + same_tab → decision candidate, confidence low (không phải medium)
+  ---
+  duration_ms: 0.827782
+  type: 'test'
+  ...
+# Subtest: chỉ cùng tab + cùng testId, không có ý định nộp → ứng viên no_submit_intent, phiên giữ nguyên
+ok 142 - chỉ cùng tab + cùng testId, không có ý định nộp → ứng viên no_submit_intent, phiên giữ nguyên
+  ---
+  duration_ms: 5.499436
+  type: 'test'
+  ...
+# Subtest: nghi tự nộp khi hết giờ (chưa xác minh): ghi lý do possible_timeout_autosubmit, KHÔNG tự xác nhận
+ok 143 - nghi tự nộp khi hết giờ (chưa xác minh): ghi lý do possible_timeout_autosubmit, KHÔNG tự xác nhận
+  ---
+  duration_ms: 7.602117
+  type: 'test'
+  ...
+# Subtest: intent UNRESOLVED (reload khi đang chờ nộp) → không là bằng chứng hoàn thành
+ok 144 - intent UNRESOLVED (reload khi đang chờ nộp) → không là bằng chứng hoàn thành
+  ---
+  duration_ms: 5.360978
+  type: 'test'
+  ...
+# Subtest: intent NAVIGATED nhưng đã quá 10 phút → ứng viên submit_intent_expired
+ok 145 - intent NAVIGATED nhưng đã quá 10 phút → ứng viên submit_intent_expired
+  ---
+  duration_ms: 6.286942
+  type: 'test'
+  ...
+# Subtest: dialog_open + cùng tab + referrer trang đề (race: SUBMIT_NAVIGATION chưa tới) → COMPLETED
+ok 146 - dialog_open + cùng tab + referrer trang đề (race: SUBMIT_NAVIGATION chưa tới) → COMPLETED
+  ---
+  duration_ms: 4.999722
+  type: 'test'
+  ...
+# Subtest: dialog_open + chỉ cùng tab (không referrer) → chưa đủ; SUBMIT_NAVIGATION đến muộn → đối soát xác nhận
+ok 147 - dialog_open + chỉ cùng tab (không referrer) → chưa đủ; SUBMIT_NAVIGATION đến muộn → đối soát xác nhận
+  ---
+  duration_ms: 9.338268
+  type: 'test'
+  ...
+# Subtest: rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → không tự ghép dù có intent navigated; chỉ thành ứng viên
+ok 148 - rào chắn: resultId nhỏ hơn resultId lớn nhất đã biết → không tự ghép dù có intent navigated; chỉ thành ứng viên
+  ---
+  duration_ms: 13.612478
+  type: 'test'
+  ...
+# Subtest: người dùng xác nhận liên kết → COMPLETED (user_linked); không cho xác nhận lần 2 / sai đề / phiên đã xong
+ok 149 - người dùng xác nhận liên kết → COMPLETED (user_linked); không cho xác nhận lần 2 / sai đề / phiên đã xong
+  ---
+  duration_ms: 17.200568
+  type: 'test'
+  ...
+# Subtest: luồng nộp chuẩn (intent → dialog → navigation → kết quả) vẫn là high + không tạo lượt làm bài phụ
+ok 150 - luồng nộp chuẩn (intent → dialog → navigation → kết quả) vẫn là high + không tạo lượt làm bài phụ
+  ---
+  duration_ms: 10.364261
+  type: 'test'
+  ...
+# Subtest: manifest: MV3 hợp lệ, phiên bản 0.4.0, mọi file tham chiếu tồn tại
+ok 151 - manifest: MV3 hợp lệ, phiên bản 0.4.0, mọi file tham chiếu tồn tại
+  ---
+  duration_ms: 5.318809
+  type: 'test'
+  ...
+# Subtest: manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chỉ cho phép máy chủ đồng bộ (v0.3.0)
+ok 152 - manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chỉ cho phép máy chủ đồng bộ (v0.3.0)
+  ---
+  duration_ms: 0.994552
+  type: 'test'
+  ...
+# Subtest: mã nguồn: chỉ authClient/apiClient gọi mạng; không đọc cookie/localStorage, không eval
+ok 153 - mã nguồn: chỉ authClient/apiClient gọi mạng; không đọc cookie/localStorage, không eval
+  ---
+  duration_ms: 23.028934
+  type: 'test'
+  ...
+# Subtest: token chỉ nằm trong IndexedDB riêng của service worker (không ở chrome.storage mà content script đọc được)
+ok 154 - token chỉ nằm trong IndexedDB riêng của service worker (không ở chrome.storage mà content script đọc được)
+  ---
+  duration_ms: 2.081621
+  type: 'test'
+  ...
+# Subtest: content script: không đọc phím người dùng gõ, không đọc giá trị input (trừ time_limit), không dùng innerHTML để đọc
+ok 155 - content script: không đọc phím người dùng gõ, không đọc giá trị input (trừ time_limit), không dùng innerHTML để đọc
+  ---
+  duration_ms: 5.496599
+  type: 'test'
+  ...
+# Subtest: keydown chỉ được dùng như tín hiệu "có tương tác" (không đọc nội dung phím)
+ok 156 - keydown chỉ được dùng như tín hiệu "có tương tác" (không đọc nội dung phím)
+  ---
+  duration_ms: 0.447864
+  type: 'test'
+  ...
+# Subtest: side panel: chỉ dựng DOM bằng textContent (không innerHTML với dữ liệu)
+ok 157 - side panel: chỉ dựng DOM bằng textContent (không innerHTML với dữ liệu)
+  ---
+  duration_ms: 2.079099
+  type: 'test'
+  ...
+# Subtest: ảnh LAC trong extension được trích từ đúng baseline V3.6 (sha256 ghi trong lacArt.js)
+ok 158 - ảnh LAC trong extension được trích từ đúng baseline V3.6 (sha256 ghi trong lacArt.js)
+  ---
+  duration_ms: 0.495859
+  type: 'test'
+  ...
+# Subtest: baseline ENGLISH OS V3.6 không bị chỉnh sửa (sha256 khớp)
+ok 159 - baseline ENGLISH OS V3.6 không bị chỉnh sửa (sha256 khớp)
+  ---
+  duration_ms: 0.875589
+  type: 'test'
+  ...
+# Subtest: không có tài nguyên âm thanh trong extension
+ok 160 - không có tài nguyên âm thanh trong extension
+  ---
+  duration_ms: 7.300329
+  type: 'test'
+  ...
+# Subtest: phiên mới: UUID riêng, sequence tăng dần, event có đủ trường §4.6
+ok 161 - phiên mới: UUID riêng, sequence tăng dần, event có đủ trường §4.6
+  ---
+  duration_ms: 52.682281
+  type: 'test'
+  ...
+# Subtest: KHÔNG gộp hai phiên cùng testId cách nhau < 30 phút (điều hướng mới)
+ok 162 - KHÔNG gộp hai phiên cùng testId cách nhau < 30 phút (điều hướng mới)
+  ---
+  duration_ms: 8.489597
+  type: 'test'
+  ...
+# Subtest: reload cùng tab + cùng examKey → tiếp tục phiên (RELOAD), reloadCount++
+ok 163 - reload cùng tab + cùng examKey → tiếp tục phiên (RELOAD), reloadCount++
+  ---
+  duration_ms: 4.767814
+  type: 'test'
+  ...
+# Subtest: reload ở TAB KHÁC → phiên mới
+ok 164 - reload ở TAB KHÁC → phiên mới
+  ---
+  duration_ms: 5.273299
+  type: 'test'
+  ...
+# Subtest: reload với examKey khác (Part khác) → phiên mới
+ok 165 - reload với examKey khác (Part khác) → phiên mới
+  ---
+  duration_ms: 3.866817
+  type: 'test'
+  ...
+# Subtest: trang mở ra đã có đáp án → phiên mới RESTORED_STATE + linkCandidates, không gộp
+ok 166 - trang mở ra đã có đáp án → phiên mới RESTORED_STATE + linkCandidates, không gộp
+  ---
+  duration_ms: 3.955638
+  type: 'test'
+  ...
+# Subtest: nút Khôi phục STUDY4 → ghi linkCandidates tới phiên bị gián đoạn, không gộp
+ok 167 - nút Khôi phục STUDY4 → ghi linkCandidates tới phiên bị gián đoạn, không gộp
+  ---
+  duration_ms: 4.794231
+  type: 'test'
+  ...
+# Subtest: nhiều tab cùng mở một đề → hai phiên song song, đánh dấu concurrentWith hai chiều
+ok 168 - nhiều tab cùng mở một đề → hai phiên song song, đánh dấu concurrentWith hai chiều
+  ---
+  duration_ms: 4.235302
+  type: 'test'
+  ...
+# Subtest: submit → hủy hộp xác nhận: không ghi EXAM_SUBMITTED, phiên quay về ACTIVE
+ok 169 - submit → hủy hộp xác nhận: không ghi EXAM_SUBMITTED, phiên quay về ACTIVE
+  ---
+  duration_ms: 12.186602
+  type: 'test'
+  ...
+# Subtest: submit → điều hướng → trang kết quả mới cùng tab: EXAM_SUBMITTED (high) + phiên COMPLETED
+ok 170 - submit → điều hướng → trang kết quả mới cùng tab: EXAM_SUBMITTED (high) + phiên COMPLETED
+  ---
+  duration_ms: 9.71851
+  type: 'test'
+  ...
+# Subtest: mở lại kết quả cũ (resultId đã biết) → RESULT_VIEWED, không phải bài nộp mới
+ok 171 - mở lại kết quả cũ (resultId đã biết) → RESULT_VIEWED, không phải bài nộp mới
+  ---
+  duration_ms: 5.982046
+  type: 'test'
+  ...
+# Subtest: trang kết quả do reload / back_forward → không phải bằng chứng nộp bài
+ok 172 - trang kết quả do reload / back_forward → không phải bằng chứng nộp bài
+  ---
+  duration_ms: 6.638773
+  type: 'test'
+  ...
+# Subtest: kết quả mới ở tab khác, không có referrer → RESULT_OBSERVED (không đủ bằng chứng)
+ok 173 - kết quả mới ở tab khác, không có referrer → RESULT_OBSERVED (không đủ bằng chứng)
+  ---
+  duration_ms: 11.978702
+  type: 'test'
+  ...
+# Subtest: kết quả trùng lặp: gửi lại cùng event → duplicates; cùng resultId → 1 bản ghi kết quả
+ok 174 - kết quả trùng lặp: gửi lại cùng event → duplicates; cùng resultId → 1 bản ghi kết quả
+  ---
+  duration_ms: 2.22766
+  type: 'test'
+  ...
+# Subtest: phiên COMPLETED không bao giờ được tiếp tục (reload trang đề sau khi nộp → phiên mới)
+ok 175 - phiên COMPLETED không bao giờ được tiếp tục (reload trang đề sau khi nộp → phiên mới)
+  ---
+  duration_ms: 6.521693
+  type: 'test'
+  ...
+# Subtest: bfcache: cùng instance quay lại → tiếp tục; nếu phiên đã COMPLETED → phiên mới
+ok 176 - bfcache: cùng instance quay lại → tiếp tục; nếu phiên đã COMPLETED → phiên mới
+  ---
+  duration_ms: 8.919909
+  type: 'test'
+  ...
+# Subtest: toeic-v2: chỉ tạo phiên VISIT, examStarted = null (không giả định đã bắt đầu thi)
+ok 177 - toeic-v2: chỉ tạo phiên VISIT, examStarted = null (không giả định đã bắt đầu thi)
+  ---
+  duration_ms: 3.812678
+  type: 'test'
+  ...
+# Subtest: resultId 39997781 (dữ liệu khảo sát Phase 1) → gắn testData cho phiên, kết quả và event
+ok 178 - resultId 39997781 (dữ liệu khảo sát Phase 1) → gắn testData cho phiên, kết quả và event
+  ---
+  duration_ms: 2.112172
+  type: 'test'
+  ...
+# Subtest: event không hợp lệ bị từ chối, không làm hỏng cả lô
+ok 179 - event không hợp lệ bị từ chối, không làm hỏng cả lô
+  ---
+  duration_ms: 1.636289
+  type: 'test'
+  ...
+# Subtest: event đến lệch thứ tự trong một lô được sắp theo localSeq
+ok 180 - event đến lệch thứ tự trong một lô được sắp theo localSeq
+  ---
+  duration_ms: 1.28346
+  type: 'test'
+  ...
+# Subtest: sweep: ACTIVE mất tín hiệu > 5 phút → INTERRUPTED stale; heartbeat sau đó đánh thức lại
+ok 181 - sweep: ACTIVE mất tín hiệu > 5 phút → INTERRUPTED stale; heartbeat sau đó đánh thức lại
+  ---
+  duration_ms: 2.243801
+  type: 'test'
+  ...
+# Subtest: SUBMIT_PENDING quá 15 phút không có kết quả → INTERRUPTED submit_unconfirmed, intent unresolved
+ok 182 - SUBMIT_PENDING quá 15 phút không có kết quả → INTERRUPTED submit_unconfirmed, intent unresolved
+  ---
+  duration_ms: 4.178282
+  type: 'test'
+  ...
+# Subtest: đóng tab → phiên INTERRUPTED tab_closed
+ok 183 - đóng tab → phiên INTERRUPTED tab_closed
+  ---
+  duration_ms: 1.611898
+  type: 'test'
+  ...
+# Subtest: đánh dấu / bỏ đánh dấu câu hỏi cập nhật markedQuestions và markedCount
+ok 184 - đánh dấu / bỏ đánh dấu câu hỏi cập nhật markedQuestions và markedCount
+  ---
+  duration_ms: 4.51777
+  type: 'test'
+  ...
+# Subtest: service worker khởi động lại (instance tracker mới trên cùng DB) → tiếp tục đúng phiên + sequence
+ok 185 - service worker khởi động lại (instance tracker mới trên cùng DB) → tiếp tục đúng phiên + sequence
+  ---
+  duration_ms: 2.165855
+  type: 'test'
+  ...
+# Subtest: hành động người dùng: ghi chú, câu cần ôn, kiến thức, nhập kết quả tay, cờ testData
+ok 186 - hành động người dùng: ghi chú, câu cần ôn, kiến thức, nhập kết quả tay, cờ testData
+  ---
+  duration_ms: 19.398435
+  type: 'test'
+  ...
+# Subtest: kiến thức không có phiên → gắn vào phiên PERSONAL duy nhất
+ok 187 - kiến thức không có phiên → gắn vào phiên PERSONAL duy nhất
+  ---
+  duration_ms: 2.3478
+  type: 'test'
+  ...
+# Subtest: util: parseIntSafe nghiêm ngặt, parse %, tỉ lệ, thời lượng, tiêu đề
+ok 188 - util: parseIntSafe nghiêm ngặt, parse %, tỉ lệ, thời lượng, tiêu đề
+  ---
+  duration_ms: 3.16003
+  type: 'test'
+  ...
+# Subtest: util: mutex tuần tự hoá thao tác bất đồng bộ
+ok 189 - util: mutex tuần tự hoá thao tác bất đồng bộ
+  ---
+  duration_ms: 22.998696
+  type: 'test'
+  ...
+# Subtest: SelectorRegistry: selector đầu không khớp → dùng fallback; selector hỏng không làm sập
+ok 190 - SelectorRegistry: selector đầu không khớp → dùng fallback; selector hỏng không làm sập
+  ---
+  duration_ms: 78.143056
+  type: 'test'
+  ...
+# Subtest: selectorConfig.js khớp extension/config/selectors.json
+ok 191 - selectorConfig.js khớp extension/config/selectors.json
+  ---
+  duration_ms: 0.783544
+  type: 'test'
+  ...
+# Subtest: PageDetector: nhận diện đúng các loại trang fixture
+ok 192 - PageDetector: nhận diện đúng các loại trang fixture
+  ---
+  duration_ms: 370.554842
+  type: 'test'
+  ...
+# Subtest: PageDetector: route ambiguity — REVIEW trước RESULT, analytics trước list, exam trước testInfo
+ok 193 - PageDetector: route ambiguity — REVIEW trước RESULT, analytics trước list, exam trước testInfo
+  ---
+  duration_ms: 119.627822
+  type: 'test'
+  ...
+# Subtest: PageDetector: trang đăng nhập / 404 KHÔNG BAO GIỜ là trang làm bài hay kết quả
+ok 194 - PageDetector: trang đăng nhập / 404 KHÔNG BAO GIỜ là trang làm bài hay kết quả
+  ---
+  duration_ms: 46.252737
+  type: 'test'
+  ...
+# Subtest: PageDetector: layout toeic-v2 → EXAM_V2, examStarted = null (không suy ra từ URL)
+ok 195 - PageDetector: layout toeic-v2 → EXAM_V2, examStarted = null (không suy ra từ URL)
+  ---
+  duration_ms: 7.498747
+  type: 'test'
+  ...
+# Subtest: PageDetector: thiếu selector bắt buộc → degraded/UNKNOWN, không sập
+ok 196 - PageDetector: thiếu selector bắt buộc → degraded/UNKNOWN, không sập
+  ---
+  duration_ms: 9.6548
+  type: 'test'
+  ...
+# Subtest: PageDetector: tên đề chứa "500" không bị coi là trang lỗi
+ok 197 - PageDetector: tên đề chứa "500" không bị coi là trang lỗi
+  ---
+  duration_ms: 23.054438
+  type: 'test'
+  ...
+# Subtest: ResultParser: tách đúng/sai/bỏ trống/đã làm + các loại độ chính xác, không quy đổi điểm TOEIC
+ok 198 - ResultParser: tách đúng/sai/bỏ trống/đã làm + các loại độ chính xác, không quy đổi điểm TOEIC
+  ---
+  duration_ms: 32.583184
+  type: 'test'
+  ...
+# Subtest: ResultParser: thiếu dữ liệu → null + missing (không dùng 0)
+ok 199 - ResultParser: thiếu dữ liệu → null + missing (không dùng 0)
+  ---
+  duration_ms: 5.162955
+  type: 'test'
+  ...
+# Subtest: ResultParser: bảng tag chỉ có nhãn + số liệu + số thứ tự câu, KHÔNG có đáp án/link
+ok 200 - ResultParser: bảng tag chỉ có nhãn + số liệu + số thứ tự câu, KHÔNG có đáp án/link
+  ---
+  duration_ms: 24.535721
+  type: 'test'
+  ...
+# Subtest: ReviewDetector: trạng thái câu từ class điều hướng, không đọc transcript/giải thích
+ok 201 - ReviewDetector: trạng thái câu từ class điều hướng, không đọc transcript/giải thích
+  ---
+  duration_ms: 68.493346
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator: tách wall/visible/hidden/interaction/audio/idle; bất biến visible = focused + idle
+ok 202 - TimeAccumulator: tách wall/visible/hidden/interaction/audio/idle; bất biến visible = focused + idle
+  ---
+  duration_ms: 5.250204
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator: không mặc định "không click 2 phút là không học" — nghe audio không bị tính idle
+ok 203 - TimeAccumulator: không mặc định "không click 2 phút là không học" — nghe audio không bị tính idle
+  ---
+  duration_ms: 0.326495
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator: khoảng trống bất thường (máy ngủ) → suspended, không tính vào thời gian hiển thị
+ok 204 - TimeAccumulator: khoảng trống bất thường (máy ngủ) → suspended, không tính vào thời gian hiển thị
+  ---
+  duration_ms: 12.025534
+  type: 'test'
+  ...
+# Subtest: LacAnimationController: Exam Mode không có chuyển động lặp, giới hạn tần suất, không âm thanh
+ok 205 - LacAnimationController: Exam Mode không có chuyển động lặp, giới hạn tần suất, không âm thanh
+  ---
+  duration_ms: 0.997204
+  type: 'test'
+  ...
+# Subtest: LacArt: SVG lấy từ baseline có đủ 6 trạng thái CSS, không có handler inline
+ok 206 - LacArt: SVG lấy từ baseline có đủ 6 trạng thái CSS, không có handler inline
+  ---
+  duration_ms: 0.289335
+  type: 'test'
+  ...
+# Subtest: HEARTBEAT luôn bị loại (DB-009) — kể cả khi bật lịch sử
+ok 207 - HEARTBEAT luôn bị loại (DB-009) — kể cả khi bật lịch sử
+  ---
+  duration_ms: 1.880688
+  type: 'test'
+  ...
+# Subtest: cửa sổ theo tài khoản + loại đồng ý; biên đóng tính cả mốc đóng
+ok 208 - cửa sổ theo tài khoản + loại đồng ý; biên đóng tính cả mốc đóng
+  ---
+  duration_ms: 0.37673
+  type: 'test'
+  ...
+# Subtest: mốc xoá máy chủ (EOS10) chặn cả khi đã biết trên máy chủ và khi bật lịch sử
+ok 209 - mốc xoá máy chủ (EOS10) chặn cả khi đã biết trên máy chủ và khi bật lịch sử
+  ---
+  duration_ms: 0.161016
+  type: 'test'
+  ...
+# Subtest: bản ghi đã có trên máy chủ của chính tài khoản → sửa tiếp vẫn được gửi
+ok 210 - bản ghi đã có trên máy chủ của chính tài khoản → sửa tiếp vẫn được gửi
+  ---
+  duration_ms: 0.191243
+  type: 'test'
+  ...
+# Subtest: phiên ACTIVE chỉ gửi khi đứng yên ≥ 10 phút; trường chỉ-trên-máy không gửi
+ok 211 - phiên ACTIVE chỉ gửi khi đứng yên ≥ 10 phút; trường chỉ-trên-máy không gửi
+  ---
+  duration_ms: 0.37988
+  type: 'test'
+  ...
+# Subtest: event lên đường truyền: syncStatus cố định "pending", idempotencyKey = eventId, bỏ sổ sách đồng bộ
+ok 212 - event lên đường truyền: syncStatus cố định "pending", idempotencyKey = eventId, bỏ sổ sách đồng bộ
+  ---
+  duration_ms: 0.232274
+  type: 'test'
+  ...
+# Subtest: băm chuẩn tắc không phụ thuộc thứ tự khoá; đóng gói lô theo số mục và byte
+ok 213 - băm chuẩn tắc không phụ thuộc thứ tự khoá; đóng gói lô theo số mục và byte
+  ---
+  duration_ms: 7.02343
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator: tổng các khoảng tuyệt đối = estimatedFocusedMs / visibleMs (mô phỏng ngẫu nhiên)
+ok 214 - TimeAccumulator: tổng các khoảng tuyệt đối = estimatedFocusedMs / visibleMs (mô phỏng ngẫu nhiên)
+  ---
+  duration_ms: 39.523968
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator: vượt maxIntervals → gộp khe nhỏ nhất, cờ intervalsApproximate, không vượt giới hạn
+ok 215 - TimeAccumulator: vượt maxIntervals → gộp khe nhỏ nhất, cờ intervalsApproximate, không vượt giới hạn
+  ---
+  duration_ms: 0.891128
+  type: 'test'
+  ...
+# Subtest: TimeAccumulator.union / total: hợp khoảng chồng lấn, cắt theo ngày
+ok 216 - TimeAccumulator.union / total: hợp khoảng chồng lấn, cắt theo ngày
+  ---
+  duration_ms: 1.729625
+  type: 'test'
+  ...
+# Subtest: P2 tái hiện: hai tab học song song 1 giờ, chồng nhau 30 phút → không trùng lặp = 1g30, tổng từng phiên = 2g
+ok 217 - P2 tái hiện: hai tab học song song 1 giờ, chồng nhau 30 phút → không trùng lặp = 1g30, tổng từng phiên = 2g
+  ---
+  duration_ms: 73.707498
+  type: 'test'
+  ...
+# Subtest: dữ liệu cũ (v0.1.0, không có khoảng thời gian) → báo riêng unverifiedLegacy, không suy đoán trùng lặp
+ok 218 - dữ liệu cũ (v0.1.0, không có khoảng thời gian) → báo riêng unverifiedLegacy, không suy đoán trùng lặp
+  ---
+  duration_ms: 4.683049
+  type: 'test'
+  ...
+# Subtest: cleanTime: bỏ khoá lạ, số âm và khoảng hỏng trong snapshot thời gian từ content script
+ok 219 - cleanTime: bỏ khoá lạ, số âm và khoảng hỏng trong snapshot thời gian từ content script
+  ---
+  duration_ms: 1.220313
+  type: 'test'
+  ...
+# Subtest: P2 tái hiện: Chrome đóng đột ngột, 3 giờ sau sweep → INTERRUPTED stale, endedAt = tín hiệu cuối (không cộng giờ ảo)
+ok 220 - P2 tái hiện: Chrome đóng đột ngột, 3 giờ sau sweep → INTERRUPTED stale, endedAt = tín hiệu cuối (không cộng giờ ảo)
+  ---
+  duration_ms: 6.56467
+  type: 'test'
+  ...
+# Subtest: liveness: ACTIVE ≤ 90s · UNKNOWN (chậm) · STALE · PAUSED · INTERRUPTED · COMPLETED
+ok 221 - liveness: ACTIVE ≤ 90s · UNKNOWN (chậm) · STALE · PAUSED · INTERRUPTED · COMPLETED
+  ---
+  duration_ms: 0.651659
+  type: 'test'
+  ...
+# Subtest: PAGE_LEFT do tạm dừng theo dõi → endReason tracking_paused (PAUSED), không phải rời trang
+ok 222 - PAGE_LEFT do tạm dừng theo dõi → endReason tracking_paused (PAUSED), không phải rời trang
+  ---
+  duration_ms: 3.494597
+  type: 'test'
+  ...
+# Subtest: dữ liệu không mất khi SW/Chrome dừng đột ngột: sweep ở lần khởi động sau giữ nguyên thời gian & tiến độ
+ok 223 - dữ liệu không mất khi SW/Chrome dừng đột ngột: sweep ở lần khởi động sau giữ nguyên thời gian & tiến độ
+  ---
+  duration_ms: 5.609215
+  type: 'test'
+  ...
+# Subtest: R02-1: vector dài dùng chung với SQL — 19/20/25/100/10 000 lượt good + chuỗi good/hard/again hỗn hợp + chuỗi đúng hạn; kẹp ≤ 3650
+ok 224 - R02-1: vector dài dùng chung với SQL — 19/20/25/100/10 000 lượt good + chuỗi good/hard/again hỗn hợp + chuỗi đúng hạn; kẹp ≤ 3650
+  ---
+  duration_ms: 121.843326
+  type: 'test'
+  ...
+# Subtest: R02-2: bất biến trên 3 000 chuỗi giả ngẫu nhiên (≤ 400 lượt) — interval ∈ [1, 3650], dueAt ≤ năm 2100 + 3650 ngày, Date hợp lệ
+ok 225 - R02-2: bất biến trên 3 000 chuỗi giả ngẫu nhiên (≤ 400 lượt) — interval ∈ [1, 3650], dueAt ≤ năm 2100 + 3650 ngày, Date hợp lệ
+  ---
+  duration_ms: 996.941002
+  type: 'test'
+  ...
+# Subtest: R02-3: dấu thời gian ngoài [2000, 2100] bị từ chối (entryError) và không bao giờ được phát lại
+ok 226 - R02-3: dấu thời gian ngoài [2000, 2100] bị từ chối (entryError) và không bao giờ được phát lại
+  ---
+  duration_ms: 0.370223
+  type: 'test'
+  ...
+# Subtest: R04-1 (PROBE-E4): nhập bundle có reviewLog MỒ CÔI → từ chối cả file (orphan_review_log), DB giữ nguyên
+ok 227 - R04-1 (PROBE-E4): nhập bundle có reviewLog MỒ CÔI → từ chối cả file (orphan_review_log), DB giữ nguyên
+  ---
+  duration_ms: 27.540263
+  type: 'test'
+  ...
+# Subtest: R04-2 (PROBE-E4): 5 lượt good đúng hạn → learningStatus/mastery/srs khớp ReviewLog.replay (mastered, level 5, 50 ngày)
+ok 228 - R04-2 (PROBE-E4): 5 lượt good đúng hạn → learningStatus/mastery/srs khớp ReviewLog.replay (mastered, level 5, 50 ngày)
+  ---
+  duration_ms: 6.628533
+  type: 'test'
+  ...
+# Subtest: R04-3: nhập lặp lại → không nhân bản; xung đột cùng reviewId khác nội dung → GIỮ bản trên máy, báo reviewLogConflicts
+ok 229 - R04-3: nhập lặp lại → không nhân bản; xung đột cùng reviewId khác nội dung → GIỮ bản trên máy, báo reviewLogConflicts
+  ---
+  duration_ms: 8.312535
+  type: 'test'
+  ...
+# Subtest: R04-4: bia mộ — mục máy chủ đã xoá (entitySync serverDeleted) không được nhập lại, kể cả lượt ôn của nó
+ok 230 - R04-4: bia mộ — mục máy chủ đã xoá (entitySync serverDeleted) không được nhập lại, kể cả lượt ôn của nó
+  ---
+  duration_ms: 3.455954
+  type: 'test'
+  ...
+# Subtest: R04-5: giữ trạng thái đặt tay hợp lệ — status_set "archived" trong nhật ký thắng; archived không kèm status_set cũng được giữ
+ok 231 - R04-5: giữ trạng thái đặt tay hợp lệ — status_set "archived" trong nhật ký thắng; archived không kèm status_set cũng được giữ
+  ---
+  duration_ms: 9.340863
+  type: 'test'
+  ...
+# Subtest: R04-6: mục không có lượt ôn nào → srs = null, mastery/learningStatus giữ nguyên (không bịa trạng thái)
+ok 232 - R04-6: mục không có lượt ôn nào → srs = null, mastery/learningStatus giữ nguyên (không bịa trạng thái)
+  ---
+  duration_ms: 6.510526
+  type: 'test'
+  ...
+# Subtest: R05-1: provenance dạng chuẩn — null ≡ không gửi; upgrade idempotent; mục có khoá null được nâng lại
+ok 233 - R05-1: provenance dạng chuẩn — null ≡ không gửi; upgrade idempotent; mục có khoá null được nâng lại
+  ---
+  duration_ms: 0.70601
+  type: 'test'
+  ...
+# Subtest: R07-1: testData là NỘI DUNG — cùng reviewId khác testData (false→true và true→false) là xung đột, không âm thầm bỏ cờ
+ok 234 - R07-1: testData là NỘI DUNG — cùng reviewId khác testData (false→true và true→false) là xung đột, không âm thầm bỏ cờ
+  ---
+  duration_ms: 0.237763
+  type: 'test'
+  ...
+# Subtest: R07-2: lượt ôn testData không ảnh hưởng SRS/trạng thái của mục THẬT; mục test dùng mọi lượt
+ok 235 - R07-2: lượt ôn testData không ảnh hưởng SRS/trạng thái của mục THẬT; mục test dùng mọi lượt
+  ---
+  duration_ms: 0.218909
+  type: 'test'
+  ...
+# Subtest: R07-3: appendReview kế thừa testData của mục; xuất → nhập giữ cờ; lượt test gắn vào mục thật bị từ chối khi nhập
+ok 236 - R07-3: appendReview kế thừa testData của mục; xuất → nhập giữ cờ; lượt test gắn vào mục thật bị từ chối khi nhập
+  ---
+  duration_ms: 21.616571
+  type: 'test'
+  ...
+# Subtest: PG-1: canary trong knowledgeDrafts / rejectedSuggestions không lọt vào file xuất
+ok 237 - PG-1: canary trong knowledgeDrafts / rejectedSuggestions không lọt vào file xuất
+  ---
+  duration_ms: 6.229827
+  type: 'test'
+  ...
+# Subtest: IDA-02-002: sau onversionchange (ngữ cảnh khác xoá/nâng cấp DB) kết nối được đóng và mở lại, ghi tiếp không kẹt InvalidStateError
+ok 238 - IDA-02-002: sau onversionchange (ngữ cảnh khác xoá/nâng cấp DB) kết nối được đóng và mở lại, ghi tiếp không kẹt InvalidStateError
+  ---
+  duration_ms: 28.688208
+  type: 'test'
+  ...
+# Subtest: IDA-02-002: handle bị đóng bất ngờ (onversionchange gọi trực tiếp) → thao tác kế tiếp tự mở lại, không lỗi vĩnh viễn
+ok 239 - IDA-02-002: handle bị đóng bất ngờ (onversionchange gọi trực tiếp) → thao tác kế tiếp tự mở lại, không lỗi vĩnh viễn
+  ---
+  duration_ms: 3.40247
+  type: 'test'
+  ...
+# Subtest: IDA-02-002: AuthStore cũng mở lại sau onversionchange và update() tuần tự theo khoá
+ok 240 - IDA-02-002: AuthStore cũng mở lại sau onversionchange và update() tuần tự theo khoá
+  ---
+  duration_ms: 5.525382
+  type: 'test'
+  ...
+# Subtest: IDA-02-003: 10 lỗi chẩn đoán ghi đồng thời đều được lưu; updateSettings đồng thời không ghi đè nhau
+ok 241 - IDA-02-003: 10 lỗi chẩn đoán ghi đồng thời đều được lưu; updateSettings đồng thời không ghi đè nhau
+  ---
+  duration_ms: 7.862418
+  type: 'test'
+  ...
+# Subtest: IDA-02-003: setTabState đồng thời cùng tab gộp đủ các trường; lỗi một lần cập nhật không chặn lần sau
+ok 242 - IDA-02-003: setTabState đồng thời cùng tab gộp đủ các trường; lỗi một lần cập nhật không chặn lần sau
+  ---
+  duration_ms: 1.97842
+  type: 'test'
+  ...
+# Subtest: IDA-02-004: scrubSensitive che email Unicode, giá trị có khoảng trắng trong ngoặc, x-api-key, cookie, set-cookie, csrf
+ok 243 - IDA-02-004: scrubSensitive che email Unicode, giá trị có khoảng trắng trong ngoặc, x-api-key, cookie, set-cookie, csrf
+  ---
+  duration_ms: 3.920351
+  type: 'test'
+  ...
+# Subtest: IDA-02-005: EventQueue.build với ts hữu hạn nhưng ngoài miền (1e16, -1, 1e20) không ném RangeError, dùng giờ hiện tại
+ok 244 - IDA-02-005: EventQueue.build với ts hữu hạn nhưng ngoài miền (1e16, -1, 1e20) không ném RangeError, dùng giờ hiện tại
+  ---
+  duration_ms: 2.078662
+  type: 'test'
+  ...
+# Subtest: IDA-02-006: deepMerge bỏ qua __proto__/constructor/prototype từ JSON không tin cậy
+ok 245 - IDA-02-006: deepMerge bỏ qua __proto__/constructor/prototype từ JSON không tin cậy
+  ---
+  duration_ms: 0.305906
+  type: 'test'
+  ...
+# Subtest: IDA-02-007: GET_TAB_VIEW / GET_OVERVIEW / LIST_KNOWLEDGE chờ bootReady (phần cục bộ của boot) trước khi đọc
+ok 246 - IDA-02-007: GET_TAB_VIEW / GET_OVERVIEW / LIST_KNOWLEDGE chờ bootReady (phần cục bộ của boot) trước khi đọc
+  ---
+  duration_ms: 1.008316
+  type: 'test'
+  ...
+# Subtest: IDA-03-001: flagTestData(true) lan cờ tới event/ghi chú/mục ôn/kết quả; bản xuất không gồm dữ liệu thử nghiệm nhập lại được
+ok 247 - IDA-03-001: flagTestData(true) lan cờ tới event/ghi chú/mục ôn/kết quả; bản xuất không gồm dữ liệu thử nghiệm nhập lại được
+  ---
+  duration_ms: 23.911685
+  type: 'test'
+  ...
+# Subtest: IDA-03-001: gỡ cờ chỉ gỡ bản ghi con được gắn vì phiên; kết quả testData vì lý do khác giữ nguyên
+ok 248 - IDA-03-001: gỡ cờ chỉ gỡ bản ghi con được gắn vì phiên; kết quả testData vì lý do khác giữ nguyên
+  ---
+  duration_ms: 6.876531
+  type: 'test'
+  ...
+# Subtest: IDA-03-001 (phòng thủ lớp 2): dữ liệu cũ đã lệch (phiên testData, event con chưa gắn cờ) vẫn xuất ra file nhất quán
+ok 249 - IDA-03-001 (phòng thủ lớp 2): dữ liệu cũ đã lệch (phiên testData, event con chưa gắn cờ) vẫn xuất ra file nhất quán
+  ---
+  duration_ms: 12.314401
+  type: 'test'
+  ...
+# Subtest: IDA-03-002: saveManualResult kiểm tra resultId và testId — không bao giờ ghi Result có testId null
+ok 250 - IDA-03-002: saveManualResult kiểm tra resultId và testId — không bao giờ ghi Result có testId null
+  ---
+  duration_ms: 7.936973
+  type: 'test'
+  ...
+# Subtest: IDA-03-002: kết quả nhập tay số lớn không chặn bài nộp thật; kết quả cũ hơn mốc thật có bằng chứng mạnh → ứng viên
+ok 251 - IDA-03-002: kết quả nhập tay số lớn không chặn bài nộp thật; kết quả cũ hơn mốc thật có bằng chứng mạnh → ứng viên
+  ---
+  duration_ms: 6.191584
+  type: 'test'
+  ...
+# Subtest: IDA-01-003: saveManualResult từ chối số liệu mâu thuẫn; manualSummary phân biệt MISSING / UNDEFINED, không bao giờ > 100%
+ok 252 - IDA-01-003: saveManualResult từ chối số liệu mâu thuẫn; manualSummary phân biệt MISSING / UNDEFINED, không bao giờ > 100%
+  ---
+  duration_ms: 1.114857
+  type: 'test'
+  ...
+# Subtest: IDA-01-003: parseTagStats — class lạ (.incorrect) không bị coi là bỏ trống; câu không class vẫn là unanswered
+ok 253 - IDA-01-003: parseTagStats — class lạ (.incorrect) không bị coi là bỏ trống; câu không class vẫn là unanswered
+  ---
+  duration_ms: 57.691054
+  type: 'test'
+  ...
+# Subtest: IDA-03-003: đồng hồ lùi 10 phút không làm mất 3 phút học và không kéo lệch mốc tương tác
+ok 254 - IDA-03-003: đồng hồ lùi 10 phút không làm mất 3 phút học và không kéo lệch mốc tương tác
+  ---
+  duration_ms: 1.306327
+  type: 'test'
+  ...
+# Subtest: IDA-03-004: phiên 23:45→00:30 được tính là phiên hôm nay; knowledgeCount không gồm testData
+ok 255 - IDA-03-004: phiên 23:45→00:30 được tính là phiên hôm nay; knowledgeCount không gồm testData
+  ---
+  duration_ms: 14.59858
+  type: 'test'
+  ...
+# Subtest: IDA-03-004: ngày lùi giờ DST (25 giờ) tính đủ phiên 23:15–23:45 (TZ=America/New_York)
+ok 256 - IDA-03-004: ngày lùi giờ DST (25 giờ) tính đủ phiên 23:15–23:45 (TZ=America/New_York)
+  ---
+  duration_ms: 104.216417
+  type: 'test'
+  ...
+# Subtest: IDA-03-005: đóng tab khi phiên SUBMIT_PENDING → instance kết thúc, phiên INTERRUPTED, ý định nộp UNRESOLVED
+ok 257 - IDA-03-005: đóng tab khi phiên SUBMIT_PENDING → instance kết thúc, phiên INTERRUPTED, ý định nộp UNRESOLVED
+  ---
+  duration_ms: 4.418162
+  type: 'test'
+  ...
+# Subtest: IDA-03-005: mở đề mới trên CÙNG tab khi phiên cũ SUBMIT_PENDING → phiên cũ bị gián đoạn, không có 2 phiên mở trên 1 tab
+ok 258 - IDA-03-005: mở đề mới trên CÙNG tab khi phiên cũ SUBMIT_PENDING → phiên cũ bị gián đoạn, không có 2 phiên mở trên 1 tab
+  ---
+  duration_ms: 3.427467
+  type: 'test'
+  ...
+# Subtest: IDA-01-002: route nhận diện đúng cả khi URL không có "/" cuối; không khớp nhầm tiền tố
+ok 259 - IDA-01-002: route nhận diện đúng cả khi URL không có "/" cuối; không khớp nhầm tiền tố
+  ---
+  duration_ms: 1.897118
+  type: 'test'
+  ...
+# Subtest: IDA-01-006: /tests/analytics/ có dấu hiệu lỗi 404 → ERROR; đăng xuất → AUTH; bình thường → ANALYTICS
+ok 260 - IDA-01-006: /tests/analytics/ có dấu hiệu lỗi 404 → ERROR; đăng xuất → AUTH; bình thường → ANALYTICS
+  ---
+  duration_ms: 56.183387
+  type: 'test'
+  ...
+# Subtest: IDA-01-004: partLabelFor với id lạ (chứa ký tự CSS) trả null, không ném SyntaxError
+ok 261 - IDA-01-004: partLabelFor với id lạ (chứa ký tự CSS) trả null, không ném SyntaxError
+  ---
+  duration_ms: 8.453624
+  type: 'test'
+  ...
+# Subtest: IDA-01-005: readTimeLimitMin — value rỗng / thiếu / âm → null; "120" → 120; "0" → 0
+ok 262 - IDA-01-005: readTimeLimitMin — value rỗng / thiếu / âm → null; "120" → 120; "0" → 0
+  ---
+  duration_ms: 31.516139
+  type: 'test'
+  ...
+# Subtest: IDA-01-001: study4_dom_probe.js không chép value của input ẩn / mật khẩu / email / csrf / token
+ok 263 - IDA-01-001: study4_dom_probe.js không chép value của input ẩn / mật khẩu / email / csrf / token
+  ---
+  duration_ms: 33.861613
+  type: 'test'
+  ...
+# Subtest: D3-1: resyncCutoff hiệu chỉnh lệch đồng hồ (nhanh / chậm), cộng sai số khứ hồi theo hướng an toàn
+ok 264 - D3-1: resyncCutoff hiệu chỉnh lệch đồng hồ (nhanh / chậm), cộng sai số khứ hồi theo hướng an toàn
+  ---
+  duration_ms: 7.523519
+  type: 'test'
+  ...
+# Subtest: D3-2: không đo được lệch (máy chủ cũ không có serverTime, khứ hồi > 60 s, dữ liệu mâu thuẫn) → bảo thủ: mốc = giờ máy
+ok 265 - D3-2: không đo được lệch (máy chủ cũ không có serverTime, khứ hồi > 60 s, dữ liệu mâu thuẫn) → bảo thủ: mốc = giờ máy
+  ---
+  duration_ms: 0.341862
+  type: 'test'
+  ...
+# Subtest: D3-3 (IDA-05-002): thiết bị nhanh 15 phút — event tạo TRƯỚC mốc xoá không quay lại máy chủ; event tạo SAU mốc vẫn được gửi
+ok 266 - D3-3 (IDA-05-002): thiết bị nhanh 15 phút — event tạo TRƯỚC mốc xoá không quay lại máy chủ; event tạo SAU mốc vẫn được gửi
+  ---
+  duration_ms: 78.13257
+  type: 'test'
+  ...
+# Subtest: D3-4: máy chủ cũ không trả serverTime → bảo thủ: mọi bản ghi đang có chỉ còn trên máy (không xoá); dữ liệu tạo SAU khi xác nhận vẫn gửi
+ok 267 - D3-4: máy chủ cũ không trả serverTime → bảo thủ: mọi bản ghi đang có chỉ còn trên máy (không xoá); dữ liệu tạo SAU khi xác nhận vẫn gửi
+  ---
+  duration_ms: 19.46728
+  type: 'test'
+  ...
+# Subtest: D3-5: kiến thức đã lên máy chủ ở thế hệ cũ → entitySync localOnly (before_server_deletion), không gửi lại kể cả khi sửa; mục mới vẫn gửi
+ok 268 - D3-5: kiến thức đã lên máy chủ ở thế hệ cũ → entitySync localOnly (before_server_deletion), không gửi lại kể cả khi sửa; mục mới vẫn gửi
+  ---
+  duration_ms: 54.825641
+  type: 'test'
+  ...
+# Subtest: DUP1: trùng mục: cùng type + khoá + senseKey (khác hoa/dấu câu/khoảng trắng)
+ok 269 - DUP1: trùng mục: cùng type + khoá + senseKey (khác hoa/dấu câu/khoảng trắng)
+  ---
+  duration_ms: 2.676018
+  type: 'test'
+  ...
+# Subtest: DUP2: trùng mục qua N3: "to address" = "address"
+ok 270 - DUP2: trùng mục qua N3: "to address" = "address"
+  ---
+  duration_ms: 0.396762
+  type: 'test'
+  ...
+# Subtest: DUP3: trùng mục qua N3 mạo từ: "the book"
+ok 271 - DUP3: trùng mục qua N3 mạo từ: "the book"
+  ---
+  duration_ms: 0.177431
+  type: 'test'
+  ...
+# Subtest: DUP4: trùng mục qua N2: dấu nháy cong
+ok 272 - DUP4: trùng mục qua N2: dấu nháy cong
+  ---
+  duration_ms: 0.221935
+  type: 'test'
+  ...
+# Subtest: DUP5: trùng mục qua N4: placeholder sb
+ok 273 - DUP5: trùng mục qua N4: placeholder sb
+  ---
+  duration_ms: 0.263775
+  type: 'test'
+  ...
+# Subtest: DUP6: cùng thuật ngữ, senseKey mới → cho lưu, liệt kê nghĩa
+ok 274 - DUP6: cùng thuật ngữ, senseKey mới → cho lưu, liệt kê nghĩa
+  ---
+  duration_ms: 0.214083
+  type: 'test'
+  ...
+# Subtest: DUP7: mục mới chưa có senseKey, mục cũ đã có → hỏi người dùng
+ok 275 - DUP7: mục mới chưa có senseKey, mục cũ đã có → hỏi người dùng
+  ---
+  duration_ms: 0.115275
+  type: 'test'
+  ...
+# Subtest: DUP8: mục mới có senseKey, mục cũ chưa có → cho lưu (không hỏi)
+ok 276 - DUP8: mục mới có senseKey, mục cũ chưa có → cho lưu (không hỏi)
+  ---
+  duration_ms: 0.087891
+  type: 'test'
+  ...
+# Subtest: DUP9: cùng khoá, khác type → cảnh báo nhẹ
+ok 277 - DUP9: cùng khoá, khác type → cảnh báo nhẹ
+  ---
+  duration_ms: 0.34544
+  type: 'test'
+  ...
+# Subtest: DUP10: khác type qua N3 của loại kia ("to take over" là vocabulary)
+ok 278 - DUP10: khác type qua N3 của loại kia ("to take over" là vocabulary)
+  ---
+  duration_ms: 0.302129
+  type: 'test'
+  ...
+# Subtest: DUP11: gần trùng: Levenshtein 1 (khoá ≥ 5)
+ok 279 - DUP11: gần trùng: Levenshtein 1 (khoá ≥ 5)
+  ---
+  duration_ms: 0.178962
+  type: 'test'
+  ...
+# Subtest: DUP12: gần trùng: lemma -s
+ok 280 - DUP12: gần trùng: lemma -s
+  ---
+  duration_ms: 0.137138
+  type: 'test'
+  ...
+# Subtest: DUP13: gần trùng: lemma -ed
+ok 281 - DUP13: gần trùng: lemma -ed
+  ---
+  duration_ms: 0.080605
+  type: 'test'
+  ...
+# Subtest: DUP14: không liên quan
+ok 282 - DUP14: không liên quan
+  ---
+  duration_ms: 0.121439
+  type: 'test'
+  ...
+# Subtest: DUP15: khoá rỗng → không phân loại
+ok 283 - DUP15: khoá rỗng → không phân loại
+  ---
+  duration_ms: 0.042348
+  type: 'test'
+  ...
+# Subtest: DUP-X: mục đang sửa không trùng với chính nó; loại lạ / bản ghi hỏng bị bỏ qua; near tối đa 5
+ok 284 - DUP-X: mục đang sửa không trùng với chính nó; loại lạ / bản ghi hỏng bị bỏ qua; near tối đa 5
+  ---
+  duration_ms: 0.379924
+  type: 'test'
+  ...
+# Subtest: NEAR1: Levenshtein ≤ 1 giới hạn đúng; lemma có sai số đã biết chỉ dùng để gợi ý
+ok 285 - NEAR1: Levenshtein ≤ 1 giới hạn đúng; lemma có sai số đã biết chỉ dùng để gợi ý
+  ---
+  duration_ms: 0.086904
+  type: 'test'
+  ...
+# Subtest: MRG1: bản xem trước gộp — giữ id/khoá/origin của mục giữ lại, bổ sung trường trống, hợp nhất thẻ, nối ghi chú; không tự sửa mục kia
+ok 286 - MRG1: bản xem trước gộp — giữ id/khoá/origin của mục giữ lại, bổ sung trường trống, hợp nhất thẻ, nối ghi chú; không tự sửa mục kia
+  ---
+  duration_ms: 1.578787
+  type: 'test'
+  ...
+# Subtest: MRG2: lỗi gộp (cùng mục, khác loại, thiếu) và cắt bớt có cảnh báo (thẻ > 10, ghi chú > 3.000, trường > 20)
+ok 287 - MRG2: lỗi gộp (cùng mục, khác loại, thiếu) và cắt bớt có cảnh báo (thẻ > 10, ghi chú > 3.000, trường > 20)
+  ---
+  duration_ms: 0.95876
+  type: 'test'
+  ...
+# Subtest: MRG3: mục giữ lại mặc định = nhiều lượt ôn hơn → tạo trước → id nhỏ hơn
+ok 288 - MRG3: mục giữ lại mặc định = nhiều lượt ôn hơn → tạo trước → id nhỏ hơn
+  ---
+  duration_ms: 0.193363
+  type: 'test'
+  ...
+# Subtest: MRG4: SessionTracker — kiểm trùng không ghi gì; gộp là MỘT giao dịch: lưu mục giữ lại + xoá mục kia và nhật ký ôn của nó
+ok 289 - MRG4: SessionTracker — kiểm trùng không ghi gì; gộp là MỘT giao dịch: lưu mục giữ lại + xoá mục kia và nhật ký ôn của nó
+  ---
+  duration_ms: 33.089006
+  type: 'test'
+  ...
+# Subtest: MRG5: gộp bị từ chối khi dữ liệu đổi sau xem trước (merge_stale), khi thiếu mục, khi khác loại — không ghi gì
+ok 290 - MRG5: gộp bị từ chối khi dữ liệu đổi sau xem trước (merge_stale), khi thiếu mục, khi khác loại — không ghi gì
+  ---
+  duration_ms: 6.596696
+  type: 'test'
+  ...
+# Subtest: MRG6: saveKnowledge vẫn chỉ chặn trùng mục; nghĩa mới / khác loại / gần trùng được lưu (không tự gộp)
+ok 291 - MRG6: saveKnowledge vẫn chỉ chặn trùng mục; nghĩa mới / khác loại / gần trùng được lưu (không tự gộp)
+  ---
+  duration_ms: 10.818909
+  type: 'test'
+  ...
+# Subtest: MRG7: gộp trên máy A rồi đồng bộ → máy chủ nhận bản gộp; mục bị gộp không bị kéo về lại trên A; tín hiệu xoá (KNOWLEDGE_DELETED) có trong hàng đợi bền cho WP4
+ok 292 - MRG7: gộp trên máy A rồi đồng bộ → máy chủ nhận bản gộp; mục bị gộp không bị kéo về lại trên A; tín hiệu xoá (KNOWLEDGE_DELETED) có trong hàng đợi bền cho WP4
+  ---
+  duration_ms: 69.958775
+  type: 'test'
+  ...
+# \# K5: 1000 mục — lần đầu 10.0 ms, đã đệm 13.8 ms
+# Subtest: WP3-S1: bỏ dấu + tiền tố + không phân biệt hoa thường; tìm trên tiêu đề, nghĩa, ghi chú, thẻ, senseKey, ví dụ của bạn
+ok 293 - WP3-S1: bỏ dấu + tiền tố + không phân biệt hoa thường; tìm trên tiêu đề, nghĩa, ghi chú, thẻ, senseKey, ví dụ của bạn
+  ---
+  duration_ms: 2.953178
+  type: 'test'
+  ...
+# Subtest: WP3-S2: lọc nâng cao — nhóm (paraphrase thuộc Từ vựng), trạng thái, mức, nguồn, thẻ, đề, khoảng ngày; lọc nhanh; sắp xếp
+ok 294 - WP3-S2: lọc nâng cao — nhóm (paraphrase thuộc Từ vựng), trạng thái, mức, nguồn, thẻ, đề, khoảng ngày; lọc nhanh; sắp xếp
+  ---
+  duration_ms: 8.726699
+  type: 'test'
+  ...
+# Subtest: WP3-S3: bộ lọc đã lưu bị hỏng/lạ được chuẩn hoá an toàn (không ném lỗi, không lọc sai)
+ok 295 - WP3-S3: bộ lọc đã lưu bị hỏng/lạ được chuẩn hoá an toàn (không ném lỗi, không lọc sai)
+  ---
+  duration_ms: 0.199576
+  type: 'test'
+  ...
+# Subtest: WP3-S4: đoán loại từ chữ người dùng gõ (chỉ gợi ý)
+ok 296 - WP3-S4: đoán loại từ chữ người dùng gõ (chỉ gợi ý)
+  ---
+  duration_ms: 0.528861
+  type: 'test'
+  ...
+# Subtest: WP3-K5: 1.000 mục — tìm bỏ dấu + lọc + sắp xếp < 100 ms (lần đầu, chưa đệm) và khi đã đệm
+ok 297 - WP3-K5: 1.000 mục — tìm bỏ dấu + lọc + sắp xếp < 100 ms (lần đầu, chưa đệm) và khi đã đệm
+  ---
+  duration_ms: 31.827166
+  type: 'test'
+  ...
+# Subtest: WP4-F1: bộ lọc bắt buộc ít nhất một điều kiện; loại/khoảng ngày sai bị từ chối (không bao giờ "xoá tất cả" ngầm)
+ok 298 - WP4-F1: bộ lọc bắt buộc ít nhất một điều kiện; loại/khoảng ngày sai bị từ chối (không bao giờ "xoá tất cả" ngầm)
+  ---
+  duration_ms: 29.341116
+  type: 'test'
+  ...
+# Subtest: WP4-F2: xem trước chỉ đọc; xoá theo loại + khoảng ngày [from, to) trong MỘT giao dịch, mỗi mục một KNOWLEDGE_DELETED, kèm nhật ký ôn
+ok 299 - WP4-F2: xem trước chỉ đọc; xoá theo loại + khoảng ngày [from, to) trong MỘT giao dịch, mỗi mục một KNOWLEDGE_DELETED, kèm nhật ký ôn
+  ---
+  duration_ms: 37.442865
+  type: 'test'
+  ...
+# Subtest: WP4-C12: xoá theo nhóm khi đồng bộ kiến thức BẬT → máy chủ nhận lệnh xoá (> 10 mục: một lệnh delete-records; ≤ 10: DELETE từng khoá)
+ok 300 - WP4-C12: xoá theo nhóm khi đồng bộ kiến thức BẬT → máy chủ nhận lệnh xoá (> 10 mục: một lệnh delete-records; ≤ 10: DELETE từng khoá)
+  ---
+  duration_ms: 122.60372
+  type: 'test'
+  ...
+# Subtest: WP4-C12b: đồng bộ kiến thức TẮT → xoá theo nhóm chỉ trên máy, không gửi lệnh xoá máy chủ
+ok 301 - WP4-C12b: đồng bộ kiến thức TẮT → xoá theo nhóm chỉ trên máy, không gửi lệnh xoá máy chủ
+  ---
+  duration_ms: 7.348571
+  type: 'test'
+  ...
+# Subtest: WP4-S1: deleteServerKnowledge — cần xác nhận, kiểm bộ lọc trước khi gọi mạng, gửi from/to RFC 3339; KHÔNG xoá dữ liệu trên máy
+ok 302 - WP4-S1: deleteServerKnowledge — cần xác nhận, kiểm bộ lọc trước khi gọi mạng, gửi from/to RFC 3339; KHÔNG xoá dữ liệu trên máy
+  ---
+  duration_ms: 28.72776
+  type: 'test'
+  ...
+# Subtest: WP4-S2 (C-12, PO 2026-12-20): "xoá chỉ trên máy chủ" — máy ra lệnh GIỮ bản trên máy (không hỏi, không gửi lại); thiết bị khác TỰ XOÁ theo kèm nhật ký ôn và được thông báo
+ok 303 - WP4-S2 (C-12, PO 2026-12-20): "xoá chỉ trên máy chủ" — máy ra lệnh GIỮ bản trên máy (không hỏi, không gửi lại); thiết bị khác TỰ XOÁ theo kèm nhật ký ôn và được thông báo
+  ---
+  duration_ms: 80.077246
+  type: 'test'
+  ...
+# Subtest: WP4-S3 (C-12): đồng bộ kiến thức đã TẮT (đồng ý theo tài khoản) → không kéo bia mộ, không tự xoá; bật lại thì xoá theo
+ok 304 - WP4-S3 (C-12): đồng bộ kiến thức đã TẮT (đồng ý theo tài khoản) → không kéo bia mộ, không tự xoá; bật lại thì xoá theo
+  ---
+  duration_ms: 49.937426
+  type: 'test'
+  ...
+# Subtest: WP4-CSV: UTF-8 BOM, CRLF, RFC 4180, chặn công thức, enum gốc, một dòng/mục, không có bản nháp; testData theo lựa chọn
+ok 305 - WP4-CSV: UTF-8 BOM, CRLF, RFC 4180, chặn công thức, enum gốc, một dòng/mục, không có bản nháp; testData theo lựa chọn
+  ---
+  duration_ms: 4.956975
+  type: 'test'
+  ...
+# Subtest: WP4-U1: backend ≥ 0.2.0 → báo phiên bản thiết bị MỘT lần mỗi phiên bản; máy chủ khuyến nghị bản mới hơn → chỉ thông báo
+ok 306 - WP4-U1: backend ≥ 0.2.0 → báo phiên bản thiết bị MỘT lần mỗi phiên bản; máy chủ khuyến nghị bản mới hơn → chỉ thông báo
+  ---
+  duration_ms: 27.707478
+  type: 'test'
+  ...
+# Subtest: WP4-U2: backend 0.1 (không có apiVersion) → không gửi PATCH thiết bị, không đẩy nhật ký ôn
+ok 307 - WP4-U2: backend 0.1 (không có apiVersion) → không gửi PATCH thiết bị, không đẩy nhật ký ôn
+  ---
+  duration_ms: 22.585875
+  type: 'test'
+  ...
+# Subtest: WP5-A1 hội tụ: cùng tập lượt ôn của 3 thiết bị, nhận theo 50 thứ tự ngẫu nhiên + trùng lặp → kế hoạch, hàng đợi và tiến độ GIỐNG HỆT
+ok 308 - WP5-A1 hội tụ: cùng tập lượt ôn của 3 thiết bị, nhận theo 50 thứ tự ngẫu nhiên + trùng lặp → kế hoạch, hàng đợi và tiến độ GIỐNG HỆT
+  ---
+  duration_ms: 43.230504
+  type: 'test'
+  ...
+# Subtest: WP5-A2 dữ liệu hỏng / bị sửa tay: mục và lượt ôn rác bị loại, không ném lỗi, không tạo thẻ mặt sau trống
+ok 309 - WP5-A2 dữ liệu hỏng / bị sửa tay: mục và lượt ôn rác bị loại, không ném lỗi, không tạo thẻ mặt sau trống
+  ---
+  duration_ms: 1.751925
+  type: 'test'
+  ...
+# Subtest: WP5-A3 service: reviewId/grade/knowledgeId bị sửa tay (vd. chrome.storage bị chỉnh) → từ chối có mã lỗi, không ghi gì
+ok 310 - WP5-A3 service: reviewId/grade/knowledgeId bị sửa tay (vd. chrome.storage bị chỉnh) → từ chối có mã lỗi, không ghi gì
+  ---
+  duration_ms: 13.188342
+  type: 'test'
+  ...
+# Subtest: WP5-A4 đua ghi–xoá qua mutex (như service worker): xoá trước → ghi bị từ chối; ghi trước → xoá kéo theo nhật ký; không bao giờ có lượt mồ côi
+ok 311 - WP5-A4 đua ghi–xoá qua mutex (như service worker): xoá trước → ghi bị từ chối; ghi trước → xoá kéo theo nhật ký; không bao giờ có lượt mồ côi
+  ---
+  duration_ms: 6.615066
+  type: 'test'
+  ...
+# Subtest: WP5-A5 khối lượng: 3.000 mục × 10.000 lượt ôn → lập kế hoạch + hàng đợi + tiến độ trong ngân sách thời gian, kết quả đúng giới hạn
+ok 312 - WP5-A5 khối lượng: 3.000 mục × 10.000 lượt ôn → lập kế hoạch + hàng đợi + tiến độ trong ngân sách thời gian, kết quả đúng giới hạn
+  ---
+  duration_ms: 80.079292
+  type: 'test'
+  ...
+# Subtest: WP5-A6 nhật ký có lượt TƯƠNG LAI xa (đồng hồ hỏng trước khi đồng bộ) → không giấu mục: tính lịch từ hiện tại, đánh dấu bất thường
+ok 313 - WP5-A6 nhật ký có lượt TƯƠNG LAI xa (đồng hồ hỏng trước khi đồng bộ) → không giấu mục: tính lịch từ hiện tại, đánh dấu bất thường
+  ---
+  duration_ms: 0.517327
+  type: 'test'
+  ...
+# Subtest: WP5-A7 tệp demo tổng hợp (tools/make-wp5-demo.js) nhập được qua đường Nhập thật → đủ các nhóm ôn, mọi mục mang thẻ demo
+ok 314 - WP5-A7 tệp demo tổng hợp (tools/make-wp5-demo.js) nhập được qua đường Nhập thật → đủ các nhóm ôn, mọi mục mang thẻ demo
+  ---
+  duration_ms: 186.046423
+  type: 'test'
+  ...
+# Subtest: WP5-E1 lịch theo ngày: độ lệch cố định, giờ địa phương qua DST (23 h / 25 h) và năm nhuận 29/02
+ok 315 - WP5-E1 lịch theo ngày: độ lệch cố định, giờ địa phương qua DST (23 h / 25 h) và năm nhuận 29/02
+  ---
+  duration_ms: 40.0703
+  type: 'test'
+  ...
+# Subtest: WP5-E2 phân nhóm từ NHẬT KÝ: quá hạn · hôm nay · mới · cần củng cố · đã vững (dẫn xuất + đánh dấu tay) · sắp tới; ưu tiên từng sai
+ok 316 - WP5-E2 phân nhóm từ NHẬT KÝ: quá hạn · hôm nay · mới · cần củng cố · đã vững (dẫn xuất + đánh dấu tay) · sắp tới; ưu tiên từng sai
+  ---
+  duration_ms: 2.335124
+  type: 'test'
+  ...
+# Subtest: WP5-E3 KHÔNG phạt khi bỏ học: quá hạn 90 ngày rồi "Nhớ rồi" cho cùng khoảng/ease như ôn đúng hạn; tiếp tục tính từ lúc ôn
+ok 317 - WP5-E3 KHÔNG phạt khi bỏ học: quá hạn 90 ngày rồi "Nhớ rồi" cho cùng khoảng/ease như ôn đúng hạn; tiếp tục tính từ lúc ôn
+  ---
+  duration_ms: 1.874304
+  type: 'test'
+  ...
+# Subtest: WP5-E4 loại khỏi hàng ôn: bản nháp AI, bị từ chối, lưu trữ (theo nhật ký), Chờ bổ sung, nhận xét, dữ liệu thử; bỏ lưu trữ → vào lại
+ok 318 - WP5-E4 loại khỏi hàng ôn: bản nháp AI, bị từ chối, lưu trữ (theo nhật ký), Chờ bổ sung, nhận xét, dữ liệu thử; bỏ lưu trữ → vào lại
+  ---
+  duration_ms: 0.743032
+  type: 'test'
+  ...
+# Subtest: WP5-E5 kho trống / dữ liệu hỏng: không tạo nhiệm vụ giả, không ném lỗi; lượt ôn sai định dạng bị bỏ qua; reviewId trùng chỉ tính một lần
+ok 319 - WP5-E5 kho trống / dữ liệu hỏng: không tạo nhiệm vụ giả, không ném lỗi; lượt ôn sai định dạng bị bỏ qua; reviewId trùng chỉ tính một lần
+  ---
+  duration_ms: 1.190748
+  type: 'test'
+  ...
+# Subtest: WP5-E6 đồng hồ lệch: lượt ôn ở TƯƠNG LAI (máy từng chạy nhanh) → lịch tính lại từ bây giờ, có cờ; lệch ≤ 5 phút bỏ qua
+ok 320 - WP5-E6 đồng hồ lệch: lượt ôn ở TƯƠNG LAI (máy từng chạy nhanh) → lịch tính lại từ bây giờ, có cờ; lệch ≤ 5 phút bỏ qua
+  ---
+  duration_ms: 0.46786
+  type: 'test'
+  ...
+# Subtest: WP5-E7 hàng của phiên: đến hạn → mới (≤ 5) → tối đa 10; ôn sớm CHỈ khi chọn và được đánh dấu; không trùng mục
+ok 321 - WP5-E7 hàng của phiên: đến hạn → mới (≤ 5) → tối đa 10; ôn sớm CHỈ khi chọn và được đánh dấu; không trùng mục
+  ---
+  duration_ms: 1.9579
+  type: 'test'
+  ...
+# Subtest: WP5-E8 điền từ: chỉ câu DO NGƯỜI DÙNG VIẾT; gốc từ; mơ hồ (lặp từ, sb/sth, câu chỉ có từ) → bỏ qua; quy tắc chấm nhất quán
+ok 322 - WP5-E8 điền từ: chỉ câu DO NGƯỜI DÙNG VIẾT; gốc từ; mơ hồ (lặp từ, sb/sth, câu chỉ có từ) → bỏ qua; quy tắc chấm nhất quán
+  ---
+  duration_ms: 9.631991
+  type: 'test'
+  ...
+# Subtest: WP5-E9 sửa lỗi: có cách viết sai + đúng → chọn 1 trong 2 (thứ tự ổn định); chỉ mô tả + cách khắc phục → tự nhớ; thiếu/giống nhau → bỏ qua
+ok 323 - WP5-E9 sửa lỗi: có cách viết sai + đúng → chọn 1 trong 2 (thứ tự ổn định); chỉ mô tả + cách khắc phục → tự nhớ; thiếu/giống nhau → bỏ qua
+  ---
+  duration_ms: 0.6128
+  type: 'test'
+  ...
+# Subtest: WP5-E10 ghép từ: mỗi thuật ngữ / mỗi nghĩa một lần (nhiều nghĩa theo senseKey → một nghĩa mỗi lượt); < 2 cặp → không tạo; xáo ổn định
+ok 324 - WP5-E10 ghép từ: mỗi thuật ngữ / mỗi nghĩa một lần (nhiều nghĩa theo senseKey → một nghĩa mỗi lượt); < 2 cặp → không tạo; xáo ổn định
+  ---
+  duration_ms: 0.755169
+  type: 'test'
+  ...
+# Subtest: WP5-E11 thẻ flashcard: không bao giờ có mặt sau trống; chỉ hiển thị trường đã lưu
+ok 325 - WP5-E11 thẻ flashcard: không bao giờ có mặt sau trống; chỉ hiển thị trường đã lưu
+  ---
+  duration_ms: 0.198244
+  type: 'test'
+  ...
+# Subtest: WP5-E12 tiến độ: chỉ dữ liệu thật; nhận xét xu hướng CHỈ khi ≥ 3 tuần có lượt ôn VÀ ≥ 20 lượt; lịch 7 ngày tới
+ok 326 - WP5-E12 tiến độ: chỉ dữ liệu thật; nhận xét xu hướng CHỈ khi ≥ 3 tuần có lượt ôn VÀ ≥ 20 lượt; lịch 7 ngày tới
+  ---
+  duration_ms: 1.475656
+  type: 'test'
+  ...
+# Subtest: WP5-E13 bộ lọc theo nhóm loại + nguồn (origin) khớp schema; giá trị lạ bị bỏ
+ok 327 - WP5-E13 bộ lọc theo nhóm loại + nguồn (origin) khớp schema; giá trị lạ bị bỏ
+  ---
+  duration_ms: 1.304093
+  type: 'test'
+  ...
+# Subtest: WP5-S1 ghi một lượt ôn → nhật ký có đúng reviewId của giao diện; lịch tính lại từ nhật ký; tổng quan + tiến độ cập nhật
+ok 328 - WP5-S1 ghi một lượt ôn → nhật ký có đúng reviewId của giao diện; lịch tính lại từ nhật ký; tổng quan + tiến độ cập nhật
+  ---
+  duration_ms: 40.840919
+  type: 'test'
+  ...
+# Subtest: WP5-S2 bấm liên tục: 5 lần gửi CÙNG reviewId song song (qua mutex như service worker) → 1 lượt, 4 trùng; không mutex vẫn không có lượt thứ hai
+ok 329 - WP5-S2 bấm liên tục: 5 lần gửi CÙNG reviewId song song (qua mutex như service worker) → 1 lượt, 4 trùng; không mutex vẫn không có lượt thứ hai
+  ---
+  duration_ms: 8.525371
+  type: 'test'
+  ...
+# Subtest: WP5-S3 tải lại giữa phiên (service mới, cùng DB): gửi lại reviewId → trùng, lịch không đổi; khác điểm → review_id_conflict; đầu vào sai bị chặn
+ok 330 - WP5-S3 tải lại giữa phiên (service mới, cùng DB): gửi lại reviewId → trùng, lịch không đổi; khác điểm → review_id_conflict; đầu vào sai bị chặn
+  ---
+  duration_ms: 4.531758
+  type: 'test'
+  ...
+# Subtest: WP5-S4 giới hạn 10.000 lượt/mục: lượt mới bị từ chối, KHÔNG xoá lịch sử; gửi lại một reviewId đã có vẫn trả "trùng"
+ok 331 - WP5-S4 giới hạn 10.000 lượt/mục: lượt mới bị từ chối, KHÔNG xoá lịch sử; gửi lại một reviewId đã có vẫn trả "trùng"
+  ---
+  duration_ms: 515.781046
+  type: 'test'
+  ...
+# Subtest: WP5-S5 xoá / lưu trữ mục TRONG LÚC ôn: lượt ôn bị từ chối, không ghi; thẻ của phiên trả null; không hồi sinh
+ok 332 - WP5-S5 xoá / lưu trữ mục TRONG LÚC ôn: lượt ôn bị từ chối, không ghi; thẻ của phiên trả null; không hồi sinh
+  ---
+  duration_ms: 13.052101
+  type: 'test'
+  ...
+# Subtest: WP5-S6 xuất → nhập sang máy mới (và nhập lặp lại) không làm sai tiến độ: cùng nhóm, cùng lịch, cùng số lượt
+ok 333 - WP5-S6 xuất → nhập sang máy mới (và nhập lặp lại) không làm sai tiến độ: cùng nhóm, cùng lịch, cùng số lượt
+  ---
+  duration_ms: 31.561422
+  type: 'test'
+  ...
+# Subtest: WP5-S7 lịch luôn lấy từ NHẬT KÝ: bản srs lưu kèm bị sửa sai vẫn không giấu mục đến hạn
+ok 334 - WP5-S7 lịch luôn lấy từ NHẬT KÝ: bản srs lưu kèm bị sửa sai vẫn không giấu mục đến hạn
+  ---
+  duration_ms: 2.25205
+  type: 'test'
+  ...
+# Subtest: WP5-S8 phiên: kho trống không tạo thẻ; ghép từ có cặp + thứ tự; ôn sớm chỉ khi chọn; mục Chờ bổ sung không vào phiên
+ok 335 - WP5-S8 phiên: kho trống không tạo thẻ; ghép từ có cặp + thứ tự; ôn sớm chỉ khi chọn; mục Chờ bổ sung không vào phiên
+  ---
+  duration_ms: 9.479185
+  type: 'test'
+  ...
+# Subtest: ADR-0007-T1: 9 vector — v2 khớp MÃ CHẠY THẬT (ReviewLog.replay, SRS_ALGORITHM_VERSION 2) và bản tham chiếu độc lập; v1 khớp bản đóng băng
+ok 336 - ADR-0007-T1: 9 vector — v2 khớp MÃ CHẠY THẬT (ReviewLog.replay, SRS_ALGORITHM_VERSION 2) và bản tham chiếu độc lập; v1 khớp bản đóng băng
+  ---
+  duration_ms: 11.304972
+  type: 'test'
+  ...
+# Subtest: ADR-0007-T2: thuộc tính — v2 ≡ v1 khi không có lượt sớm; "good" sớm không bao giờ tăng intervalDays hay đẩy dueAt; "again" sớm như v1
+ok 337 - ADR-0007-T2: thuộc tính — v2 ≡ v1 khi không có lượt sớm; "good" sớm không bao giờ tăng intervalDays hay đẩy dueAt; "again" sớm như v1
+  ---
+  duration_ms: 0.642873
+  type: 'test'
+  ...
+# Subtest: ADR-0007-T3: v2 xác định đa thiết bị — 30 hoán vị thứ tự nhận + bản trùng → cùng kết quả; ranh giới "sớm" theo 24 giờ tuyệt đối (không theo múi giờ)
+ok 338 - ADR-0007-T3: v2 xác định đa thiết bị — 30 hoán vị thứ tự nhận + bản trùng → cùng kết quả; ranh giới "sớm" theo 24 giờ tuyệt đối (không theo múi giờ)
+  ---
+  duration_ms: 14.724063
+  type: 'test'
+  ...
+# Subtest: WP6-U1 phiên không có kiến thức: tổng kết chỉ có thời lượng thật, 0 mục, không kết quả bịa; LAC mời lưu (UI) — engine không tự tạo mục
+ok 339 - WP6-U1 phiên không có kiến thức: tổng kết chỉ có thời lượng thật, 0 mục, không kết quả bịa; LAC mời lưu (UI) — engine không tự tạo mục
+  ---
+  duration_ms: 50.470981
+  type: 'test'
+  ...
+# Subtest: WP6-U2 nhiều loại kiến thức: đếm theo nhóm, số lỗi sai tự lưu, số mục ôn được (mục chờ bổ sung tách riêng)
+ok 340 - WP6-U2 nhiều loại kiến thức: đếm theo nhóm, số lỗi sai tự lưu, số mục ôn được (mục chờ bổ sung tách riêng)
+  ---
+  duration_ms: 18.417271
+  type: 'test'
+  ...
+# Subtest: WP6-U3 một thuật ngữ nhiều nghĩa (senseKey khác nhau): liệt kê đủ, kèm nghĩa ĐÃ LƯU để phân biệt; không tự tạo nghĩa
+ok 341 - WP6-U3 một thuật ngữ nhiều nghĩa (senseKey khác nhau): liệt kê đủ, kèm nghĩa ĐÃ LƯU để phân biệt; không tự tạo nghĩa
+  ---
+  duration_ms: 9.149322
+  type: 'test'
+  ...
+# Subtest: WP6-U4 kiến thức thuộc phiên khác / ngoài phiên không lẫn vào tổng kết
+ok 342 - WP6-U4 kiến thức thuộc phiên khác / ngoài phiên không lẫn vào tổng kết
+  ---
+  duration_ms: 22.266811
+  type: 'test'
+  ...
+# Subtest: WP6-U5 phiên chưa hoàn thành (đang làm bài): có tổng kết tạm, chưa "kết thúc", KHÔNG thông báo
+ok 343 - WP6-U5 phiên chưa hoàn thành (đang làm bài): có tổng kết tạm, chưa "kết thúc", KHÔNG thông báo
+  ---
+  duration_ms: 6.564581
+  type: 'test'
+  ...
+# Subtest: WP6-U6 phiên bị gián đoạn (rời trang / mất tín hiệu): tổng kết "đã dừng", thời lượng chỉ tính phần thật sự hiển thị
+ok 344 - WP6-U6 phiên bị gián đoạn (rời trang / mất tín hiệu): tổng kết "đã dừng", thời lượng chỉ tính phần thật sự hiển thị
+  ---
+  duration_ms: 4.657195
+  type: 'test'
+  ...
+# Subtest: WP6-U7 dữ liệu thiếu/không hợp lệ: khoảng thời gian hỏng bị bỏ, kết quả mâu thuẫn không hiện, mục rác bị loại, không ném lỗi
+ok 345 - WP6-U7 dữ liệu thiếu/không hợp lệ: khoảng thời gian hỏng bị bỏ, kết quả mâu thuẫn không hiện, mục rác bị loại, không ném lỗi
+  ---
+  duration_ms: 1.105523
+  type: 'test'
+  ...
+# Subtest: WP6-U8 sự kiện nộp bài / kết thúc phiên bị TRÙNG: một phiên, một tổng kết, một thông báo
+ok 346 - WP6-U8 sự kiện nộp bài / kết thúc phiên bị TRÙNG: một phiên, một tổng kết, một thông báo
+  ---
+  duration_ms: 10.472778
+  type: 'test'
+  ...
+# Subtest: WP6-U9 chống thông báo lặp: xem/bỏ qua một lần là hết; mở lại phiên rồi kết thúc lần nữa không báo lại; phiên cũ hơn không dồn lại
+ok 347 - WP6-U9 chống thông báo lặp: xem/bỏ qua một lần là hết; mở lại phiên rồi kết thúc lần nữa không báo lại; phiên cũ hơn không dồn lại
+  ---
+  duration_ms: 10.220713
+  type: 'test'
+  ...
+# Subtest: WP6-U10 khởi động lại extension: trạng thái thông báo bền (chrome.storage.local), không báo lại phiên đã xem; lần cài đầu không báo lịch sử
+ok 348 - WP6-U10 khởi động lại extension: trạng thái thông báo bền (chrome.storage.local), không báo lại phiên đã xem; lần cài đầu không báo lịch sử
+  ---
+  duration_ms: 10.154113
+  type: 'test'
+  ...
+# Subtest: WP6-U11 xoá kiến thức trước khi mở tổng kết: mục biến mất, số đếm giảm, không hồi sinh; xoá toàn bộ → không còn tổng kết
+ok 349 - WP6-U11 xoá kiến thức trước khi mở tổng kết: mục biến mất, số đếm giảm, không hồi sinh; xoá toàn bộ → không còn tổng kết
+  ---
+  duration_ms: 13.503954
+  type: 'test'
+  ...
+# Subtest: WP6-U12 consent: chưa đồng ý theo dõi → không chấm thông báo; tắt công tắc "Báo khi có tổng kết" → không chấm (vẫn xem lại được)
+ok 350 - WP6-U12 consent: chưa đồng ý theo dõi → không chấm thông báo; tắt công tắc "Báo khi có tổng kết" → không chấm (vẫn xem lại được)
+  ---
+  duration_ms: 8.42495
+  type: 'test'
+  ...
+# Subtest: WP6-U13 testData không lẫn dữ liệu thật: phiên thử nghiệm không báo, không đề nghị ôn, không có kết quả; mục thử không vào phiên thật
+ok 351 - WP6-U13 testData không lẫn dữ liệu thật: phiên thử nghiệm không báo, không đề nghị ôn, không có kết quả; mục thử không vào phiên thật
+  ---
+  duration_ms: 10.481203
+  type: 'test'
+  ...
+# Subtest: WP6-U14 không suy luận / không nội dung STUDY4: bản tổng kết chỉ có khoá cho phép, không cụm cấm, không nội dung câu hỏi
+ok 352 - WP6-U14 không suy luận / không nội dung STUDY4: bản tổng kết chỉ có khoá cho phép, không cụm cấm, không nội dung câu hỏi
+  ---
+  duration_ms: 7.101842
+  type: 'test'
+  ...
+# Subtest: WP6-U15 ôn theo phiên (WP6.3): lọc sessionId chỉ đưa mục phù hợp của phiên; tách mới / đến hạn / ôn sớm; không đổi nhật ký
+ok 353 - WP6-U15 ôn theo phiên (WP6.3): lọc sessionId chỉ đưa mục phù hợp của phiên; tách mới / đến hạn / ôn sớm; không đổi nhật ký
+  ---
+  duration_ms: 14.154382
+  type: 'test'
+  ...
+# Subtest: WP6-U16 hiệu năng: 30 phiên × 20 mục + 1.500 lượt ôn → danh sách tổng kết < 1,5 s (fake-indexeddb)
+ok 354 - WP6-U16 hiệu năng: 30 phiên × 20 mục + 1.500 lượt ôn → danh sách tổng kết < 1,5 s (fake-indexeddb)
+  ---
+  duration_ms: 2959.414187
+  type: 'test'
+  ...
+# Subtest: F02-1 tái hiện: khối time rút gọn đã lưu (dữ liệu cũ) → bản xuất hợp lệ, khối = null (không điền 0), đếm timeBlocksOmitted; nhập lại được
+ok 355 - F02-1 tái hiện: khối time rút gọn đã lưu (dữ liệu cũ) → bản xuất hợp lệ, khối = null (không điền 0), đếm timeBlocksOmitted; nhập lại được
+  ---
+  duration_ms: 484.971407
+  type: 'test'
+  ...
+# Subtest: F02-2 ingest: PAGE_LEFT mang khối rút gọn bị từ chối — giữ snapshot hợp lệ gần nhất; khối đầy đủ được lưu; bản xuất luôn hợp lệ
+ok 356 - F02-2 ingest: PAGE_LEFT mang khối rút gọn bị từ chối — giữ snapshot hợp lệ gần nhất; khối đầy đủ được lưu; bản xuất luôn hợp lệ
+  ---
+  duration_ms: 187.052256
+  type: 'test'
+  ...
+# Subtest: F02-3 tệp xuất CŨ có khối rút gọn → nhập được; khối = null, đếm timeBlocksOmitted; dữ liệu khác nguyên vẹn; khối sai khác vẫn bị từ chối
+ok 357 - F02-3 tệp xuất CŨ có khối rút gọn → nhập được; khối = null, đếm timeBlocksOmitted; dữ liệu khác nguyên vẹn; khối sai khác vẫn bị từ chối
+  ---
+  duration_ms: 7.085527
+  type: 'test'
+  ...
+# Subtest: F02-4 khối hợp lệ qua xuất → nhập không đổi một giá trị (không làm tròn, không thêm/bớt trường)
+ok 358 - F02-4 khối hợp lệ qua xuất → nhập không đổi một giá trị (không làm tròn, không thêm/bớt trường)
+  ---
+  duration_ms: 81.788749
+  type: 'test'
+  ...
+1..358
+# tests 358
+# suites 0
+# pass 358
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85599.714427
+
+> lac-copilot@0.4.0 test:dom
+> node --test "tests/dom/*.test.js"
+
+TAP version 13
+# Subtest: tin nhắn EVENTS gửi TRƯỚC khi xoá nhưng tới SW SAU khi xoá → bị bỏ (dropped), không tái xuất hiện
+ok 1 - tin nhắn EVENTS gửi TRƯỚC khi xoá nhưng tới SW SAU khi xoá → bị bỏ (dropped), không tái xuất hiện
+  ---
+  duration_ms: 1048.863163
+  type: 'test'
+  ...
+# Subtest: PAGE_ENTERED đang bay đúng lúc xoá (race enqueue/flush ↔ clearAll) → không tạo lại phiên từ trước khi xoá
+ok 2 - PAGE_ENTERED đang bay đúng lúc xoá (race enqueue/flush ↔ clearAll) → không tạo lại phiên từ trước khi xoá
+  ---
+  duration_ms: 811.152395
+  type: 'test'
+  ...
+# Subtest: outbox ghi trước khi xoá (có PAGE_ENTERED) bị ghi lại muộn + SW khởi động lại → không nhập lại dữ liệu cũ
+ok 3 - outbox ghi trước khi xoá (có PAGE_ENTERED) bị ghi lại muộn + SW khởi động lại → không nhập lại dữ liệu cũ
+  ---
+  duration_ms: 2210.387446
+  type: 'test'
+  ...
+# Subtest: xoá dữ liệu: settings giữ nguyên, không phát PAGE_LEFT giả, dataEpoch tăng và content script nhận epoch mới
+ok 4 - xoá dữ liệu: settings giữ nguyên, không phát PAGE_LEFT giả, dataEpoch tăng và content script nhận epoch mới
+  ---
+  duration_ms: 955.620014
+  type: 'test'
+  ...
+# Subtest: P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên mất tín hiệu — không phụ thuộc alarms (v0.3.0 dùng alarms chỉ cho đồng bộ)
+ok 5 - P2 stale: mở Side Panel (GET_OVERVIEW / GET_TAB_VIEW) tự quét phiên mất tín hiệu — không phụ thuộc alarms (v0.3.0 dùng alarms chỉ cho đồng bộ)
+  ---
+  duration_ms: 642.766876
+  type: 'test'
+  ...
+# Subtest: TOEIC mock: phiên lưu compat SUPPORTED; tab state có pageState + capabilities cho side panel
+ok 6 - TOEIC mock: phiên lưu compat SUPPORTED; tab state có pageState + capabilities cho side panel
+  ---
+  duration_ms: 574.357856
+  type: 'test'
+  ...
+# Subtest: IELTS (biến thể mock): chỉ đo thời gian, KHÔNG đếm câu/đánh dấu, KHÔNG ghi từng câu trả lời
+ok 7 - IELTS (biến thể mock): chỉ đo thời gian, KHÔNG đếm câu/đánh dấu, KHÔNG ghi từng câu trả lời
+  ---
+  duration_ms: 449.2891
+  type: 'test'
+  ...
+# Subtest: IELTS trang kết quả: bật tính năng thử nghiệm cũng KHÔNG đọc số liệu (không áp cấu trúc TOEIC)
+ok 8 - IELTS trang kết quả: bật tính năng thử nghiệm cũng KHÔNG đọc số liệu (không áp cấu trúc TOEIC)
+  ---
+  duration_ms: 435.061802
+  type: 'test'
+  ...
+# Subtest: DOM hiển thị CHẬM: lúc đầu UNKNOWN (không theo dõi), khi form xuất hiện → nhận diện lại và bắt đầu phiên
+ok 9 - DOM hiển thị CHẬM: lúc đầu UNKNOWN (không theo dõi), khi form xuất hiện → nhận diện lại và bắt đầu phiên
+  ---
+  duration_ms: 2187.165232
+  type: 'test'
+  ...
+# Subtest: DOM không bao giờ xuất hiện → dừng thử lại sau 5 lần, không tạo phiên
+ok 10 - DOM không bao giờ xuất hiện → dừng thử lại sau 5 lần, không tạo phiên
+  ---
+  duration_ms: 2028.593505
+  type: 'test'
+  ...
+# Subtest: chuyển trang mềm (History API, không tải lại) → kết thúc instance cũ (PAGE_LEFT soft_navigation), nhận diện trang mới
+ok 11 - chuyển trang mềm (History API, không tải lại) → kết thúc instance cũ (PAGE_LEFT soft_navigation), nhận diện trang mới
+  ---
+  duration_ms: 748.158409
+  type: 'test'
+  ...
+# Subtest: bảo mật router v0.2.0: content script CHỈ gửi được HELLO/EVENTS/TAB_STATE/OPEN_SIDE_PANEL/PING
+ok 12 - bảo mật router v0.2.0: content script CHỈ gửi được HELLO/EVENTS/TAB_STATE/OPEN_SIDE_PANEL/PING
+  ---
+  duration_ms: 132.609444
+  type: 'test'
+  ...
+# Subtest: chưa đồng ý theo dõi → không lưu bất kỳ dữ liệu học tập nào; mascot vẫn hiện
+ok 13 - chưa đồng ý theo dõi → không lưu bất kỳ dữ liệu học tập nào; mascot vẫn hiện
+  ---
+  duration_ms: 566.176281
+  type: 'test'
+  ...
+# Subtest: trang làm bài: chọn đáp án, đổi Part, đánh dấu câu → event + tiến độ (không lưu lựa chọn)
+ok 14 - trang làm bài: chọn đáp án, đổi Part, đánh dấu câu → event + tiến độ (không lưu lựa chọn)
+  ---
+  duration_ms: 656.463499
+  type: 'test'
+  ...
+# Subtest: nộp bài rồi HỦY hộp xác nhận → SUBMIT_INTENT + SUBMIT_CANCELED, không có EXAM_SUBMITTED
+ok 15 - nộp bài rồi HỦY hộp xác nhận → SUBMIT_INTENT + SUBMIT_CANCELED, không có EXAM_SUBMITTED
+  ---
+  duration_ms: 2250.409345
+  type: 'test'
+  ...
+# Subtest: nộp bài → điều hướng → trang kết quả mới cùng tab → EXAM_SUBMITTED, phiên COMPLETED
+ok 16 - nộp bài → điều hướng → trang kết quả mới cùng tab → EXAM_SUBMITTED, phiên COMPLETED
+  ---
+  duration_ms: 822.037335
+  type: 'test'
+  ...
+# Subtest: bật tính năng thử nghiệm thu thập kết quả → tóm tắt kết quả + tag, không có đáp án/lời giải
+ok 17 - bật tính năng thử nghiệm thu thập kết quả → tóm tắt kết quả + tag, không có đáp án/lời giải
+  ---
+  duration_ms: 530.573724
+  type: 'test'
+  ...
+# Subtest: reload trang làm bài (cùng tab) → tiếp tục đúng phiên; mở ở tab thứ 2 → phiên song song
+ok 18 - reload trang làm bài (cùng tab) → tiếp tục đúng phiên; mở ở tab thứ 2 → phiên song song
+  ---
+  duration_ms: 662.461393
+  type: 'test'
+  ...
+# Subtest: nút Khôi phục của STUDY4 (gán checked bằng JS, không phát change) → đếm lại tiến độ
+ok 19 - nút Khôi phục của STUDY4 (gán checked bằng JS, không phát change) → đếm lại tiến độ
+  ---
+  duration_ms: 1530.507689
+  type: 'test'
+  ...
+# Subtest: trang đăng nhập / 404 / thiếu selector: không tạo phiên làm bài, không lỗi trang
+ok 20 - trang đăng nhập / 404 / thiếu selector: không tạo phiên làm bài, không lỗi trang
+  ---
+  duration_ms: 531.269388
+  type: 'test'
+  ...
+# Subtest: toeic-v2: phiên VISIT chỉ ghi thời gian, examStarted = null
+ok 21 - toeic-v2: phiên VISIT chỉ ghi thời gian, examStarted = null
+  ---
+  duration_ms: 231.884859
+  type: 'test'
+  ...
+# Subtest: service worker bị dừng: event nằm trong outbox, SW khởi động lại tự gom → không mất, không trùng
+ok 22 - service worker bị dừng: event nằm trong outbox, SW khởi động lại tự gom → không mất, không trùng
+  ---
+  duration_ms: 2261.654735
+  type: 'test'
+  ...
+# Subtest: tạm dừng theo dõi → dừng ghi; bật lại → instance mới (resume_after_pause)
+ok 23 - tạm dừng theo dõi → dừng ghi; bật lại → instance mới (resume_after_pause)
+  ---
+  duration_ms: 1086.560887
+  type: 'test'
+  ...
+# Subtest: đóng tab → phiên INTERRUPTED; side panel nhận dữ liệu qua GET_TAB_VIEW / GET_OVERVIEW
+ok 24 - đóng tab → phiên INTERRUPTED; side panel nhận dữ liệu qua GET_TAB_VIEW / GET_OVERVIEW
+  ---
+  duration_ms: 478.891653
+  type: 'test'
+  ...
+# Subtest: bảo mật router: trang web lạ không gửi được lệnh; content script không gọi được lệnh dành cho side panel
+ok 25 - bảo mật router: trang web lạ không gửi được lệnh; content script không gọi được lệnh dành cho side panel
+  ---
+  duration_ms: 142.002632
+  type: 'test'
+  ...
+# Subtest: xuất, xem và xóa dữ liệu cục bộ
+ok 26 - xuất, xem và xóa dữ liệu cục bộ
+  ---
+  duration_ms: 253.890291
+  type: 'test'
+  ...
+# Subtest: QUÉT RÒ RỈ: sau toàn bộ luồng (cả tính năng thử nghiệm bật), không có chuỗi SECRET_* nào trong dữ liệu LAC
+ok 27 - QUÉT RÒ RỈ: sau toàn bộ luồng (cả tính năng thử nghiệm bật), không có chuỗi SECRET_* nào trong dữ liệu LAC
+  ---
+  duration_ms: 1182.353229
+  type: 'test'
+  ...
+# Subtest: WP3 router: LAC_KNOWLEDGE_SET_STATUS từ content script → extension_only; từ trang extension → status_set (đã thuộc / lưu trữ / bỏ lưu trữ), giá trị lạ bị từ chối
+ok 28 - WP3 router: LAC_KNOWLEDGE_SET_STATUS từ content script → extension_only; từ trang extension → status_set (đã thuộc / lưu trữ / bỏ lưu trữ), giá trị lạ bị từ chối
+  ---
+  duration_ms: 243.214366
+  type: 'test'
+  ...
+# Subtest: WP4 router: LAC_PRIVACY_DELETE_KNOWLEDGE / LAC_EXPORT_CSV / LAC_CLOUD_DELETE_SERVER_KNOWLEDGE từ content script → extension_only, không xoá gì
+ok 29 - WP4 router: LAC_PRIVACY_DELETE_KNOWLEDGE / LAC_EXPORT_CSV / LAC_CLOUD_DELETE_SERVER_KNOWLEDGE từ content script → extension_only, không xoá gì
+  ---
+  duration_ms: 232.868021
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18416.660852
+
+> lac-copilot@0.4.0 test:e2e
+> node --test --test-concurrency=1 "tests/e2e/*.test.js"
+
+TAP version 13
+# Subtest: cài đặt: service worker khởi động, manifest đúng, không có quyền thừa
+ok 1 - cài đặt: service worker khởi động, manifest đúng, không có quyền thừa
+  ---
+  duration_ms: 1225.132768
+  type: 'test'
+  ...
+# Subtest: side panel: thẻ đồng ý hiển thị; bấm "Bắt đầu đồng hành" → bật theo dõi
+ok 2 - side panel: thẻ đồng ý hiển thị; bấm "Bắt đầu đồng hành" → bật theo dõi
+  ---
+  duration_ms: 915.200444
+  type: 'test'
+  ...
+# \# mascot 1366x820: visible=true hard=0 softHits=0
+# \# mascot 1024x768: visible=true hard=0 softHits=0
+# \# mascot 760x900: visible=true hard=0 softHits=0
+# Subtest: trang làm bài (mock): content script chạy, mascot không che vùng được bảo vệ ở nhiều kích thước
+ok 3 - trang làm bài (mock): content script chạy, mascot không che vùng được bảo vệ ở nhiều kích thước
+  ---
+  duration_ms: 9051.999627
+  type: 'test'
+  ...
+# Subtest: mascot: dialog xác nhận nộp bài mở → mascot tự ẩn; kéo vào vùng câu hỏi → tự né
+ok 4 - mascot: dialog xác nhận nộp bài mở → mascot tự ẩn; kéo vào vùng câu hỏi → tự né
+  ---
+  duration_ms: 5138.073318
+  type: 'test'
+  ...
+# Subtest: luồng làm bài → hủy nộp → nộp thật → trang kết quả: EXAM_SUBMITTED chỉ sau kết quả hợp lệ
+ok 5 - luồng làm bài → hủy nộp → nộp thật → trang kết quả: EXAM_SUBMITTED chỉ sau kết quả hợp lệ
+  ---
+  duration_ms: 9043.212407
+  type: 'test'
+  ...
+# Subtest: reload trang làm bài → cùng phiên; tab thứ hai → phiên song song
+ok 6 - reload trang làm bài → cùng phiên; tab thứ hai → phiên song song
+  ---
+  duration_ms: 4442.119077
+  type: 'test'
+  ...
+# Subtest: service worker bị Chrome dừng giữa chừng → event vẫn được lưu đủ, không trùng
+ok 7 - service worker bị Chrome dừng giữa chừng → event vẫn được lưu đủ, không trùng
+  ---
+  duration_ms: 4008.909885
+  type: 'test'
+  ...
+# Subtest: toeic-v2 / login / 404: không tạo phiên làm bài
+ok 8 - toeic-v2 / login / 404: không tạo phiên làm bài
+  ---
+  duration_ms: 1831.53054
+  type: 'test'
+  ...
+# Subtest: tạm dừng theo dõi từ side panel → không ghi thêm
+ok 9 - tạm dừng theo dõi từ side panel → không ghi thêm
+  ---
+  duration_ms: 2379.912323
+  type: 'test'
+  ...
+# Subtest: JSON Export từ side panel + xóa dữ liệu + không có request ra ngoài
+ok 10 - JSON Export từ side panel + xóa dữ liệu + không có request ra ngoài
+  ---
+  duration_ms: 1471.674451
+  type: 'test'
+  ...
+# Subtest: v0.3.0 Cài đặt › Đồng bộ đám mây: mặc định tắt; từ chối khoá bí mật; thiếu quyền host → không có request nào
+ok 11 - v0.3.0 Cài đặt › Đồng bộ đám mây: mặc định tắt; từ chối khoá bí mật; thiếu quyền host → không có request nào
+  ---
+  duration_ms: 1019.374376
+  type: 'test'
+  ...
+# Subtest: P1: hủy nộp rồi mở kết quả CŨ cùng tab → KHÔNG tự COMPLETED; người dùng xác nhận trong side panel → COMPLETED
+ok 12 - P1: hủy nộp rồi mở kết quả CŨ cùng tab → KHÔNG tự COMPLETED; người dùng xác nhận trong side panel → COMPLETED
+  ---
+  duration_ms: 6333.566367
+  type: 'test'
+  ...
+# Subtest: P1: nhập JSON từ side panel — file hợp lệ được nhập; file sai lược đồ / JSON hỏng bị từ chối, DB không đổi
+ok 13 - P1: nhập JSON từ side panel — file hợp lệ được nhập; file sai lược đồ / JSON hỏng bị từ chối, DB không đổi
+  ---
+  duration_ms: 1118.730645
+  type: 'test'
+  ...
+# Subtest: P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
+ok 14 - P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
+  ---
+  duration_ms: 5984.307486
+  type: 'test'
+  ...
+# \# today {"dateKey":"2026-12-21","sessions":2,"examSessions":2,"completed":0,"concurrentSessions":2,"sessionSumVisibleMs":13429,"sessionSumFocusedMs":13429,"sessionSumAudioMs":0,"uniqueFocusedMs":6986,"uniqueVisibleMs":6986,"overlapFocusedMs":6443,"overlapVisibleMs":6443,"intervalSessions":2,"intervalsApproximate":false,"unverifiedLegacyFocusedMs":0,"unverifiedLegacyVisibleMs":0}
+# Subtest: P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật)
+ok 15 - P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật)
+  ---
+  duration_ms: 8932.895031
+  type: 'test'
+  ...
+# Subtest: mascot: từng nút điều khiển mờ 0.15, chỉ sáng khi hover/focus-visible CHÍNH nút đó; hover thân mascot không làm nút sáng
+ok 16 - mascot: từng nút điều khiển mờ 0.15, chỉ sáng khi hover/focus-visible CHÍNH nút đó; hover thân mascot không làm nút sáng
+  ---
+  duration_ms: 6752.317519
+  type: 'test'
+  ...
+# Subtest: mascot: chức năng nút thu gọn/mở rộng và nút ẩn giữ nguyên (trang ngoài Exam Mode)
+ok 17 - mascot: chức năng nút thu gọn/mở rộng và nút ẩn giữ nguyên (trang ngoài Exam Mode)
+  ---
+  duration_ms: 6052.209063
+  type: 'test'
+  ...
+# \# placement practice@1366:mini/collapsed practice@966:dock-mini practice@800:dock-mini practice@600:dock-mini practice@420:dock-mini practice@360:dock-mini full@1366:mini/collapsed full@966:mini/collapsed full@800:mini/collapsed full@600:dock-mini full@420:dock-mini full@360:dock-mini result@1366:normal result@966:normal result@800:normal result@600:normal result@420:normal result@360:normal review@1366:normal review@966:dock review@800:dock review@600:dock review@420:dock review@360:dock
+# Subtest: mascot KHÔNG BAO GIỜ đè vùng hard hoặc câu hỏi (soft) ở 4 loại trang × 6 độ rộng; thiếu chỗ → thu nhỏ/nép mép/tạm ẩn
+ok 18 - mascot KHÔNG BAO GIỜ đè vùng hard hoặc câu hỏi (soft) ở 4 loại trang × 6 độ rộng; thiếu chỗ → thu nhỏ/nép mép/tạm ẩn
+  ---
+  duration_ms: 56602.239478
+  type: 'test'
+  ...
+# Subtest: mascot tránh menu thả xuống (dropdown Bootstrap) đang mở
+ok 19 - mascot tránh menu thả xuống (dropdown Bootstrap) đang mở
+  ---
+  duration_ms: 4287.711241
+  type: 'test'
+  ...
+# Subtest: prefers-reduced-motion: reduce → nút điều khiển đổi opacity tức thì (transition 0s); bình thường 0.2s
+ok 20 - prefers-reduced-motion: reduce → nút điều khiển đổi opacity tức thì (transition 0s); bình thường 0.2s
+  ---
+  duration_ms: 2630.214684
+  type: 'test'
+  ...
+# Subtest: bấm mascot (chuột thật) → chrome.sidePanel.open thành công trong Chromium (Playwright); lỗi mở → bong bóng hướng dẫn
+ok 21 - bấm mascot (chuột thật) → chrome.sidePanel.open thành công trong Chromium (Playwright); lỗi mở → bong bóng hướng dẫn
+  ---
+  duration_ms: 6659.741841
+  type: 'test'
+  ...
+# Subtest: INT-E1: đồng bộ kiến thức TẮT — xoá một mục ở trang chi tiết: hộp thoại chỉ nói "trên máy này", không nhắc máy chủ/thiết bị khác; huỷ → không xoá
+ok 22 - INT-E1: đồng bộ kiến thức TẮT — xoá một mục ở trang chi tiết: hộp thoại chỉ nói "trên máy này", không nhắc máy chủ/thiết bị khác; huỷ → không xoá
+  ---
+  duration_ms: 2695.939404
+  type: 'test'
+  ...
+# Subtest: INT-E2: đồng bộ kiến thức BẬT (giả lập ở UI) — chi tiết, gộp (WP2) và xoá theo nhóm (WP4) đều nêu máy chủ + thiết bị khác tự xoá; "Chỉ trên máy chủ" nói rõ máy này giữ bản
+ok 23 - INT-E2: đồng bộ kiến thức BẬT (giả lập ở UI) — chi tiết, gộp (WP2) và xoá theo nhóm (WP4) đều nêu máy chủ + thiết bị khác tự xoá; "Chỉ trên máy chủ" nói rõ máy này giữ bản
+  ---
+  duration_ms: 30918.180616
+  type: 'test'
+  ...
+# Subtest: chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+ok 24 - chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+  ---
+  duration_ms: 3024.133493
+  type: 'test'
+  ...
+# Subtest: Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 25 - Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3492.878924
+  type: 'test'
+  ...
+# Subtest: Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 26 - Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3371.00495
+  type: 'test'
+  ...
+# Subtest: Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 27 - Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3367.790775
+  type: 'test'
+  ...
+# Subtest: Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 28 - Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3389.098802
+  type: 'test'
+  ...
+# Subtest: Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 29 - Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3461.405282
+  type: 'test'
+  ...
+# Subtest: Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 30 - Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3886.336973
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 31 - Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3782.464598
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 32 - Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3553.597816
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 33 - Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3375.627919
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 34 - Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3387.999647
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 35 - Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3412.606346
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 36 - Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3464.882678
+  type: 'test'
+  ...
+# Subtest: làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+ok 37 - làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+  ---
+  duration_ms: 797.661249
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.1.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 38 - cập nhật v0.1.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5608.053608
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 39 - cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 4962.422175
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 40 - cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5335.157014
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 41 - cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5461.602807
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 42 - cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5360.250978
+  type: 'test'
+  ...
+# Subtest: WP2-E1: trùng mục bị chặn kèm "Mở để bổ sung"; cùng thuật ngữ chưa ghi nghĩa → hỏi, chọn "nghĩa mới" thì lưu
+ok 43 - WP2-E1: trùng mục bị chặn kèm "Mở để bổ sung"; cùng thuật ngữ chưa ghi nghĩa → hỏi, chọn "nghĩa mới" thì lưu
+  ---
+  duration_ms: 2801.019672
+  type: 'test'
+  ...
+# Subtest: WP2-E2: gộp thủ công — xem trước (nói rõ phạm vi xoá), xác nhận → còn một mục, thẻ và ví dụ được hợp nhất; 280 px không tràn ngang
+ok 44 - WP2-E2: gộp thủ công — xem trước (nói rõ phạm vi xoá), xác nhận → còn một mục, thẻ và ví dụ được hợp nhất; 280 px không tràn ngang
+  ---
+  duration_ms: 461.671982
+  type: 'test'
+  ...
+# Subtest: WP3-E1 (K1): Quick Capture ≤ 3 thao tác — bấm "＋ Lưu nhanh", gõ, Enter; đoán loại từ chữ gõ; ví dụ của bạn + gắn phiên
+ok 45 - WP3-E1 (K1): Quick Capture ≤ 3 thao tác — bấm "＋ Lưu nhanh", gõ, Enter; đoán loại từ chữ gõ; ví dụ của bạn + gắn phiên
+  ---
+  duration_ms: 2856.353305
+  type: 'test'
+  ...
+# Subtest: WP3-E2 (K2): tìm không dấu theo tiền tố, chip nhóm có số đếm, lọc nhanh, lọc nâng cao; bộ lọc được nhớ (không nhớ từ khoá)
+ok 46 - WP3-E2 (K2): tìm không dấu theo tiền tố, chip nhóm có số đếm, lọc nhanh, lọc nâng cao; bộ lọc được nhớ (không nhớ từ khoá)
+  ---
+  duration_ms: 2289.858677
+  type: 'test'
+  ...
+# Subtest: WP3-E3: trang chi tiết — các nghĩa khác, ví dụ của bạn, nguồn gốc (không %), học tập; Đánh dấu đã thuộc / Lưu trữ / Bỏ lưu trữ; Xoá nêu phạm vi
+ok 47 - WP3-E3: trang chi tiết — các nghĩa khác, ví dụ của bạn, nguồn gốc (không %), học tập; Đánh dấu đã thuộc / Lưu trữ / Bỏ lưu trữ; Xoá nêu phạm vi
+  ---
+  duration_ms: 856.157785
+  type: 'test'
+  ...
+# Subtest: WP3-E4 (K13): "Ẩn mọi tính năng AI và gợi ý" — không đoán loại, ẩn "có thể liên quan"; nhãn 🔧 nguồn gốc vẫn hiện
+ok 48 - WP3-E4 (K13): "Ẩn mọi tính năng AI và gợi ý" — không đoán loại, ẩn "có thể liên quan"; nhãn 🔧 nguồn gốc vẫn hiện
+  ---
+  duration_ms: 808.874336
+  type: 'test'
+  ...
+# Subtest: WP3-E5: bố cục 280 / 400 / 600 px không tràn ngang (Lưu nhanh + chi tiết + lọc nâng cao mở)
+ok 49 - WP3-E5: bố cục 280 / 400 / 600 px không tràn ngang (Lưu nhanh + chi tiết + lọc nâng cao mở)
+  ---
+  duration_ms: 1566.715038
+  type: 'test'
+  ...
+# Subtest: WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối
+ok 50 - WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối
+  ---
+  duration_ms: 2079.988621
+  type: 'test'
+  ...
+# Subtest: WP4-E1: 280px — xuất CSV (BOM, chặn công thức), xem trước + xoá theo loại trên máy này (hỏi xác nhận nêu phạm vi), không tràn ngang
+ok 51 - WP4-E1: 280px — xuất CSV (BOM, chặn công thức), xem trước + xoá theo loại trên máy này (hỏi xác nhận nêu phạm vi), không tràn ngang
+  ---
+  duration_ms: 2278.347217
+  type: 'test'
+  ...
+# Subtest: WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+ok 52 - WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+  ---
+  duration_ms: 2480.802612
+  type: 'test'
+  ...
+# Subtest: WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+ok 53 - WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+  ---
+  duration_ms: 370.676798
+  type: 'test'
+  ...
+# Subtest: WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+ok 54 - WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+  ---
+  duration_ms: 2984.613711
+  type: 'test'
+  ...
+# Subtest: WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+ok 55 - WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+  ---
+  duration_ms: 2200.635844
+  type: 'test'
+  ...
+# Subtest: WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+ok 56 - WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+  ---
+  duration_ms: 1260.859117
+  type: 'test'
+  ...
+# Subtest: WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+ok 57 - WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+  ---
+  duration_ms: 1122.795523
+  type: 'test'
+  ...
+# Subtest: WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+ok 58 - WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+  ---
+  duration_ms: 674.183007
+  type: 'test'
+  ...
+# Subtest: WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+ok 59 - WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+  ---
+  duration_ms: 989.975949
+  type: 'test'
+  ...
+# Subtest: WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+ok 60 - WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+  ---
+  duration_ms: 928.390416
+  type: 'test'
+  ...
+# Subtest: WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+ok 61 - WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+  ---
+  duration_ms: 6127.565123
+  type: 'test'
+  ...
+# Subtest: WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+ok 62 - WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+  ---
+  duration_ms: 5095.702465
+  type: 'test'
+  ...
+# Subtest: WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+ok 63 - WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+  ---
+  duration_ms: 303.684276
+  type: 'test'
+  ...
+# Subtest: WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+ok 64 - WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+  ---
+  duration_ms: 255.977406
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 65 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 933.210057
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 66 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 2472.567548
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 67 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 337.191015
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 68 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 607.359697
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 69 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 672.924921
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 70 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 768.828963
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 71 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 389.917677
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 72 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1061.641425
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 73 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 1959.4891
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 74 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 328.304397
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 75 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 2572.903852
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 76 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 2399.41856
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 77 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 324.294639
+  type: 'test'
+  ...
+1..77
+# tests 77
+# suites 0
+# pass 77
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 316805.718717
+exit=0
