@@ -289,6 +289,11 @@
     PRIVACY_DELETE_KNOWLEDGE: 'LAC_PRIVACY_DELETE_KNOWLEDGE',
     EXPORT_CSV: 'LAC_EXPORT_CSV',
     CLOUD_DELETE_SERVER_KNOWLEDGE: 'LAC_CLOUD_DELETE_SERVER_KNOWLEDGE',
+    // ── WP5 (Phase 6C): Smart Review — chỉ trang extension (side panel). Ghi duy nhất qua REVIEW_RECORD (nhật ký chỉ-thêm, idempotent).
+    REVIEW_OVERVIEW: 'LAC_REVIEW_OVERVIEW',
+    REVIEW_START: 'LAC_REVIEW_START',
+    REVIEW_CARDS: 'LAC_REVIEW_CARDS',
+    REVIEW_RECORD: 'LAC_REVIEW_RECORD',
   });
 
   /** WP3 (Track A): khoá cờ trong chrome.storage.session — lệnh bàn phím "quick-capture" yêu cầu side panel mở "Lưu nhanh". */

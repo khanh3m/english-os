@@ -7,8 +7,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const EXT = path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
-const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
-const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync'];
+const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
+const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync', 'reviewService'];
 
 function loadAll() {
   for (const m of SHARED) require(path.join(SRC, 'shared', m + '.js'));
@@ -33,7 +33,8 @@ function backend({ now = clock(), factory = new IDBFactory(), name, local, sessi
   const queue = new LAC.EventQueue({ db, now });
   const tracker = new LAC.SessionTracker({ db, queue, now, selectorVersion: LAC.SelectorConfig.selectorVersion });
   const storage = new LAC.StorageService({ db, local, session });
-  return { LAC, db, queue, tracker, storage, now, factory, name: db.name };
+  const reviews = new LAC.ReviewService({ db, tracker, now, offsetMinutes: 420 });
+  return { LAC, db, queue, tracker, storage, reviews, now, factory, name: db.name };
 }
 
 /** Bộ sinh event thô giống PageMonitor. */

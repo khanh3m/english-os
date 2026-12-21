@@ -1375,10 +1375,23 @@
      * Thêm một mục nhật ký ôn (chỉ-thêm) rồi cập nhật bản dẫn xuất srs/learningStatus/mastery của mục — MỘT transaction.
      * kind 'graded' cần mục ở trạng thái 'ready' (không ôn mục "Chờ bổ sung", insight hay mục đã lưu trữ).
      */
-    async appendReview({ knowledgeId, kind = 'graded', grade = null, status = null }) {
+    async appendReview({ knowledgeId, kind = 'graded', grade = null, status = null, reviewId = null }) {
+      // WP5: reviewId do giao diện sinh TRƯỚC khi gửi (lưu trong phiên ôn) → bấm liên tục / gửi lại sau khi tải lại side panel là
+      // idempotent: cùng reviewId + cùng nội dung → trả bản đã ghi (duplicate), khác nội dung → review_id_conflict, không ghi đè.
+      if (reviewId != null && !(U.isUuid(reviewId) && reviewId === reviewId.toLowerCase())) throw new TrackerError('invalid_review_id');
       const raw = knowledgeId ? await this.db.get('knowledge', knowledgeId) : null;
       if (!raw) throw new TrackerError('unknown_knowledge');
       const k = KM.upgrade(raw);
+      if (reviewId != null) {
+        const prev = await this.db.get('reviewLog', reviewId);
+        if (prev) {
+          const same = prev.knowledgeId === knowledgeId && prev.kind === kind && (prev.grade == null ? null : prev.grade) === (kind === 'graded' ? grade : null) && (prev.status == null ? null : prev.status) === (kind === 'status_set' ? status : null);
+          if (!same) throw new TrackerError('review_id_conflict');
+          const all = await this.db.getAllByIndex('reviewLog', 'byKnowledge', knowledgeId);
+          const rp0 = ReviewLog.replay(all, knowledgeId, { parentTestData: !!k.testData });
+          return { reviewId, duplicate: true, srs: rp0.srs, learningStatus: rp0.learningStatus };
+        }
+      }
       if (kind === 'graded') {
         const r = KM.reviewReadiness(k);
         if (r !== 'ready') throw new TrackerError(r === 'incomplete' ? 'knowledge_incomplete' : 'not_reviewable');
@@ -1389,7 +1402,7 @@
       const now = this.now();
       let made;
       try {
-        made = ReviewLog.createEntry({ reviewId: U.uuid(), knowledgeId, kind, grade, status, now, installId: cur.installId, cursor: cur, testData: !!k.testData });
+        made = ReviewLog.createEntry({ reviewId: reviewId || U.uuid(), knowledgeId, kind, grade, status, now, installId: cur.installId, cursor: cur, testData: !!k.testData });
       } catch (e) {
         throw new TrackerError(e.code || 'invalid_review');
       }
@@ -1401,11 +1414,12 @@
         { store: 'meta', type: 'put', value: { ...cur, key: 'reviewLog', lastReviewedAt: made.cursor.lastReviewedAt, lastSeq: made.cursor.lastSeq } },
         { store: 'knowledge', type: 'put', value: next },
       ]);
-      return { reviewId: made.entry.reviewId, srs: rp.srs, learningStatus: rp.learningStatus };
+      return { reviewId: made.entry.reviewId, duplicate: false, srs: rp.srs, learningStatus: rp.learningStatus };
     }
 
-    recordReview({ knowledgeId, grade }) {
-      return this.appendReview({ knowledgeId, kind: 'graded', grade });
+    recordReview({ knowledgeId, grade, reviewId = null }) {
+      if (!C.ReviewGrade.includes(grade)) return Promise.reject(new TrackerError('invalid_grade'));
+      return this.appendReview({ knowledgeId, kind: 'graded', grade, reviewId });
     }
 
     /** Đặt trạng thái học thủ công (kể cả archived / bỏ lưu trữ bằng status null). Là một mục nhật ký, không sửa trực tiếp. */

@@ -15,6 +15,7 @@ importScripts(
   '../shared/compatibility.js',
   '../shared/knowledgeModel.js',
   '../shared/reviewLog.js',
+  '../shared/reviewEngine.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',
@@ -31,7 +32,8 @@ importScripts(
   './cloudSync.js',
   './jsonExport.js',
   './diagnostics.js',
-  './views.js'
+  './views.js',
+  './reviewService.js'
 );
 
 (function () {
@@ -46,6 +48,7 @@ importScripts(
   const storage = new LAC.StorageService({ db });
   const queue = new LAC.EventQueue({ db });
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
+  const reviews = new LAC.ReviewService({ db, tracker });
   const batches = new LAC.BatchStore({ db });
   const sync = new LAC.SyncEngine({ queue, batches });
   // v0.3.0 — đồng bộ đám mây: token ở IndexedDB riêng "lac-auth" (không ở chrome.storage, nơi content script đọc được).
@@ -372,6 +375,36 @@ importScripts(
         const res = await exclusive(() => tracker.setLearningStatus({ knowledgeId: msg.knowledgeId, status }));
         broadcast(null);
         scheduleSync();
+        return { ok: true, ...res };
+      }
+      // ── WP5 (Phase 6C): Smart Review. Đọc: tổng quan / bắt đầu phiên / nội dung thẻ. Ghi: một lượt ôn (nhật ký chỉ-thêm).
+      case M.REVIEW_OVERVIEW: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        return { ok: true, overview: await reviews.overview({ filter: msg.filter }) };
+      }
+      case M.REVIEW_START: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        if (!LAC.ReviewEngine.MODES.includes(msg.mode)) return { ok: false, error: 'invalid_mode' };
+        return { ok: true, ...(await reviews.start({ mode: msg.mode, early: msg.early === true, filter: msg.filter })) };
+      }
+      case M.REVIEW_CARDS: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        return { ok: true, cards: await reviews.cards({ items: msg.items }) };
+      }
+      case M.REVIEW_RECORD: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        if (typeof msg.knowledgeId !== 'string' || !msg.knowledgeId) return { ok: false, error: 'unknown_knowledge' };
+        if (!C.ReviewGrade.includes(msg.grade)) return { ok: false, error: 'invalid_grade' };
+        if (typeof msg.reviewId !== 'string') return { ok: false, error: 'invalid_review_id' };
+        await bootReady;
+        const res = await exclusive(() => reviews.record({ knowledgeId: msg.knowledgeId, grade: msg.grade, reviewId: msg.reviewId }));
+        if (!res.duplicate) {
+          broadcast(null);
+          scheduleSync();
+        }
         return { ok: true, ...res };
       }
       case M.LIST_KNOWLEDGE: {
