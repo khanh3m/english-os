@@ -1,0 +1,117 @@
+{
+  "checkpoint": "c1c765454fb6443f822f3121481e9774bf6e0523",
+  "ranAt": "2026-12-21T14:42:44.127Z",
+  "total": 8,
+  "passed": 8,
+  "failed": 0,
+  "results": [
+    {
+      "id": "API-01",
+      "title": "Auth, forged JWT, and non-GET method hardening",
+      "status": "PASS",
+      "ms": 405,
+      "detail": {
+        "checkedMethods": [
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "forgedJwt": 401
+      }
+    },
+    {
+      "id": "API-02",
+      "title": "Tenant isolation under concurrent A/B load and cross-tenant cursor replay",
+      "status": "PASS",
+      "ms": 1938,
+      "detail": {
+        "concurrentCalls": 40,
+        "leaks": 0
+      }
+    },
+    {
+      "id": "API-03",
+      "title": "Invalid IANA timezone via PATCH /v1/me resilience (finding probe)",
+      "status": "PASS",
+      "ms": 389,
+      "detail": {
+        "patchStatus": 400,
+        "patchError": "invalid_request",
+        "progressStatus": 200,
+        "progressError": null,
+        "dueStatus": 200,
+        "dueError": null,
+        "dailyStatus": 200,
+        "dailyError": null
+      }
+    },
+    {
+      "id": "API-04",
+      "title": "Cursor edge cases, extreme integer bounds, and identical-timestamp tie-breaking",
+      "status": "PASS",
+      "ms": 788,
+      "detail": {
+        "tieBreakItems": 15,
+        "tieBreakPages": 4,
+        "extremeCursors": "200 OK",
+        "invalidParams": "400 OK"
+      }
+    },
+    {
+      "id": "API-05",
+      "title": "Independent SRS v2 (±1 ms 24h boundary, out-of-order, status transitions, clock skew) parity with ReviewEngine",
+      "status": "PASS",
+      "ms": 760,
+      "detail": {
+        "earlyNoAdvanceInterval": 3,
+        "earlyWithin24hInterval": 8,
+        "earlyAgainInterval": 1,
+        "skew10dClockSkewFlag": true,
+        "skew10dProgressClockAnomaly": false,
+        "archivedExcludedFromReviewsToday": true,
+        "reviewsToday": 2
+      }
+    },
+    {
+      "id": "API-06",
+      "title": "DST timezones (America/New_York, Pacific/Auckland) and profile-less UTC default",
+      "status": "PASS",
+      "ms": 1365,
+      "detail": {
+        "utc": "2026-12-21T00:00:00.000Z",
+        "ny": "2026-12-21T05:00:00.000Z",
+        "nz": "2026-12-21T11:00:00.000Z"
+      }
+    },
+    {
+      "id": "API-07",
+      "title": "Performance stress benchmark (1,000 items + 6,000 reviews, incl. 1 heavy item with 1,005 reviews)",
+      "status": "PASS",
+      "ms": 16351,
+      "detail": {
+        "items": 1000,
+        "totalReviews": 6000,
+        "heavyItemReviews": 1005,
+        "msProgressCold": 955,
+        "msProgressWarm": 937,
+        "msDue50": 932,
+        "msDueAll5Pages": 4764,
+        "underTimeout15s": true
+      }
+    },
+    {
+      "id": "API-08",
+      "title": "Real DB at migration 0013 (0.3.2, no 0014 installed): minDb returns 503 while /v1/knowledge & /v1/sessions still 200",
+      "status": "PASS",
+      "ms": 4595,
+      "detail": {
+        "dbVersion": "0.3.2",
+        "progress": 503,
+        "due": 503,
+        "knowledge": 200,
+        "sessions": 200
+      }
+    }
+  ]
+}

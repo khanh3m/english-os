@@ -1,0 +1,175 @@
+{
+  "checkpoint": "c1c765454fb6443f822f3121481e9774bf6e0523",
+  "ranAt": "2026-12-21T14:44:15.320Z",
+  "total": 10,
+  "passed": 7,
+  "failed": 3,
+  "results": [
+    {
+      "id": "UI-01",
+      "title": "Baseline V3.6/V3.7 SHA-256 integrity, V3.8 build determinism & unbuild parity",
+      "status": "PASS",
+      "ms": 30,
+      "detail": {
+        "v36Sha": "6f6f872459a94087",
+        "v37Sha": "e0b509203b2d1629",
+        "unbuildExact": true
+      }
+    },
+    {
+      "id": "UI-02",
+      "title": "Exhaustive Stored XSS across Home, Bank, Detail Modal, Review, Progress, History & Account",
+      "status": "PASS",
+      "ms": 2603,
+      "detail": {
+        "xssExecuted": false,
+        "displayNameHtmlBlocked": true,
+        "injectedElements": 0,
+        "nonGetCalls": 0
+      }
+    },
+    {
+      "id": "UI-03",
+      "title": "Account switch in same tab must clear V38.displayName and V38.bank search/filter state",
+      "status": "FAIL",
+      "ms": 3793,
+      "error": "Cross-account in-tab leak after signOut: User B sees greeting=\"Hello, Alice Secret!\", search=\"alice-secret-query\", visibleCards=0",
+      "detail": {
+        "bobGreeting": "Hello, Alice Secret!",
+        "bobSearchVal": "alice-secret-query",
+        "bobCardsVisible": 0
+      }
+    },
+    {
+      "id": "UI-04",
+      "title": "Analytics \"Tuần này\" and \"Tháng này\" must show \"—\" when no session exists in current week/month",
+      "status": "FAIL",
+      "ms": 1743,
+      "error": "Old 45-day-ago session mislabeled as current period: History [Hôm nay, Tuần này, Tháng này]=[\"—\",\"25 phút\",\"25 phút\"], Progress [Hôm nay, Tuần này]=[\"—\",\"25 phút\"]",
+      "detail": {
+        "weeklyApiItems": [
+          {
+            "week_start": "2026-11-02",
+            "active_days": 1,
+            "approximate": false,
+            "focus_union_ms": 1500000,
+            "visible_union_ms": 1500000,
+            "visible_overlap_ms": 0
+          }
+        ],
+        "monthlyApiItems": [
+          {
+            "active_days": 1,
+            "approximate": false,
+            "month_start": "2026-11-01",
+            "focus_union_ms": 1500000,
+            "visible_union_ms": 1500000,
+            "visible_overlap_ms": 0
+          }
+        ],
+        "historyTodayWeekMonth": [
+          "—",
+          "25 phút",
+          "25 phút"
+        ],
+        "progressTodayWeek": [
+          "—",
+          "25 phút"
+        ],
+        "expectedHistory": [
+          "—",
+          "—",
+          "—"
+        ],
+        "expectedProgress": [
+          "—",
+          "—"
+        ]
+      }
+    },
+    {
+      "id": "UI-05",
+      "title": "Upcoming 7-day schedule dates must follow profile timezone (Asia/Ho_Chi_Minh), not browser timezone (America/New_York)",
+      "status": "FAIL",
+      "ms": 1569,
+      "error": "Upcoming schedule shifted by browser timezone: expected \"22/12/2026\" (Asia/Ho_Chi_Minh), UI rendered \"21/12/2026\" (America/New_York)",
+      "detail": {
+        "profileTimezone": "Asia/Ho_Chi_Minh",
+        "browserTimezone": "America/New_York",
+        "upcoming0FromUtc": "2026-12-21T17:00:00.000Z",
+        "expectedFirstDateInProfileTz": "22/12/2026",
+        "renderedFirstDateInUi": "21/12/2026"
+      }
+    },
+    {
+      "id": "UI-06",
+      "title": "v38Detail modal actual Tab and Shift+Tab focus trap & Escape focus return",
+      "status": "PASS",
+      "ms": 1675,
+      "detail": {
+        "tabStepsInDialog": 6,
+        "shiftTabStepsInDialog": 6,
+        "focusReturned": true
+      }
+    },
+    {
+      "id": "UI-07",
+      "title": "IDA-07-001..004 exhaustive verification (all disTopics, LAC multi-toggle, storage quota/security, shortcuts)",
+      "status": "PASS",
+      "ms": 995,
+      "detail": {
+        "topicsVerified": 8,
+        "lacMoods": [
+          "happy",
+          "normal",
+          "happy",
+          "normal"
+        ],
+        "shortcutsSafe": true,
+        "storageSafe": true,
+        "prototype6StillHasOldSrs": true
+      }
+    },
+    {
+      "id": "UI-08",
+      "title": "Error states (429, 500, 503 with Retry recovery) & WP8-F03 session expiry persistence vs signOut",
+      "status": "PASS",
+      "ms": 2126,
+      "detail": {
+        "rateLimited": "OK",
+        "retryRecovery": "OK",
+        "sessionExpiryPersistsAcrossPages": true,
+        "manualSignOutClearsExpired": true
+      }
+    },
+    {
+      "id": "UI-09",
+      "title": "Standalone Demo full axe-core WCAG 2.1 A/AA (10 pages × light/dark) + 390/768/1280 overflow + 0 network",
+      "status": "PASS",
+      "ms": 10806,
+      "detail": {
+        "pagesChecked": 10,
+        "themesChecked": 2,
+        "axeViolations": [],
+        "overflows": [],
+        "networkRequests": 0
+      }
+    },
+    {
+      "id": "UI-10",
+      "title": "Connected Mode axe-core WCAG 2.1 A/AA on non-dashboard pages (account, daily, play, study, coach) × light/dark",
+      "status": "PASS",
+      "ms": 7647,
+      "detail": {
+        "pagesChecked": [
+          "account",
+          "daily",
+          "play",
+          "study",
+          "coach"
+        ],
+        "axeViolations": []
+      }
+    }
+  ]
+}
