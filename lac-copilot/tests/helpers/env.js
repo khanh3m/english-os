@@ -7,8 +7,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const EXT = path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
-const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
-const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync', 'reviewService'];
+const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'sessionSummary', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
+const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync', 'reviewService', 'summaryService'];
 
 function loadAll() {
   for (const m of SHARED) require(path.join(SRC, 'shared', m + '.js'));

@@ -303,9 +303,17 @@
     const x = f && typeof f === 'object' ? f : {};
     const groups = Array.isArray(x.groups) ? x.groups.filter((g) => C.KnowledgeGroups.some((y) => y.id === g)) : [];
     const origins = Array.isArray(x.origins) ? x.origins.filter((o) => C.KnowledgeOrigin.includes(o)) : [];
-    return { groups: [...new Set(groups)], origins: [...new Set(origins)] };
+    const out = { groups: [...new Set(groups)], origins: [...new Set(origins)] };
+    // WP6.3: lọc theo phiên học (knowledge.source.sessionId) — chỉ nhận uuid hợp lệ; sai dạng → không lọc (không ném lỗi).
+    // Chỉ thêm khoá khi có giá trị → hình dạng bộ lọc WP5 giữ nguyên.
+    if (typeof x.sessionId === 'string' && UUID_RE.test(x.sessionId)) out.sessionId = x.sessionId;
+    return out;
   }
-  const passFilter = (k, flt) => (!flt.groups.length || flt.groups.includes(groupOfType(k.type))) && (!flt.origins.length || flt.origins.includes(k.origin || 'user'));
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const passFilter = (k, flt) =>
+    (!flt.groups.length || flt.groups.includes(groupOfType(k.type))) &&
+    (!flt.origins.length || flt.origins.includes(k.origin || 'user')) &&
+    (!flt.sessionId || (!!k.source && k.source.sessionId === flt.sessionId));
 
   function byKnowledge(reviewLog) {
     const map = new Map();

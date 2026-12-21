@@ -16,6 +16,7 @@ importScripts(
   '../shared/knowledgeModel.js',
   '../shared/reviewLog.js',
   '../shared/reviewEngine.js',
+  '../shared/sessionSummary.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',
@@ -33,7 +34,8 @@ importScripts(
   './jsonExport.js',
   './diagnostics.js',
   './views.js',
-  './reviewService.js'
+  './reviewService.js',
+  './summaryService.js'
 );
 
 (function () {
@@ -49,6 +51,7 @@ importScripts(
   const queue = new LAC.EventQueue({ db });
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
   const reviews = new LAC.ReviewService({ db, tracker });
+  const summaries = new LAC.SummaryService({ db, storage });
   const batches = new LAC.BatchStore({ db });
   const sync = new LAC.SyncEngine({ queue, batches });
   // v0.3.0 — đồng bộ đám mây: token ở IndexedDB riêng "lac-auth" (không ở chrome.storage, nơi content script đọc được).
@@ -406,6 +409,23 @@ importScripts(
           scheduleSync();
         }
         return { ok: true, ...res };
+      }
+      // ── WP6 (Phase 6C): Session Learning Summary — chỉ đọc (tính lại từ dữ liệu gốc) + đánh dấu đã xem/bỏ qua thông báo.
+      case M.SUMMARY_LIST: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        return { ok: true, ...(await summaries.list()) };
+      }
+      case M.SUMMARY_GET: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        const summary = await summaries.get(msg.sessionId);
+        return summary ? { ok: true, summary } : { ok: false, error: 'summary_not_found' };
+      }
+      case M.SUMMARY_ACK: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        return summaries.ack(msg.sessionId);
       }
       case M.LIST_KNOWLEDGE: {
         await bootReady;

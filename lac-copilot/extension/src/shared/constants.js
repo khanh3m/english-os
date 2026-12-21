@@ -294,6 +294,10 @@
     REVIEW_START: 'LAC_REVIEW_START',
     REVIEW_CARDS: 'LAC_REVIEW_CARDS',
     REVIEW_RECORD: 'LAC_REVIEW_RECORD',
+    // ── WP6 (Phase 6C): Session Learning Summary — chỉ trang extension. Đọc tổng kết (tính lại từ dữ liệu gốc) + đánh dấu đã xem.
+    SUMMARY_LIST: 'LAC_SUMMARY_LIST',
+    SUMMARY_GET: 'LAC_SUMMARY_GET',
+    SUMMARY_ACK: 'LAC_SUMMARY_ACK',
   });
 
   /** WP3 (Track A): khoá cờ trong chrome.storage.session — lệnh bàn phím "quick-capture" yêu cầu side panel mở "Lưu nhanh". */
@@ -325,6 +329,7 @@
     },
     sync: { adapter: 'local-only' },
     hideAiFeatures: false, // WP3 (contract C-08): ẩn đoán loại / gợi ý "có thể liên quan" trong kho
+    sessionSummaryNotice: true, // WP6 (contract C-08, UX §2.9): chấm nhỏ trên tab "Bây giờ" khi có tổng kết phiên mới; không popup
   });
 
   const Constants = {
