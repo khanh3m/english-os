@@ -1,0 +1,1907 @@
+{
+  "format": "lac-copilot-export",
+  "schemaVersion": "1.3.0",
+  "extensionVersion": "0.4.0",
+  "selectorVersion": "s4-default-2026.12.16.2",
+  "exportedAt": "2026-12-21T08:54:34.693Z",
+  "exportPurpose": "test_and_backup",
+  "includesTestData": true,
+  "settings": null,
+  "counts": {
+    "sessions": 4,
+    "events": 27,
+    "results": 1,
+    "notes": 0,
+    "reviewItems": 0,
+    "knowledge": 9,
+    "reviewLog": 1,
+    "testDataSessions": 0
+  },
+  "data": {
+    "sessions": [
+      {
+        "sessionId": "0fb9f2f1-39ee-4efb-afcf-16274f6ec6ef",
+        "kind": "EXAM",
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "createdAt": 1797670474693,
+        "updatedAt": 1797670594693,
+        "startedAt": 1797670474693,
+        "lastSeenAt": 1797670594693,
+        "endedAt": 1797670594693,
+        "endReason": "page_left",
+        "status": "INTERRUPTED",
+        "startKind": "NEW",
+        "testId": "900103",
+        "testTitle": "Đề DEMO tổng hợp 3",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [
+          "19042",
+          "19046"
+        ],
+        "examKey": "900103|PRACTICE|19042,19046|default",
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": true,
+        "instances": {
+          "39ade108-4e11-4342-8536-0e4772d5e12b": {
+            "instanceId": "39ade108-4e11-4342-8536-0e4772d5e12b",
+            "tabId": 3,
+            "navType": "navigate",
+            "startedAt": 1797670474693,
+            "lastSeenAt": 1797670594693,
+            "endedAt": 1797670594693,
+            "time": {
+              "wallClockMs": 120000,
+              "visibleMs": 120000,
+              "hiddenMs": 0,
+              "interactionMs": 120000,
+              "audioMs": 0,
+              "idleMs": 0,
+              "estimatedFocusedMs": 120000,
+              "suspendedMs": 0,
+              "measuredFrom": 1797670474693,
+              "measuredUntil": 1797670594693,
+              "visibleIntervals": [
+                [
+                  1797670474693,
+                  1797670594693
+                ]
+              ],
+              "focusIntervals": [
+                [
+                  1797670474693,
+                  1797670594693
+                ]
+              ]
+            }
+          }
+        },
+        "tabIds": [
+          3
+        ],
+        "lastTabId": 3,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": 6,
+          "answeredCount": 0,
+          "markedCount": 0,
+          "fieldStatus": {
+            "totalQuestions": "verified",
+            "answeredCount": "verified",
+            "markedCount": "verified"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [],
+          "confirmedAt": null
+        },
+        "resultId": null,
+        "resultSummary": null,
+        "linkedExamSessionId": null,
+        "reviewPages": [],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 120000,
+          "visibleMs": 120000,
+          "hiddenMs": 0,
+          "interactionMs": 120000,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 120000,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 5,
+        "eventCount": 4
+      },
+      {
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "kind": "EXAM",
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "createdAt": 1797756874693,
+        "updatedAt": 1797757594693,
+        "startedAt": 1797756874693,
+        "lastSeenAt": 1797757594693,
+        "endedAt": 1797757594693,
+        "endReason": "page_left",
+        "status": "INTERRUPTED",
+        "startKind": "NEW",
+        "testId": "900102",
+        "testTitle": "Đề DEMO tổng hợp 2",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [
+          "19042",
+          "19046"
+        ],
+        "examKey": "900102|PRACTICE|19042,19046|default",
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": true,
+        "instances": {
+          "c2b03356-acdf-40b5-945c-2605bd7c842f": {
+            "instanceId": "c2b03356-acdf-40b5-945c-2605bd7c842f",
+            "tabId": 2,
+            "navType": "navigate",
+            "startedAt": 1797756874693,
+            "lastSeenAt": 1797757594693,
+            "endedAt": 1797757594693,
+            "time": {
+              "wallClockMs": 720000,
+              "visibleMs": 720000,
+              "hiddenMs": 0,
+              "interactionMs": 720000,
+              "audioMs": 0,
+              "idleMs": 0,
+              "estimatedFocusedMs": 720000,
+              "suspendedMs": 0,
+              "measuredFrom": 1797756874693,
+              "measuredUntil": 1797757594693,
+              "visibleIntervals": [
+                [
+                  1797756874693,
+                  1797757594693
+                ]
+              ],
+              "focusIntervals": [
+                [
+                  1797756874693,
+                  1797757594693
+                ]
+              ]
+            }
+          }
+        },
+        "tabIds": [
+          2
+        ],
+        "lastTabId": 2,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": 6,
+          "answeredCount": 0,
+          "markedCount": 0,
+          "fieldStatus": {
+            "totalQuestions": "verified",
+            "answeredCount": "verified",
+            "markedCount": "verified"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [],
+          "confirmedAt": null
+        },
+        "resultId": null,
+        "resultSummary": null,
+        "linkedExamSessionId": null,
+        "reviewPages": [],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 720000,
+          "visibleMs": 720000,
+          "hiddenMs": 0,
+          "interactionMs": 720000,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 720000,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 7,
+        "eventCount": 6
+      },
+      {
+        "sessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+        "kind": "REVIEW",
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "createdAt": 1797837576693,
+        "updatedAt": 1797837936693,
+        "startedAt": 1797837576693,
+        "lastSeenAt": 1797837936693,
+        "endedAt": 1797837936693,
+        "endReason": "page_left",
+        "status": "ENDED",
+        "startKind": "NEW",
+        "testId": "900101",
+        "testTitle": "Đề DEMO tổng hợp 1",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [],
+        "examKey": null,
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": null,
+        "instances": {
+          "8ee14626-e7fe-494f-91b1-482bef114ba9": {
+            "instanceId": "8ee14626-e7fe-494f-91b1-482bef114ba9",
+            "tabId": 1,
+            "navType": "navigate",
+            "startedAt": 1797837576693,
+            "lastSeenAt": 1797837936693,
+            "endedAt": 1797837936693,
+            "time": {
+              "wallClockMs": 360000,
+              "visibleMs": 360000,
+              "hiddenMs": 0,
+              "interactionMs": 360000,
+              "audioMs": 0,
+              "idleMs": 0,
+              "estimatedFocusedMs": 360000,
+              "suspendedMs": 0,
+              "measuredFrom": 1797837576693,
+              "measuredUntil": 1797837936693,
+              "visibleIntervals": [
+                [
+                  1797837576693,
+                  1797837936693
+                ]
+              ],
+              "focusIntervals": [
+                [
+                  1797837576693,
+                  1797837936693
+                ]
+              ]
+            }
+          }
+        },
+        "tabIds": [
+          1
+        ],
+        "lastTabId": 1,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": null,
+          "answeredCount": null,
+          "markedCount": null,
+          "fieldStatus": {
+            "totalQuestions": "missing",
+            "answeredCount": "missing",
+            "markedCount": "missing"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [],
+          "confirmedAt": null
+        },
+        "resultId": "59990001",
+        "resultSummary": null,
+        "linkedExamSessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "reviewPages": [
+          "RESULT"
+        ],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 360000,
+          "visibleMs": 360000,
+          "hiddenMs": 0,
+          "interactionMs": 360000,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 360000,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 4,
+        "eventCount": 3
+      },
+      {
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "kind": "EXAM",
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "createdAt": 1797836074693,
+        "updatedAt": 1797837576693,
+        "startedAt": 1797836074693,
+        "lastSeenAt": 1797837574693,
+        "endedAt": 1797837576693,
+        "endReason": "submitted",
+        "status": "COMPLETED",
+        "startKind": "NEW",
+        "testId": "900101",
+        "testTitle": "Đề DEMO tổng hợp 1",
+        "mode": "PRACTICE",
+        "layout": "",
+        "partIds": [
+          "19042",
+          "19046"
+        ],
+        "examKey": "900101|PRACTICE|19042,19046|default",
+        "timeLimitMin": null,
+        "trackingLevel": "full",
+        "examStarted": true,
+        "instances": {
+          "81365daf-ce12-4726-a42b-88e28921f6d7": {
+            "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+            "tabId": 1,
+            "navType": "navigate",
+            "startedAt": 1797836074693,
+            "lastSeenAt": 1797837574693,
+            "endedAt": 1797837574693,
+            "time": {
+              "wallClockMs": 1500000,
+              "visibleMs": 1500000,
+              "hiddenMs": 0,
+              "interactionMs": 1500000,
+              "audioMs": 0,
+              "idleMs": 0,
+              "estimatedFocusedMs": 1500000,
+              "suspendedMs": 0,
+              "measuredFrom": 1797836074693,
+              "measuredUntil": 1797837574693,
+              "visibleIntervals": [
+                [
+                  1797836074693,
+                  1797837574693
+                ]
+              ],
+              "focusIntervals": [
+                [
+                  1797836074693,
+                  1797837574693
+                ]
+              ]
+            }
+          }
+        },
+        "tabIds": [
+          1
+        ],
+        "lastTabId": 1,
+        "reloadCount": 0,
+        "concurrentWith": [],
+        "linkCandidates": [],
+        "study4RestoreUsed": false,
+        "progress": {
+          "totalQuestions": 6,
+          "answeredCount": 0,
+          "markedCount": 0,
+          "fieldStatus": {
+            "totalQuestions": "verified",
+            "answeredCount": "verified",
+            "markedCount": "verified"
+          }
+        },
+        "markedQuestions": {},
+        "currentPart": null,
+        "partsVisited": [],
+        "submit": {
+          "intents": [
+            {
+              "intentId": "i1",
+              "eventId": "71662a7f-d1a5-4043-bb3e-146bfe6f009f",
+              "at": 1797837574693,
+              "outcome": "confirmed",
+              "answeredCount": null,
+              "updatedAt": 1797837574693
+            }
+          ],
+          "confirmedAt": 1797837576693
+        },
+        "resultId": "59990001",
+        "resultSummary": null,
+        "linkedExamSessionId": null,
+        "reviewPages": [],
+        "testData": false,
+        "testDataReason": null,
+        "time": {
+          "perPartVisibleMs": {},
+          "wallClockMs": 1500000,
+          "visibleMs": 1500000,
+          "hiddenMs": 0,
+          "interactionMs": 1500000,
+          "audioMs": 0,
+          "idleMs": 0,
+          "estimatedFocusedMs": 1500000,
+          "suspendedMs": 0,
+          "isEstimate": true
+        },
+        "nextSequence": 15,
+        "eventCount": 14,
+        "resultCandidates": [],
+        "manualResultSummary": {
+          "fieldStatus": {
+            "totalQuestions": "manual",
+            "correctCount": "manual",
+            "wrongCount": "manual",
+            "skippedCount": "manual",
+            "attemptedCount": "derived",
+            "study4ReportedAccuracy": "missing",
+            "attemptedAccuracy": "derived",
+            "overallAccuracy": "derived",
+            "completionDurationSec": "missing",
+            "scaledScore": "unverified",
+            "listeningScore": "unverified",
+            "readingScore": "unverified"
+          },
+          "totalQuestions": 30,
+          "correctCount": 21,
+          "wrongCount": 6,
+          "skippedCount": 3,
+          "attemptedCount": 27,
+          "study4ReportedAccuracy": null,
+          "attemptedAccuracy": 77.78,
+          "overallAccuracy": 70,
+          "completionDurationSec": null,
+          "scaledScore": null,
+          "listeningScore": null,
+          "readingScore": null,
+          "consistency": {
+            "sumMatchesTotal": true,
+            "correctMatchesRatio": null
+          },
+          "source": "manual_entry",
+          "parserVersion": "result-1.0.0"
+        }
+      }
+    ],
+    "events": [
+      {
+        "eventId": "e9b0e41a-8e20-4d2e-ae30-0df3947408eb",
+        "sessionId": "0fb9f2f1-39ee-4efb-afcf-16274f6ec6ef",
+        "sequence": 1,
+        "globalSeq": 1,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-19T08:54:34.693Z",
+        "ts": 1797670474693,
+        "testId": "900103",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "39ade108-4e11-4342-8536-0e4772d5e12b",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "EXAM_PRACTICE",
+            "mode": "PRACTICE",
+            "layout": "",
+            "partIds": [
+              "19042",
+              "19046"
+            ],
+            "testTitle": "Đề DEMO tổng hợp 3",
+            "totalQuestions": 6,
+            "answeredCount": 0,
+            "markedCount": 0
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "e9b0e41a-8e20-4d2e-ae30-0df3947408eb",
+        "createdAt": 1797670474693
+      },
+      {
+        "eventId": "0f43b34e-f8e1-4754-9410-f4bd24aeaecd",
+        "sessionId": "0fb9f2f1-39ee-4efb-afcf-16274f6ec6ef",
+        "sequence": 2,
+        "globalSeq": 2,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SESSION_STARTED",
+        "timestamp": "2026-12-19T08:54:34.693Z",
+        "ts": 1797670474693,
+        "testId": "900103",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "startKind": "NEW",
+          "mode": "PRACTICE",
+          "layout": "",
+          "partIds": [
+            "19042",
+            "19046"
+          ],
+          "concurrentWith": [],
+          "linkCandidates": [],
+          "answeredAtLoad": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "0f43b34e-f8e1-4754-9410-f4bd24aeaecd",
+        "createdAt": 1797670474693
+      },
+      {
+        "eventId": "d568bb66-4f2e-4a66-865e-00c8c4d7b08f",
+        "sessionId": "0fb9f2f1-39ee-4efb-afcf-16274f6ec6ef",
+        "sequence": 3,
+        "globalSeq": 3,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_LEFT",
+        "timestamp": "2026-12-19T08:56:34.693Z",
+        "ts": 1797670594693,
+        "testId": "900103",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "39ade108-4e11-4342-8536-0e4772d5e12b",
+        "localSeq": 2,
+        "source": "content",
+        "payload": {
+          "reason": "pagehide",
+          "time": {
+            "wallClockMs": 120000,
+            "visibleMs": 120000,
+            "hiddenMs": 0,
+            "interactionMs": 120000,
+            "audioMs": 0,
+            "idleMs": 0,
+            "estimatedFocusedMs": 120000,
+            "suspendedMs": 0,
+            "measuredFrom": 1797670474693,
+            "measuredUntil": 1797670594693
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "d568bb66-4f2e-4a66-865e-00c8c4d7b08f",
+        "createdAt": 1797670594693
+      },
+      {
+        "eventId": "414ac8c3-d367-40aa-b03b-e242d2b6090e",
+        "sessionId": "0fb9f2f1-39ee-4efb-afcf-16274f6ec6ef",
+        "sequence": 4,
+        "globalSeq": 4,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SESSION_INTERRUPTED",
+        "timestamp": "2026-12-19T08:56:34.693Z",
+        "ts": 1797670594693,
+        "testId": "900103",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "reason": "page_left",
+          "progress": {
+            "totalQuestions": 6,
+            "answeredCount": 0,
+            "markedCount": 0,
+            "fieldStatus": {
+              "totalQuestions": "verified",
+              "answeredCount": "verified",
+              "markedCount": "verified"
+            }
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "414ac8c3-d367-40aa-b03b-e242d2b6090e",
+        "createdAt": 1797670594693
+      },
+      {
+        "eventId": "c6590da8-396b-4049-af42-76aba78cf1d8",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 1,
+        "globalSeq": 5,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-20T08:54:34.693Z",
+        "ts": 1797756874693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "c2b03356-acdf-40b5-945c-2605bd7c842f",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "EXAM_PRACTICE",
+            "mode": "PRACTICE",
+            "layout": "",
+            "partIds": [
+              "19042",
+              "19046"
+            ],
+            "testTitle": "Đề DEMO tổng hợp 2",
+            "totalQuestions": 6,
+            "answeredCount": 0,
+            "markedCount": 0
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "c6590da8-396b-4049-af42-76aba78cf1d8",
+        "createdAt": 1797756874693
+      },
+      {
+        "eventId": "231a2446-fd27-4209-a6cb-f3a5df696505",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 2,
+        "globalSeq": 6,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SESSION_STARTED",
+        "timestamp": "2026-12-20T08:54:34.693Z",
+        "ts": 1797756874693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "startKind": "NEW",
+          "mode": "PRACTICE",
+          "layout": "",
+          "partIds": [
+            "19042",
+            "19046"
+          ],
+          "concurrentWith": [],
+          "linkCandidates": [],
+          "answeredAtLoad": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "231a2446-fd27-4209-a6cb-f3a5df696505",
+        "createdAt": 1797756874693
+      },
+      {
+        "eventId": "3bc0c5d9-51cb-457f-a3f8-80acf409a260",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 3,
+        "globalSeq": 7,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-20T08:59:34.693Z",
+        "ts": 1797757174693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "64191e43-43ab-4db5-99c6-ce099a2f9d6a",
+          "type": "collocation",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "3bc0c5d9-51cb-457f-a3f8-80acf409a260",
+        "createdAt": 1797757174693
+      },
+      {
+        "eventId": "02cb4375-2e27-466a-8e89-04ea90288b01",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 4,
+        "globalSeq": 8,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-20T08:59:34.693Z",
+        "ts": 1797757174693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "49d2b3f5-73ed-4cc6-9495-bbe947699ad4",
+          "type": "phrasalVerb",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "02cb4375-2e27-466a-8e89-04ea90288b01",
+        "createdAt": 1797757174693
+      },
+      {
+        "eventId": "5e24d725-7fa4-48e4-8538-6c023c72c79e",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 5,
+        "globalSeq": 9,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_LEFT",
+        "timestamp": "2026-12-20T09:06:34.693Z",
+        "ts": 1797757594693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "c2b03356-acdf-40b5-945c-2605bd7c842f",
+        "localSeq": 2,
+        "source": "content",
+        "payload": {
+          "reason": "pagehide",
+          "time": {
+            "wallClockMs": 720000,
+            "visibleMs": 720000,
+            "hiddenMs": 0,
+            "interactionMs": 720000,
+            "audioMs": 0,
+            "idleMs": 0,
+            "estimatedFocusedMs": 720000,
+            "suspendedMs": 0,
+            "measuredFrom": 1797756874693,
+            "measuredUntil": 1797757594693
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "5e24d725-7fa4-48e4-8538-6c023c72c79e",
+        "createdAt": 1797757594693
+      },
+      {
+        "eventId": "739042e2-1a1a-426e-9e44-2403d5bee65c",
+        "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+        "sequence": 6,
+        "globalSeq": 10,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SESSION_INTERRUPTED",
+        "timestamp": "2026-12-20T09:06:34.693Z",
+        "ts": 1797757594693,
+        "testId": "900102",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "reason": "page_left",
+          "progress": {
+            "totalQuestions": 6,
+            "answeredCount": 0,
+            "markedCount": 0,
+            "fieldStatus": {
+              "totalQuestions": "verified",
+              "answeredCount": "verified",
+              "markedCount": "verified"
+            }
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "739042e2-1a1a-426e-9e44-2403d5bee65c",
+        "createdAt": 1797757594693
+      },
+      {
+        "eventId": "d97fa04a-137b-4668-8e67-9bff70cd377a",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 1,
+        "globalSeq": 11,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-21T06:54:34.693Z",
+        "ts": 1797836074693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "EXAM_PRACTICE",
+            "mode": "PRACTICE",
+            "layout": "",
+            "partIds": [
+              "19042",
+              "19046"
+            ],
+            "testTitle": "Đề DEMO tổng hợp 1",
+            "totalQuestions": 6,
+            "answeredCount": 0,
+            "markedCount": 0
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "d97fa04a-137b-4668-8e67-9bff70cd377a",
+        "createdAt": 1797836074693
+      },
+      {
+        "eventId": "952f42f7-19eb-4b79-a174-8899be030ab0",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 2,
+        "globalSeq": 12,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SESSION_STARTED",
+        "timestamp": "2026-12-21T06:54:34.693Z",
+        "ts": 1797836074693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "startKind": "NEW",
+          "mode": "PRACTICE",
+          "layout": "",
+          "partIds": [
+            "19042",
+            "19046"
+          ],
+          "concurrentWith": [],
+          "linkCandidates": [],
+          "answeredAtLoad": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "952f42f7-19eb-4b79-a174-8899be030ab0",
+        "createdAt": 1797836074693
+      },
+      {
+        "eventId": "9e017136-06cc-4ffc-a728-906ba0835fca",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 3,
+        "globalSeq": 13,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T06:57:34.693Z",
+        "ts": 1797836254693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "399d053b-83f2-4a56-9f45-8ed4ea6bf860",
+          "type": "vocabulary",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "9e017136-06cc-4ffc-a728-906ba0835fca",
+        "createdAt": 1797836254693
+      },
+      {
+        "eventId": "8676d310-074a-403f-a5b6-9c7a1c62f44c",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 4,
+        "globalSeq": 14,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:00:34.693Z",
+        "ts": 1797836434693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "cdc526ca-cf1c-4a2f-baad-1bb74ec6c130",
+          "type": "vocabulary",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "8676d310-074a-403f-a5b6-9c7a1c62f44c",
+        "createdAt": 1797836434693
+      },
+      {
+        "eventId": "00148c29-2c7c-4db6-832a-39454689eb89",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 5,
+        "globalSeq": 15,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:03:34.693Z",
+        "ts": 1797836614693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "24917658-b896-4bad-acb1-cfbb0e5a1028",
+          "type": "vocabulary",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "00148c29-2c7c-4db6-832a-39454689eb89",
+        "createdAt": 1797836614693
+      },
+      {
+        "eventId": "be15de54-bbb1-4aed-97cf-ec7f3c1b351c",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 6,
+        "globalSeq": 16,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:06:34.693Z",
+        "ts": 1797836794693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "751505fc-873f-48b6-a95b-7fd13e0f0da0",
+          "type": "vocabulary",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "be15de54-bbb1-4aed-97cf-ec7f3c1b351c",
+        "createdAt": 1797836794693
+      },
+      {
+        "eventId": "cc5816cb-685a-400f-a58b-e7a79d359fcc",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 7,
+        "globalSeq": 17,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:09:34.693Z",
+        "ts": 1797836974693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "d6683cca-aab5-4cd8-93e9-2a5828e8653d",
+          "type": "grammar",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "cc5816cb-685a-400f-a58b-e7a79d359fcc",
+        "createdAt": 1797836974693
+      },
+      {
+        "eventId": "d5cc0d5b-c01b-4c21-b89a-ca0e5e3d5b11",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 8,
+        "globalSeq": 18,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:12:34.693Z",
+        "ts": 1797837154693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "e76af415-bd06-4185-8118-52cc2eb2805a",
+          "type": "errorPattern",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "d5cc0d5b-c01b-4c21-b89a-ca0e5e3d5b11",
+        "createdAt": 1797837154693
+      },
+      {
+        "eventId": "71662a7f-d1a5-4043-bb3e-146bfe6f009f",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 9,
+        "globalSeq": 19,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SUBMIT_INTENT",
+        "timestamp": "2026-12-21T07:19:34.693Z",
+        "ts": 1797837574693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+        "localSeq": 2,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "71662a7f-d1a5-4043-bb3e-146bfe6f009f",
+        "createdAt": 1797837574693
+      },
+      {
+        "eventId": "913ad08b-a56c-4c39-b1c2-e81cf54d80f7",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 10,
+        "globalSeq": 20,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SUBMIT_DIALOG_OPENED",
+        "timestamp": "2026-12-21T07:19:34.693Z",
+        "ts": 1797837574693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+        "localSeq": 3,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "913ad08b-a56c-4c39-b1c2-e81cf54d80f7",
+        "createdAt": 1797837574693
+      },
+      {
+        "eventId": "1541e818-463f-4d72-bd7d-4cd6ca14cc8c",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 11,
+        "globalSeq": 21,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "SUBMIT_NAVIGATION",
+        "timestamp": "2026-12-21T07:19:34.693Z",
+        "ts": 1797837574693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+        "localSeq": 4,
+        "source": "content",
+        "payload": {
+          "intentId": "i1"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "1541e818-463f-4d72-bd7d-4cd6ca14cc8c",
+        "createdAt": 1797837574693
+      },
+      {
+        "eventId": "04390261-1b26-4cf3-89c4-3c139e97cb83",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 12,
+        "globalSeq": 22,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_LEFT",
+        "timestamp": "2026-12-21T07:19:34.693Z",
+        "ts": 1797837574693,
+        "testId": "900101",
+        "resultId": null,
+        "pageType": "EXAM_PRACTICE",
+        "instanceId": "81365daf-ce12-4726-a42b-88e28921f6d7",
+        "localSeq": 5,
+        "source": "content",
+        "payload": {
+          "reason": "pagehide",
+          "time": {
+            "wallClockMs": 1500000,
+            "visibleMs": 1500000,
+            "hiddenMs": 0,
+            "interactionMs": 1500000,
+            "audioMs": 0,
+            "idleMs": 0,
+            "estimatedFocusedMs": 1500000,
+            "suspendedMs": 0,
+            "measuredFrom": 1797836074693,
+            "measuredUntil": 1797837574693
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "04390261-1b26-4cf3-89c4-3c139e97cb83",
+        "createdAt": 1797837574693
+      },
+      {
+        "eventId": "533c6856-07ab-4d48-ba38-d4191b7b16cb",
+        "sessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+        "sequence": 1,
+        "globalSeq": 23,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_ENTERED",
+        "timestamp": "2026-12-21T07:19:36.693Z",
+        "ts": 1797837576693,
+        "testId": "900101",
+        "resultId": "59990001",
+        "pageType": "RESULT",
+        "instanceId": "8ee14626-e7fe-494f-91b1-482bef114ba9",
+        "localSeq": 1,
+        "source": "content",
+        "payload": {
+          "navType": "navigate",
+          "detection": {
+            "pageType": "RESULT",
+            "mode": "PRACTICE",
+            "testTitle": "Đề DEMO tổng hợp 1"
+          },
+          "referrerFromExam": true
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "533c6856-07ab-4d48-ba38-d4191b7b16cb",
+        "createdAt": 1797837576693
+      },
+      {
+        "eventId": "8a92a5d4-ae7c-49c7-8d19-11cce878955e",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 13,
+        "globalSeq": 24,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "EXAM_SUBMITTED",
+        "timestamp": "2026-12-21T07:19:36.693Z",
+        "ts": 1797837576693,
+        "testId": "900101",
+        "resultId": "59990001",
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "background",
+        "payload": {
+          "resultId": "59990001",
+          "matchedBy": [
+            "submit_intent:navigated",
+            "same_tab",
+            "referrer_exam_page"
+          ],
+          "confidence": "high",
+          "submitIntentEventId": "71662a7f-d1a5-4043-bb3e-146bfe6f009f",
+          "intentObserved": true,
+          "reviewSessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+          "linkSource": "auto"
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "8a92a5d4-ae7c-49c7-8d19-11cce878955e",
+        "createdAt": 1797837576693
+      },
+      {
+        "eventId": "8ebba548-952c-482a-a7c2-0d38b03257ca",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "sequence": 14,
+        "globalSeq": 25,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "RESULT_MANUAL_ENTRY",
+        "timestamp": "2026-12-21T07:19:36.693Z",
+        "ts": 1797837576693,
+        "testId": "900101",
+        "resultId": "59990001",
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "resultId": "59990001",
+          "summary": {
+            "fieldStatus": {
+              "totalQuestions": "manual",
+              "correctCount": "manual",
+              "wrongCount": "manual",
+              "skippedCount": "manual",
+              "attemptedCount": "derived",
+              "study4ReportedAccuracy": "missing",
+              "attemptedAccuracy": "derived",
+              "overallAccuracy": "derived",
+              "completionDurationSec": "missing",
+              "scaledScore": "unverified",
+              "listeningScore": "unverified",
+              "readingScore": "unverified"
+            },
+            "totalQuestions": 30,
+            "correctCount": 21,
+            "wrongCount": 6,
+            "skippedCount": 3,
+            "attemptedCount": 27,
+            "study4ReportedAccuracy": null,
+            "attemptedAccuracy": 77.78,
+            "overallAccuracy": 70,
+            "completionDurationSec": null,
+            "scaledScore": null,
+            "listeningScore": null,
+            "readingScore": null,
+            "consistency": {
+              "sumMatchesTotal": true,
+              "correctMatchesRatio": null
+            },
+            "source": "manual_entry",
+            "parserVersion": "result-1.0.0"
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "8ebba548-952c-482a-a7c2-0d38b03257ca",
+        "createdAt": 1797837576693
+      },
+      {
+        "eventId": "7d9e3688-8d03-4104-8034-c6f8d78e6954",
+        "sessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+        "sequence": 2,
+        "globalSeq": 26,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "KNOWLEDGE_SAVED",
+        "timestamp": "2026-12-21T07:23:36.693Z",
+        "ts": 1797837816693,
+        "testId": "900101",
+        "resultId": "59990001",
+        "pageType": null,
+        "instanceId": null,
+        "localSeq": null,
+        "source": "sidepanel",
+        "payload": {
+          "knowledgeId": "018ba728-adcd-499c-b0c2-f93b37eefe97",
+          "type": "vocabulary",
+          "masteryLevel": 0
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "7d9e3688-8d03-4104-8034-c6f8d78e6954",
+        "createdAt": 1797837816693
+      },
+      {
+        "eventId": "02184ccf-137c-4beb-b573-134a5294efbf",
+        "sessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+        "sequence": 3,
+        "globalSeq": 27,
+        "schemaVersion": "1.3.0",
+        "selectorVersion": "s4-default-2026.12.16.2",
+        "eventType": "PAGE_LEFT",
+        "timestamp": "2026-12-21T07:25:36.693Z",
+        "ts": 1797837936693,
+        "testId": "900101",
+        "resultId": "59990001",
+        "pageType": "RESULT",
+        "instanceId": "8ee14626-e7fe-494f-91b1-482bef114ba9",
+        "localSeq": 2,
+        "source": "content",
+        "payload": {
+          "reason": "pagehide",
+          "time": {
+            "wallClockMs": 360000,
+            "visibleMs": 360000,
+            "hiddenMs": 0,
+            "interactionMs": 360000,
+            "audioMs": 0,
+            "idleMs": 0,
+            "estimatedFocusedMs": 360000,
+            "suspendedMs": 0,
+            "measuredFrom": 1797837576693,
+            "measuredUntil": 1797837936693
+          }
+        },
+        "testData": false,
+        "syncStatus": "pending",
+        "syncAttempts": 0,
+        "nextAttemptAt": null,
+        "lastSyncError": null,
+        "syncedAt": null,
+        "idempotencyKey": "02184ccf-137c-4beb-b573-134a5294efbf",
+        "createdAt": 1797837936693
+      }
+    ],
+    "results": [
+      {
+        "resultId": "59990001",
+        "testId": "900101",
+        "testTitle": "Đề DEMO tổng hợp 1",
+        "modeHint": "PRACTICE",
+        "origin": "submitted",
+        "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+        "candidateSessionIds": [],
+        "reviewSessionIds": [
+          "aea2c4fa-9138-46e1-9dd9-b6e707d21d72"
+        ],
+        "firstSeenAt": 1797837576693,
+        "createdAt": 1797837576693,
+        "summary": {
+          "fieldStatus": {
+            "totalQuestions": "manual",
+            "correctCount": "manual",
+            "wrongCount": "manual",
+            "skippedCount": "manual",
+            "attemptedCount": "derived",
+            "study4ReportedAccuracy": "missing",
+            "attemptedAccuracy": "derived",
+            "overallAccuracy": "derived",
+            "completionDurationSec": "missing",
+            "scaledScore": "unverified",
+            "listeningScore": "unverified",
+            "readingScore": "unverified"
+          },
+          "totalQuestions": 30,
+          "correctCount": 21,
+          "wrongCount": 6,
+          "skippedCount": 3,
+          "attemptedCount": 27,
+          "study4ReportedAccuracy": null,
+          "attemptedAccuracy": 77.78,
+          "overallAccuracy": 70,
+          "completionDurationSec": null,
+          "scaledScore": null,
+          "listeningScore": null,
+          "readingScore": null,
+          "consistency": {
+            "sumMatchesTotal": true,
+            "correctMatchesRatio": null
+          },
+          "source": "manual_entry",
+          "parserVersion": "result-1.0.0"
+        },
+        "summaryStatus": "manual",
+        "tagStats": null,
+        "questionStatuses": null,
+        "testData": false,
+        "testDataReason": null,
+        "schemaVersion": "1.3.0",
+        "linkedAt": 1797837576693,
+        "updatedAt": 1797837576693
+      }
+    ],
+    "notes": [],
+    "reviewItems": [],
+    "knowledge": [
+      {
+        "knowledgeId": "018ba728-adcd-499c-b0c2-f93b37eefe97",
+        "type": "vocabulary",
+        "title": "itinerary",
+        "fields": {
+          "term": "itinerary",
+          "partOfSpeech": "n",
+          "meaningVi": "lịch trình",
+          "example": "I emailed you the itinerary for the trip."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "aea2c4fa-9138-46e1-9dd9-b6e707d21d72",
+          "testId": "900101",
+          "resultId": "59990001",
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797837816693,
+        "updatedAt": 1797837816693,
+        "normalizedKey": "itinerary",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "24917658-b896-4bad-acb1-cfbb0e5a1028",
+        "type": "vocabulary",
+        "title": "reimburse",
+        "fields": {
+          "term": "reimburse",
+          "partOfSpeech": "v",
+          "meaningVi": "hoàn tiền",
+          "example": "The company will reimburse your travel costs."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797836614693,
+        "updatedAt": 1797836614693,
+        "normalizedKey": "reimburse",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "399d053b-83f2-4a56-9f45-8ed4ea6bf860",
+        "type": "vocabulary",
+        "title": "address",
+        "fields": {
+          "term": "address",
+          "partOfSpeech": "v",
+          "meaningVi": "giải quyết (vấn đề)",
+          "example": "We need to address this issue today."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "verb-deal",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797836254693,
+        "updatedAt": 1797836254693,
+        "normalizedKey": "address",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "49d2b3f5-73ed-4cc6-9495-bbe947699ad4",
+        "type": "phrasalVerb",
+        "title": "carry out",
+        "fields": {
+          "term": "carry out",
+          "meaningVi": "tiến hành",
+          "example": "They will carry out a survey in May."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+          "testId": "900102",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797757174693,
+        "updatedAt": 1797757174693,
+        "normalizedKey": "carry out",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "64191e43-43ab-4db5-99c6-ce099a2f9d6a",
+        "type": "collocation",
+        "title": "meet a deadline",
+        "fields": {
+          "phrase": "meet a deadline",
+          "meaningVi": "kịp hạn chót",
+          "example": "Our team worked late to meet a deadline."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "7151453a-4cbd-4727-b230-4f682ec5617c",
+          "testId": "900102",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 1,
+          "label": "Đã xem",
+          "reviewCount": 1,
+          "lastReviewedAt": 1797768394693
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "learning",
+        "srs": {
+          "dueAt": 1797854794693,
+          "intervalDays": 1,
+          "ease": 2.5,
+          "lapses": 0,
+          "streak": 1,
+          "reviewCount": 1,
+          "lastGrade": "good",
+          "lastReviewId": "de8a09c7-ff6a-4f05-956f-7593b5ce36f2",
+          "lastReviewedAt": 1797768394693
+        },
+        "testData": false,
+        "createdAt": 1797757174693,
+        "updatedAt": 1797768394693,
+        "normalizedKey": "meet a deadline",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "751505fc-873f-48b6-a95b-7fd13e0f0da0",
+        "type": "vocabulary",
+        "title": "tentative",
+        "fields": {
+          "term": "tentative"
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797836794693,
+        "updatedAt": 1797836794693,
+        "normalizedKey": "tentative",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "cdc526ca-cf1c-4a2f-baad-1bb74ec6c130",
+        "type": "vocabulary",
+        "title": "address",
+        "fields": {
+          "term": "address",
+          "partOfSpeech": "n",
+          "meaningVi": "địa chỉ",
+          "example": "Please write your address here."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "noun-location",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797836434693,
+        "updatedAt": 1797836434693,
+        "normalizedKey": "address",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "d6683cca-aab5-4cd8-93e9-2a5828e8653d",
+        "type": "grammar",
+        "title": "Bị động",
+        "fields": {
+          "point": "Bị động",
+          "rule": "be + V3",
+          "example": "The report was sent yesterday."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797836974693,
+        "updatedAt": 1797836974693,
+        "normalizedKey": "bị động",
+        "schemaVersion": "1.3.0"
+      },
+      {
+        "knowledgeId": "e76af415-bd06-4185-8118-52cc2eb2805a",
+        "type": "errorPattern",
+        "title": "Từ loại",
+        "fields": {
+          "category": "Từ loại",
+          "description": "Dùng tính từ thay trạng từ sau động từ thường",
+          "remedy": "Sau động từ thường dùng trạng từ: work hard / quickly."
+        },
+        "note": "[DEMO tổng hợp] Dữ liệu minh hoạ cho WP6, không phải dữ liệu học thật.",
+        "tags": [
+          "demo-tong-hop"
+        ],
+        "errorCategory": null,
+        "source": {
+          "sessionId": "c2035ba3-eb0e-4502-8207-54776d547f98",
+          "testId": "900101",
+          "resultId": null,
+          "qid": null,
+          "questionNumber": null,
+          "partLabel": null
+        },
+        "mastery": {
+          "level": 0,
+          "label": "Mới gặp",
+          "reviewCount": 0,
+          "lastReviewedAt": null
+        },
+        "senseKey": "",
+        "context": null,
+        "origin": "user",
+        "provenance": null,
+        "reviewState": "confirmed",
+        "learningStatus": "new",
+        "srs": null,
+        "testData": false,
+        "createdAt": 1797837154693,
+        "updatedAt": 1797837154693,
+        "normalizedKey": "từ loại",
+        "schemaVersion": "1.3.0"
+      }
+    ],
+    "reviewLog": [
+      {
+        "reviewId": "de8a09c7-ff6a-4f05-956f-7593b5ce36f2",
+        "knowledgeId": "64191e43-43ab-4db5-99c6-ce099a2f9d6a",
+        "kind": "graded",
+        "grade": "good",
+        "status": null,
+        "reviewedAt": 1797768394693,
+        "installId": "845769dd-27bd-4266-a831-ccc857ffb799",
+        "clientSeq": 1,
+        "effectiveAt": null,
+        "clockSkew": false,
+        "schemaVersion": "1.3.0",
+        "createdAt": 1797768394693,
+        "testData": false
+      }
+    ]
+  }
+}

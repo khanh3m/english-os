@@ -1,0 +1,4 @@
+024d5c91848e6d2c2466e52b263707c512e5dc337c68e873944cb4d2c21ade57  lac-copilot-v0.4.0-wp5-wp6-preview-install.zip
+2e2ab686e11bc3996cd3953b2a695f87894b4cc87e61abc784127dcebd2c213d  lac-wp6-demo-data.json
+5c7131cdd738361da501faf2f325ba7cf7f559853fd54812d34362bc3bfb562b  demo-import-400-light.png
+# dựng từ checkpoint d3d5c5e25c52ba6abf7d0e7fb2060e373bda9396 bằng npm run package (bản xem trước cho PO, KHÔNG phải bản phát hành); dữ liệu demo sinh bằng node tools/make-wp6-demo.js

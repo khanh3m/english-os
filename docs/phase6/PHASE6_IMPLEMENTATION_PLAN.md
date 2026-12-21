@@ -4,8 +4,10 @@
 > Hiện trạng: **WP0 đã làm trong phạm vi được phép** (báo cáo `docs/phase6/WP0_REPORT.md`) — dừng chờ PO duyệt. **Chưa** bắt đầu WP-UX hay WP1.
 > **Cập nhật tiến độ 2026-12-21:** WP-UX V2 ✔ (PO nghiệm thu); WP1/WP1.1/WP1.2 ✔ local; 6B Integration (WP2–WP4) — *Development Complete —
 > Independent QA Pending* (PO chấp nhận, QA độc lập tạm hoãn); **WP5 — Development Complete (Local) — Independent QA Pending**
-> (`WP5_ACCEPTANCE_HANDOFF.md`). WP5 **chưa** làm `GET /v1/knowledge/progress` / `/due` (đề nghị chuyển sang WP8 — WP5-F07, chờ PO).
-> G1–G4 chưa duyệt. WP6 chưa bắt đầu — chờ PO.
+> (`WP5_ACCEPTANCE_HANDOFF.md`). `GET /v1/knowledge/progress` / `/due` **chuyển sang WP8** (PO duyệt 2026-12-21, WP5-F07).
+> **WP6 — Development Complete (Local) — Independent QA Pending** (`WP6_ACCEPTANCE_HANDOFF.md`, nhánh `feature/phase6c-wp6-session-summary`).
+> WP5-F02 ("Ôn sớm không giãn") → `ADR-0007` ĐỀ XUẤT; nếu PO duyệt, migration tiến 0014 vào gói G1 (0011 + 0012 + 0013 + 0014).
+> G1–G4 chưa duyệt. WP7/WP8 chưa bắt đầu — chờ PO.
 > Mỗi WP kết thúc bằng: test đạt (không skip), tài liệu, commit/push trên nhánh tính năng, báo cáo. Thao tác cloud (migration, deploy, secret, cron, xoá dữ liệu) **luôn** cần phê duyệt riêng.
 
 ## 1. Tổng quan giai đoạn
@@ -29,10 +31,10 @@
 | **WP2** | Chuẩn hoá & chặn trùng | N1–N4; `senseKey`; trùng mục / khác nghĩa / gần trùng; gộp thủ công có bia mộ | WP1 | 2 | Lemma theo luật sai → chỉ gợi ý |
 | **WP3** | Quick Capture (thủ công) + Detail + Search/Filter | Nút + phím tắt mở form trống (sau kiểm xung đột); **không** menu chuột phải / vùng chọn (Q2); form theo nhóm; Detail; lọc nâng cao, bỏ dấu; cài đặt ẩn AI | WP1, WP2 | 3,5 | Giữ layout 280–600 px |
 | **WP4** | Đồng bộ trường mới + quyền riêng tư | Outbox loại trừ draft/rejected; backend 0.2.0; mã lỗi mới; `upgrade_recommended`; xoá theo nhóm/khoảng ngày; xuất JSON/CSV (không chứa bản nháp) | WP1 | 3 | Thứ tự deploy **DB → backend → extension** |
-| **WP5** | Ôn tập SRS + Knowledge Progress | Nhật ký ôn chỉ-thêm, phát lại xác định, clock skew, timestamp bằng nhau; "Ôn 5 phút"; tab tiến độ với ngưỡng đủ dữ liệu; `GET /v1/knowledge/progress`, `/due` | WP1, WP4 | 3 | Sai thứ tự phát lại → bảng giá trị + test hoán vị |
-| **WP6** | Session Learning Summary | Chấm thông báo nhẹ; đếm mục theo phiên; chỉ thống kê mô tả | WP3 | 1,5 | Lỡ suy luận điểm yếu → kiểm danh sách cụm cấm |
+| **WP5** | Ôn tập SRS + Knowledge Progress | Nhật ký ôn chỉ-thêm, phát lại xác định, clock skew, timestamp bằng nhau; "Ôn 5 phút"; tiến độ trong tab Ôn tập với ngưỡng đủ dữ liệu (`/v1/knowledge/progress`, `/due` → WP8, PO 2026-12-21) | WP1, WP4 | 3 | Sai thứ tự phát lại → bảng giá trị + test hoán vị |
+| **WP6** | Session Learning Summary | Chấm thông báo nhẹ; đếm mục theo phiên; chỉ thống kê mô tả; ôn ngay theo phiên; lịch sử tính từ nguồn gốc (không migration) | WP3, WP5 | 1,5 | Lỡ suy luận điểm yếu → kiểm danh sách cụm cấm |
 | **WP7** | Nghiệm thu đa thiết bị + ngoại tuyến + trùng lặp cloud | C5, C6 bằng dữ liệu tổng hợp trên dev; phần tự động hoá được chạy cục bộ (2 context Playwright) | WP4, WP5; PO duyệt (G3) | 2 | Cần PAT đọc + ghi dữ liệu tổng hợp |
-| **WP8** | Dashboard V3.8 Connected (chỉ đọc) | `frontend/src`: Kho tri thức, Tiến độ, Ôn tập (xem mục đến hạn); dựng `english-os-v3.8-connected-lac.html`; FE1 kiểm đảo ngược từng byte V3.6 | WP4, WP5 | 3 | Không có ghi (Q1) |
+| **WP8** | Dashboard V3.8 Connected (chỉ đọc) | `GET /v1/knowledge/progress`, `/due` (chuyển từ WP5 — backend 0.2.x, G2); `frontend/src`: Kho tri thức, Tiến độ, Ôn tập (xem mục đến hạn); dựng `english-os-v3.8-connected-lac.html`; FE1 kiểm đảo ngược từng byte V3.6 | WP4, WP5 | 3 | Không có ghi (Q1) |
 | **WP8c** | Gợi ý chờ duyệt (E0) | Bộ luật trên máy, hàng chờ draft, review UI, provenance `generator=rules`, tín hiệu strong/weak, chống gợi ý lại | WP3, WP4 | 3 | Giấy phép danh sách từ → chỉ dùng danh sách tự soạn |
 | **WP9** | Ghi từ web (6D) | Web thành "thiết bị" đồng bộ | **WP7 đạt** + PO duyệt | 3 | Xung đột đa thiết bị |
 | **WP10** | AI mô hình (6D) | E1 hoặc E2 theo quyết định PO | PO duyệt chi phí, điều khoản, đồng ý `ai_processing` | 4+ | Chi phí, dữ liệu, chất lượng |

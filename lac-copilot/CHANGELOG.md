@@ -2,6 +2,22 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### Phase 6C WP6 — Session Learning Summary (2026-12-21, nhánh `feature/phase6c-wp6-session-summary`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
+Chỉ local, dữ liệu tổng hợp. Không migration, không đổi DB/backend `src`, không đổi HTML V3.6/V3.7, không đổi content script/manifest.
+Báo cáo: `docs/phase6/WP6_REPORT.md`.
+- **`shared/sessionSummary.js`** (mới, hàm thuần) + **`background/summaryService.js`** (mới) + thông điệp `LAC_SUMMARY_LIST/GET/ACK`
+  (chỉ từ trang extension): tổng kết phiên **tính lại từ dữ liệu gốc** (không lưu bản sao) — thời lượng hợp lệ, mục đã lưu theo nhóm,
+  nhiều nghĩa, lỗi sai tự ghi, mục ôn được (mới/đến hạn/sớm/chờ bổ sung), kết quả chỉ khi hợp lệ và được phép (số đếm, không phần trăm);
+  danh sách cụm cấm cho chữ LAC tự viết.
+- Thông báo nhẹ: chấm 8 px trên tab "Hiện tại" + một dòng Xem/Bỏ qua; chống lặp bền (`chrome.storage.local` `lac.sessionSummaryNotice`);
+  cần đồng ý theo dõi; công tắc "Báo khi có tổng kết phiên" (`settings.sessionSummaryNotice`, mặc định bật).
+- **`sidepanel/summary.js`** (mới): thẻ tổng kết, lịch sử 30 phiên, phiên rỗng (LAC hỏi nhẹ + Lưu nhanh), "Nghỉ thôi" (câu nhắc V3.6 nguyên văn).
+- Ôn theo phiên: `reviewEngine` nhận bộ lọc `sessionId` (UUID hợp lệ); tab Ôn tập có hộp "Chỉ mục đã lưu trong phiên" + "Ôn toàn bộ kho".
+- ADR-0007 (WP5-F02, ĐỀ XUẤT — thuật toán đang chạy **không đổi**): bản tham chiếu v2 + 9 test vector.
+- Công cụ: `tools/make-wp6-demo.js` (tệp demo tổng hợp, ngày tương đối).
+- Test mới: `wp6Summary` (16), `wp6SrsEarlyVectors` (3) unit; `wp6Summary` (13) E2E; backend EXT14 →
+  **354 unit + 29 DOM + 77 E2E = 460** (extension).
+
 ### Phase 6C WP5 — Smart Review Engine (2026-12-21, nhánh `feature/phase6c-wp5-smart-review`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
 Chỉ local, dữ liệu tổng hợp. Không migration, không đổi backend (chỉ thêm test), không đổi HTML V3.7. Báo cáo: `docs/phase6/WP5_REPORT.md`.
 - **`shared/reviewEngine.js`** (mới, hàm thuần): lịch theo ngày từ nhật ký ôn (nửa đêm giờ máy, DST, 29/02), nhóm quá hạn / hôm nay / mới /
