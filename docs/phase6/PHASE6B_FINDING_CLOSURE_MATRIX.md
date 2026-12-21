@@ -12,6 +12,7 @@
 | CLOSED_LOCAL | Đã sửa + có test tái hiện thất bại trước sửa / đạt sau sửa, chạy thật trên checkpoint |
 | VERIFIED_LOCAL | Không cần sửa mã; đã thêm test chứng minh hành vi đúng |
 | NOTED | Ghi nhận rủi ro/quan sát, không phải lỗi; đã có test hoặc đã vào nợ kỹ thuật |
+| ACCEPTED_PO | Hệ quả có chủ ý của một quyết định sản phẩm; PO đã chấp nhận rõ ràng; có test khoá hành vi |
 | BACKLOG | Không chặn triển khai; chuyển `PHASE6B_BACKLOG.md` với tiêu chí xử lý xong |
 | DEFERRED | Chưa đóng, cần phê duyệt ngoài phạm vi local (cloud) |
 
@@ -49,7 +50,7 @@
 | A2-4 | WP2 | `classifyDuplicates` O(n) | BACKLOG BL-02 | |
 | AXE-SKIP | Báo cáo trước | WP3-E6 skip khi thiếu `AXE_CORE` | **CLOSED_LOCAL** | Commit `f66781f`; chạy `env -u AXE_CORE` đạt |
 | Q1 | PO | C-12 tự xoá theo — 9 tình huống yêu cầu | **VERIFIED_LOCAL** | Q1-1…Q1-7, WP4-S3, EXT10–12, INT-E1/E2 (báo cáo test §3.2) |
-| Q1-hệ quả | Tích hợp | Sửa chưa đồng bộ trên thiết bị khác mất khi mục bị xoá ở máy A | NOTED — **PO xác nhận** | Đúng mô tả lựa chọn Q1; Q1-3, EXT12 |
+| Q1-hệ quả | Tích hợp | Sửa chưa đồng bộ trên thiết bị khác mất khi mục bị xoá ở máy A | **ACCEPTED_PO** (2026-12-21) | Đúng mô tả lựa chọn Q1; PO chấp nhận hệ quả; Q1-3, EXT12 khoá hành vi |
 | Q2 | PO | G1 = 0011 + 0012 + 0013 | **VERIFIED_LOCAL** | Q2-1…Q2-4b, G1R-1…3, M1, W5, EXT3b (báo cáo test §3.3) |
 | BL-05 | WP4 | Extension 0.3.1 thật × backend 0.2 chưa chạy | BACKLOG (khuyến nghị trước G2) | |
 | BL-06 | Tích hợp | Backend 0.2 × DB thật dừng 11/12 qua HTTP chưa chạy | BACKLOG (trước G2 nếu G1 có thể dừng giữa chừng) | |
@@ -62,7 +63,8 @@
 |---|---:|
 | CLOSED_LOCAL | 4 (CX-WP11-01, A2-1, A2-2, AXE-SKIP) |
 | VERIFIED_LOCAL | 3 (Q1, Q2, điểm Codex #10 mở rộng) |
-| NOTED | 8 (điểm Codex #1–#7 trừ #8/#9 đã VERIFIED ở WP1.2; hệ quả Q1) |
+| NOTED | 7 (điểm Codex #1–#7) |
+| ACCEPTED_PO | 1 (hệ quả Q1) |
 | BACKLOG | 14 (BL-01…BL-14) |
 | DEFERRED | 1 (IDA-06-004 / TD-01) |
 

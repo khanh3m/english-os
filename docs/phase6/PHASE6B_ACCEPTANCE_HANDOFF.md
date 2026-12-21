@@ -51,7 +51,7 @@ Tái hiện riêng CX-WP11-01 bằng script của Codex: chép `lac-copilot/test
 1. **CX-WP11-01** — `lac-copilot/extension/src/background/jsonExport.js` (khối `CX-WP11-01` trước `db.write(ops)`): đếm "đã có trên máy"
    bằng `db.count('reviewLog','byKnowledge',kid)` ngoài transaction ghi. Trong service worker một tiến trình, nhập và ôn cùng lúc trên một mục
    là ca hiếm; nếu cần chặt tuyệt đối thì kiểm lại trong transaction (ghi chú, không phải lỗi đã chứng minh).
-2. **Q1 hệ quả** — sửa chưa đồng bộ ở thiết bị khác bị mất khi mục đã bị xoá ở máy A (Q1-3, EXT12). Đúng lựa chọn PO; xin PO xác nhận lại.
+2. **Q1 hệ quả** — sửa chưa đồng bộ ở thiết bị khác bị mất khi mục đã bị xoá ở máy A (Q1-3, EXT12). Đúng lựa chọn PO; **PO đã chấp nhận hệ quả này (2026-12-21)** — người nghiệm thu kiểm hành vi đúng như vậy, không coi là lỗi.
 3. **INT-E2** giả lập trạng thái đồng bộ ở UI (bọc phản hồi `LAC_CLOUD_STATUS`); luồng dữ liệu thật do EXT10–EXT12 phủ.
 4. **Q2** — W5 giả lập `db_version` cho backend 0.2 trên DB 0.3.0/0.3.1; DB thật dừng 11/12 chỉ kiểm ở tầng SQL (Q2-2/Q2-3) → BL-06.
 5. **Xung đột hợp nhất** — `lac-copilot/CHANGELOG.md` là xung đột văn bản duy nhất; các điểm gặp nhau về ngữ nghĩa ở conflict audit S7–S11.
@@ -70,7 +70,7 @@ Tái hiện riêng CX-WP11-01 bằng script của Codex: chép `lac-copilot/test
 | # | Quyết định | Ghi chú |
 |---|---|---|
 | P1 | Chấp nhận kết quả tích hợp local sau khi Codex nghiệm thu | Điều kiện để chuyển sang bước tích hợp chính thức (cập nhật CLAUDE.md, PR xếp chồng) |
-| P2 | Xác nhận hệ quả Q1 (bản sửa chưa đồng bộ trên thiết bị khác bị mất) | Nếu không chấp nhận → cần quyết định mới, ngoài 6B |
+| P2 | Xác nhận hệ quả Q1 (bản sửa chưa đồng bộ trên thiết bị khác bị mất) | **Đã quyết (2026-12-21): PO chấp nhận.** Không đổi mã |
 | P3 | Thứ tự xử lý BL-05 / BL-06 trước khi xin G2 | Khuyến nghị: làm cả hai trước G2 |
 | P4 | G1 (0011 + 0012 + 0013 lên `english-os-dev`) | **Chưa yêu cầu.** Cần phê duyệt riêng + PAT mới quyền tối thiểu, ngắn hạn, thu hồi sau G1 — theo `WP1_G1_MIGRATION_PLAN.md` |
 

@@ -65,9 +65,9 @@ Máy A xoá mục kiến thức khi đồng bộ kiến thức BẬT → máy ch
 thẻ xung đột và nhật ký ôn của mục, không hỏi, không ghi `KNOWLEDGE_DELETED` (không sinh lệnh xoá ngược), hiện thông báo đếm số mục.
 Ngoại lệ: mục `localOnly` và máy tắt consent kiến thức giữ bản. Kiểm thử chi tiết: `PHASE6B_INTEGRATION_TEST_REPORT.md` §3.2.
 
-**Điểm PO cần xác nhận lại (hệ quả của Q1, đã kiểm và đúng như mô tả lựa chọn):** nếu máy B có **sửa chưa đồng bộ** cho một mục mà
+**Hệ quả của Q1 — PO đã chấp nhận (2026-12-21):** nếu máy B có **sửa chưa đồng bộ** cho một mục mà
 máy A đã xoá, bia mộ thắng — bản sửa của B **mất** và không khôi phục được (Q1-3, EXT12). Hộp xác nhận ở máy A đã nói rõ
-"thiết bị khác đang bật đồng bộ kiến thức sẽ tự xoá bản của chúng". Nếu PO muốn giữ bản sửa của B, cần quyết định mới (ngoài phạm vi 6B).
+"thiết bị khác đang bật đồng bộ kiến thức sẽ tự xoá bản của chúng". Không đổi mã; Q1-3 và EXT12 khoá hành vi này.
 
 ### Q2 — "Gộp vào G1"
 G1 = 0011 + 0012 + 0013 trong một phiên, một PAT (`WP1_G1_MIGRATION_PLAN.md`). Bản tích hợp kiểm ở DB cục bộ: nâng có dữ liệu 10 → 11 → 12 → 13
@@ -101,7 +101,7 @@ Chi tiết, môi trường, lệnh tái hiện: `PHASE6B_INTEGRATION_TEST_REPORT
 | Mọi kiểm thử là local + dữ liệu tổng hợp; chưa chạy trên `english-os-dev` với DB 0.3.2 | Có thể khác biệt môi trường cloud (pooler, proxy, Auth) | G1 theo kế hoạch có verify trước/sau; smoke sau G2 |
 | Mã extension 0.3.1 thật chưa chạy qua backend 0.2 (BL-05) | Người dùng còn bản 0.3.1 khi deploy backend 0.2 | Làm BL-05 trước khi xin G2 |
 | Backend 0.2 trên DB thật dừng ở 11/12 mới giả lập (BL-06) | Nếu G1 dừng giữa chừng | Làm BL-06 trước G2; kế hoạch G1 có quy trình dừng |
-| Q1 làm mất sửa chưa đồng bộ ở thiết bị khác | Mất dữ liệu người dùng chấp nhận theo quyết định | PO xác nhận (§5) |
+| Q1 làm mất sửa chưa đồng bộ ở thiết bị khác | Mất dữ liệu người dùng chấp nhận theo quyết định | PO đã chấp nhận 2026-12-21 (§5) |
 | IDA-06-004 / TD-01 (cron, signup cloud) | Vận hành cloud | Vẫn DEFER, cần phê duyệt cloud riêng |
 
 ## 9. Thứ tự phát hành (không đổi)
