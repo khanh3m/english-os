@@ -131,3 +131,21 @@ test('WP5-A6 nhật ký có lượt TƯƠNG LAI xa (đồng hồ hỏng trước
   assert.ok(row.st.dueAt <= T0 + 2 * DAY, 'lịch không bị đẩy tới tương lai xa');
   assert.equal(RE.progress(p, [future]).clockAnomalies, 1);
 });
+
+test('WP5-A7 tệp demo tổng hợp (tools/make-wp5-demo.js) nhập được qua đường Nhập thật → đủ các nhóm ôn, mọi mục mang thẻ demo', async () => {
+  const os = require('node:os');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wp5demo-')), 'demo.json');
+  execFileSync(process.execPath, [path.join(__dirname, '..', '..', 'tools', 'make-wp5-demo.js'), out], { stdio: 'pipe' });
+  const x = backend({ now: () => Date.now() });
+  await x.LAC.JsonExport.importText({ db: x.db, text: fs.readFileSync(out, 'utf8') });
+  const ks = await x.db.getAll('knowledge');
+  assert.equal(ks.length, 13);
+  assert.ok(ks.every((k) => (k.tags || []).includes('demo-tong-hop') && !k.testData));
+  const svc = new x.LAC.ReviewService({ db: x.db, tracker: x.tracker, now: () => Date.now() });
+  const c = (await svc.overview()).counts;
+  for (const g of ['overdue', 'new', 'consolidate', 'mastered']) assert.ok(c[g] >= 1, `nhóm ${g}: ${JSON.stringify(c)}`);
+  assert.ok(c.due >= 2);
+});
