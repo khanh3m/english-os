@@ -3,6 +3,7 @@
 // Không handler nào nhận user_id từ client: danh tính = claims.sub (JWT đã xác minh) → auth.uid() trong DB.
 import { ApiError } from './errors.js';
 import * as v from './validate.js';
+import { PROGRESS_SQL, DUE_SQL, DUE_GROUPS, GROUP_SETS, shapeProgress, shapeDue } from './knowledgeProgress.js';
 
 const one = async (q, sql, params) => (await q(sql, params)).rows[0];
 
@@ -341,6 +342,32 @@ export const ROUTES = [
       // DB 0.3.2 (0013) thêm normalizedKey của máy chủ; DB 0.3.0/0.3.1 vẫn trả hình dạng 1.3 (không có normalizedKey) thay vì 503.
       if (v.semverCmp(dbVersion, '0.3.2') >= 0) return (await one(q, 'select eos.list_my_knowledge($1, $2) as r', [after, limit])).r;
       return (await one(q, `select eos.pull_entities('knowledge', $1, $2, '1.3.0') as r`, [after, limit])).r;
+    },
+  },
+  {
+    // WP8.2 (chuyển từ WP5 — WP5-F07). Chỉ đọc, không migration mới: phát lại nhật ký ôn bằng eos.srs_replay (SRS v2 = DB 0.3.3).
+    method: 'GET', path: '/v1/knowledge/progress', scope: 'read', tag: 'knowledge', minDb: '0.3.3',
+    summary: 'WP8: tiến độ kho — số mục theo nhóm ôn (quá hạn/hôm nay/mới/củng cố/đã vững/sắp tới), trạng thái học, lượt ôn 6 tuần, lịch 7 ngày. '
+      + '"Hôm nay" theo múi giờ hồ sơ. Không phần trăm năng lực, không dự đoán điểm. Dữ liệu thử không được tính.',
+    handler: async ({ q }) => shapeProgress(await one(q, PROGRESS_SQL, [-42, 8])),
+  },
+  {
+    method: 'GET', path: '/v1/knowledge/due', scope: 'read', tag: 'knowledge', minDb: '0.3.3',
+    summary: 'WP8: danh sách mục theo nhóm ôn (mặc định "due" = quá hạn + hôm nay), sắp theo hạn ôn; "all" gồm cả mục không vào ôn (lưu trữ/không ôn/chờ bổ sung). Phân trang keyset.',
+    query: { group: DUE_GROUPS.join(' | ') + ' (mặc định due)', after: 'con trỏ "<ms>|<uuid>"', limit: '1..200 (mặc định 50)' },
+    handler: async ({ q, query }) => {
+      const group = v.oneOf(query.get('group') || 'due', DUE_GROUPS, 'group');
+      const limit = v.intQuery(query, 'limit', { def: 50, min: 1, max: 200 });
+      const raw = v.cursorQuery(query, 'after');
+      let sk = null;
+      let kid = null;
+      if (raw) {
+        const m = /^(-?\d{1,15})\|([0-9a-f-]{36})$/i.exec(raw);
+        if (!m || !v.UUID_RE.test(m[2])) throw v.bad('after', 'cursor');
+        [sk, kid] = [m[1], m[2].toLowerCase()];
+      }
+      const set = group === 'all' ? [...GROUP_SETS.all, 'archived', 'note', 'incomplete'] : GROUP_SETS[group];
+      return shapeDue(await one(q, DUE_SQL, [0, 1, set, sk, kid, limit + 1]), group, limit);
     },
   },
   {

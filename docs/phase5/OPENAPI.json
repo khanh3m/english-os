@@ -2102,6 +2102,179 @@
         "x-eos-rate-scope": "read"
       }
     },
+    "/v1/knowledge/progress": {
+      "get": {
+        "operationId": "getV1KnowledgeProgress",
+        "summary": "WP8: tiến độ kho — số mục theo nhóm ôn (quá hạn/hôm nay/mới/củng cố/đã vững/sắp tới), trạng thái học, lượt ôn 6 tuần, lịch 7 ngày. \"Hôm nay\" theo múi giờ hồ sơ. Không phần trăm năng lực, không dự đoán điểm. Dữ liệu thử không được tính.",
+        "tags": [
+          "knowledge"
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-eos-rate-scope": "read"
+      }
+    },
+    "/v1/knowledge/due": {
+      "get": {
+        "operationId": "getV1KnowledgeDue",
+        "summary": "WP8: danh sách mục theo nhóm ôn (mặc định \"due\" = quá hạn + hôm nay), sắp theo hạn ôn; \"all\" gồm cả mục không vào ôn (lưu trữ/không ôn/chờ bổ sung). Phân trang keyset.",
+        "tags": [
+          "knowledge"
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "description": "due | overdue | dueToday | new | consolidate | mastered | upcoming | incomplete | note | archived | all (mặc định due)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "con trỏ \"<ms>|<uuid>\"",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1..200 (mặc định 50)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-eos-rate-scope": "read"
+      }
+    },
     "/v1/analytics/daily": {
       "get": {
         "operationId": "getV1AnalyticsDaily",

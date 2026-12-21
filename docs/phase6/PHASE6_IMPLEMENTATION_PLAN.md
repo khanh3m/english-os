@@ -9,7 +9,10 @@
 > WP5-F02 ("Ôn sớm không giãn") → `ADR-0007` **PO duyệt phương án A (2026-12-21)**: SRS v2 trong extension + migration tiến **0014**
 > (DB 0.3.3) — chỉ local (`PHASE6C_SRS_V2_REPORT.md`). Gói G1 = **0011 + 0012 + 0013 + 0014**; phê duyệt này **không** phải phê duyệt
 > thực thi G1. WP6-F01 (giữ "Hiện tại"), F02 (TimeStats), F03 (giờ bắt đầu/kết thúc) đã xử lý; F04 theo dõi.
-> G1–G4 chưa duyệt. WP7/WP8 chưa bắt đầu — chờ PO.
+> **Cập nhật 2026-12-21 (sau):** PO chấp nhận WP6 + SRS v2 (Development Complete (Local) — Independent QA Pending), **tạm hoãn WP7**,
+> cho phép WP8 song song trên local. **WP8 — Development Complete (Local) — Independent QA Pending** (`WP8_ACCEPTANCE_HANDOFF.md`, nhánh
+> `feature/phase6c-wp8-dashboard-v38`): `/v1/knowledge/progress`, `/due` (không migration), V3.8 Connected chỉ đọc + bản demo.
+> G1–G4 chưa duyệt. WP7 hoãn; WP8c/WP9/WP10 chưa bắt đầu — chờ PO.
 > Mỗi WP kết thúc bằng: test đạt (không skip), tài liệu, commit/push trên nhánh tính năng, báo cáo. Thao tác cloud (migration, deploy, secret, cron, xoá dữ liệu) **luôn** cần phê duyệt riêng.
 
 ## 1. Tổng quan giai đoạn
@@ -35,8 +38,8 @@
 | **WP4** | Đồng bộ trường mới + quyền riêng tư | Outbox loại trừ draft/rejected; backend 0.2.0; mã lỗi mới; `upgrade_recommended`; xoá theo nhóm/khoảng ngày; xuất JSON/CSV (không chứa bản nháp) | WP1 | 3 | Thứ tự deploy **DB → backend → extension** |
 | **WP5** | Ôn tập SRS + Knowledge Progress | Nhật ký ôn chỉ-thêm, phát lại xác định, clock skew, timestamp bằng nhau; "Ôn 5 phút"; tiến độ trong tab Ôn tập với ngưỡng đủ dữ liệu (`/v1/knowledge/progress`, `/due` → WP8, PO 2026-12-21) | WP1, WP4 | 3 | Sai thứ tự phát lại → bảng giá trị + test hoán vị |
 | **WP6** | Session Learning Summary | Chấm thông báo nhẹ; đếm mục theo phiên; chỉ thống kê mô tả; ôn ngay theo phiên; lịch sử tính từ nguồn gốc (không migration) | WP3, WP5 | 1,5 | Lỡ suy luận điểm yếu → kiểm danh sách cụm cấm |
-| **WP7** | Nghiệm thu đa thiết bị + ngoại tuyến + trùng lặp cloud | C5, C6 bằng dữ liệu tổng hợp trên dev; phần tự động hoá được chạy cục bộ (2 context Playwright) | WP4, WP5; PO duyệt (G3) | 2 | Cần PAT đọc + ghi dữ liệu tổng hợp |
-| **WP8** | Dashboard V3.8 Connected (chỉ đọc) | `GET /v1/knowledge/progress`, `/due` (chuyển từ WP5 — backend 0.2.x, G2); `frontend/src`: Kho tri thức, Tiến độ, Ôn tập (xem mục đến hạn); dựng `english-os-v3.8-connected-lac.html`; FE1 kiểm đảo ngược từng byte V3.6 | WP4, WP5 | 3 | Không có ghi (Q1) |
+| **WP7** (hoãn — PO 2026-12-21) | Nghiệm thu đa thiết bị + ngoại tuyến + trùng lặp cloud | C5, C6 bằng dữ liệu tổng hợp trên dev; phần tự động hoá được chạy cục bộ (2 context Playwright) | WP4, WP5; PO duyệt (G3) | 2 | Cần PAT đọc + ghi dữ liệu tổng hợp |
+| **WP8** ✔ local | Dashboard V3.8 Connected (chỉ đọc) — *Development Complete (Local), QA độc lập chờ* | `GET /v1/knowledge/progress`, `/due` (chuyển từ WP5 — backend 0.2.x, G2); `frontend/src`: Kho tri thức, Tiến độ, Ôn tập (xem mục đến hạn); dựng `english-os-v3.8-connected-lac.html`; FE1 kiểm đảo ngược từng byte V3.6 | WP4, WP5 | 3 | Không có ghi (Q1) |
 | **WP8c** | Gợi ý chờ duyệt (E0) | Bộ luật trên máy, hàng chờ draft, review UI, provenance `generator=rules`, tín hiệu strong/weak, chống gợi ý lại | WP3, WP4 | 3 | Giấy phép danh sách từ → chỉ dùng danh sách tự soạn |
 | **WP9** | Ghi từ web (6D) | Web thành "thiết bị" đồng bộ | **WP7 đạt** + PO duyệt | 3 | Xung đột đa thiết bị |
 | **WP10** | AI mô hình (6D) | E1 hoặc E2 theo quyết định PO | PO duyệt chi phí, điều khoản, đồng ý `ai_processing` | 4+ | Chi phí, dữ liệu, chất lượng |

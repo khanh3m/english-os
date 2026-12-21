@@ -15,6 +15,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 | `central-db/` | ENGLISH OS Central Database **v0.3.1** trên nhánh `feature/phase6b-wp1-2` (12 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff` không đổi; 0012 = ổn định hoá WP1.2 `20261219000100_wp1_2_stabilization.sql` SHA-256 `13f3154c…a18f`, không thêm bảng; **chỉ test local**, chưa áp remote — chờ G1 = 0011 + 0012). Nhánh `feature/phase6c-wp6-session-summary`: **v0.3.3**, 14 migration (+0013 WP4 `e43551dd…bdcc`, +0014 SRS v2 `35bf7e93…c1b9`), G1 = 0011–0014, chỉ local. Nhánh `feature/phase6b-wp1` (WP1.1) vẫn ở v0.3.0 / 11 migration. Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
 | `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); đầu-cuối với dữ liệu tổng hợp đạt; chưa với dữ liệu thật |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
+| `english-os-v3.8-connected-lac.html`, `docs/phase6/wp8-demo/` | V3.8 Connected (WP8, nhánh `feature/phase6c-wp8-dashboard-v38`) = V3.6 + `connected.*` + `v38.*`, dashboard **chỉ đọc** (dựng bằng `node frontend/build-v38.mjs`; bản demo độc lập `--demo`, không gọi mạng) | Phase 6C WP8 — Development Complete (Local) — Independent QA Pending |
 | `docs/phase5/` | Tài liệu Phase 5 (kiến trúc, API, xác thực, đồng bộ, bảo mật, test, checklist) | |
 
 ## Ranh giới phase
@@ -41,7 +42,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
   `shared/sessionSummary.js`, `background/summaryService.js`, `sidepanel/summary.js` (thẻ tổng kết + chấm trên tab "Hiện tại" + lịch sử),
   lọc ôn theo `sessionId`. Tổng kết **tính lại từ dữ liệu gốc** (không bản sao, không migration, không đổi DB/backend `src`/HTML/content script).
   Trạng thái: **WP6 — Development Complete (Local) — Independent QA Pending**. Tài liệu `docs/phase6/WP6_*.md`, ảnh `docs/phase6/wp6/`, demo + gói
-  xem trước WP5+WP6 `docs/phase6/wp6-demo/`. **Không bắt đầu WP7/WP8** khi PO chưa yêu cầu.
+  xem trước WP5+WP6 `docs/phase6/wp6-demo/`.
 - **Phase 6C — SRS v2 (ADR-0007 phương án A, PO duyệt 2026-12-21) + WP6-F01…F04** (cùng nhánh WP6; `docs/phase6/PHASE6C_SRS_V2_REPORT.md`):
   `ReviewLog` `SRS_ALGORITHM_VERSION = 2` (lượt good/hard sớm hơn hạn quá 24 giờ không giãn lịch; giải thích trên tab Ôn tập) + migration
   tiến **0014** `20261221000200_srs_v2_early_review.sql` (SHA-256 `35bf7e93…09fc1b9`; DB **0.3.3**; `db_meta.srs_algorithm_version = 2`;
@@ -49,6 +50,12 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
   0013 + 0014** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`) — phê duyệt của PO là phát triển 0014 ở local, **không** phải thực thi G1; không
   phát hành extension 0.4.0 khi remote chưa ở 14/0.3.3. WP6-F02: `TimeAccumulator.normalize` (khối time thiếu trường → null, không điền 0).
   WP6-F03: thẻ/lịch sử ghi giờ bắt đầu + kết thúc. Trạng thái: **Development Complete (Local) — Independent QA Pending**.
+- **Phase 6C WP8 — Dashboard V3.8 Connected** (PO cho phép 2026-12-21; nhánh `feature/phase6c-wp8-dashboard-v38` từ `944fec8`):
+  `GET /v1/knowledge/progress`, `GET /v1/knowledge/due` (chỉ đọc, `minDb` 0.3.3, **không migration**, dùng `eos.knowledge_srs_replay`);
+  `english-os-v3.8-connected-lac.html` (Kho tri thức, Ôn tập, Tiến độ, Lịch sử học, Hôm nay — mỗi khối ghi nguồn: Dữ liệu thật / Chưa đủ dữ
+  liệu / Concept / Dữ liệu minh hoạ; không %, không dự đoán TOEIC; web chỉ GET) + bản demo độc lập; IDA-07-001…004 FIXED_LOCAL trong lớp V3.8
+  (V3.6 không sửa). Tài liệu `docs/phase6/WP8_*.md`, ảnh `docs/phase6/wp8/`. Trạng thái: **WP8 — Development Complete (Local) — Independent
+  QA Pending**. **WP7 tạm hoãn** theo PO; không tự bắt đầu WP7, WP8c, WP9, WP10.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
 ## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
@@ -82,8 +89,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 ## Kiểm thử
 - Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh WP6 sau SRS v2: 464 = 358 unit + 29 DOM + 77 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
 - Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
-- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
+- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
+- Trang V3.8: sửa `frontend/src/v38*.{js,css}` rồi `node frontend/build-v38.mjs && node frontend/build-v38.mjs --demo`; FE8-1 kiểm V3.8 + demo khớp bản dựng, đảo ngược đúng từng byte V3.6, V3.7 không đổi. FE8 sinh lại ảnh `docs/phase6/wp8/`.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.
 
 ## Trung thực khi báo cáo

@@ -14,6 +14,10 @@ const FILES = {
   '/index.html': 'english-os-v3.7-connected-lac.html',
   '/english-os-v3.7-connected-lac.html': 'english-os-v3.7-connected-lac.html',
   '/v3.6': 'english-os-v3.6-animated-lac.html',
+  // WP8: V3.8 Connected Dashboard (V3.7 vẫn ở "/" để không đổi hành vi cũ) + bản demo độc lập (dữ liệu minh hoạ, không gọi mạng).
+  '/v3.8': 'english-os-v3.8-connected-lac.html',
+  '/english-os-v3.8-connected-lac.html': 'english-os-v3.8-connected-lac.html',
+  '/v3.8-demo': 'docs/phase6/wp8-demo/english-os-v3.8-demo-lac.html',
 };
 // Trang dùng script/style nội tuyến (giữ nguyên cấu trúc V3.6) → 'unsafe-inline'; kết nối mạng chỉ tới Supabase / stack cục bộ.
 export const CSP = [
@@ -57,5 +61,5 @@ export function isMain(selfPath = SELF, argv1 = process.argv[1], platform = proc
 
 if (isMain()) {
   const s = await startFrontend();
-  console.log(`ENGLISH OS V3.7: ${s.url}  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
+  console.log(`ENGLISH OS V3.7: ${s.url}  · V3.8 Connected: ${s.url}/v3.8  · V3.8 demo: ${s.url}/v3.8-demo  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
 }

@@ -14,6 +14,15 @@ Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-centra
 | Backend `eos-api` | — | **0.1.0** |
 | Trang ENGLISH OS | V3.6 (không đổi, SHA `6f6f8724…ae89`) | **V3.7 Connected** (file mới, SHA `e0b50920…eaf5`) |
 
+## WP8 — Dashboard V3.8 Connected (2026-12-21, nhánh `feature/phase6c-wp8-dashboard-v38`) — backend `eos-api` vẫn **0.2.0**, CHƯA deploy, KHÔNG migration
+- **Route mới (chỉ đọc, `minDb` 0.3.3):** `GET /v1/knowledge/progress` (đếm theo nhóm ôn, trạng thái học, theo nhóm kiến thức, lịch 7 ngày,
+  lượt ôn 6 tuần, xu hướng chỉ khi đủ dữ liệu) và `GET /v1/knowledge/due` (11 nhóm, `limit` 1..200, con trỏ keyset `after`). Phân nhóm
+  giống `ReviewEngine` của extension; "hôm nay" theo múi giờ hồ sơ. Dùng lại `eos.knowledge_srs_replay` (SRS v2) — 0011–0014 không đổi.
+  DB < 0.3.3 → 503 `db_version_unsupported`. OpenAPI 34 route. Không route cũ nào đổi.
+- **Trang V3.8 Connected** `english-os-v3.8-connected-lac.html` (V3.6 + `connected.*` + `v38.*`; V3.6 và V3.7 không đổi) + bản demo độc lập
+  `docs/phase6/wp8-demo/english-os-v3.8-demo-lac.html`; máy chủ tĩnh thêm `/v3.8`, `/v3.8-demo`.
+- **Test:** `wp8` (7: P1–P7) + `frontend-v38` (7: FE8-1…FE8-7) → backend **97/97**, edge smoke **7/7**. Chi tiết `docs/phase6/WP8_*.md`.
+
 ## WP4 — Track B (2026-12-20, nhánh `feature/phase6b-wp4`) — backend `eos-api` **0.2.0** + DB **0.3.2**, CHƯA deploy, CHƯA migration remote
 - **Phiên bản:** `VERSION = 0.2.0`, `MIN_DB_VERSION = 0.3.0`; route có `minDb` (0013 → 0.3.2). DB thấp hơn → 503 `db_version_unsupported`
   (`Retry-After: 300`), đọc `eos.db_meta` trong giao dịch người dùng, đệm 60 s. `/health` không cần DB.

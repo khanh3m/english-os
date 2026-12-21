@@ -1,0 +1,606 @@
+
+> english-os-backend@0.2.0 test
+> node --test --test-concurrency=1 "tests/*.test.js"
+
+TAP version 13
+# Subtest: ACC1: xoá tài khoản khi CHƯA bật → 501 not_enabled, không xoá gì
+ok 1 - ACC1: xoá tài khoản khi CHƯA bật → 501 not_enabled, không xoá gì
+  ---
+  duration_ms: 523.025262
+  type: 'test'
+  ...
+# Subtest: ACC2: xoá tài khoản khi bật → dữ liệu eos và người dùng Auth đều bị xoá; đăng nhập lại cùng email → tài khoản MỚI, không có dữ liệu cũ
+ok 2 - ACC2: xoá tài khoản khi bật → dữ liệu eos và người dùng Auth đều bị xoá; đăng nhập lại cùng email → tài khoản MỚI, không có dữ liệu cũ
+  ---
+  duration_ms: 745.065145
+  type: 'test'
+  ...
+# Subtest: ACC3: chuyển tài khoản — token của A không truy cập được dữ liệu B và ngược lại; thiết bị A không dùng được với token B
+ok 3 - ACC3: chuyển tài khoản — token của A không truy cập được dữ liệu B và ngược lại; thiết bị A không dùng được với token B
+  ---
+  duration_ms: 724.178656
+  type: 'test'
+  ...
+# Subtest: ACC4 (F-01): có nhật ký ôn → xoá thiết bị nguồn giữ nhật ký (mất liên kết); xoá tài khoản qua API → 200, Auth user bị xoá, nhật ký sạch; vẫn không sửa được nhật ký
+ok 4 - ACC4 (F-01): có nhật ký ôn → xoá thiết bị nguồn giữ nhật ký (mất liên kết); xoá tài khoản qua API → 200, Auth user bị xoá, nhật ký sạch; vẫn không sửa được nhật ký
+  ---
+  duration_ms: 684.436983
+  type: 'test'
+  ...
+# Subtest: AU1: đăng nhập OTP email 6 số (GoTrue thật + SMTP giả) → access token ES256 được backend chấp nhận
+ok 5 - AU1: đăng nhập OTP email 6 số (GoTrue thật + SMTP giả) → access token ES256 được backend chấp nhận
+  ---
+  duration_ms: 296.457767
+  type: 'test'
+  ...
+# Subtest: AU2: thiếu token → 401 auth_required + WWW-Authenticate; token rác → 401 auth_invalid
+ok 6 - AU2: thiếu token → 401 auth_required + WWW-Authenticate; token rác → 401 auth_invalid
+  ---
+  duration_ms: 15.700225
+  type: 'test'
+  ...
+# Subtest: AU3: token hết hạn → auth_expired; sai iss / sai aud / role khác / sub không phải UUID / ẩn danh → auth_invalid
+ok 7 - AU3: token hết hạn → auth_expired; sai iss / sai aud / role khác / sub không phải UUID / ẩn danh → auth_invalid
+  ---
+  duration_ms: 45.789044
+  type: 'test'
+  ...
+# Subtest: AU4: chữ ký bằng khoá KHÁC (cùng kid) và thuật toán không cho phép (HS256, none) bị từ chối
+ok 8 - AU4: chữ ký bằng khoá KHÁC (cùng kid) và thuật toán không cho phép (HS256, none) bị từ chối
+  ---
+  duration_ms: 14.15337
+  type: 'test'
+  ...
+# Subtest: AU5: token trong URL bị từ chối (không bao giờ đặt token trong query string)
+ok 9 - AU5: token trong URL bị từ chối (không bao giờ đặt token trong query string)
+  ---
+  duration_ms: 236.280195
+  type: 'test'
+  ...
+# Subtest: AU6: refresh token xoay vòng — token mới được chấp nhận; cùng sub
+ok 10 - AU6: refresh token xoay vòng — token mới được chấp nhận; cùng sub
+  ---
+  duration_ms: 328.604974
+  type: 'test'
+  ...
+# Subtest: AU7: đăng xuất → refresh token bị thu hồi (không làm mới được nữa)
+ok 11 - AU7: đăng xuất → refresh token bị thu hồi (không làm mới được nữa)
+  ---
+  duration_ms: 295.954053
+  type: 'test'
+  ...
+# Subtest: AU8: log không chứa token, header Authorization, email hay sub
+ok 12 - AU8: log không chứa token, header Authorization, email hay sub
+  ---
+  duration_ms: 221.053156
+  type: 'test'
+  ...
+# Subtest: EXT1 luồng đầy đủ: OTP → thiết bị → đồng ý → đẩy event + thực thể → biên nhận → không xung đột giả khi kéo về
+ok 13 - EXT1 luồng đầy đủ: OTP → thiết bị → đồng ý → đẩy event + thực thể → biên nhận → không xung đột giả khi kéo về
+  ---
+  duration_ms: 833.025354
+  type: 'test'
+  ...
+# Subtest: EXT2 mất phản hồi sau commit (máy chủ thật) → cùng batchId, máy chủ phát lại biên nhận
+ok 14 - EXT2 mất phản hồi sau commit (máy chủ thật) → cùng batchId, máy chủ phát lại biên nhận
+  ---
+  duration_ms: 405.427755
+  type: 'test'
+  ...
+# Subtest: EXT3 hai thiết bị cùng tài khoản: kéo về, sửa đồng thời → xung đột (không LWW), giải quyết "dùng bản máy chủ"
+ok 15 - EXT3 hai thiết bị cùng tài khoản: kéo về, sửa đồng thời → xung đột (không LWW), giải quyết "dùng bản máy chủ"
+  ---
+  duration_ms: 814.77583
+  type: 'test'
+  ...
+# Subtest: EXT3b ma trận: client 0.4.0 × backend 0.1 (mã 0.1.0 thật từ git) × DB 0013 — kiến thức 1.3 được GỬI đủ trường; KHÔNG kéo kiến thức (phép chiếu 1.2) → không mất trường
+ok 16 - EXT3b ma trận: client 0.4.0 × backend 0.1 (mã 0.1.0 thật từ git) × DB 0013 — kiến thức 1.3 được GỬI đủ trường; KHÔNG kéo kiến thức (phép chiếu 1.2) → không mất trường
+  ---
+  duration_ms: 725.463551
+  type: 'test'
+  ...
+# Subtest: EXT3c ma trận (WP4): client 0.4.0 × backend 0.2 × DB 0013 — capabilities client_schema → B kéo kiến thức 1.3 ĐỦ trường (loại idiom, senseKey, context, origin)
+ok 17 - EXT3c ma trận (WP4): client 0.4.0 × backend 0.2 × DB 0013 — capabilities client_schema → B kéo kiến thức 1.3 ĐỦ trường (loại idiom, senseKey, context, origin)
+  ---
+  duration_ms: 846.839624
+  type: 'test'
+  ...
+# Subtest: EXT8 (WP4) nhật ký ôn hai thiết bị: A ôn → B kéo lượt ôn + phát lại SRS giống A; B ôn tiếp → A hội tụ; không xung đột, không gửi lặp
+ok 18 - EXT8 (WP4) nhật ký ôn hai thiết bị: A ôn → B kéo lượt ôn + phát lại SRS giống A; B ôn tiếp → A hội tụ; không xung đột, không gửi lặp
+  ---
+  duration_ms: 1019.831359
+  type: 'test'
+  ...
+# Subtest: EXT9 (WP4) ôn ĐỒNG THỜI cùng một mục trên hai máy (ngoại tuyến) → tự hợp nhất dẫn xuất, không xung đột giả; sửa NỘI DUNG đồng thời vẫn là xung đột
+ok 19 - EXT9 (WP4) ôn ĐỒNG THỜI cùng một mục trên hai máy (ngoại tuyến) → tự hợp nhất dẫn xuất, không xung đột giả; sửa NỘI DUNG đồng thời vẫn là xung đột
+  ---
+  duration_ms: 1460.456561
+  type: 'test'
+  ...
+# Subtest: EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức BẬT → máy chủ xoá (bia mộ) → B nhận bia mộ, TỰ xoá cục bộ kèm nhật ký ôn (PO 2026-12-20); không hồi sinh; xoá khi TẮT đồng bộ không lan truyền
+ok 20 - EXT10 (WP4, C-12) xoá một mục trên A khi đồng bộ kiến thức BẬT → máy chủ xoá (bia mộ) → B nhận bia mộ, TỰ xoá cục bộ kèm nhật ký ôn (PO 2026-12-20); không hồi sinh; xoá khi TẮT đồng bộ không lan truyền
+  ---
+  duration_ms: 1051.824121
+  type: 'test'
+  ...
+# Subtest: EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete-records; xoá trên máy chủ theo loại → máy ra lệnh giữ bản cục bộ, không thẻ hỏi; báo phiên bản + thông báo nâng cấp
+ok 21 - EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete-records; xoá trên máy chủ theo loại → máy ra lệnh giữ bản cục bộ, không thẻ hỏi; báo phiên bản + thông báo nâng cấp
+  ---
+  duration_ms: 854.711452
+  type: 'test'
+  ...
+# Subtest: EXT12 (Phase 6B tích hợp WP2 × WP3 × WP4, C-12) A gộp thủ công + đánh dấu đã thuộc; B NGOẠI TUYẾN và có SỬA CHƯA ĐỒNG BỘ trên mục bị gộp → có mạng lại: B tự xoá mục bị gộp (bia mộ thắng), nhận nội dung gộp + trạng thái; không hồi sinh, không lệnh xoá ngược
+ok 22 - EXT12 (Phase 6B tích hợp WP2 × WP3 × WP4, C-12) A gộp thủ công + đánh dấu đã thuộc; B NGOẠI TUYẾN và có SỬA CHƯA ĐỒNG BỘ trên mục bị gộp → có mạng lại: B tự xoá mục bị gộp (bia mộ thắng), nhận nội dung gộp + trạng thái; không hồi sinh, không lệnh xoá ngược
+  ---
+  duration_ms: 975.070854
+  type: 'test'
+  ...
+# Subtest: EXT13 (Phase 6C WP5) luồng ôn của side panel (ReviewService + reviewId do giao diện sinh) trên hai thiết bị NGOẠI TUYẾN, B lệch đồng hồ +2 ngày → hợp nhất, kẹp effectiveAt, cùng hàng đợi ôn; gửi lại reviewId không tạo lượt mới; đồng ý tắt/bật; xoá giữa lúc ôn không hồi sinh
+ok 23 - EXT13 (Phase 6C WP5) luồng ôn của side panel (ReviewService + reviewId do giao diện sinh) trên hai thiết bị NGOẠI TUYẾN, B lệch đồng hồ +2 ngày → hợp nhất, kẹp effectiveAt, cùng hàng đợi ôn; gửi lại reviewId không tạo lượt mới; đồng ý tắt/bật; xoá giữa lúc ôn không hồi sinh
+  ---
+  duration_ms: 1579.016072
+  type: 'test'
+  ...
+# Subtest: EXT14 (Phase 6C WP6) tổng kết phiên × hai thiết bị: B xoá mục của phiên S → A tự xoá theo → tổng kết S trên A bớt mục, không hồi sinh, không báo lại; B nhận kiến thức có sessionId lạ → KHÔNG sinh tổng kết; lọc ôn theo phiên chỉ còn mục hợp lệ
+ok 24 - EXT14 (Phase 6C WP6) tổng kết phiên × hai thiết bị: B xoá mục của phiên S → A tự xoá theo → tổng kết S trên A bớt mục, không hồi sinh, không báo lại; B nhận kiến thức có sessionId lạ → KHÔNG sinh tổng kết; lọc ôn theo phiên chỉ còn mục hợp lệ
+  ---
+  duration_ms: 857.554896
+  type: 'test'
+  ...
+# Subtest: EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp
+ok 25 - EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp
+  ---
+  duration_ms: 598.789631
+  type: 'test'
+  ...
+# Subtest: EXT5 chuyển tài khoản trên cùng extension: dữ liệu của A không sang B
+ok 26 - EXT5 chuyển tài khoản trên cùng extension: dữ liệu của A không sang B
+  ---
+  duration_ms: 657.000242
+  type: 'test'
+  ...
+# Subtest: FE8-1 bản dựng: V3.6 không đổi; V3.8 = V3.6 + thay thế liệt kê (đảo ngược ra đúng byte); V3.7 không đổi; demo tách riêng; câu nghỉ giữ nguyên
+ok 27 - FE8-1 bản dựng: V3.6 không đổi; V3.8 = V3.6 + thay thế liệt kê (đảo ngược ra đúng byte); V3.7 không đổi; demo tách riêng; câu nghỉ giữ nguyên
+  ---
+  duration_ms: 85.120232
+  type: 'test'
+  ...
+# Subtest: FE8-2 Connected: Kho/Ôn tập/Tiến độ/Lịch sử/Hôm nay từ dữ liệu thật; khớp API; chỉ GET; không dữ liệu minh hoạ; không XSS; bàn phím; axe sáng/tối; ảnh
+ok 28 - FE8-2 Connected: Kho/Ôn tập/Tiến độ/Lịch sử/Hôm nay từ dữ liệu thật; khớp API; chỉ GET; không dữ liệu minh hoạ; không XSS; bàn phím; axe sáng/tối; ảnh
+  ---
+  duration_ms: 8944.308011
+  type: 'test'
+  ...
+# Subtest: FE8-3 responsive 390/768 + giảm chuyển động: không tràn ngang, spinner tắt; tài khoản trống → "—"/trống, không số giả
+ok 29 - FE8-3 responsive 390/768 + giảm chuyển động: không tràn ngang, spinner tắt; tài khoản trống → "—"/trống, không số giả
+  ---
+  duration_ms: 1452.36392
+  type: 'test'
+  ...
+# Subtest: FE8-4 trạng thái lỗi: hết phiên → đăng nhập lại; API không phản hồi; ngoại tuyến; DB chưa nâng cấp; chưa đăng nhập
+ok 30 - FE8-4 trạng thái lỗi: hết phiên → đăng nhập lại; API không phản hồi; ngoại tuyến; DB chưa nâng cấp; chưa đăng nhập
+  ---
+  duration_ms: 1725.487997
+  type: 'test'
+  ...
+# Subtest: FE8-5 IDA-07: 001 liên kết Daily Discovery đúng; 002 LAC bấm lần hai không kẹt; 004 localStorage đầy không vỡ; 003 phím tắt bỏ qua contentEditable
+ok 31 - FE8-5 IDA-07: 001 liên kết Daily Discovery đúng; 002 LAC bấm lần hai không kẹt; 004 localStorage đầy không vỡ; 003 phím tắt bỏ qua contentEditable
+  ---
+  duration_ms: 636.291736
+  type: 'test'
+  ...
+# Subtest: FE8-6 bản demo độc lập: không gọi mạng, nhãn DỮ LIỆU MINH HOẠ ở mọi trang, không nhãn "Dữ liệu thật", không ghi
+ok 32 - FE8-6 bản demo độc lập: không gọi mạng, nhãn DỮ LIỆU MINH HOẠ ở mọi trang, không nhãn "Dữ liệu thật", không ghi
+  ---
+  duration_ms: 3463.511346
+  type: 'test'
+  ...
+# Subtest: FE8-7 máy chủ tĩnh: /v3.8 và /v3.8-demo có CSP; "/" vẫn là V3.7
+ok 33 - FE8-7 máy chủ tĩnh: /v3.8 và /v3.8-demo có CSP; "/" vẫn là V3.7
+  ---
+  duration_ms: 9.363775
+  type: 'test'
+  ...
+# Subtest: FE1 V3.6 không đổi; V3.7 = V3.6 + đúng các thay thế đã liệt kê; bản dựng tái lập được
+ok 34 - FE1 V3.6 không đổi; V3.7 = V3.6 + đúng các thay thế đã liệt kê; bản dựng tái lập được
+  ---
+  duration_ms: 69.301299
+  type: 'test'
+  ...
+# Subtest: FE2 trang V3.7 trong Chromium: prototype giữ nguyên; đăng nhập OTP; lịch sử thật; "—" khi chưa có dữ liệu; không XSS; chỉ gọi origin cho phép
+ok 35 - FE2 trang V3.7 trong Chromium: prototype giữ nguyên; đăng nhập OTP; lịch sử thật; "—" khi chưa có dữ liệu; không XSS; chỉ gọi origin cho phép
+  ---
+  duration_ms: 3847.031705
+  type: 'test'
+  ...
+# Subtest: FE3 mở bằng file:// → cảnh báo rõ ràng, phần prototype vẫn chạy
+ok 36 - FE3 mở bằng file:// → cảnh báo rõ ràng, phần prototype vẫn chạy
+  ---
+  duration_ms: 287.108101
+  type: 'test'
+  ...
+# Subtest: FE4 máy chủ tĩnh: chỉ 127.0.0.1, CSP giới hạn connect-src, không phục vụ file khác
+ok 37 - FE4 máy chủ tĩnh: chỉ 127.0.0.1, CSP giới hạn connect-src, không phục vụ file khác
+  ---
+  duration_ms: 8.826475
+  type: 'test'
+  ...
+# Subtest: HT1: /health công khai; route lạ 404; sai phương thức 405 + Allow
+ok 38 - HT1: /health công khai; route lạ 404; sai phương thức 405 + Allow
+  ---
+  duration_ms: 62.302975
+  type: 'test'
+  ...
+# Subtest: HT2: CORS — origin trong allowlist nhận header; origin lạ KHÔNG nhận; preflight
+ok 39 - HT2: CORS — origin trong allowlist nhận header; origin lạ KHÔNG nhận; preflight
+  ---
+  duration_ms: 11.685506
+  type: 'test'
+  ...
+# Subtest: HT3: request ID — nhận ID hợp lệ của client, thay ID không hợp lệ; header bảo mật; no-store
+ok 40 - HT3: request ID — nhận ID hợp lệ của client, thay ID không hợp lệ; header bảo mật; no-store
+  ---
+  duration_ms: 19.128869
+  type: 'test'
+  ...
+# Subtest: HT4: lỗi từ DB không lộ thông điệp/SQL/SQLSTATE; thông điệp tiếng Việt
+ok 41 - HT4: lỗi từ DB không lộ thông điệp/SQL/SQLSTATE; thông điệp tiếng Việt
+  ---
+  duration_ms: 301.452408
+  type: 'test'
+  ...
+# Subtest: HT5: giới hạn theo người dùng (DB) → 429 + Retry-After; người dùng khác không bị ảnh hưởng
+ok 42 - HT5: giới hạn theo người dùng (DB) → 429 + Retry-After; người dùng khác không bị ảnh hưởng
+  ---
+  duration_ms: 556.353726
+  type: 'test'
+  ...
+# Subtest: HT6: giới hạn theo IP trong bộ nhớ (best-effort, một isolate) chặn sau ngưỡng và tự mở lại sau cửa sổ
+ok 43 - HT6: giới hạn theo IP trong bộ nhớ (best-effort, một isolate) chặn sau ngưỡng và tự mở lại sau cửa sổ
+  ---
+  duration_ms: 0.619605
+  type: 'test'
+  ...
+# Subtest: HT7: tham số phân trang có trần; UUID/khoá/ngày sai → 400 có field
+ok 44 - HT7: tham số phân trang có trần; UUID/khoá/ngày sai → 400 có field
+  ---
+  duration_ms: 300.448159
+  type: 'test'
+  ...
+# Subtest: ISO1: B không đọc/sửa/xoá được dữ liệu của A qua bất kỳ route nào
+ok 45 - ISO1: B không đọc/sửa/xoá được dữ liệu của A qua bất kỳ route nào
+  ---
+  duration_ms: 996.940262
+  type: 'test'
+  ...
+# Subtest: ISO2: pool 1 kết nối, xen kẽ A/B — sau mỗi giao dịch kết nối không còn vai trò/claims; lỗi giữa chừng cũng sạch
+ok 46 - ISO2: pool 1 kết nối, xen kẽ A/B — sau mỗi giao dịch kết nối không còn vai trò/claims; lỗi giữa chừng cũng sạch
+  ---
+  duration_ms: 1038.146703
+  type: 'test'
+  ...
+# Subtest: ISO3: chạy song song 20 request xen kẽ hai người dùng → mỗi phản hồi /v1/me đúng chủ
+ok 47 - ISO3: chạy song song 20 request xen kẽ hai người dùng → mỗi phản hồi /v1/me đúng chủ
+  ---
+  duration_ms: 681.435266
+  type: 'test'
+  ...
+# Subtest: MT1: run_maintenance chỉ dành cho service_role (authenticated/anon/eos_api bị từ chối)
+ok 48 - MT1: run_maintenance chỉ dành cho service_role (authenticated/anon/eos_api bị từ chối)
+  ---
+  duration_ms: 66.198611
+  type: 'test'
+  ...
+# Subtest: MT2: dọn biên nhận hết hạn, giữ biên nhận còn hạn, không xoá event; gửi lại lô đã dọn vẫn idempotent
+ok 49 - MT2: dọn biên nhận hết hạn, giữ biên nhận còn hạn, không xoá event; gửi lại lô đã dọn vẫn idempotent
+  ---
+  duration_ms: 575.302935
+  type: 'test'
+  ...
+# Subtest: MT3: bộ đếm rate limit cũ hơn 1 ngày bị dọn, cửa sổ hiện tại được giữ
+ok 50 - MT3: bộ đếm rate limit cũ hơn 1 ngày bị dọn, cửa sổ hiện tại được giữ
+  ---
+  duration_ms: 23.862027
+  type: 'test'
+  ...
+# Subtest: SF1 isMain: Windows — đường dẫn argv dạng C:\\... (kể cả khác hoa/thường ổ đĩa) được nhận là chạy trực tiếp
+ok 51 - SF1 isMain: Windows — đường dẫn argv dạng C:\\... (kể cả khác hoa/thường ổ đĩa) được nhận là chạy trực tiếp
+  ---
+  duration_ms: 0.924494
+  type: 'test'
+  ...
+# Subtest: SF2 isMain: POSIX — đúng khi chạy trực tiếp, sai khi được import
+ok 52 - SF2 isMain: POSIX — đúng khi chạy trực tiếp, sai khi được import
+  ---
+  duration_ms: 0.150479
+  type: 'test'
+  ...
+# Subtest: SF3 ROOT trên Windows tính bằng fileURLToPath ra đúng thư mục gói (không còn "\\C:\\...")
+ok 53 - SF3 ROOT trên Windows tính bằng fileURLToPath ra đúng thư mục gói (không còn "\\C:\\...")
+  ---
+  duration_ms: 1.0645
+  type: 'test'
+  ...
+# Subtest: SF4 chạy thật `node backend/scripts/serve-frontend.mjs`: in địa chỉ, phục vụ V3.7 trên 127.0.0.1
+ok 54 - SF4 chạy thật `node backend/scripts/serve-frontend.mjs`: in địa chỉ, phục vụ V3.7 trên 127.0.0.1
+  ---
+  duration_ms: 100.770278
+  type: 'test'
+  ...
+# Subtest: SY1: chưa đồng ý → 403 consent_required (retry=consent), không ghi gì
+ok 55 - SY1: chưa đồng ý → 403 consent_required (retry=consent), không ghi gì
+  ---
+  duration_ms: 409.975905
+  type: 'test'
+  ...
+# Subtest: SY2: lô hợp lệ → biên nhận đúng hợp đồng {batchId, acked, duplicates, rejected, ignoredFields, counts, replayed, serverReceivedAt}
+ok 56 - SY2: lô hợp lệ → biên nhận đúng hợp đồng {batchId, acked, duplicates, rejected, ignoredFields, counts, replayed, serverReceivedAt}
+  ---
+  duration_ms: 429.261601
+  type: 'test'
+  ...
+# Subtest: SY3: cùng batchId khác nội dung → 409 batch_id_conflict (retry=diagnose, không replay mù)
+ok 57 - SY3: cùng batchId khác nội dung → 409 batch_id_conflict (retry=diagnose, không replay mù)
+  ---
+  duration_ms: 381.063729
+  type: 'test'
+  ...
+# Subtest: SY4: mục hỏng → từ chối theo mục (200, rejected[] có lý do), mục tốt vẫn được ack; HEARTBEAT bị từ chối unknown_event_type
+ok 58 - SY4: mục hỏng → từ chối theo mục (200, rejected[] có lý do), mục tốt vẫn được ack; HEARTBEAT bị từ chối unknown_event_type
+  ---
+  duration_ms: 393.066365
+  type: 'test'
+  ...
+# Subtest: SY5: giới hạn kích thước — 51 event → 413; body > 1 MiB + khung → 413 trước khi chạm DB; JSON hỏng → 400; sai content-type → 415
+ok 59 - SY5: giới hạn kích thước — 51 event → 413; body > 1 MiB + khung → 413 trước khi chạm DB; JSON hỏng → 400; sai content-type → 415
+  ---
+  duration_ms: 354.539269
+  type: 'test'
+  ...
+# Subtest: SY6: thiết bị bị thu hồi → 403 device_revoked (retry=never); thiết bị người khác → device_not_registered
+ok 60 - SY6: thiết bị bị thu hồi → 403 device_revoked (retry=never); thiết bị người khác → device_not_registered
+  ---
+  duration_ms: 744.131753
+  type: 'test'
+  ...
+# Subtest: SY7: thực thể — knowledge mới → revisions; thiết bị 2 sửa không baseRevision → revision_required; có baseRevision → rev 2; kéo tăng dần; GET thực thể
+ok 61 - SY7: thực thể — knowledge mới → revisions; thiết bị 2 sửa không baseRevision → revision_required; có baseRevision → rev 2; kéo tăng dần; GET thực thể
+  ---
+  duration_ms: 512.81047
+  type: 'test'
+  ...
+# Subtest: SY8: xoá một bản ghi → 410 khi đọc, bia mộ xuất hiện, gửi lại bản cũ → deleted_on_server (không tái xuất hiện)
+ok 62 - SY8: xoá một bản ghi → 410 khi đọc, bia mộ xuất hiện, gửi lại bản cũ → deleted_on_server (không tái xuất hiện)
+  ---
+  duration_ms: 456.711899
+  type: 'test'
+  ...
+# Subtest: SY9: xoá toàn bộ → mọi thiết bị nhận 409 resync_required cho tới khi acknowledge; event cũ không được nhận lại
+ok 63 - SY9: xoá toàn bộ → mọi thiết bị nhận 409 resync_required cho tới khi acknowledge; event cũ không được nhận lại
+  ---
+  duration_ms: 504.325197
+  type: 'test'
+  ...
+# Subtest: SY10: đẩy phiên/kết quả tổng hợp → lịch sử, thống kê theo ngày (hợp khoảng), tổng quan
+ok 64 - SY10: đẩy phiên/kết quả tổng hợp → lịch sử, thống kê theo ngày (hợp khoảng), tổng quan
+  ---
+  duration_ms: 639.99823
+  type: 'test'
+  ...
+# Subtest: SY11: xuất đám mây phân trang theo manifest; đổi thế hệ giữa chừng → 409 export_restart_required
+ok 65 - SY11: xuất đám mây phân trang theo manifest; đổi thế hệ giữa chừng → 409 export_restart_required
+  ---
+  duration_ms: 602.182587
+  type: 'test'
+  ...
+# Subtest: SY12: xoá chọn lọc nhiều khoá qua /v1/privacy/delete-records; khoá sai định dạng → 400
+ok 66 - SY12: xoá chọn lọc nhiều khoá qua /v1/privacy/delete-records; khoá sai định dạng → 400
+  ---
+  duration_ms: 463.868738
+  type: 'test'
+  ...
+# (node:22781) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\\n" và CRLF; từ chối không phải PEM
+ok 67 - TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\\n" và CRLF; từ chối không phải PEM
+  ---
+  duration_ms: 1578.902054
+  type: 'test'
+  ...
+# Subtest: TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+ok 68 - TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+  ---
+  duration_ms: 58.857333
+  type: 'test'
+  ...
+# [eos-api] db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc đúng một sslmode=verify-full
+# Subtest: TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+ok 69 - TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+  ---
+  duration_ms: 2650.328718
+  type: 'test'
+  ...
+# Subtest: TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+ok 70 - TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+  ---
+  duration_ms: 1.008497
+  type: 'test'
+  ...
+# Subtest: W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+ok 71 - W12-1 (IDA-05-001): bước xoá Auth lỗi lần 1 → 503; thử lại → bước DB chạy lại an toàn (alreadyDeleted), Auth được xoá, 200
+  ---
+  duration_ms: 593.86821
+  type: 'test'
+  ...
+# Subtest: W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+ok 72 - W12-2 (IDA-05-003): /v1/analytics/overview không đếm bản ghi testData hoặc thuộc phiên testData (testDataExcluded = true là đúng)
+  ---
+  duration_ms: 473.210369
+  type: 'test'
+  ...
+# Subtest: W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+ok 73 - W12-3 (IDA-05-004): X-Forwarded-For đổi phần bên trái không né được giới hạn theo IP; hop bên phải (do proxy ghi) bị chặn ở lần 6
+  ---
+  duration_ms: 21.64836
+  type: 'test'
+  ...
+# Subtest: W12-4 (IDA-05-004): clientIp — nguồn cấu hình rõ, hop thứ N từ bên phải, giá trị lạ → unknown; cấu hình sai bị từ chối
+ok 74 - W12-4 (IDA-05-004): clientIp — nguồn cấu hình rõ, hop thứ N từ bên phải, giá trị lạ → unknown; cấu hình sai bị từ chối
+  ---
+  duration_ms: 1.049029
+  type: 'test'
+  ...
+# Subtest: W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+ok 75 - W12-5 (IDA-05-005): tài khoản mới (chưa có hồ sơ) — manifest dataGeneration 0 → trang xuất generation=0 trả 200, rỗng
+  ---
+  duration_ms: 251.101567
+  type: 'test'
+  ...
+# Subtest: W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+ok 76 - W12-6 (IDA-05-002): GET /v1/me trả serverTime (ISO, lệch < 5 s) để extension đo lệch đồng hồ
+  ---
+  duration_ms: 213.811677
+  type: 'test'
+  ...
+# Subtest: OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+ok 77 - OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+  ---
+  duration_ms: 1.538279
+  type: 'test'
+  ...
+# Subtest: OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+ok 78 - OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+  ---
+  duration_ms: 0.76811
+  type: 'test'
+  ...
+# Subtest: OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+ok 79 - OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+  ---
+  duration_ms: 0.899888
+  type: 'test'
+  ...
+# Subtest: OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2); trạng thái lạ bị chặn; khớp bảng của remote.mjs
+ok 80 - OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2); trạng thái lạ bị chặn; khớp bảng của remote.mjs
+  ---
+  duration_ms: 0.212504
+  type: 'test'
+  ...
+# Subtest: OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+ok 81 - OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+  ---
+  duration_ms: 10.509139
+  type: 'test'
+  ...
+# Subtest: OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+ok 82 - OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+  ---
+  duration_ms: 34.029395
+  type: 'test'
+  ...
+# Subtest: W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy chặn 0.2.0 trên DB 10/0.2.0, nhận 11–13; smoke nhận 0.1.0 (dev hiện tại) và 0.2.0
+ok 83 - W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy chặn 0.2.0 trên DB 10/0.2.0, nhận 11–13; smoke nhận 0.1.0 (dev hiện tại) và 0.2.0
+  ---
+  duration_ms: 1.661412
+  type: 'test'
+  ...
+# Subtest: W1: /health = 0.2.0; /v1/sync/status ghi đè capabilities (apiVersion, knowledgePull=client_schema, reviewLogSync) và giữ trường của DB
+ok 84 - W1: /health = 0.2.0; /v1/sync/status ghi đè capabilities (apiVersion, knowledgePull=client_schema, reviewLogSync) và giữ trường của DB
+  ---
+  duration_ms: 484.65617
+  type: 'test'
+  ...
+# Subtest: W2: clientSchema — bỏ trống giữ hình dạng 1.2 (client 0.3.x không thấy loại mới); 1.3.0 thấy mọi loại + senseKey; sai dạng → 400
+ok 85 - W2: clientSchema — bỏ trống giữ hình dạng 1.2 (client 0.3.x không thấy loại mới); 1.3.0 thấy mọi loại + senseKey; sai dạng → 400
+  ---
+  duration_ms: 490.253666
+  type: 'test'
+  ...
+# Subtest: W3: nhật ký ôn — đẩy idempotent, kéo theo con trỏ (12 khoá), thiết bị khác thấy, người khác không; cần đồng ý kiến thức
+ok 86 - W3: nhật ký ôn — đẩy idempotent, kéo theo con trỏ (12 khoá), thiết bị khác thấy, người khác không; cần đồng ý kiến thức
+  ---
+  duration_ms: 994.948731
+  type: 'test'
+  ...
+# Subtest: W4: xoá kiến thức theo bộ lọc — kiểm đầu vào, bia mộ, đẩy lại bị từ chối, nhật ký ôn đi kèm; /v1/knowledge có normalizedKey
+ok 87 - W4: xoá kiến thức theo bộ lọc — kiểm đầu vào, bia mộ, đẩy lại bị từ chối, nhật ký ôn đi kèm; /v1/knowledge có normalizedKey
+  ---
+  duration_ms: 620.277298
+  type: 'test'
+  ...
+# Subtest: W4b: xoá kiến thức theo bộ lọc dùng giới hạn tần suất nhóm privacy (mặc định 5/giờ) → lần thứ 6 = 429
+ok 88 - W4b: xoá kiến thức theo bộ lọc dùng giới hạn tần suất nhóm privacy (mặc định 5/giờ) → lần thứ 6 = 429
+  ---
+  duration_ms: 469.761257
+  type: 'test'
+  ...
+# Subtest: W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500); DB 0.3.1 và 0.3.0: route 0013 bị chặn, phần còn lại chạy; DB 0.2.0: mọi route /v1
+ok 89 - W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500); DB 0.3.1 và 0.3.0: route 0013 bị chặn, phần còn lại chạy; DB 0.2.0: mọi route /v1
+  ---
+  duration_ms: 766.111416
+  type: 'test'
+  ...
+# Subtest: W6: PATCH /v1/devices/{id} — báo phiên bản sau nâng cấp; upgradeRecommended chỉ khi máy chủ công bố bản mới hơn; kiểm đầu vào; thiết bị người khác/đã thu hồi bị chặn
+ok 90 - W6: PATCH /v1/devices/{id} — báo phiên bản sau nâng cấp; upgradeRecommended chỉ khi máy chủ công bố bản mới hơn; kiểm đầu vào; thiết bị người khác/đã thu hồi bị chặn
+  ---
+  duration_ms: 935.625485
+  type: 'test'
+  ...
+# Subtest: P1: auth bắt buộc — thiếu/sai token → 401; chỉ GET (POST → 405)
+ok 91 - P1: auth bắt buộc — thiếu/sai token → 401; chỉ GET (POST → 405)
+  ---
+  duration_ms: 254.369569
+  type: 'test'
+  ...
+# Subtest: P2: kho trống — số 0 thật (không null giả, không dữ liệu mẫu), SRS v2, múi giờ hồ sơ, lịch 6 tuần + 7 ngày
+ok 92 - P2: kho trống — số 0 thật (không null giả, không dữ liệu mẫu), SRS v2, múi giờ hồ sơ, lịch 6 tuần + 7 ngày
+  ---
+  duration_ms: 702.275669
+  type: 'test'
+  ...
+# Subtest: P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo về): nhóm từng mục, đếm, loại trừ, lượt ôn, lịch 7 ngày, theo nhóm
+ok 93 - P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo về): nhóm từng mục, đếm, loại trừ, lượt ôn, lịch 7 ngày, theo nhóm
+  ---
+  duration_ms: 799.392317
+  type: 'test'
+  ...
+# Subtest: P4: cách ly tài khoản — B không thấy gì của A; chỉ số của A không đổi khi B có dữ liệu; con trỏ của A dùng cho B không lộ gì
+ok 94 - P4: cách ly tài khoản — B không thấy gì của A; chỉ số của A không đổi khi B có dữ liệu; con trỏ của A dùng cho B không lộ gì
+  ---
+  duration_ms: 1055.7716
+  type: 'test'
+  ...
+# Subtest: P5: tham số sai → 400 có lý do; DB < 0.3.3 → 503 db_version_unsupported (UI báo, không vỡ)
+ok 95 - P5: tham số sai → 400 có lý do; DB < 0.3.3 → 503 db_version_unsupported (UI báo, không vỡ)
+  ---
+  duration_ms: 635.929622
+  type: 'test'
+  ...
+# \# P6 đo thật (stack cục bộ): progress 146 ms; due all 3 trang 443 ms
+# Subtest: P6: dữ liệu lớn — 600 mục + 1 200 lượt ôn: phân trang keyset 200/trang không trùng/sót, thứ tự ổn định; thời gian phản hồi đo thật
+ok 96 - P6: dữ liệu lớn — 600 mục + 1 200 lượt ôn: phân trang keyset 200/trang không trùng/sót, thứ tự ổn định; thời gian phản hồi đo thật
+  ---
+  duration_ms: 4885.333465
+  type: 'test'
+  ...
+# Subtest: P7: mục xoá biến mất (bia mộ), không đọc dữ liệu bằng service-role — truy vấn chạy dưới vai trò authenticated
+ok 97 - P7: mục xoá biến mất (bia mộ), không đọc dữ liệu bằng service-role — truy vấn chạy dưới vai trò authenticated
+  ---
+  duration_ms: 476.606152
+  type: 'test'
+  ...
+1..97
+# tests 97
+# suites 0
+# pass 97
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71191.052137
+exit=0
