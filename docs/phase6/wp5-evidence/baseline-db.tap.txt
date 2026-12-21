@@ -1,0 +1,91 @@
+# Baseline WP5 — HEAD c598cb059dccf4e02ea0acb6992eea13c525978e (= f66781f + tài liệu), 2026-12-21, local, dữ liệu tổng hợp
+pgTAP: 391 pass, 0 fail, 0 skip / 391 planned trong 10 file.
+ok 1 - I: bản xuất schema 1.0.0 (v0.1.0 legacy) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 2 - I: bản xuất schema 1.1.0 (v0.1.1) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 3 - I: bản xuất schema 1.2.0 (v0.2.0, sinh bằng mã extension) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 4 - I: dữ liệu khảo sát 39997781 giữ cờ testData; HEARTBEAT không có trong taxonomy được lưu
+ok 5 - I: trường loại trừ có chủ đích (tabIds, lastTabId, tabId/navType của instance, nextSequence, eventCount, resultSummary) không được lưu
+ok 6 - I: 1.x tương lai (1.4.0; 1.3.0 đã là known từ 0011) — trường lạ an toàn bị bỏ qua và báo tên; trường lạ nhạy cảm bị từ chối
+ok 7 - I: schema đã biết (1.2.0) có trường lạ → unknown_field (không nới lỏng kiểm tra)
+ok 8 - I: major không tương thích (2.0.0) và phiên bản sai định dạng bị từ chối
+ok 9 - I: bản ghi sai định dạng — từng lỗi có mã lý do riêng
+ok 10 - I: khoá nhạy cảm lồng sâu trong payload và payload quá sâu/quá lớn bị từ chối
+ok 11 - I: thực thể — trường lạ lồng nhau, điểm quy đổi, nguồn kiến thức không phải người dùng bị từ chối
+ok 12 - G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt
+ok 13 - G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm)
+ok 14 - G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp
+ok 15 - C1: gửi lại cùng lô (cùng batchId, cùng nội dung) → phát lại biên nhận đã lưu, không ghi thêm
+ok 16 - C2: cùng batchId nhưng khác nội dung → eos:batch_id_conflict, không xử lý
+ok 17 - C3: event trùng ở lô khác → duplicate (được ack), không tạo dòng mới
+ok 18 - C4: cùng eventId nhưng nội dung khác → event_conflict (không retry), bản đã lưu giữ nguyên, không lộ nội dung
+ok 19 - C5: hai kết nối đẩy CÙNG event đồng thời → đúng một dòng, cả hai đều ack
+ok 20 - C6: cùng batchId gửi đồng thời từ 3 kết nối → một lần xử lý, hai lần phát lại
+ok 21 - C7: ack chỉ có sau COMMIT — giao dịch bị rollback không để lại event hay biên nhận; gửi lại được nhận như mới
+ok 22 - C8: lô có mục hỏng → kết quả từng phần (mục tốt được nhận, mục hỏng bị từ chối có lý do)
+ok 23 - C9: gắn cờ testData chỉ một chiều qua bản gửi lại (false → true), không bao giờ bỏ cờ
+ok 24 - D1: event lệch thứ tự, đến muộn (ts cũ), trước cả ảnh chụp phiên → đều được nhận, thứ tự tái dựng theo sequence
+ok 25 - D2: nhiều thiết bị cùng người dùng — globalSeq trùng nhau giữa thiết bị không gây xung đột; server lưu received_at
+ok 26 - D3: lô vượt giới hạn (51 event hoặc > 1 MiB) → từ chối cả lô, không ghi gì
+ok 27 - M1: nâng cấp DB có dữ liệu 0.2 → 0.3.2 (0011 + 0012 + 0013) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới
+ok 28 - M2: vector dùng chung JS ↔ SQL — chuẩn hoá N1–N4, senseKey, "Chờ bổ sung", SRS (100% khớp)
+ok 29 - M3: client 1.3 × DB 0.2 — trường 1.3 bị bỏ qua (không lưu) và sync_status không có capabilities → client phải giữ lại
+ok 30 - M4: client 1.2 × DB 0.3 — kéo phép chiếu 1.2 rồi gửi lại nguyên vẹn → unchanged; trường 1.3 không mất
+ok 31 - M5: hai kết nối đẩy CÙNG lượt ôn đồng thời → đúng một dòng; một accepted + một duplicate
+ok 32 - M6: giới hạn — 10 000 lượt / mục (review_log_full); 20 000 mục / người dùng (knowledge_limit_reached)
+ok 33 - M7: nhật ký 2 thiết bị, 60 lượt (giả ngẫu nhiên, có timestamp trùng, có status_set) — SQL qua ingest = mô phỏng tham chiếu
+ok 34 - H1: áp mới trên database trống → đủ 9 migration, ghi lịch sử kèm checksum
+ok 35 - H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không thay đổi
+ok 36 - H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ
+ok 37 - H4: migration lỗi giữa chừng → rollback toàn bộ migration đó, không ghi lịch sử, dữ liệu cũ nguyên vẹn; sửa bằng migration tiến
+ok 38 - H5: migration ĐÃ áp dụng bị sửa nội dung → runner từ chối (không bao giờ sửa migration đã áp dụng)
+ok 39 - H6: sao lưu logic → khôi phục vào database MỚI → số dòng, checksum, RLS, policy, quyền hàm khớp; DB khôi phục hoạt động
+ok 40 - H7: rào chắn khôi phục — từ chối khôi phục đè lên database đã tồn tại hoặc tên không phải eos_*
+ok 41 - Q2-1: checksum đã ghim của 0011/0012/0013 = file trong repo; repo có đúng 13 migration, 3 migration sau migration thứ 10
+ok 42 - Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có ở 13
+ok 43 - Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối
+ok 44 - Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn
+ok 45 - R1: một request nhiều câu lệnh là một giao dịch — lỗi ở câu sau rollback cả câu trước
+ok 46 - R2: áp đủ migration bằng request từ xa → lịch sử + checksum + statements khớp file
+ok 47 - R3: kết quả giống thiết kế — db_version 0.3.2, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT
+ok 48 - R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì
+ok 49 - R5: migration lỗi giữa chừng → không còn bảng nào của nó, không có dòng lịch sử
+ok 50 - R6: thẻ dollar-quote của statements không trùng nội dung SQL (kể cả khi SQL chứa $eosmig_)
+ok 51 - W1 (F-06): 12 giao dịch đồng thời × (2 mục mới + 1 sửa) ở mốc 19 995 → đúng 20 000, không vượt, không deadlock
+ok 52 - W1b (F-06): 3 vòng lặp lại, mỗi vòng 8 giao dịch × 3 mục mới ở mốc 19 990 → không vòng nào vượt 20 000
+ok 53 - W2 (F-06): lô kiến thức + lô nhật ký ôn của cùng người dùng xen kẽ đồng thời → không deadlock, số liệu nhất quán
+ok 54 - W3 (F-06): khoá giới hạn là THEO NGƯỜI DÙNG — giao dịch của A đang giữ khoá không chặn B
+ok 55 - W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp) — kẹp 3650, không tràn số
+ok 56 - PROBE-A: nâng cấp DB có dữ liệu 10 → 13 migration (0011 + 0012 + 0013) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0
+ok 57 - PROBE-B1: eos.delete_my_account_data khi người dùng có nhật ký ôn → THÀNH CÔNG, nhật ký bị xoá
+ok 58 - PROBE-B2: DELETE FROM auth.users (Admin/Dashboard) khi có nhật ký ôn → THÀNH CÔNG, cascade sạch
+ok 59 - PROBE-B3: DELETE FROM eos.devices khi thiết bị là nguồn của nhật ký ôn → THÀNH CÔNG; nhật ký giữ nguyên nội dung, chỉ mất liên kết thiết bị
+ok 60 - PROBE-C1: 20 lượt good liên tiếp — ingest 20/20; knowledge_srs_replay KHÔNG tràn số, khớp JS (vector, kẹp 3650)
+ok 61 - PROBE-C2: biên 19 lượt good — intervalDays = 3650 (không còn 18 673 833), dueAt ≤ năm 2100 + 10 năm
+ok 62 - PROBE-D: RLS / cách ly A–B / anon / security_invoker / hàm nội bộ bị revoke / export_page không lộ user_id
+ok 63 - PROBE-E: provenance_immutable — đổi generatorVersion bị chặn; ruleId:null (≡ không gửi) KHÔNG bị chặn nhầm; đổi type ở 1.3 được nhận
+ok 64 - PROBE-F: parity chuẩn hoá khoá JS ↔ SQL trên Unicode (NFC/NFD tiếng Việt, "to the address", "ĐỊA CHỈ", emoji); T6 độ dài emoji
+ok 65 - PROBE-G: lệch đồng hồ (biên 5 phút), chống giả mạo effectiveAt/clockSkew, testData là nội dung, bản nháp/ngữ cảnh
+ok 66 - PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) ĐẠT; vẫn chặn INHERIT/SUPERUSER/BYPASSRLS/CREATEROLE/CREATEDB/quyền DB
+ok 67 - PROBE-I: bia mộ — xoá chọn lọc cascade nhật ký; đẩy muộn 1.2/1.3/nhật ký → deleted_on_server; UUID mới được nhận; xoá toàn bộ → EOS10
+ok 68 - PROBE-J: hai thiết bị 0.3.1 (1.2) và 0.4.0 (1.3) — phép chiếu 1.2, cột 1.3 được giữ; upgradeRecommended KHÔNG bật trước khi có bản phát hành
+ok 69 - MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+ok 70 - MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+ok 71 - MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+ok 72 - MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+ok 73 - MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+ok 74 - MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+ok 75 - MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+ok 76 - MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+ok 77 - MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+ok 78 - PE1: không chỉ định container (PostgreSQL trên máy chủ) → image null, unknown; không gọi docker
+ok 79 - PE2: container có system_identifier khác cụm đang đo → image null, unverified
+ok 80 - PE3: docker không có / lỗi → image null, unverified
+ok 81 - PE4: cùng system_identifier → ghi image thật của container, docker_verified
+ok 82 - PE5: perf.mjs không còn literal tên image
+# tests 82
+# pass 82
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+exit=0
