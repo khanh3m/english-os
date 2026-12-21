@@ -1,0 +1,99 @@
+
+g1-migration-probes.mjs.before
+✔ [PASS] G1M-01: Checksums 0001–0014 & Baseline V3.6 integrity
+{"totalMigrations":14,"v36Ok":true,"mismatches":[]}
+✔ [PASS] G1M-02: PG Catalog Security, RLS, SECURITY DEFINER, search_path & anon isolation (all 14 migrations)
+⚑ [FINDING] G1M-03: 0013 delete_my_knowledge_by_filter & privacy delete RPCs called by authenticated user WITHOUT eos.profiles row
+⚑ [FINDING] G1M-04: 0013 concurrency: delete_my_knowledge_by_filter vs ingest_entity_snapshots (advisory lock & resurrection race)
+{"scenarioA_newInsertDuringFilterDelete":{"ingestCounts":{"accepted":1,"rejected":0,"duplicate":0},"deleteResult":null,"deleteErr":{"code":"55P03","message":"canceling statement due to lock timeout"},"blockedOnAdvisoryLock":true,"liveAfterCommit":["[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]"],"tombstoneCount":0,"kNewSurvivedDelete":true},"scenarioB_updateVsFilterDelete":{"deleteResult":{"to":null,"from":null,"types":["vocabulary"],"deleted":6,"requestId":"[synthetic-id]","entityType":"knowledge"},"ingestCounts":{"accepted":1,"rejected":0,"duplicate":0},"ingestRejected":[],"liveAfterB":[{"knowledge_id":"[synthetic-id]","revision":1,"title":"concurrent-updated"}],"tombsAfterB":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainResurrection":true},"scenarioC_doubleConcurrentFilterDelete":{"call1":{"to":null,"from":null,"types":["grammar"],"deleted":0,"requestId":"[synthetic-id]","entityType":"knowledge"},"call2":{"to":null,"from":null,"types":["grammar"],"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge"}},"scenarioD_updateVsDeleteMyRecords":{"deleteResult":{"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge","tombstoned":1,"eventsDeleted":0},"ingestCounts":{"accepted":1,"rejected":0,"duplicate":0},"liveAfterD":[{"knowledge_id":"[synthetic-id]","revision":1,"title":"word-d-updated"}],"tombsAfterD":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainDeleteMyRecords":true}}
+✔ [PASS] G1M-05: 0013 Tenant isolation, pagination bounds, [from,to) delete, cascade & anti-resurrection
+✔ [PASS] G1M-06: Prior findings re-check (WP12-F-01, WP12-F-02, IDA-08-001, 0011 append-only trigger)
+
+srs.pre
+✔ [PASS] SRS-01: Early review (<24h before due) good/hard no-extension + JS↔SQL parity
+✔ [PASS] SRS-02: Early again consolidation & ease floor/lapses + JS↔SQL parity
+✔ [PASS] SRS-03: Exact 24h boundary (±1 ms) for good/hard/again + iv=1 same-ms multi-device edge
+✔ [PASS] SRS-04: Early good/hard/again × status_set (mastered/archived) & derived mastered drop
+✔ [PASS] SRS-05: Independent 500-sequence multi-device differential fuzzing (JS ↔ SQL)
+✔ [PASS] SRS-06: Legacy 13→14 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension
+⚑ [FINDING] SRS-07: 40 permutations + duplicate injection (JS vs direct eos.srs_replay vs table-backed ingest_review_log)
+{"permutationsTested":40,"permFail":0,"refMatchesSql":true,"jsDedupedOk":true,"tableBackedReversedAndDuplicatesMatch":true,"directSqlSrsReplayDedupedDuplicates":false,"directSqlDupApplied":11,"expectedApplied":8}
+✔ [PASS] SRS-08: 3650-day interval cap (good+hard) & [2000..2100] epoch timestamp bounds
+✔ [PASS] SRS-09: 10,000 reviews/item cap (SQL ingest/replay + Client JS CX-WP11-01)
+✔ [PASS] SRS-10: Anti-resurrection: late review on deleted knowledge rejected & replay returns null
+
+reh.pre
+✔ [PASS] REH-01: Pre-G1 pg_dump backup & restore into fresh DB + full 10→14 rehearsal parity
+{"preG1Migrations":10,"dumpBytes":14811,"rehearsalChecksPassed":9,"rehearsalChecksTotal":9,"failedChecks":[],"snap10Tables":{"consent_records":4,"data_tombstones":1,"devices":2,"exam_results":0,"knowledge_entries":3,"knowledge_entry_tags":4,"learning_events":2,"learning_notes":0,"learning_sessions":1,"profiles":2,"review_items":0}}
+✔ [PASS] REH-02: Step-by-step 10→11→12→13→14 integrity + remote verify + LIVE Backend 0.2.0 at every stop (BL-06)
+[{"step":10,"dbVersion":"0.2.0","snapMatch":true,"parityMismatches":null,"verifyFailedCount":0,"depOk":true,"depForBe02":false,"httpChecks":{"health":200,"me":503,"syncStatus":503,"syncStatusRevLogCap":null,"listKnowledge":503,"listKnowledgeHasNormKey":null,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":11,"dbVersion":"0.3.0","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":12,"dbVersion":"0.3.1","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":13,"dbVersion":"0.3.2","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true},{"step":14,"dbVersion":"0.3.3","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true}]
+✔ [PASS] REH-03: Simulated mid-upgrade failure → atomic rollback → safe forward resume 12→14 (no destructive reset)
+✔ [PASS] COMPAT-01: REAL Backend 0.1.0 (f145047) × REAL PostgreSQL DB 0.3.3 (14 migrations)
+✔ [PASS] COMPAT-02: LIVE BL-05: REAL Extension 0.3.1 (f145047) × REAL Backend 0.2.0 × DB 0.3.3 (preserves 1.3 fields & types)
+⚑ [FINDING] COMPAT-03: Operational guardrails for 0014 (SRS v2): remote-deploy FULL_DB_VERSION, VERIFY_SQL, /v1/sync/status capabilities
+
+g1-migration-probes.mjs.after
+✖ [FAIL] G1M-01: Checksums 0001–0014 & Baseline V3.6 integrity
+{"totalMigrations":15,"v36Ok":true,"mismatches":[]}
+✔ [PASS] G1M-02: PG Catalog Security, RLS, SECURITY DEFINER, search_path & anon isolation (all 14 migrations)
+✔ [PASS] G1M-03: 0013 delete_my_knowledge_by_filter & privacy delete RPCs called by authenticated user WITHOUT eos.profiles row
+⚑ [FINDING] G1M-04: 0013 concurrency: delete_my_knowledge_by_filter vs ingest_entity_snapshots (advisory lock & resurrection race)
+{"scenarioA_newInsertDuringFilterDelete":{"ingestCounts":{"accepted":1,"rejected":0,"duplicate":0},"deleteResult":null,"deleteErr":{"code":"55P03","message":"canceling statement due to lock timeout"},"blockedOnAdvisoryLock":true,"liveAfterCommit":["[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]"],"tombstoneCount":0,"kNewSurvivedDelete":true},"scenarioB_updateVsFilterDelete":{"deleteResult":{"to":null,"from":null,"types":["vocabulary"],"deleted":6,"requestId":"[synthetic-id]","entityType":"knowledge"},"ingestCounts":{"accepted":0,"rejected":1,"duplicate":0},"ingestRejected":[{"index":0,"reason":"deleted_on_server","eventId":"[synthetic-id]","retryable":false}],"liveAfterB":[],"tombsAfterB":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainResurrection":false},"scenarioC_doubleConcurrentFilterDelete":{"call1":{"to":null,"from":null,"types":["grammar"],"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge"},"call2":{"to":null,"from":null,"types":["grammar"],"deleted":0,"requestId":"[synthetic-id]","entityType":"knowledge"}},"scenarioD_updateVsDeleteMyRecords":{"deleteResult":{"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge","tombstoned":1,"eventsDeleted":0},"ingestCounts":{"accepted":0,"rejected":1,"duplicate":0},"liveAfterD":[],"tombsAfterD":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainDeleteMyRecords":false}}
+✔ [PASS] G1M-05: 0013 Tenant isolation, pagination bounds, [from,to) delete, cascade & anti-resurrection
+✔ [PASS] G1M-06: Prior findings re-check (WP12-F-01, WP12-F-02, IDA-08-001, 0011 append-only trigger)
+
+srs.post
+✔ [PASS] SRS-01: Early review (<24h before due) good/hard no-extension + JS↔SQL parity
+✔ [PASS] SRS-02: Early again consolidation & ease floor/lapses + JS↔SQL parity
+✔ [PASS] SRS-03: Exact 24h boundary (±1 ms) for good/hard/again + iv=1 same-ms multi-device edge
+✔ [PASS] SRS-04: Early good/hard/again × status_set (mastered/archived) & derived mastered drop
+✔ [PASS] SRS-05: Independent 500-sequence multi-device differential fuzzing (JS ↔ SQL)
+✖ [FAIL] SRS-06: Legacy 13→14 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension
+✔ [PASS] SRS-07: 40 permutations + duplicate injection (JS vs direct eos.srs_replay vs table-backed ingest_review_log)
+{"permutationsTested":40,"permFail":0,"refMatchesSql":true,"jsDedupedOk":true,"tableBackedReversedAndDuplicatesMatch":true,"directSqlSrsReplayDedupedDuplicates":true,"directSqlDupApplied":8,"expectedApplied":8}
+✔ [PASS] SRS-08: 3650-day interval cap (good+hard) & [2000..2100] epoch timestamp bounds
+✔ [PASS] SRS-09: 10,000 reviews/item cap (SQL ingest/replay + Client JS CX-WP11-01)
+✔ [PASS] SRS-10: Anti-resurrection: late review on deleted knowledge rejected & replay returns null
+
+reh429
+✔ [PASS] REH-01: Pre-G1 pg_dump backup & restore into fresh DB + full 10→15 rehearsal parity
+{"preG1Migrations":10,"dumpBytes":14819,"rehearsalChecksPassed":9,"rehearsalChecksTotal":9,"failedChecks":[],"snap10Tables":{"consent_records":4,"data_tombstones":1,"devices":2,"exam_results":0,"knowledge_entries":3,"knowledge_entry_tags":4,"learning_events":2,"learning_notes":0,"learning_sessions":1,"profiles":2,"review_items":0}}
+✖ [FAIL] REH-02: Step-by-step 10→11→12→13→15 integrity + remote verify + LIVE Backend 0.2.0 at every stop (BL-06)
+[{"step":10,"dbVersion":"0.2.0","snapMatch":true,"parityMismatches":null,"verifyFailedCount":0,"depOk":true,"depForBe02":false,"httpChecks":{"health":200,"me":503,"syncStatus":503,"syncStatusRevLogCap":null,"listKnowledge":503,"listKnowledgeHasNormKey":null,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":11,"dbVersion":"0.3.0","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":12,"dbVersion":"0.3.1","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":13,"dbVersion":"0.3.2","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true},{"step":14,"dbVersion":"0.3.3","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true},{"step":15,"dbVersion":"0.3.4","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":429,"deleteKnowledgeCode":"rate_limited"},"ok":false}]
+✔ [PASS] REH-03: Simulated mid-upgrade failure → atomic rollback → safe forward resume 12→15 (no destructive reset)
+✔ [PASS] COMPAT-01: REAL Backend 0.1.0 (f145047) × REAL PostgreSQL DB 0.3.4 (15 migrations)
+✔ [PASS] COMPAT-02: LIVE BL-05: REAL Extension 0.3.1 (f145047) × REAL Backend 0.2.0 × DB 0.3.4 (preserves 1.3 fields & types)
+✔ [PASS] COMPAT-03: Operational guardrails for 0014 (SRS v2): remote-deploy FULL_DB_VERSION, VERIFY_SQL, /v1/sync/status capabilities
+
+g1-migration-probes.mjs.final
+✔ [PASS] G1M-01: Checksums 0001–0014 & Baseline V3.6 integrity
+{"totalMigrations":15,"v36Ok":true,"mismatches":[]}
+✔ [PASS] G1M-02: PG Catalog Security, RLS, SECURITY DEFINER, search_path & anon isolation (all 14 migrations)
+✔ [PASS] G1M-03: 0013 delete_my_knowledge_by_filter & privacy delete RPCs called by authenticated user WITHOUT eos.profiles row
+✔ [PASS] G1M-04: 0013 concurrency: delete_my_knowledge_by_filter vs ingest_entity_snapshots (advisory lock & resurrection race)
+{"scenarioA_newInsertDuringFilterDelete":{"ingestCounts":{"accepted":1,"rejected":0,"duplicate":0},"deleteResult":null,"deleteErr":{"code":"55P03","message":"canceling statement due to lock timeout"},"blockedOnAdvisoryLock":true,"liveAfterCommit":["[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]","[synthetic-id]"],"tombstoneCount":0,"kNewSurvivedDelete":true},"scenarioB_updateVsFilterDelete":{"deleteResult":{"to":null,"from":null,"types":["vocabulary"],"deleted":6,"requestId":"[synthetic-id]","entityType":"knowledge"},"ingestCounts":{"accepted":0,"rejected":1,"duplicate":0},"ingestRejected":[{"index":0,"reason":"deleted_on_server","eventId":"[synthetic-id]","retryable":false}],"liveAfterB":[],"tombsAfterB":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainResurrection":false},"scenarioC_doubleConcurrentFilterDelete":{"call1":{"to":null,"from":null,"types":["grammar"],"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge"},"call2":{"to":null,"from":null,"types":["grammar"],"deleted":0,"requestId":"[synthetic-id]","entityType":"knowledge"}},"scenarioD_updateVsDeleteMyRecords":{"deleteResult":{"deleted":1,"requestId":"[synthetic-id]","entityType":"knowledge","tombstoned":1,"eventsDeleted":0},"ingestCounts":{"accepted":0,"rejected":1,"duplicate":0},"liveAfterD":[],"tombsAfterD":[{"entity_key":"[synthetic-id]","reason":"user_request"}],"splitBrainDeleteMyRecords":false}}
+✔ [PASS] G1M-05: 0013 Tenant isolation, pagination bounds, [from,to) delete, cascade & anti-resurrection
+✔ [PASS] G1M-06: Prior findings re-check (WP12-F-01, WP12-F-02, IDA-08-001, 0011 append-only trigger)
+
+g1-rehearsal-compat-probes.mjs.final
+✔ [PASS] REH-01: Pre-G1 pg_dump backup & restore into fresh DB + full 10→15 rehearsal parity
+{"preG1Migrations":10,"dumpBytes":14812,"rehearsalChecksPassed":9,"rehearsalChecksTotal":9,"failedChecks":[],"snap10Tables":{"consent_records":4,"data_tombstones":1,"devices":2,"exam_results":0,"knowledge_entries":3,"knowledge_entry_tags":4,"learning_events":2,"learning_notes":0,"learning_sessions":1,"profiles":2,"review_items":0}}
+✔ [PASS] REH-02: Step-by-step 10→11→12→13→14→15 integrity + remote verify + LIVE Backend 0.2.0 at every stop (BL-06)
+[{"step":10,"dbVersion":"0.2.0","snapMatch":true,"parityMismatches":null,"verifyFailedCount":0,"depOk":true,"depForBe02":false,"httpChecks":{"health":200,"me":503,"syncStatus":503,"syncStatusRevLogCap":null,"listKnowledge":503,"listKnowledgeHasNormKey":null,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":11,"dbVersion":"0.3.0","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":12,"dbVersion":"0.3.1","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":false,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":503,"pullReviewLogCode":"db_version_unsupported","deleteKnowledgeByFilter":503,"deleteKnowledgeCode":"db_version_unsupported"},"ok":true},{"step":13,"dbVersion":"0.3.2","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true},{"step":14,"dbVersion":"0.3.3","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true},{"step":15,"dbVersion":"0.3.4","snapMatch":true,"parityMismatches":0,"verifyFailedCount":0,"depOk":true,"depForBe02":true,"httpChecks":{"health":200,"me":200,"syncStatus":200,"syncStatusRevLogCap":true,"listKnowledge":200,"listKnowledgeHasNormKey":false,"pullReviewLog":200,"pullReviewLogCode":null,"deleteKnowledgeByFilter":200,"deleteKnowledgeCode":null},"ok":true}]
+✔ [PASS] REH-03: Simulated mid-upgrade failure → atomic rollback → safe forward resume 12→15 (no destructive reset)
+✔ [PASS] COMPAT-01: REAL Backend 0.1.0 (f145047) × REAL PostgreSQL DB 0.3.4 (15 migrations)
+✔ [PASS] COMPAT-02: LIVE BL-05: REAL Extension 0.3.1 (f145047) × REAL Backend 0.2.0 × DB 0.3.4 (preserves 1.3 fields & types)
+✔ [PASS] COMPAT-03: Operational guardrails for 0014 (SRS v2): remote-deploy FULL_DB_VERSION, VERIFY_SQL, /v1/sync/status capabilities
+
+g1-srs-v2-adversarial.mjs.final
+✔ [PASS] SRS-01: Early review (<24h before due) good/hard no-extension + JS↔SQL parity
+✔ [PASS] SRS-02: Early again consolidation & ease floor/lapses + JS↔SQL parity
+✔ [PASS] SRS-03: Exact 24h boundary (±1 ms) for good/hard/again + iv=1 same-ms multi-device edge
+✔ [PASS] SRS-04: Early good/hard/again × status_set (mastered/archived) & derived mastered drop
+✔ [PASS] SRS-05: Independent 500-sequence multi-device differential fuzzing (JS ↔ SQL)
+✔ [PASS] SRS-06: Legacy 13→15 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension
+✔ [PASS] SRS-07: 40 permutations + duplicate injection (JS vs direct eos.srs_replay vs table-backed ingest_review_log)
+{"permutationsTested":40,"permFail":0,"refMatchesSql":true,"jsDedupedOk":true,"tableBackedReversedAndDuplicatesMatch":true,"directSqlSrsReplayDedupedDuplicates":true,"directSqlDupApplied":8,"expectedApplied":8}
+✔ [PASS] SRS-08: 3650-day interval cap (good+hard) & [2000..2100] epoch timestamp bounds
+✔ [PASS] SRS-09: 10,000 reviews/item cap (SQL ingest/replay + Client JS CX-WP11-01)
+✔ [PASS] SRS-10: Anti-resurrection: late review on deleted knowledge rejected & replay returns null

@@ -1,0 +1,81 @@
+--- a/scripts/g1-audit/g1-migration-probes.mjs
++++ b/scripts/g1-audit/g1-migration-probes.mjs
+@@ -136,0 +137 @@
++    '20261222000100_g1_stabilization.sql': '40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2',
+@@ -149 +150 @@
+-    v36Ok && migs.length === 14 && mismatches.length === 0 ? 'PASS' : 'FAIL',
++    v36Ok && migs.length === 15 && mismatches.length === 0 ? 'PASS' : 'FAIL',
+@@ -490 +491,2 @@
+-        raceFindings.scenarioA_newInsertDuringFilterDelete.kNewSurvivedDelete ||
++        !raceFindings.scenarioA_newInsertDuringFilterDelete.blockedOnAdvisoryLock ||
++        !r1b.rejected?.some(r => r.reason === 'deleted_on_server') ||
+--- a/scripts/g1-audit/g1-rehearsal-compat-probes.mjs
++++ b/scripts/g1-audit/g1-rehearsal-compat-probes.mjs
+@@ -6,2 +6,2 @@
+- *   Part B: Real Multi-Version Compatibility Matrix (Backend 0.1 vs DB 0.3.3, Backend 0.2 vs DB 10/11/12/13/14 [BL-06],
+- *           Real Extension 0.3.1 [f145047] vs Backend 0.2 + DB 0.3.3 [BL-05], Extension 0.4.0 vs Backend 0.2 + DB 0.3.3)
++ *   Part B: Real Multi-Version Compatibility Matrix (Backend 0.1 vs DB 0.3.4, Backend 0.2 vs DB 10/11/12/13/14 [BL-06],
++ *           Real Extension 0.3.1 [f145047] vs Backend 0.2 + DB 0.3.4 [BL-05], Extension 0.4.0 vs Backend 0.2 + DB 0.3.4)
+@@ -342 +342 @@
+-console.log('=== G1 UPGRADE REHEARSAL (10→14), RESTORE, FAULT INJECTION & VERSION COMPATIBILITY ===');
++console.log('=== G1 UPGRADE REHEARSAL (10→15), RESTORE, FAULT INJECTION & VERSION COMPATIBILITY ===');
+@@ -372 +372 @@
+-    'Pre-G1 pg_dump backup & restore into fresh DB + full 10→14 rehearsal parity',
++    'Pre-G1 pg_dump backup & restore into fresh DB + full 10→15 rehearsal parity',
+@@ -391,0 +392 @@
++    { step: 15, version: '20261222000100', dbVer: '0.3.4', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
+@@ -415 +416 @@
+-    const depState = { n: hop.step, v: vRow.db_version };
++    const depState = { n: hop.step, algo: vRow.srs_algorithm_version, v: vRow.db_version };
+@@ -435 +436 @@
+-        token: seed.uidA,
++        token: hop.step === 15 ? seed.uidB : seed.uidA,
+@@ -483 +484 @@
+-    'Step-by-step 10→11→12→13→14 integrity + remote verify + LIVE Backend 0.2.0 at every stop (BL-06)',
++    'Step-by-step 10→11→12→13→14→15 integrity + remote verify + LIVE Backend 0.2.0 at every stop (BL-06)',
+@@ -546,2 +547,2 @@
+-      resumedCount === 2 &&
+-      verAfterResume === '0.3.3' &&
++      resumedCount === 3 &&
++      verAfterResume === '0.3.4' &&
+@@ -552 +553 @@
+-    record('REH-03', 'Simulated mid-upgrade failure → atomic rollback → safe forward resume 12→14 (no destructive reset)', ok ? 'PASS' : 'FAIL', {
++    record('REH-03', 'Simulated mid-upgrade failure → atomic rollback → safe forward resume 12→15 (no destructive reset)', ok ? 'PASS' : 'FAIL', {
+@@ -584 +585 @@
+-  // COMPAT-01: REAL Backend 0.1.0 (f145047) against REAL DB 0.3.3 (14 migrations)
++  // COMPAT-01: REAL Backend 0.1.0 (f145047) against REAL DB 0.3.4 (15 migrations)
+@@ -609 +610 @@
+-              record: { ...get1.json.record, note: 'updated via real backend 0.1.0 on DB 0.3.3', updatedAt: 1797814800000 },
++              record: { ...get1.json.record, note: 'updated via real backend 0.1.0 on DB 0.3.4', updatedAt: 1797814800000 },
+@@ -629 +630 @@
+-      record('COMPAT-01', 'REAL Backend 0.1.0 (f145047) × REAL PostgreSQL DB 0.3.3 (14 migrations)', ok ? 'PASS' : 'FAIL', {
++      record('COMPAT-01', 'REAL Backend 0.1.0 (f145047) × REAL PostgreSQL DB 0.3.4 (15 migrations)', ok ? 'PASS' : 'FAIL', {
+@@ -640 +641 @@
+-  // COMPAT-02: LIVE BL-05 — REAL Extension 0.3.1 (f145047) AND Extension 0.4.0 (944fec8) × REAL Backend 0.2.0 × REAL DB 0.3.3
++  // COMPAT-02: LIVE BL-05 — REAL Extension 0.3.1 (f145047) AND Extension 0.4.0 (944fec8) × REAL Backend 0.2.0 × REAL DB 0.3.4
+@@ -823 +824 @@
+-          // Sync #1: REAL Extension 0.3.1 pulls from REAL Backend 0.2.0 + DB 0.3.3
++          // Sync #1: REAL Extension 0.3.1 pulls from REAL Backend 0.2.0 + DB 0.3.4
+@@ -841 +842 @@
+-          // Sync #2: REAL Extension 0.3.1 pushes its 1.2 edit back to REAL Backend 0.2.0 + DB 0.3.3
++          // Sync #2: REAL Extension 0.3.1 pushes its 1.2 edit back to REAL Backend 0.2.0 + DB 0.3.4
+@@ -856 +857 @@
+-      // 3. Verify directly in PostgreSQL DB 0.3.3 AND via Extension 0.4.0 GET /v1/entities/knowledge/{kidRich}?clientSchema=1.3.0
++      // 3. Verify directly in PostgreSQL DB 0.3.4 AND via Extension 0.4.0 GET /v1/entities/knowledge/{kidRich}?clientSchema=1.3.0
+@@ -885 +886 @@
+-      record('COMPAT-02', 'LIVE BL-05: REAL Extension 0.3.1 (f145047) × REAL Backend 0.2.0 × DB 0.3.3 (preserves 1.3 fields & types)', bl05Ok ? 'PASS' : 'FAIL', {
++      record('COMPAT-02', 'LIVE BL-05: REAL Extension 0.3.1 (f145047) × REAL Backend 0.2.0 × DB 0.3.4 (preserves 1.3 fields & types)', bl05Ok ? 'PASS' : 'FAIL', {
+@@ -907 +908 @@
+-        deployFullVer === '0.3.3' && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
++        deployFullVer === '0.3.4' && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
+@@ -910 +911 @@
+-          expectedForSrsV2: '0.3.3',
++          expectedForSrsV2: '0.3.4',
+--- a/scripts/g1-audit/g1-srs-v2-adversarial.mjs
++++ b/scripts/g1-audit/g1-srs-v2-adversarial.mjs
+@@ -499 +499 @@
+-        applied === 1 &&
++        applied === 2 &&
+@@ -509 +509 @@
+-      record('SRS-06', 'Legacy 13→14 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension', ok ? 'PASS' : 'FAIL', {
++      record('SRS-06', 'Legacy 13→15 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension', ok ? 'PASS' : 'FAIL', {
