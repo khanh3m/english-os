@@ -258,6 +258,22 @@
       const code = bad[0].keyword;
       throw new ImportError(code, code === 'orphan_review_log' ? 'Có lượt ôn không thuộc mục kiến thức nào' : 'Lượt ôn dữ liệu thử gắn vào mục học thật', bad);
     }
+    // CX-WP11-01: giới hạn lượt ôn MỖI MỤC (KnowledgeLimits.reviewEntriesPerItemMax = 10.000) áp cho kết quả SAU khi hợp nhất
+    // (đã có trên máy + lượt ôn MỚI của file; reviewId đã có trên máy bị bỏ qua ở trên, reviewId lặp trong file bị validateBundle
+    // từ chối — duplicate_id). Vượt → từ chối CẢ file, chưa ghi gì.
+    // Dữ liệu cũ đã vượt ngưỡng (từ bản trước khi có kiểm tra) KHÔNG bị xoá: file không thêm lượt mới cho mục đó thì vẫn nhập được.
+    const maxPerItem = C.KnowledgeLimits.reviewEntriesPerItemMax;
+    const addPerItem = new Map();
+    for (const o of logOps) addPerItem.set(o.value.knowledgeId, (addPerItem.get(o.value.knowledgeId) || 0) + 1);
+    const over = [];
+    for (const [kid, add] of addPerItem) {
+      const have = await db.count('reviewLog', 'byKnowledge', kid);
+      if (have + add > maxPerItem) {
+        over.push({ path: '/data/reviewLog', keyword: 'review_log_limit', message: `mục ${kid}: đã có ${have} + nhập ${add} lượt ôn > giới hạn ${maxPerItem}` });
+        if (over.length >= 20) break;
+      }
+    }
+    if (over.length) throw new ImportError('review_log_limit', `Vượt giới hạn ${maxPerItem} lượt ôn cho mỗi mục kiến thức — không nhập gì`, over);
     ops.push(...logOps);
     counts.reviewLog = logOps.length;
 

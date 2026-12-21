@@ -1645,6 +1645,9 @@
         schema_invalid: 'Dữ liệu không đúng lược đồ',
         duplicate_id: 'File có mã trùng lặp',
         orphan_event: 'File có sự kiện không thuộc phiên nào',
+        orphan_review_log: 'File có lượt ôn không thuộc mục kiến thức nào',
+        review_test_data_mismatch: 'File có lượt ôn dữ liệu thử gắn vào mục học thật',
+        review_log_limit: 'Một mục kiến thức sẽ vượt 10.000 lượt ôn sau khi nhập', // CX-WP11-01
       };
       try {
         if (f.size > MAX) {
