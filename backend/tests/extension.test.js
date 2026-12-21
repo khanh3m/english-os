@@ -606,6 +606,89 @@ test('EXT13 (Phase 6C WP5) luồng ôn của side panel (ReviewService + reviewI
   assert.equal(ov.counts.eligible, 1, 'hàng đợi chỉ còn mục hợp lệ');
 });
 
+test('EXT14 (Phase 6C WP6) tổng kết phiên × hai thiết bị: B xoá mục của phiên S → A tự xoá theo → tổng kết S trên A bớt mục, không hồi sinh, không báo lại; B nhận kiến thức có sessionId lạ → KHÔNG sinh tổng kết; lọc ôn theo phiên chỉ còn mục hợp lệ', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await A.storage.updateSettings({ consentGiven: true });
+  const PT = A.LAC.Constants.PageType;
+  const ET = A.LAC.Constants.EventType;
+  const SA = new A.LAC.SummaryService({ db: A.db, storage: A.storage, offsetMinutes: 420 });
+  await SA.list(); // mốc "since" của thông báo: chỉ phiên kết thúc SAU mốc này mới được báo
+  await sleep(5);
+  // Phiên luyện đề S trên A (event thô như PageMonitor), lưu 2 mục trong phiên rồi rời trang.
+  const p = page(A.LAC, A.now, { pageType: PT.EXAM_PRACTICE, detection: EXAM_DET });
+  const start = Date.now();
+  const sid = (await A.tracker.ingest([p.enter()], { tabId: 1 })).instances[p.instanceId].sessionId;
+  const t = uuid().slice(0, 6);
+  const k1 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'allocate' + t, meaningVi: 'phân bổ' }, source: { sessionId: sid } })).knowledgeId;
+  const k2 = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'commute' + t, meaningVi: 'đi làm' }, source: { sessionId: sid } })).knowledgeId;
+  await sleep(20);
+  const end = Date.now();
+  await A.tracker.ingest([p.mk(ET.PAGE_LEFT, { reason: 'pagehide', time: { visibleMs: end - start, estimatedFocusedMs: end - start, visibleIntervals: [[start, end]], focusIntervals: [[start, end]] } })], { tabId: 1 });
+  let sum = await SA.get(sid);
+  assert.equal(sum.saved.total, 2);
+  assert.equal(sum.phase, 'ended');
+  const l0 = await SA.list();
+  assert.equal(l0.pending && l0.pending.sessionId, sid, 'A: một thông báo cho phiên S');
+  assert.equal((await SA.ack(sid)).ok, true);
+  assert.equal((await A.cloud.run('a1')).state, 'ok');
+
+  // B: cùng tài khoản, kéo kiến thức về. B KHÔNG có phiên S → không có tổng kết S, không thông báo.
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  await B.storage.updateSettings({ consentGiven: true });
+  const SB = new B.LAC.SummaryService({ db: B.db, storage: B.storage, offsetMinutes: 420 });
+  await SB.list();
+  assert.equal((await B.cloud.run('b1')).state, 'ok');
+  const kB = await B.db.get('knowledge', k1);
+  assert.ok(kB, 'B nhận mục của A');
+  assert.equal(kB.source && kB.source.sessionId, sid, 'B giữ sessionId gốc nhưng không có phiên S');
+  assert.equal(await SB.get(sid), null, 'B không có phiên S → không tổng kết (không dựng phiên từ kiến thức)');
+  const lb = await SB.list();
+  assert.equal(lb.items.some((x) => x.sessionId === sid), false);
+  assert.equal(lb.pending, null, 'B không bị báo');
+
+  // B tự lưu một mục gắn phiên riêng của B (sB) → A kéo về: A không có sB → không tổng kết sB, tổng kết S không đổi.
+  const pB = page(B.LAC, B.now, { pageType: PT.EXAM_PRACTICE, detection: EXAM_DET });
+  const sB = (await B.tracker.ingest([pB.enter()], { tabId: 7 })).instances[pB.instanceId].sessionId;
+  assert.notEqual(sB, sid);
+  const k3 = (await B.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'invoice' + t, meaningVi: 'hoá đơn' }, source: { sessionId: sB } })).knowledgeId;
+  // B xoá k1 (mục thuộc phiên S) khi đồng bộ kiến thức BẬT → bia mộ.
+  await B.tracker.deleteKnowledge(k1);
+  assert.equal((await B.cloud.run('b2')).state, 'ok');
+  assert.equal((await A.cloud.run('a2')).state, 'ok');
+  assert.equal(await A.db.get('knowledge', k1), undefined, 'A tự xoá theo bia mộ (C-12)');
+  const k3A = await A.db.get('knowledge', k3);
+  assert.ok(k3A, 'A nhận mục mới của B');
+  assert.equal(k3A.source && k3A.source.sessionId, sB, 'sessionId lạ thật sự đi qua đồng bộ (test không rỗng)');
+  sum = await SA.get(sid);
+  assert.equal(sum.saved.total, 1, 'tổng kết S trên A tính lại từ nguồn gốc: còn 1 mục');
+  assert.deepEqual(sum.saved.items.map((x) => x.knowledgeId), [k2]);
+  assert.equal(sum.reviewable.total, 1);
+  assert.equal(await SA.get(sB), null, 'sessionId lạ từ thiết bị khác → không tổng kết');
+  const la = await SA.list();
+  assert.equal(la.items.some((x) => x.sessionId === sB), false);
+  assert.equal(la.pending, null, 'đồng bộ không làm thông báo lặp lại');
+
+  // Lọc ôn theo phiên S trên A: chỉ k2 (k3 của phiên khác, k1 đã xoá).
+  const plan = await A.reviews.start({ mode: 'mix', early: true, filter: { sessionId: sid } });
+  assert.deepEqual([...new Set(plan.session.items.map((x) => x.knowledgeId))], [k2]);
+  assert.equal(plan.session.filter.sessionId, sid);
+
+  // Không hồi sinh sau thêm một vòng đồng bộ trên cả hai máy.
+  for (const x of [A, B]) assert.equal((await x.cloud.run('again')).state, 'ok');
+  assert.equal(await A.db.get('knowledge', k1), undefined);
+  assert.equal(await B.db.get('knowledge', k1), undefined);
+  assert.equal((await SA.get(sid)).saved.total, 1);
+  assert.deepEqual(await A.cloud.conflicts(), []);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+});
+
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {
   const x = extension();
   await signIn(x, `ext-${uuid()}@example.test`);
