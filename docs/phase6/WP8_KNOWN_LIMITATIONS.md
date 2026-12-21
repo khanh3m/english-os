@@ -18,7 +18,8 @@
    khác số đếm (test P3 so tập hợp và số đếm với `ReviewEngine` thật).
 3. **Hiệu năng**: mỗi lần gọi phát lại nhật ký của toàn bộ kho (không có bảng trạng thái lưu sẵn). Đo cục bộ: 5 000 mục ≈ 1,2 s
    (`progress`), ≈ 0,9–1,4 s mỗi trang `/due`; ước ~5 s ở 20 000 mục (dưới `statement_timeout` 15 s). Giao diện đệm kết quả 60 s/phiên.
-   Tối ưu thật (bảng trạng thái SRS hoặc hàm tổng hợp) **cần migration mới** → chưa làm; cần PO quyết sau G1 (WP8-F04).
+   Tối ưu thật (bảng trạng thái SRS hoặc hàm tổng hợp) **cần migration mới** → **PO 2026-12-21 chấp nhận** hiệu năng hiện tại cho phạm vi
+   cá nhân, không thêm migration; chuyển backlog **Phase 10**, bắt buộc đo hiệu năng với dữ liệu lớn trước phát hành (WP8-F04).
 4. Đồng hồ thiết bị chạy nhanh (lượt ôn > now + 5 phút) → `clockAnomaly`, hạn tính lại từ thời điểm hiện tại (chỉ hiển thị), như extension.
 5. Kho rất lớn: Kho tri thức tải tự động tối đa **2 000 mục/lượt**, có nút "Tải thêm"; tìm kiếm/lọc chạy trên phần đã tải (giao diện ghi rõ).
 
@@ -30,8 +31,10 @@
    **Concept** (không có mô hình AI). Daily Discovery Automation thuộc Phase 08 — không triển khai.
 4. "Hành trình hôm nay" là checklist thủ công V3.6 lưu trong `localStorage` của trình duyệt, không phải dữ liệu học.
 5. V3.6 gán đè `window.performance` bằng một hàm (kế thừa, không sửa V3.6). Thư viện bên ngoài cần `performance.now()` (vd. axe) phải chạy
-   với bản gốc — test lưu bản gốc trước khi trang tải (WP8-F01).
-6. Bản demo độc lập dùng ngày tương đối so với lúc mở; số liệu cố định, không phản ánh ai.
+   với bản gốc — test lưu bản gốc trước khi trang tải (WP8-F01). PO yêu cầu QA kiểm tra thực tế, không chỉ dựa vào workaround trong test.
+6. Prototype WP-UX V2 (`frontend/prototype6/`) giữ nguyên theo PO để bảo toàn lịch sử thiết kế; SRS và guard phím tắt trong prototype
+   **không** phải nguồn sự thật (IDA-07-003 chỉ FIXED_LOCAL trên V3.8).
+7. Bản demo độc lập dùng ngày tương đối so với lúc mở; số liệu cố định, không phản ánh ai.
 
 ## 4. Chưa làm (ngoài phạm vi WP8 theo brief)
 - WP7 (nghiệm thu đa thiết bị trên dev) — **tạm hoãn** theo PO. WP8c, WP9 (ghi từ web), WP10 — chưa bắt đầu.

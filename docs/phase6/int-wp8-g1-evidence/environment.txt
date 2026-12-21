@@ -1,0 +1,10 @@
+# Môi trường chạy regression (2026-12-21, container của phiên Claude, chỉ local)
+node v22.23.5; docker 29.9.3
+eos-gotrue supabase/gotrue:v2.199.0
+eosdb-wp4 supabase/postgres:17.12.0.006
+eosdb supabase/postgres:17.12.0.006
+
+# Lần chạy backend 1: 93/97 — 4 ca auth (ACC2, ACC4, AU3, W12-1) fail vì container eos-gotrue (dựng từ worktree khác) giữ khoá ký ES256 khác khoá trong backend/.local/jwk.json của worktree mới. Nhật ký GoTrue:
+(sau khi dựng lại: số dòng bad_jwt trong log container mới) 0
+Trước khi dựng lại: DELETE /admin/users/... status 403 'token signature is invalid: crypto/ecdsa: verification error' (error_code bad_jwt).
+Khắc phục: node scripts/stack.mjs up --recreate (cờ có sẵn) → dựng lại eos-gotrue với khoá của worktree. Lần chạy 2: 97/97. Không đổi mã, không đổi test.

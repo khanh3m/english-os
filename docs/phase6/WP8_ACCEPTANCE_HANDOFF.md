@@ -73,12 +73,16 @@ cd backend && npm ci && node scripts/stack.mjs up && npm test && npm run edge:sm
 - Dựng lại trang: `node frontend/build-v38.mjs` và `node frontend/build-v38.mjs --demo` (FE8-1 kiểm tệp trong repo khớp bản dựng và đảo
   ngược ra đúng từng byte V3.6).
 
-## 5. Quyết định PO cần đưa ra
-1. Nghiệm thu WP8 ở trạng thái "Development Complete (Local) — Independent QA Pending" (QA độc lập chạy lại §4, đối chiếu §3).
-2. **WP8-F04** — có tối ưu `/progress`/`/due` cho kho rất lớn (cần migration mới, ngoài gói G1) hay chấp nhận giới hạn hiện tại.
-3. **IDA-07-003** — phần `frontend/prototype6/proto.js` (prototype WP-UX, không phải V3.8) giữ nguyên hay sửa trong WP khác.
-4. Thứ tự phát hành không đổi: G1 (DB 0.3.3) → G2 (backend có WP8) → extension 0.4.0. V3.8 chỉ có ý nghĩa trên dev sau G1 + G2.
-5. WP tiếp theo (WP7 đang hoãn; WP8c/WP9/WP10 chưa bắt đầu).
+## 5. Quyết định PO (đã đưa ra 2026-12-21)
+1. Chấp nhận WP8 ở trạng thái **Development Complete (Local) — Independent QA Pending**.
+2. **WP8-F04** — chấp nhận hiệu năng hiện tại cho phạm vi cá nhân; không migration tối ưu; backlog Phase 10, đo dữ liệu lớn trước phát hành.
+3. **IDA-07-003** — giữ nguyên prototype WP-UX V2; thuật toán prototype không còn là nguồn sự thật SRS; FIXED_LOCAL chỉ cho V3.8.
+4. **WP8-F01** — QA kiểm `window.performance` thực tế.
+5. Chưa bắt đầu WP8c/WP9/WP10; ưu tiên G1 Stabilization + 0015; sau 0015 tích hợp WP8 + G1 trên một checkpoint — xem
+   `PHASE6C_INTEGRATION_WP8_G1_REPORT.md` (nhánh `feature/phase6c-integration-wp8-g1`, nền 0015 bản Codex theo lựa chọn PO).
+6. Thứ tự phát hành không đổi: G1 (nay là DB **0.3.4**, 0011–0015) → G2 (backend có WP8) → extension 0.4.0.
+7. QA độc lập Antigravity WP8 (`antigravity/qa-wp8-dashboard-v38` @ `9750a12`, CONDITIONAL PASS) nêu 5 finding mới WP8-QA-F01…F05 — ghi
+   nhận ở `WP8_FINDING_REGISTRY.md` §4, chờ PO định tuyến; chưa sửa.
 
 ## 6. Điều WP8 KHÔNG làm
 - Không migration, không đổi 0011–0014, không đổi quyền DB, không đổi extension (0.4.0, schema 1.3.0).

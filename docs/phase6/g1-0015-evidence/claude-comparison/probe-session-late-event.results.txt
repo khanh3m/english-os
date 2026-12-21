@@ -1,0 +1,4 @@
+## ba88a75 (Codex 0015)
+# {"deleted":{"deleted":0,"requestId":"d91a34c0-e704-446b-8a35-7a0cd4f04eed","entityType":"session","tombstoned":1,"eventsDeleted":2},"blockedBeforeCommit":false,"ingest":{"acked":1,"rejected":[]},"orphanEventsAfter":1,"sessionTombstone":1}
+## f5f1ae4 (Claude 0015)
+# {"deleted":{"deleted":0,"requestId":"d5327a16-daa4-4e84-8cd9-548cf8264b50","entityType":"session","tombstoned":1,"eventsDeleted":2},"blockedBeforeCommit":true,"ingest":{"acked":0,"rejected":[{"index":0,"reason":"deleted_on_server","eventId":"05010fad-3b69-452c-81a0-97bf45c4c82a","retryable":false}]},"orphanEventsAfter":0,"sessionTombstone":1}

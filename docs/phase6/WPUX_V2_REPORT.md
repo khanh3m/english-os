@@ -3,6 +3,11 @@
 Nhánh `feature/phase6-wpux`. Ngày 2026-12-18. Thực hiện theo brief WP-UX V2 của PO (duyệt định hướng V1 tại `18237b2`, chưa nghiệm thu để bắt đầu WP1).
 
 > **Trạng thái: PO nghiệm thu V2 ngày 2026-12-18.** Chưa bắt đầu WP1: việc này cần PO cho phép riêng.
+
+> **Ghi chú 2026-12-21 (quyết định PO, IDA-07-003):** prototype V2 (`frontend/prototype6/`) được **giữ nguyên** để bảo toàn lịch sử thiết
+> kế. Thuật toán SRS mô phỏng trong prototype **không còn là nguồn sự thật** cho SRS/SRS-requirements — nguồn sự thật là ADR-0006,
+> ADR-0007, `eos.srs_replay` (SRS v2) và `ReviewEngine` của extension. Guard phím tắt thiếu `isContentEditable` vẫn còn trong prototype;
+> bản sửa chỉ có trên V3.8 (FIXED_LOCAL). Xem `WP8_FINDING_REGISTRY.md`.
 > Ba câu hỏi ở §6 chưa có trả lời riêng, nên tạm giữ phương án của V2: câu nhắc nghỉ lấy từ V3.6; chế độ luyện cho thêm thẻ "ôn sớm"; "Nghe và đoán từ" chỉ là concept. PO có thể đổi các điểm này trước WP liên quan (WP3 với Lưu nhanh và mascot, WP5 với ôn tập).
 > - Chưa bắt đầu WP1, chưa viết mã production cho Phase 6B.
 > - Không merge PR, không đụng nhánh Codex, không chạy migration, không deploy Supabase, không đổi secret.
