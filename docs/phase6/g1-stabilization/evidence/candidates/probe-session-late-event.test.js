@@ -1,0 +1,21 @@
+const test = require('node:test'); const assert = require('node:assert/strict');
+const path = require('path'); const CDB = process.env.CDB;
+const L = require(path.join(CDB, 'tests/lib/db.js')); const F = require(path.join(CDB, 'tests/lib/fixtures.js'));
+test('probe (c): xoá phiên chưa commit + event muộn', async () => {
+  const c = await L.connect();
+  const { uid, device } = await L.syncReadyUser(c);
+  const open = async () => { const cl = await L.connect(); await cl.query('begin'); await cl.query(`select set_config('request.jwt.claim.sub',$1,true), set_config('request.jwt.claims',$2,true), set_config('role','authenticated',true)`, [uid, JSON.stringify({ sub: uid, role: 'authenticated' })]); return cl; };
+  const sid = F.uuid();
+  await L.pushEvents(c, uid, device, [F.event(sid, 1), F.event(sid, 2)]);
+  const tD = await open(); const tI = await open();
+  const d = (await tD.query('select eos.delete_my_records($1,$2::text[]) r', ['session', [sid]])).rows[0].r;
+  let blocked = true; let r = null;
+  const p = tI.query('select eos.ingest_event_batch($1,$2,$3::jsonb) r', [device, L.uuid(), JSON.stringify([F.event(sid, 3)])]).then((x) => { blocked = false; r = x.rows[0].r; });
+  await new Promise((res) => setTimeout(res, 800));
+  const blockedBeforeCommit = blocked;
+  await tD.query('commit'); await p; await tI.query('commit'); await tD.end(); await tI.end();
+  const orphans = (await c.query('select count(*)::int n from eos.learning_events where user_id=$1 and session_id=$2', [uid, sid])).rows[0].n;
+  const tomb = (await c.query(`select count(*)::int n from eos.data_tombstones where user_id=$1 and entity_type='session' and entity_key=$2`, [uid, sid])).rows[0].n;
+  console.log(JSON.stringify({ deleted: d, blockedBeforeCommit, ingest: { acked: r.acked.length, rejected: r.rejected }, orphanEventsAfter: orphans, sessionTombstone: tomb }));
+  await c.end();
+});
