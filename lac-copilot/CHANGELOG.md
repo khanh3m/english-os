@@ -2,6 +2,25 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### Phase 6C WP5 — Smart Review Engine (2026-12-21, nhánh `feature/phase6c-wp5-smart-review`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
+Chỉ local, dữ liệu tổng hợp. Không migration, không đổi backend (chỉ thêm test), không đổi HTML V3.7. Báo cáo: `docs/phase6/WP5_REPORT.md`.
+- **`shared/reviewEngine.js`** (mới, hàm thuần): lịch theo ngày từ nhật ký ôn (nửa đêm giờ máy, DST, 29/02), nhóm quá hạn / hôm nay / mới /
+  cần củng cố / đã vững / chưa đến hạn, ưu tiên mục từng sai, không phạt khi bỏ học, đồng hồ lệch (`clockAnomaly`), loại bản nháp / bị từ chối /
+  lưu trữ / Chờ bổ sung / nhận xét / testData; nội dung thẻ chỉ từ trường đã lưu (flashcard, điền từ từ câu của người dùng, sửa lỗi chọn/nhớ lại,
+  ghép từ không trùng nghĩa); tiến độ mô tả (không phần trăm, xu hướng chỉ khi ≥ 3 tuần và ≥ 20 lượt).
+- **`background/reviewService.js`** (mới) + thông điệp `LAC_REVIEW_OVERVIEW/START/CARDS/RECORD` (chỉ từ trang extension).
+- `SessionTracker.appendReview/recordReview` nhận `reviewId` do giao diện sinh: trùng → `duplicate`, khác nội dung → `review_id_conflict`,
+  sai định dạng → `invalid_review_id`, điểm lạ → `invalid_grade`.
+- **Tab "Ôn tập"** (`sidepanel/review.js`): 5 chế độ chạy được + "Nghe và đoán từ" concept; phiên lưu `reviewId` trước khi gửi
+  (`chrome.storage.local` `lac.reviewSession`, chỉ mã định danh + điểm), gửi lại sau tải lại; tạm dừng/tiếp tục; câu nhắc nghỉ nguyên văn V3.6;
+  thẻ Tiến độ ôn tập. Form lỗi sai thêm hai ô tuỳ chọn "Câu sai / Câu đúng".
+- **Sửa WP5-F01** (`cloudSync._applyPulledReviewLog`): lượt ôn của chính máy nhận `effectiveAt`/`clockSkew` máy chủ gán rồi phát lại SRS —
+  thiết bị đồng hồ nhanh không còn lệch lịch ôn với thiết bị khác.
+- *Thay đổi test có chủ ý:* `sidepanelTabs.e2e` thêm tab thứ 5 `review` (không nới assertion).
+- Công cụ: `tools/make-wp5-demo.js` (tệp demo tổng hợp, ngày tương đối).
+- Test mới: `wp5Engine` (13), `wp5Service` (8), `wp5Adversarial` (7) unit; `wp5Review` (13) E2E; backend EXT13 →
+  **335 unit + 29 DOM + 64 E2E = 428** (extension).
+
 ### Tích hợp Phase 6B (2026-12-21, nhánh `feature/phase6b-integration` = Track A + Track B; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
 - **CX-WP11-01** (`jsonExport.importBundle`): giới hạn 10.000 lượt ôn **mỗi mục** áp cho kết quả SAU hợp nhất (đã có trên máy + lượt ôn
   mới của file). Vượt → mã `review_log_limit`, từ chối CẢ file trước khi ghi (không ghi dở dang). Dữ liệu cũ đã vượt ngưỡng **không** bị xoá;

@@ -2,6 +2,10 @@
 
 > Đã cập nhật theo Phase 6A review của PO (2026-12-17): Q1–Q4, quyết định UX, refinement 1–7, thêm **WP-UX** (sau WP0, trước WP1).
 > Hiện trạng: **WP0 đã làm trong phạm vi được phép** (báo cáo `docs/phase6/WP0_REPORT.md`) — dừng chờ PO duyệt. **Chưa** bắt đầu WP-UX hay WP1.
+> **Cập nhật tiến độ 2026-12-21:** WP-UX V2 ✔ (PO nghiệm thu); WP1/WP1.1/WP1.2 ✔ local; 6B Integration (WP2–WP4) — *Development Complete —
+> Independent QA Pending* (PO chấp nhận, QA độc lập tạm hoãn); **WP5 — Development Complete (Local) — Independent QA Pending**
+> (`WP5_ACCEPTANCE_HANDOFF.md`). WP5 **chưa** làm `GET /v1/knowledge/progress` / `/due` (đề nghị chuyển sang WP8 — WP5-F07, chờ PO).
+> G1–G4 chưa duyệt. WP6 chưa bắt đầu — chờ PO.
 > Mỗi WP kết thúc bằng: test đạt (không skip), tài liệu, commit/push trên nhánh tính năng, báo cáo. Thao tác cloud (migration, deploy, secret, cron, xoá dữ liệu) **luôn** cần phê duyệt riêng.
 
 ## 1. Tổng quan giai đoạn
