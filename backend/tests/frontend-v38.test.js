@@ -124,6 +124,9 @@ async function webSignIn(pg, email) {
 }
 
 async function axeRun(pg) {
+  // Nút V3.6 có `transition: background .16s`: đo tương phản khi màu nền đang chuyển (vd. nút vừa hết active) cho kết quả của khung
+  // hình trung gian. Chờ mọi CSS transition kết thúc để axe đo màu cuối cùng (hoạt ảnh lặp vô hạn của mascot không phải transition).
+  await pg.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'));
   // V3.6 gán đè biến toàn cục `performance` (lỗi kế thừa, ghi ở WP8_FINDING_REGISTRY) → axe cần đối tượng gốc, chỉ hoán đổi khi chạy axe.
   await pg.evaluate((s) => { const v = window.performance; window.performance = window.__perf; try { (0, eval)(s); } finally { window.performance = v; } }, AXE);
   const res = await pg.evaluate(async () => {
