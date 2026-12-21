@@ -34,9 +34,9 @@ Bằng chứng trong `g1-0015-evidence/claude-comparison/` (chạy thật trên 
 | INT-G1-R07 | WP12-F01, WP12-F02 chưa đóng (Codex ghi "không đóng") | — | — | WP12 | Theo audit gốc |
 
 Bộ G1S của Claude trên checkpoint: **9/14** (đạt G1S-0, 1, 2, 4, 6, 7, 8, 10, 13; trượt G1S-3, 5, 9, 11, 12) — log
-`claude-comparison/g1_stabilization.probe.on-integration.log`. G1S là tiêu chí **của ứng viên Claude**; một số ca (G1S-9, G1S-11) kiểm lựa
+`claude-comparison/g1_stabilization.probe.on-integration.log.txt`. G1S là tiêu chí **của ứng viên Claude**; một số ca (G1S-9, G1S-11) kiểm lựa
 chọn thiết kế mà bản Codex không có — Antigravity tự quyết ca nào là yêu cầu thật. Đối chứng ngược: test Codex `wp1_2_multidevice.test.js`
-trên bản Claude đạt 11/11 (`codex-wp1_2_multidevice.test.on-claude-f5f1ae4.log`).
+trên bản Claude đạt 11/11 (`codex-wp1_2_multidevice.test.on-claude-f5f1ae4.log.txt`).
 
 ## 3. Cách chạy các probe bổ sung (chỉ DB test cục bộ)
 
