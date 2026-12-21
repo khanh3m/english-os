@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+ok 1 - MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+  ---
+  duration_ms: 637.902929
+  type: 'test'
+  ...
+# Subtest: MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+ok 2 - MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+  ---
+  duration_ms: 177.486013
+  type: 'test'
+  ...
+# Subtest: MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+ok 3 - MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+  ---
+  duration_ms: 166.721753
+  type: 'test'
+  ...
+# Subtest: MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+ok 4 - MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+  ---
+  duration_ms: 139.938651
+  type: 'test'
+  ...
+# Subtest: MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+ok 5 - MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+  ---
+  duration_ms: 161.016394
+  type: 'test'
+  ...
+# Subtest: MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+ok 6 - MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+  ---
+  duration_ms: 111.355368
+  type: 'test'
+  ...
+# Subtest: MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+ok 7 - MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+  ---
+  duration_ms: 207.712791
+  type: 'test'
+  ...
+# Subtest: MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+ok 8 - MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+  ---
+  duration_ms: 689.21976
+  type: 'test'
+  ...
+# Subtest: MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+ok 9 - MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+  ---
+  duration_ms: 228.645835
+  type: 'test'
+  ...
+# Subtest: G1-F01: insert giữ khoá, xoá đợi commit rồi tạo tombstone, replay không hồi sinh
+ok 10 - G1-F01: insert giữ khoá, xoá đợi commit rồi tạo tombstone, replay không hồi sinh
+  ---
+  duration_ms: 198.337641
+  type: 'test'
+  ...
+# Subtest: G1-F02: fresh auth user without profile can exercise each privacy RPC
+ok 11 - G1-F02: fresh auth user without profile can exercise each privacy RPC
+  ---
+  duration_ms: 118.909075
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2924.652906

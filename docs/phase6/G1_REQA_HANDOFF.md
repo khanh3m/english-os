@@ -1,5 +1,10 @@
 # G1 Stabilization — Bàn giao tái nghiệm thu cho Antigravity (migration 0015)
 
+> **Đã thay thế (2026-12-21):** PO chọn migration 0015 **bản Codex** làm nền cho gói G1. Nhánh này chỉ còn là **tham chiếu** —
+> không áp, không tích hợp, không chuyển tái nghiệm thu. Checkpoint hiện hành: `feature/phase6c-integration-wp8-g1`
+> (`docs/phase6/PHASE6C_INTEGRATION_WP8_G1_REPORT.md`).
+
+
 > Gói này do nhóm phát triển chuẩn bị. **Chưa** được nghiệm thu độc lập; không tự đánh dấu đã nghiệm thu. Chờ PO chuyển cho Antigravity.
 > Phạm vi: chỉ local, dữ liệu tổng hợp. Không có bước nào cần Supabase remote, PAT, deploy hay secret.
 

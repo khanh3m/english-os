@@ -1,5 +1,10 @@
 # G1 Stabilization — Báo cáo khắc phục (migration 0015, DB 0.3.4)
 
+> **Đã thay thế (2026-12-21):** PO chọn migration 0015 **bản Codex** làm nền cho gói G1. Nhánh này chỉ còn là **tham chiếu** —
+> không áp, không tích hợp, không chuyển tái nghiệm thu. Checkpoint hiện hành: `feature/phase6c-integration-wp8-g1`
+> (`docs/phase6/PHASE6C_INTEGRATION_WP8_G1_REPORT.md`).
+
+
 > **Trạng thái:** Hoàn thành ở mức **local** — **chờ Antigravity tái nghiệm thu**. Không phải nghiệm thu độc lập; không phải phê
 > duyệt G1. Không thực thi G1/G2/G3, không truy cập Supabase remote, không yêu cầu PAT, không deploy, không đổi secret, không merge
 > `main`, không dùng dữ liệu học thật. Đồng bộ từ xa **chưa** được tuyên bố là hoạt động; không có gì ở đây là sẵn sàng production.
