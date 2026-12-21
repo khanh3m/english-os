@@ -1148,7 +1148,7 @@ async function v38OverviewLoad() {
     const name = me && me.profile && v38Str(me.profile.displayName);
     if (name && V38.displayName !== name) { V38.displayName = name; const h1 = document.querySelector('.welcome h1'); if (h1) h1.textContent = `Hello, ${name}!`; }
     const t = (daily.items || []).find((x) => x.local_day === daily.to);
-    box.innerHTML = `${v38Metric('Đến hạn hôm nay', p.counts.due, p.counts.overdue ? `gồm ${p.counts.overdue} quá hạn` : '', 'ov-due')}${v38Metric('Kiến thức mới', p.counts.new, '', 'ov-new')}${v38Metric('Mục trong kho', p.totals.knowledge, '', 'ov-knowledge')}
+    box.innerHTML = `${v38Metric('Cần ôn hôm nay', p.counts.due, p.counts.overdue ? `gồm ${p.counts.overdue} quá hạn` : '', 'ov-due')}${v38Metric('Kiến thức mới', p.counts.new, '', 'ov-new')}${v38Metric('Mục trong kho', p.totals.knowledge, '', 'ov-knowledge')}
       <div class="card v38-metric" data-v38-metric="ov-time"><div class="muted">Thời gian học hôm nay</div><div class="v38-big">${t ? esc(eoscDur(t.visible_union_ms)) : '—'}</div><small class="muted">${t ? '' : 'chưa có dữ liệu'}</small></div>
       <p class="v38-small v38-span">Ôn và lưu kiến thức trong LAC Copilot · <button class="v38-link" onclick="goto('review')">Xem lịch ôn →</button> <button class="v38-link" onclick="goto('vocab')">Kho tri thức →</button></p>`;
     v38LacSay(p);
