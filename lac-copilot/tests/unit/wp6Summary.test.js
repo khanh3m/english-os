@@ -25,7 +25,9 @@ async function consent(b, on = true) {
 }
 const exam = (b, opts = {}) => page(b.LAC, b.now, { pageType: b.PT.EXAM_PRACTICE, ...opts, detection: { ...EXAM_DET, ...(opts.detection || {}) } });
 /** Payload thời gian giống content script: một khoảng hiển thị [from, to]. */
-const timeOf = (from, to) => ({ time: { visibleMs: to - from, estimatedFocusedMs: to - from, visibleIntervals: [[from, to]], focusIntervals: [[from, to]] } });
+// TimeStats ĐẦY ĐỦ như content script thật gửi (WP6-F02: khối thiếu trường bắt buộc nay bị từ chối khi ingest).
+const fullTime = (o) => ({ wallClockMs: 0, visibleMs: 0, hiddenMs: 0, interactionMs: 0, audioMs: 0, idleMs: 0, estimatedFocusedMs: 0, suspendedMs: 0, ...o });
+const timeOf = (from, to) => ({ time: fullTime({ wallClockMs: to - from, visibleMs: to - from, estimatedFocusedMs: to - from, visibleIntervals: [[from, to]], focusIntervals: [[from, to]] }) });
 
 /** Phiên luyện đề: vào trang, học `mins` phút, rời trang (gián đoạn) — trả sessionId. */
 async function examSession(b, { mins = 12, testId = '900001', leave = true } = {}) {
@@ -146,7 +148,7 @@ test('WP6-U6 phiên bị gián đoạn (rời trang / mất tín hiệu): tổng
   b.now.add(40 * MIN); // tab ẩn 40 phút
   const t3 = b.now();
   b.now.add(3 * MIN);
-  await b.tracker.ingest([p.mk(b.ET.PAGE_LEFT, { reason: 'pagehide', time: { visibleMs: 8 * MIN, visibleIntervals: [[t1, t2], [t3, b.now()]], focusIntervals: [[t1, t2]] } })], { tabId: 1 });
+  await b.tracker.ingest([p.mk(b.ET.PAGE_LEFT, { reason: 'pagehide', time: fullTime({ wallClockMs: 48 * MIN, visibleMs: 8 * MIN, hiddenMs: 40 * MIN, estimatedFocusedMs: 5 * MIN, idleMs: 3 * MIN, visibleIntervals: [[t1, t2], [t3, b.now()]], focusIntervals: [[t1, t2]] }) })], { tabId: 1 });
   const x = await b.summaries.get(sid);
   assert.equal(x.phase, 'ended');
   assert.equal(x.durationMs, 8 * MIN, 'không tính 40 phút tab ẩn');

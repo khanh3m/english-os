@@ -54,7 +54,6 @@
     // CANCELED / UNRESOLVED / CONFIRMED: KHÔNG bao giờ là bằng chứng hoàn thành
   });
 
-  const TIME_NUMERIC_KEYS = ['wallClockMs', 'visibleMs', 'hiddenMs', 'interactionMs', 'audioMs', 'idleMs', 'estimatedFocusedMs', 'suspendedMs', 'measuredFrom', 'measuredUntil'];
   const numericId = (v) => (/^\d{1,15}$/.test(String(v)) ? Number(v) : null);
   // WP1.2 (IDA-03-002): rào chắn "kết quả cũ" chỉ dựa trên kết quả STUDY4 QUAN SÁT được — không dựa trên số người dùng
   // tự nhập (manual) hay dữ liệu thử nghiệm, vốn có thể lớn tuỳ ý và chặn vĩnh viễn bài nộp thật.
@@ -284,7 +283,13 @@
         });
         if (tabId != null) inst.tabId = tabId;
         inst.lastSeenAt = Math.max(inst.lastSeenAt || 0, raw.ts);
-        if (raw.payload && raw.payload.time && typeof raw.payload.time === 'object') inst.time = SessionTracker.cleanTime(raw.payload.time);
+        // WP6-F02: khối thời gian thiếu trường bắt buộc bị từ chối (cleanTime → null) — giữ snapshot HỢP LỆ gần nhất của instance
+        // (hoặc null nếu chưa có), không điền 0. Lược đồ Session strict nên số lần từ chối chỉ đếm trong bộ nhớ (timeRejected).
+        if (raw.payload && raw.payload.time && typeof raw.payload.time === 'object') {
+          const t = SessionTracker.cleanTime(raw.payload.time);
+          if (t) inst.time = t;
+          else this.timeRejected = (this.timeRejected || 0) + 1;
+        }
       }
       if (tabId != null) {
         if (!s.tabIds.includes(tabId)) s.tabIds.push(tabId);
@@ -426,27 +431,9 @@
       return { examFamily: c.examFamily, section, layoutFamily: c.layoutFamily, supportLevel: c.supportLevel, source: 'detection' };
     }
 
+    /** WP6-F02: = TimeAccumulator.normalize (làm tròn ms như trước); thiếu trường bắt buộc → null (không suy diễn). */
     static cleanTime(t) {
-      const out = {};
-      for (const [k, v] of Object.entries(t)) {
-        if (k === 'focusIntervals' || k === 'visibleIntervals') {
-          out[k] = (Array.isArray(v) ? v : [])
-            .filter((iv) => Array.isArray(iv) && iv.length === 2 && Number.isFinite(iv[0]) && Number.isFinite(iv[1]) && iv[1] >= iv[0] && iv[0] >= 0)
-            .slice(-400)
-            .map((iv) => [Math.round(iv[0]), Math.round(iv[1])]);
-        } else if (k === 'perPartVisibleMs') {
-          out[k] = {};
-          if (v && typeof v === 'object') for (const [pk, pv] of Object.entries(v).slice(0, 20)) if (Number.isFinite(pv) && pv >= 0) out[k][String(pk).slice(0, 40)] = Math.round(pv);
-        } else if (k === 'params') {
-          out[k] = {};
-          if (v && typeof v === 'object') for (const pk of ['interactionWindowMs', 'quietGraceMs', 'maxGapMs']) if (Number.isFinite(v[pk])) out[k][pk] = v[pk];
-        } else if (k === 'isEstimate' || k === 'intervalsApproximate') {
-          out[k] = v === true;
-        } else if (TIME_NUMERIC_KEYS.includes(k) && Number.isFinite(v) && v >= 0) {
-          out[k] = Math.round(v);
-        }
-      }
-      return out;
+      return TimeAccumulator.normalize(t, { round: true });
     }
 
     /**

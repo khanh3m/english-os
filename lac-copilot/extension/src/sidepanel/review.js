@@ -473,7 +473,8 @@
         stored ? resumeBox(stored) : null,
         empty && !ov.excluded.incomplete ? el('button', { class: 'btn primary', type: 'button', id: 'rv-open-qc', text: '＋ Lưu nhanh một mục', onclick: () => ctx.openQuickCapture() }) : modeCards(),
         ov.excluded.incomplete ? el('p', { class: 'small muted', id: 'rv-incomplete' }, `${ov.excluded.incomplete} mục đang chờ bổ sung nên chưa vào ôn. `, el('button', { class: 'linkish', type: 'button', text: 'Xem trong Kho', onclick: () => ctx.openKnowledge({ statuses: ['incomplete'], groups: [], quick: '' }) })) : null,
-        el('p', { class: 'small muted', text: 'Chỉ thẻ đến hạn được tính là ôn đúng lịch. “Ôn sớm” là lựa chọn của bạn: thẻ chưa đến hạn được ghi rõ, và mỗi lượt vẫn vào lịch ôn.' })
+        // ADR-0007 (PO duyệt 2026-12-21): giải thích rõ ngưỡng ôn sớm 24 giờ — cùng quy tắc với ReviewLog (JS) và eos.srs_replay (SQL).
+        el('p', { class: 'small muted', id: 'rv-early-rule', text: 'Chỉ thẻ đến hạn được tính là ôn đúng lịch. “Ôn sớm” là lựa chọn của bạn: lượt ôn sớm hơn hạn quá 24 giờ được ghi lại nhưng không làm giãn lịch ôn; trả lời “Chưa nhớ” thì LAC đưa mục về ôn sớm hơn. Ôn khi còn dưới 24 giờ tới hạn được tính như ôn đúng hạn.' })
       );
     }
     const activeFilters = () => R.filter.groups.length + R.filter.origins.length + (R.filter.sessionId ? 1 : 0);
@@ -576,7 +577,7 @@
         {},
         el('div', { class: 'row rv-top' }, el('span', { class: 'small muted', text: `${MODE_NAME[s.mode]} · thẻ ${pos}/${total}${s.earlyCount ? ` · ${s.earlyCount} thẻ ôn sớm` : ''}` }), el('button', { class: 'btn small', type: 'button', id: 'rv-pause', text: 'Tạm dừng (đã lưu)', onclick: () => pause() })),
         el('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Tiến độ phiên ôn', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(s.i) }, el('i', { style: `width:${Math.round((s.i / total) * 100)}%` })),
-        it.early ? el('p', { class: 'small rv-early', text: 'Ôn sớm — thẻ này chưa đến hạn.' }) : null
+        it.early ? el('p', { class: 'small rv-early', text: 'Ôn sớm — thẻ này chưa đến hạn. Nếu còn hơn 24 giờ mới tới hạn, lượt này được ghi lại nhưng không làm giãn lịch ôn.' }) : null
       );
       let body;
       if (!card) body = el('p', { class: 'muted', text: 'Thẻ này không còn — bấm Tiếp.' });

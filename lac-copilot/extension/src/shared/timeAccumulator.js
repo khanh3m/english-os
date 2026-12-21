@@ -203,6 +203,52 @@
       return n;
     }
 
+    /**
+     * WP6-F02 (PO duyệt 2026-12-21): chuẩn hoá một khối thời gian về đúng lược đồ TimeStats (DATA_SCHEMA) — dùng chung khi
+     * ingest (SessionTracker), khi xuất và khi nhập (JsonExport) để bản xuất LUÔN nhập lại được.
+     *  • Thiếu / sai một trong 8 trường bắt buộc → trả null (KHÔNG điền 0, KHÔNG suy diễn giá trị thiếu — "chưa biết" giữ null).
+     *  • Trường tuỳ chọn sai kiểu / ngoài phạm vi (vd. khoảng thời gian không phải epoch ms) bị BỎ, không sửa giá trị.
+     *  • Khoá lạ bị bỏ (lược đồ strict). round = true (ingest) làm tròn số ms như trước; false (xuất/nhập) giữ nguyên giá trị.
+     */
+    static normalize(t, { round = false } = {}) {
+      if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+      const MAX = 1e12;
+      const EPOCH_MIN = 946684800000;
+      const EPOCH_MAX = 4102444800000;
+      const num = (v) => (round ? Math.round(v) : v);
+      const isMs = (v) => Number.isFinite(v) && v >= 0 && v <= MAX;
+      const isEpoch = (v) => Number.isFinite(v) && v >= EPOCH_MIN && v <= EPOCH_MAX;
+      const out = {};
+      for (const k of TimeAccumulator.REQUIRED_KEYS) {
+        if (!isMs(t[k])) return null;
+        out[k] = num(t[k]);
+      }
+      if (t.perPartVisibleMs && typeof t.perPartVisibleMs === 'object' && !Array.isArray(t.perPartVisibleMs)) {
+        out.perPartVisibleMs = {};
+        for (const [pk, pv] of Object.entries(t.perPartVisibleMs).slice(0, 20)) if (isMs(pv)) out.perPartVisibleMs[String(pk).slice(0, 40)] = num(pv);
+      }
+      for (const k of ['measuredFrom', 'measuredUntil']) if (isEpoch(t[k])) out[k] = num(t[k]);
+      if (t.params && typeof t.params === 'object' && !Array.isArray(t.params)) {
+        out.params = {};
+        for (const pk of ['interactionWindowMs', 'quietGraceMs', 'maxGapMs']) if (isMs(t.params[pk])) out.params[pk] = t.params[pk];
+      }
+      for (const k of ['isEstimate', 'intervalsApproximate']) if (typeof t[k] === 'boolean') out[k] = t[k];
+      if (t.estimate && typeof t.estimate === 'object' && !Array.isArray(t.estimate) && Object.keys(t.estimate).length <= 20 &&
+          Object.values(t.estimate).every((v) => v === null || ['number', 'string', 'boolean'].includes(typeof v))) out.estimate = { ...t.estimate };
+      for (const k of ['focusIntervals', 'visibleIntervals']) {
+        if (!(k in t)) continue;
+        out[k] = (Array.isArray(t[k]) ? t[k] : [])
+          .filter((iv) => Array.isArray(iv) && iv.length === 2 && isEpoch(iv[0]) && isEpoch(iv[1]) && iv[1] >= iv[0])
+          .slice(-400)
+          .map((iv) => [num(iv[0]), num(iv[1])]);
+      }
+      return out;
+    }
+
+    static get REQUIRED_KEYS() {
+      return ['wallClockMs', 'visibleMs', 'hiddenMs', 'interactionMs', 'audioMs', 'idleMs', 'estimatedFocusedMs', 'suspendedMs'];
+    }
+
     /** Snapshot chỉ còn số liệu tổng (dùng khi lưu payload event để không phình dữ liệu). */
     static withoutIntervals(snap) {
       if (!snap || typeof snap !== 'object') return snap;

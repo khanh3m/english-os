@@ -10,8 +10,40 @@
   const C = LAC.Constants || require('../shared/constants.js');
   const U = LAC.Util || require('../shared/util.js');
   const KM = LAC.KnowledgeModel || require('../shared/knowledgeModel.js');
+  const TA = LAC.TimeAccumulator || require('../shared/timeAccumulator.js');
 
   const FORMAT = 'lac-copilot-export';
+
+  /**
+   * WP6-F02: khối thời gian của phiên phải đúng lược đồ TimeStats, nếu không bản xuất không nhập lại được (schema_invalid).
+   * Dữ liệu ghi trước bản sửa (hoặc tệp xuất cũ) có thể có khối `instances.*.time` thiếu trường bắt buộc → xuất/nhập thành null
+   * ("chưa biết") và được ĐẾM (timeBlocksOmitted) — KHÔNG điền 0, không suy diễn. Trường tuỳ chọn sai (khoảng không phải epoch ms)
+   * bị bỏ. session.time (tổng của instance — luôn đủ trường khi ingest) chỉ được tính lại từ instance nếu chính nó hỏng.
+   * Không sửa bản ghi trong IndexedDB; trả bản sao.
+   */
+  function normalizeSessionTimes(sessions) {
+    let omitted = 0;
+    const out = sessions.map((s) => {
+      if (!s || typeof s !== 'object') return s;
+      const copy = { ...s };
+      if (s.instances && typeof s.instances === 'object') {
+        copy.instances = {};
+        for (const [iid, inst] of Object.entries(s.instances)) {
+          if (!inst || typeof inst !== 'object' || inst.time == null) { copy.instances[iid] = inst; continue; }
+          const t = TA.normalize(inst.time);
+          if (!t) omitted++;
+          copy.instances[iid] = { ...inst, time: t };
+        }
+      }
+      if (s.time != null) {
+        const t = TA.normalize(s.time);
+        copy.time = t || TA.sum(Object.values(copy.instances || {}).map((i) => i && i.time));
+        if (!t) omitted++;
+      }
+      return copy;
+    });
+    return { sessions: out, omitted };
+  }
 
   async function buildBundle({ db, settings, selectorVersion, includeTestData = true, now = Date.now() }) {
     // v0.4.0: KHÔNG đọc knowledgeDrafts / rejectedSuggestions — bản nháp và gợi ý bị từ chối không bao giờ vào file xuất.
@@ -23,7 +55,8 @@
     const knowledge = knowledgeRaw.map((k) => KM.upgrade(k)).filter((k) => k.reviewState === 'confirmed');
     const kIds = new Set(knowledge.filter(keep).map((k) => k.knowledgeId));
     const reviewLog = reviewLogRaw.filter((e) => kIds.has(e.knowledgeId)).sort((a, b) => (a.reviewId < b.reviewId ? -1 : 1));
-    const ss = sessions.filter(keep);
+    const norm = normalizeSessionTimes(sessions.filter(keep));
+    const ss = norm.sessions;
     // WP1.2 (IDA-03-001) phòng thủ lớp 2: khi bỏ dữ liệu thử nghiệm, mọi bản ghi con của phiên bị loại cũng bị loại theo
     // (kể cả bản ghi cũ trước khi có cơ chế lan cờ) → file xuất luôn nhập lại được, không có event mồ côi.
     const sids = new Set(ss.map((x) => x.sessionId));
@@ -57,6 +90,7 @@
         knowledge: knowledge.filter(keep).length,
         reviewLog: reviewLog.length,
         testDataSessions: sessions.filter((s) => s.testData).length,
+        ...(norm.omitted ? { timeBlocksOmitted: norm.omitted } : {}),
       },
       data: {
         sessions: ss,
@@ -156,6 +190,13 @@
    * Kết quả thuộc danh sách testData được gắn cờ. Settings trong file KHÔNG được nhập.
    */
   async function importBundle({ db, bundle, knownTestDataResultIds = C.KNOWN_TEST_DATA_RESULT_IDS }) {
+    // WP6-F02: tệp xuất từ bản trước có thể chứa khối thời gian thiếu trường → chuẩn hoá (null + đếm) TRƯỚC khi kiểm lược đồ đầy đủ.
+    let timeOmitted = 0;
+    if (bundle && typeof bundle === 'object' && bundle.data && Array.isArray(bundle.data.sessions)) {
+      const norm = normalizeSessionTimes(bundle.data.sessions);
+      timeOmitted = norm.omitted;
+      bundle = { ...bundle, data: { ...bundle.data, sessions: norm.sessions } };
+    }
     validateBundle(bundle);
     const known = new Set(knownTestDataResultIds.map(String));
     const d = bundle.data;
@@ -307,6 +348,7 @@
     }
     ops.push({ store: 'meta', type: 'put', value: meta });
     await db.write(ops);
+    if (timeOmitted) counts.timeBlocksOmitted = timeOmitted;
     return counts;
   }
 
@@ -360,7 +402,7 @@
     return { csv: '\uFEFF' + lines.join('\r\n') + '\r\n', rows: rows.length };
   }
 
-  const JsonExport = { FORMAT, MAX_IMPORT_BYTES, ImportError, buildBundle, parseImportText, validateBundle, importBundle, importText,
+  const JsonExport = { FORMAT, MAX_IMPORT_BYTES, ImportError, normalizeSessionTimes, buildBundle, parseImportText, validateBundle, importBundle, importText,
     CSV_COLUMNS, csvCell, knowledgeCsvRow, buildKnowledgeCsv };
   LAC.JsonExport = JsonExport;
   if (typeof module !== 'undefined' && module.exports) module.exports = JsonExport;

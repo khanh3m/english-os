@@ -109,6 +109,12 @@ test('WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "N
   assert.equal(await listen.locator('button').isDisabled(), true);
   assert.match(await panel.locator('#rv-start-flash').innerText(), /6 thẻ/); // 1 quá hạn + 5 mới
   assert.equal(await panel.locator('#rv-early-flash').count(), 1, 'có lựa chọn ôn sớm cho mục chưa đến hạn');
+  // ADR-0007 (PO): ngưỡng ôn sớm 24 giờ được giải thích rõ trên giao diện; câu cũ "mỗi lượt vẫn vào lịch ôn" đã bỏ.
+  const rule = await panel.locator('#rv-early-rule').innerText();
+  assert.match(rule, /sớm hơn hạn quá 24 giờ được ghi lại nhưng không làm giãn lịch ôn/);
+  assert.match(rule, /“Chưa nhớ” thì LAC đưa mục về ôn sớm hơn/);
+  assert.match(rule, /dưới 24 giờ tới hạn được tính như ôn đúng hạn/);
+  assert.doesNotMatch(txt, /mỗi lượt vẫn vào lịch ôn/);
   await panel.close();
 });
 
@@ -162,6 +168,7 @@ test('WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt 
   await panel.waitForSelector('#rv-card');
   assert.match(await panel.locator('#rv-session').innerText(), /thẻ ôn sớm/);
   assert.match(await panel.locator('#rv-session').innerText(), /Ôn sớm — thẻ này chưa đến hạn\./);
+  assert.match(await panel.locator('#rv-session').innerText(), /hơn 24 giờ mới tới hạn, lượt này được ghi lại nhưng không làm giãn lịch ôn/, 'ADR-0007: giải thích ngưỡng 24 giờ trên thẻ');
   const before = (await logAll()).length;
   // Mất phản hồi: lượt được GHI ở service worker nhưng side panel không nhận được xác nhận
   await panel.evaluate(() => {

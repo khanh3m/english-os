@@ -130,17 +130,25 @@ test('dữ liệu cũ (v0.1.0, không có khoảng thời gian) → báo riêng 
 
 test('cleanTime: bỏ khoá lạ, số âm và khoảng hỏng trong snapshot thời gian từ content script', async () => {
   const b = setup();
+  const T = 1797000000000; // epoch ms hợp lệ (DATA_SCHEMA: khoảng thời gian là Unix epoch ms)
+  const base = { wallClockMs: 200, visibleMs: 100.4, hiddenMs: 100, interactionMs: 50, audioMs: 0, idleMs: 10, estimatedFocusedMs: 90, suspendedMs: 0 };
   const clean = b.LAC.SessionTracker.cleanTime({
-    visibleMs: 100,
-    idleMs: -5,
+    ...base,
     evil: 1,
     password: 'x',
-    focusIntervals: [[1, 2], [5, 3], 'x', [1], [-1, 4]],
+    focusIntervals: [[T + 1, T + 2], [T + 5, T + 3], 'x', [T], [-1, 4], [1, 2]],
     visibleIntervals: 'bad',
     perPartVisibleMs: { 'Part 1': 10, bad: -1 },
     isEstimate: 'yes',
+    measuredFrom: 5,
   });
-  assert.deepEqual(clean, { visibleMs: 100, focusIntervals: [[1, 2]], visibleIntervals: [], perPartVisibleMs: { 'Part 1': 10 }, isEstimate: false });
+  assert.deepEqual(clean, { ...base, visibleMs: 100, focusIntervals: [[T + 1, T + 2]], visibleIntervals: [], perPartVisibleMs: { 'Part 1': 10 } },
+    'khoá lạ/khoá nhạy cảm, số âm, khoảng hỏng hoặc không phải epoch, boolean sai kiểu, measuredFrom ngoài phạm vi → bị bỏ');
+  // WP6-F02: thiếu / sai một trường BẮT BUỘC → cả khối bị từ chối (null), KHÔNG điền 0.
+  assert.equal(b.LAC.SessionTracker.cleanTime({ ...base, idleMs: -5 }), null, 'idleMs âm → null');
+  const { suspendedMs, ...noSusp } = base;
+  assert.equal(b.LAC.SessionTracker.cleanTime(noSusp), null, 'thiếu suspendedMs → null');
+  assert.equal(b.LAC.SessionTracker.cleanTime({ visibleMs: 100 }), null, 'payload rút gọn → null');
 });
 
 // ------------------------------------------------------------------ stale / liveness

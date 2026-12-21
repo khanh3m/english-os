@@ -135,6 +135,8 @@ test('WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượn
   assert.match(txt, /Có thể ôn: 5 mục mới\./);
   assert.match(txt, /LAC chỉ tóm tắt những gì bạn làm, không chấm điểm\./);
   assert.match(txt, /mã phiên [0-9a-f]{8}/);
+  // WP6-F03: thẻ ghi rõ cả giờ bắt đầu và giờ kết thúc của phiên.
+  assert.match(txt, /Bắt đầu \d{2}:\d{2}[^·]* · kết thúc \d{2}:\d{2}[^·]* · mã phiên/);
   assert.doesNotMatch(txt, /personal/, 'mục ngoài phiên không lẫn vào');
   const lac = (await lacText(panel)).toLowerCase();
   assert.deepEqual(BANNED.filter((p) => lac.includes(p)), [], 'không cụm suy luận / không phần trăm');
@@ -155,6 +157,9 @@ test('WP6-E3: tải lại / khởi động lại service worker → không báo 
   await panel.keyboard.press('Enter');
   await panel.waitForSelector('#sum-history');
   assert.equal(await panel.getAttribute('#sum-history-toggle', 'aria-expanded'), 'true');
+  // WP6-F03: dòng lịch sử dùng cùng cách ghi mốc như thẻ — bắt đầu VÀ kết thúc (không còn chỉ một mốc dễ nhầm).
+  const hist = await panel.locator('#sum-history').innerText();
+  assert.match(hist, /bắt đầu \d{2}:\d{2}[^·]* · kết thúc (\d{2}:\d{2}|đang học)/);
   const short = A.sid.slice(0, 8);
   await panel.focus('#sum-h-' + short);
   await panel.keyboard.press('Enter');

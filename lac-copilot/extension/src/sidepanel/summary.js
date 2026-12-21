@@ -31,6 +31,12 @@
     return `khoảng ${Math.round(ms / 60000)} phút`;
   }
   const when = (t) => (t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '—');
+  const hhmm = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  // WP6-F03 (PO 2026-12-21): luôn ghi rõ CẢ giờ bắt đầu và giờ kết thúc của phiên (trước đây thẻ hiện giờ bắt đầu, lịch sử hiện giờ
+  // kết thúc → dễ hiểu nhầm). Kết thúc cùng ngày chỉ ghi giờ; khác ngày ghi cả ngày. Phiên đang diễn ra: "đang học" (không bịa giờ kết thúc).
+  const endText = (x) => (!x.ended ? 'đang học' : x.endedAt ? (x.startedAt && sameDay(x.startedAt, x.endedAt) ? hhmm(x.endedAt) : when(x.endedAt)) : '—');
+  const span = (x) => `bắt đầu ${when(x.startedAt)} · kết thúc ${endText(x)}`;
 
   function create(ctx) {
     const R = {
@@ -188,7 +194,7 @@
         label
           ? el('button', { class: 'btn ' + (now ? 'primary' : 'soft') + ' small', type: 'button', id: 'sum-review-now', text: label, onclick: () => ctx.openReview({ sessionId: x.sessionId, label: x.title, early: !now }) })
           : null,
-        !now && r.early ? el('p', { class: 'muted small', text: 'Các mục này chưa đến hạn — ôn sớm là tuỳ bạn.' }) : null
+        !now && r.early ? el('p', { class: 'muted small', text: 'Các mục này chưa đến hạn — ôn sớm là tuỳ bạn. Ôn sớm hơn hạn quá 24 giờ được ghi lại nhưng không làm giãn lịch ôn.' }) : null
       );
     }
 
@@ -216,7 +222,7 @@
         { class: 'card sum-card', id: 'sum-card', 'aria-labelledby': 'sum-card-title', 'data-session': x.shortId },
         head(latest && x.ended ? 'Phiên vừa rồi' : 'Tổng kết phiên'),
         el('p', { class: 'muted small', id: 'sum-meta', text: [x.title, KIND[x.kind], x.parts.length ? x.parts.join(', ') : null, x.durationMs != null ? minutes(x.durationMs) : 'thời lượng: —', PHASE[x.phase]].filter(Boolean).join(' · ') }),
-        el('p', { class: 'muted small', text: `${when(x.startedAt)} · mã phiên ${x.shortId}` }),
+        el('p', { class: 'muted small', id: 'sum-span', text: `${span(x).replace(/^b/, 'B')} · mã phiên ${x.shortId}` }),
         x.testData ? el('p', { class: 'chip warn', id: 'sum-testdata', text: 'Dữ liệu thử nghiệm — không tính vào thống kê' }) : null,
         !x.ended ? el('p', { class: 'small rv-note', id: 'sum-active', text: 'Phiên này vẫn đang mở — tổng kết sẽ đủ hơn khi bạn kết thúc.' }) : null,
         off ? el('p', { class: 'small rv-note', id: 'sum-offline', role: 'status', text: 'Đang ngoại tuyến — tổng kết được tính trên máy này, không cần mạng.' }) : null,
@@ -257,7 +263,7 @@
                   'li',
                   {},
                   el('button', { class: 'linkish', type: 'button', id: 'sum-h-' + i.shortId, onclick: () => open(i.sessionId) }, i.title),
-                  el('span', { class: 'muted small', text: ` · ${KIND[i.kind] || ''} · ${when(i.endedAt || i.lastSeenAt || i.startedAt)} · ${i.savedTotal} mục${i.ended ? '' : ' · đang học'}${i.testData ? ' · thử nghiệm' : ''}` })
+                  el('span', { class: 'muted small', text: ` · ${KIND[i.kind] || ''} · ${span(i)} · ${i.savedTotal} mục${i.testData ? ' · thử nghiệm' : ''}` })
                 )
               )
             )
