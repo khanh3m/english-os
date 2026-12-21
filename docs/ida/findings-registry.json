@@ -1,24 +1,42 @@
 {
-  "schemaVersion": "2.0.0",
-  "generatedAt": "2026-12-20T12:34:00Z",
+  "schemaVersion": "2.1.0",
+  "generatedAt": "2026-12-21T03:56:00Z",
+  "campaignStatus": "CLOSED_PO_APPROVED_WAVE3_8e40d77",
   "auditBranch": "antigravity/independent-deep-audit",
   "pinnedCheckpoints": {
     "wp1Baseline": "decfbc894c615ca9d05e57f164c5115191e759c3",
     "wp11Checkpoint": "f64d572bf793f01652746f18d97af72543601bab",
     "wp12Checkpoint": "4c8db4c79a6229ba5394326766abeb061dfe71d8",
     "wp12HandoffDoc": "43ef851",
+    "codexWp12Acceptance": "f3cf7d26ab4ee7be90b32dc11f353f353a8e823b",
+    "poApprovedWave3Commit": "8e40d77d328a9e9d387d7dc61368238fd88a82ce",
     "v36BaselineSha256": "6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89",
     "migration0011Sha256": "ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff",
     "migration0012Sha256": "13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f"
   },
+  "g1Governance": {
+    "status": "NO-GO",
+    "authorizedByPO": false,
+    "updatedScope": [
+      "0011",
+      "0012",
+      "0013"
+    ],
+    "targetDbVersion": "0.3.2",
+    "migration0013AuditStatus": "NOT_YET_AUDITED",
+    "poDecisions": {
+      "Q1": "auto_delete_sync",
+      "Q2": "bundle_migration_0013_into_G1"
+    }
+  },
   "summary": {
-    "totalTracked": 56,
+    "totalTracked": 57,
     "partitionCheck": true,
     "activeCodeStillOpenAt4c8db4c": {
-      "total": 7,
+      "total": 8,
       "CRITICAL": 0,
       "HIGH": 0,
-      "MEDIUM": 2,
+      "MEDIUM": 3,
       "LOW": 5
     },
     "cloudPendingOrOpsDeferredAt4c8db4c": {
@@ -213,6 +231,16 @@
       "statusAtWp11F64d572": "STILL_OPEN",
       "statusAtWp12_4c8db4c": "FIXED_IN_WP1_2",
       "summary": "P06-04 (GET /favicon.ico → 204) & OPS6 PASS."
+    },
+    {
+      "id": "CX-WP11-01",
+      "source": "CODEX_WP1_QA",
+      "severity": "MEDIUM",
+      "location": "lac-copilot/extension/src/background/jsonExport.js (214412f, f3cf7d2)",
+      "statusAtWp1Decfbc8": "STILL_OPEN",
+      "statusAtWp11F64d572": "STILL_OPEN",
+      "statusAtWp12_4c8db4c": "STILL_OPEN (assigned to Claude Code Track A+B)",
+      "summary": "JsonExport.importBundle omits the 10,000 reviews/item post-merge cap (enforced by SessionTracker.appendReview & migration 0011). Reproduced by Codex on decfbc8, f64d572, and 4c8db4c (f3cf7d2, tests/codex/wp11-local.cjs: 3,492,392-byte JSON bundle stored 10,001 reviews for 1 item)."
     },
     {
       "id": "IDA-05-004",

@@ -1,11 +1,12 @@
 # ENGLISH OS — Normalized Finding Registry (3-Checkpoint: WP1 `decfbc8` → WP1.1 `f64d572` → WP1.2 `4c8db4c`)
 
-- **Last Updated (UTC):** 2026-12-20
+- **Last Updated (UTC):** 2026-12-21 *(IDA Campaign Closed — PO Approved Wave 3 @ `8e40d77`)*
 - **Audit Branch:** `antigravity/independent-deep-audit`
 - **Pinned Verification Checkpoints (3-Column Lifecycle Tracking):**
   - **WP1 Baseline:** `decfbc894c615ca9d05e57f164c5115191e759c3` (`decfbc8`, `feature/phase6b-wp1`)
   - **WP1.1 Checkpoint:** `f64d572bf793f01652746f18d97af72543601bab` (`f64d572`, `feature/phase6b-wp1`)
-  - **WP1.2 Checkpoint:** `4c8db4c79a6229ba5394326766abeb061dfe71d8` (`4c8db4c`, `feature/phase6b-wp1-2`; handoff doc `43ef851`)
+  - **WP1.2 Checkpoint:** `4c8db4c79a6229ba5394326766abeb061dfe71d8` (`4c8db4c`, `feature/phase6b-wp1-2`; handoff `43ef851`; Codex WP1.2 CONDITIONAL PASS @ `f3cf7d2`)
+- **G1 Scope Update (PO Decisions Q1 & Q2):** G1 expanded to **`0011 + 0012 + 0013` (DB `0.3.2`)**; migration **`0013` is NOT YET INDEPENDENTLY AUDITED**; **G1 remains `NO-GO`** (not authorized for execution).
 - **Machine-Readable Companion:** `docs/ida/findings-registry.json` (synced 1:1 with this document).
 - **Evidence Standard:** **Zero** finding is marked fixed on `4c8db4c` without direct independent test/probe execution on `4c8db4c` (see `WP1_2_ANTIGRAVITY_REQA_REPORT.md`).
 
@@ -34,7 +35,7 @@
 
 ---
 
-## 3. Codex Independent Support Findings (`origin/codex/independent-support:lac-copilot/docs/qa/FINDINGS.md`)
+## 3. Codex Independent QA Findings (`FINDINGS.md`, `WP1_1_CODEX_QA_REPORT.md` @ `214412f`, `WP1_2_CODEX_QA_REPORT.md` @ `f3cf7d2`)
 
 | Normalized ID | Severity | File / Commits | `decfbc8` (WP1) | `f64d572` (WP1.1) | **`4c8db4c` (WP1.2)** | Independent Verification Evidence |
 |---|---|---|---|---|---|---|
@@ -43,6 +44,7 @@
 | **`CODEX-QA-03`** | `MEDIUM` | `0001` / `0012` `try_timestamptz` | `STILL_OPEN` | `STILL_OPEN` | **`FIXED_IN_WP1_2`** | `P04-07` & pgTAP `090 S1` PASS (RFC 3339 `t`/`z` parity with `SchemaValidator`). |
 | **`CODEX-QA-04`** | `LOW` | `central-db/scripts/perf.mjs` | `STILL_OPEN` | `STILL_OPEN` | **`FIXED_IN_WP1_2`** | `P04-07` (`literal=false`) & `PE1..5` PASS (`perf-env.mjs` checks `system_identifier`). |
 | **`CODEX-QA-05`** | `LOW` | `backend/scripts/serve-frontend.mjs` | `STILL_OPEN` | `STILL_OPEN` | **`FIXED_IN_WP1_2`** | `P06-04` (`GET /favicon.ico` → `204`) & `OPS6` PASS. |
+| **`CX-WP11-01`** | `MEDIUM` | `lac-copilot/extension/src/background/jsonExport.js` (`214412f`, `f3cf7d2`) | `STILL_OPEN` | `STILL_OPEN` | **`STILL_OPEN`** *(assigned to Claude Code Track A+B)* | `JsonExport.importBundle` omits the 10,000 reviews/item post-merge cap (enforced by `SessionTracker.appendReview` & migration `0011`). Reproduced by Codex on `decfbc8`, `f64d572`, and `4c8db4c` (`f3cf7d2`, `tests/codex/wp11-local.cjs`: 3,492,392-byte JSON bundle stored 10,001 reviews for 1 item). |
 
 ---
 
@@ -123,14 +125,14 @@
 
 ---
 
-## 6. Consolidated 3-Checkpoint Disjoint Tally (`56` Total Tracked Findings)
+## 6. Consolidated 3-Checkpoint Disjoint Tally (`57` Total Tracked Findings)
 
 | Lifecycle Bucket at **`WP1.2 (4c8db4c)`** | Critical | High | Medium | Low | Total |
 |---|---:|---:|---:|---:|---:|
-| **Active `STILL_OPEN` Code/Test Findings @ `4c8db4c`** *(Wave 3 `IDA-07/08` + new `WP12-F-01/02`)* | 0 | **0** | **2** | **5** | **7** |
+| **Active `STILL_OPEN` Code/Test Findings @ `4c8db4c`** *(Wave 3 `IDA-07/08`, new `WP12-F-01/02`, Codex **`CX-WP11-01`**)* | 0 | **0** | **3** | **5** | **8** |
 | **Cloud-Pending / Ops-Deferred @ `4c8db4c`** *(`IDA-05-004` `TD-04`, `IDA-06-004` `TD-01`)* | 0 | **0** | **1** | **1** | **2** |
 | **Verified `FIXED_IN_WP1_2` (`4c8db4c`)** *(30 IDA Wave 1–2 + 3 Codex `QA-03..05`)* | 0 | **7** | **16** | **10** | **33** |
 | **Verified `FIXED_IN_WP1_1` (`f64d572`)** *(`WP1-F-01..F-09`)* | **1** | **2** | **4** | **2** | **9** |
 | **Environment-Only (`WP1-F-10` — 40/40 PASS on Chrome 147)** | 0 | 0 | 0 | 1 | **1** |
 | **Historical Fixed / Merged Duplicates** *(`IDA-02-001`, `IDA-03-006`, `CODEX-QA-01`, `CODEX-QA-02`)* | 0 | 1 | 1 | 2 | **4** |
-| **TOTAL TRACKED & NORMALIZED (`7 + 2 + 33 + 9 + 1 + 4 = 56`)** | **1** | **10** | **24** | **21** | **56** |
+| **TOTAL TRACKED & NORMALIZED (`8 + 2 + 33 + 9 + 1 + 4 = 57`)** | **1** | **10** | **25** | **21** | **57** |
