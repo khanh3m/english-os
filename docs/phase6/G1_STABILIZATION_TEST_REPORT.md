@@ -9,7 +9,7 @@
 | Mục | Giá trị |
 |---|---|
 | Nhánh | `feature/g1-stabilization-0015` (từ `944fec85b5c3b92f0b974023a5052295ce757bf5`) |
-| Commit kiểm | commit đầu tiên của nhánh (cùng nội dung với cây đã chạy regression ở §1; SHA ghi trong tin nhắn bàn giao và GitHub) |
+| Commit kiểm | `a4f317043510e97266bf6252122d04d36694a904` (cây đã chạy regression ở §1; commit sau chỉ ghi SHA này vào tài liệu) |
 | 0015 | `20261221000300_g1_stabilization.sql`, SHA-256 `4841e63df0056437dfaf6f6dbdceee530cadcf221cffc3bda8085bafbee260d5` |
 | Môi trường | `supabase/postgres:17.12.0.006` (container riêng cổng 54332 cho DB; 54322 cho stack backend), `postgres:17-alpine` (TLS backend), Chromium Playwright cài sẵn, Node 22, `supabase/edge-runtime:v1.82.0` (edge smoke) |
 

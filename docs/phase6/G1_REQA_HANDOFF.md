@@ -8,7 +8,7 @@
 | Mục | Giá trị |
 |---|---|
 | Repo | `khanh3m/english-os` |
-| Nhánh | `feature/g1-stabilization-0015` (từ `944fec85b5c3b92f0b974023a5052295ce757bf5`) — commit cuối: xem `G1_STABILIZATION_TEST_REPORT.md` §0 |
+| Nhánh | `feature/g1-stabilization-0015` (từ `944fec85b5c3b92f0b974023a5052295ce757bf5`) — commit mã + test: `a4f317043510e97266bf6252122d04d36694a904` (xem `G1_STABILIZATION_TEST_REPORT.md` §0) |
 | Migration mới | `central-db/supabase/migrations/20261221000300_g1_stabilization.sql` — SHA-256 `4841e63df0056437dfaf6f6dbdceee530cadcf221cffc3bda8085bafbee260d5` |
 | Gói G1 đề xuất | 0011 `ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff` · 0012 `13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f` · 0013 `e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc` · 0014 `35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9` · 0015 `4841e63df0056437dfaf6f6dbdceee530cadcf221cffc3bda8085bafbee260d5` |
 | DB sau gói | `db_version` 0.3.4, `srs_algorithm_version` 2, 21 bảng, 15 view, 115 hàm (`central-db/schema/eos_schema.json`) |
