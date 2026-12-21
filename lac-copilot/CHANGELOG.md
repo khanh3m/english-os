@@ -2,6 +2,20 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### WP2/WP3 (Track A, nhánh `feature/phase6b-wp2-wp3`) — vẫn CHƯA phát hành; phiên bản giữ 0.4.0, schema 1.3.0, IndexedDB v3
+- **WP2 — chặn trùng & gộp thủ công** (`docs/phase6/WP2_REPORT.md`): `KnowledgeModel.classifyDuplicates` (trùng mục / hỏi nghĩa /
+  nghĩa khác / khác loại / gần trùng), `mergePreview`, `defaultKeep`; `SessionTracker.checkKnowledgeDuplicates`, `previewKnowledgeMerge`,
+  `mergeKnowledge` (một giao dịch, `merge_stale`); thông điệp `KNOWLEDGE_CHECK_DUPLICATE` / `KNOWLEDGE_MERGE_PREVIEW` / `KNOWLEDGE_MERGE`;
+  tab Kho: ô "Từ loại / nghĩa này", hộp trùng/hỏi nghĩa, hộp gộp có xem trước. Không bao giờ tự gộp.
+- Test: `wp2Dedup` (24 unit), `wp2Knowledge` (2 E2E) → **279 unit + 27 DOM + 42 E2E = 348**.
+- **WP3 — Quick Capture, trang chi tiết, tìm & lọc** (`docs/phase6/WP3_REPORT.md`): `knowledgeSearch.js` (tìm bỏ dấu theo tiền tố,
+  lọc 9 nhóm / trạng thái / mức / nguồn / thẻ / đề / ngày, lọc nhanh, sắp xếp; 1.000 mục < 100 ms); nút "＋ Lưu nhanh" ở header (Enter = lưu,
+  đoán loại từ chữ gõ, "Ví dụ của bạn" → `context` own_sentence, gắn phiên); form đủ 10 loại và **giữ thẻ khi sửa** (trước đây bị mất);
+  trang chi tiết (các nghĩa khác, nguồn gốc, học tập, liên quan, Đánh dấu đã thuộc / Lưu trữ qua thông điệp mới `KNOWLEDGE_SET_STATUS`
+  → mục nhật ký `status_set`); xoá nêu phạm vi (C-12); `settings.hideAiFeatures` (C-08) "Ẩn mọi tính năng AI và gợi ý"; manifest
+  `commands["quick-capture"]` không `suggested_key`. DATA_SCHEMA không đổi.
+- Test WP3: `wp3Search` (5 unit), `wp3Router` (1 DOM), `wp3Knowledge` (6 E2E, gồm axe) → **284 unit + 28 DOM + 48 E2E = 360**.
+
 ### WP4 (Track B) — Knowledge Sync (2026-12-20, nhánh `feature/phase6b-wp4`, vẫn CHƯA phát hành; phiên bản 0.4.0, schema 1.3.0, IndexedDB v3)
 Chỉ hoạt động đầy đủ với backend 0.2.0 + DB 0.3.2 (chưa deploy). Với backend 0.1 extension tự lùi về hành vi WP1.2.
 - **Nhật ký ôn đồng bộ** (`cloudSync.js`): đẩy `POST /v1/sync/review-log` khi `capabilities.reviewLog` + `apiVersion ≥ 0.2.0`; kéo

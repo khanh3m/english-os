@@ -356,6 +356,133 @@
     return upgrade({ ...local, ...picked });
   }
 
+  // ------------------------------------------------------------------ WP2: phân loại trùng (Architecture §4, contract C-03)
+  /** Khoảng cách Levenshtein ≤ 1? (so sánh giới hạn, O(n)). */
+  function withinOneEdit(a, b) {
+    if (a === b) return true;
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    let i = 0;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1); // thay 1 ký tự
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1); // thêm/bớt 1 ký tự
+  }
+  /** Lemma đơn giản theo luật (bỏ -ing/-ed/-es/-s ở từng từ). Có sai số ("news" → "new") nên CHỈ dùng để gợi ý. */
+  function stemWord(w) {
+    if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
+    if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2);
+    if (w.length > 4 && /(?:ss|sh|ch|x|z|o)es$/.test(w)) return w.slice(0, -2);
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+    return w;
+  }
+  function simpleLemma(key) {
+    return String(key || '').split(' ').map(stemWord).join(' ');
+  }
+  const NEAR_MIN_LEN = 5;
+  const NEAR_MAX = 5;
+  /** Gần trùng: Levenshtein ≤ 1 (cả hai khoá ≥ 5 ký tự) hoặc cùng lemma đơn giản. Khoá giống hệt KHÔNG phải gần trùng. */
+  function isNear(a, b) {
+    if (!a || !b || a === b) return false;
+    if (a.length >= NEAR_MIN_LEN && b.length >= NEAR_MIN_LEN && withinOneEdit(a, b)) return true;
+    return simpleLemma(a) === simpleLemma(b);
+  }
+  const brief = (r) => ({ knowledgeId: r.knowledgeId, type: r.type, title: r.title, senseKey: normalizeSenseKey(r.senseKey) });
+
+  /**
+   * Phân loại một mục sắp lưu so với kho (contract C-03). Hàm thuần; không bao giờ tự gộp hay sửa dữ liệu.
+   *   exact          — cùng type + normalizedKey + senseKey → CHẶN (duplicate_knowledge).
+   *   senseAmbiguous — mục mới chưa có senseKey, cùng thuật ngữ đã có nghĩa đặt tên → hỏi "nghĩa mới hay cùng nghĩa?" (không chặn).
+   *   otherSenses    — cùng thuật ngữ, senseKey khác → cho lưu, hiện danh sách nghĩa.
+   *   otherTypes     — cùng khoá nhưng khác type → cảnh báo nhẹ.
+   *   near           — gần trùng (≤ 5 mục) → chỉ gợi ý "có thể liên quan".
+   * `excludeId` (hoặc candidate.knowledgeId) bỏ qua chính mục đang sửa.
+   */
+  function classifyDuplicates(candidate, existing, { excludeId } = {}) {
+    const out = { exact: null, senseAmbiguous: false, otherSenses: [], otherTypes: [], near: [] };
+    if (!candidate || !isType(candidate.type)) return out;
+    const nk = normalizeKey(candidate.type, candidate.title);
+    if (!nk) return out;
+    const cs = normalizeSenseKey(candidate.senseKey);
+    const skip = excludeId || candidate.knowledgeId || null;
+    for (const raw of existing || []) {
+      if (!isObj(raw) || !isType(raw.type) || (skip && raw.knowledgeId === skip)) continue;
+      const ek = normalizeKey(raw.type, raw.title);
+      if (!ek) continue;
+      if (raw.type === candidate.type && ek === nk) {
+        const es = normalizeSenseKey(raw.senseKey);
+        if (es === cs) {
+          if (!out.exact) out.exact = brief(raw);
+        } else {
+          out.otherSenses.push(brief(raw));
+          if (cs === '' && es !== '') out.senseAmbiguous = true;
+        }
+      } else if (raw.type !== candidate.type && (ek === nk || normalizeKey(candidate.type, raw.title) === nk)) {
+        out.otherTypes.push(brief(raw));
+      } else if (out.near.length < NEAR_MAX && isNear(nk, raw.type === candidate.type ? ek : normalizeKey(candidate.type, raw.title))) {
+        out.near.push(brief(raw));
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ WP2: gộp thủ công (contract C-04)
+  const joinNote = (a, b) => {
+    const x = String(a || '').trim();
+    const y = String(b || '').trim();
+    if (!x) return y;
+    if (!y || x === y || x.split('\n---\n').includes(y)) return x;
+    return `${x}\n---\n${y}`;
+  };
+  /**
+   * Bản xem trước khi gộp `drop` vào `keep` (người dùng xác nhận trước khi ghi). Không tự gọi ở đâu khác.
+   * Giữ id, type, title, senseKey, origin, provenance, learningStatus, srs, mastery, source, createdAt của `keep`.
+   * Trường: giữ giá trị không rỗng của keep, bổ sung trường trống/thiếu từ drop (≤ 20 khoá). Thẻ hợp nhất (≤ 10). Ghi chú nối
+   * bằng "\n---\n" (≤ 3.000). context: của keep, nếu keep không có thì của drop. Nhật ký ôn của drop KHÔNG chuyển (xem C-04).
+   * Trả { record, warnings[] } hoặc ném Error có .code: merge_same_item | merge_type_mismatch | merge_not_found.
+   */
+  function mergePreview(keepRaw, dropRaw) {
+    const fail = (code) => Object.assign(new Error(code), { code });
+    if (!isObj(keepRaw) || !isObj(dropRaw)) throw fail('merge_not_found');
+    if (keepRaw.knowledgeId === dropRaw.knowledgeId) throw fail('merge_same_item');
+    if (keepRaw.type !== dropRaw.type) throw fail('merge_type_mismatch');
+    const keep = upgrade(keepRaw);
+    const drop = upgrade(dropRaw);
+    const warnings = [];
+    const fields = { ...(keep.fields || {}) };
+    for (const [k, v] of Object.entries(drop.fields || {})) {
+      if (filled(fields[k]) || !filled(v)) continue;
+      if (!(k in fields) && Object.keys(fields).length >= LIM.fieldsMaxKeys) {
+        if (!warnings.includes('fields_truncated')) warnings.push('fields_truncated');
+        continue;
+      }
+      fields[k] = v;
+    }
+    const allTags = [...new Set([...(keep.tags || []), ...(drop.tags || [])])];
+    if (allTags.length > LIM.tagsMax) warnings.push('tags_truncated');
+    let note = joinNote(keep.note, drop.note);
+    if (note.length > LIM.noteMax) {
+      warnings.push('note_truncated');
+      note = note.slice(0, LIM.noteMax);
+    }
+    const ctxEmpty = (c) => !c || c.sourceKind === 'none' || !filled(c.text);
+    const record = upgrade({
+      ...keep,
+      fields,
+      tags: allTags.slice(0, LIM.tagsMax),
+      note,
+      context: ctxEmpty(keep.context) && !ctxEmpty(drop.context) ? drop.context : keep.context,
+      errorCategory: keep.errorCategory || drop.errorCategory || null,
+    });
+    return { record, warnings, dropped: brief(drop) };
+  }
+  /** Mục nên giữ mặc định: nhiều lượt ôn hơn; bằng nhau → tạo trước; bằng nhau → id nhỏ hơn (xác định). */
+  function defaultKeep(a, b, reviewsA = 0, reviewsB = 0) {
+    if (reviewsA !== reviewsB) return reviewsA > reviewsB ? a : b;
+    if ((a.createdAt || 0) !== (b.createdAt || 0)) return (a.createdAt || 0) < (b.createdAt || 0) ? a : b;
+    return String(a.knowledgeId) < String(b.knowledgeId) ? a : b;
+  }
+
   const KnowledgeModel = {
     SCHEMA_V13, KEYS_V12, KEYS_V13, KEYS_V13_NEW, DERIVED_KEYS, REVIEW_SPEC,
     compareVersion, atLeast13, isType, isV13Type, groupOf,
@@ -363,6 +490,8 @@
     missingForReview, reviewReadiness, displayStatus,
     contextError, provenanceError, canonicalProvenance, fieldsError, validate,
     upgrade, isUpgraded, toWire, toLegacy, mergePulled,
+    // WP2
+    withinOneEdit, simpleLemma, isNear, classifyDuplicates, mergePreview, defaultKeep,
   };
   LAC.KnowledgeModel = KnowledgeModel;
   if (typeof module !== 'undefined' && module.exports) module.exports = KnowledgeModel;

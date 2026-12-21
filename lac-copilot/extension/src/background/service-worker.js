@@ -193,6 +193,19 @@ importScripts(
   if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(() => boot('startup'));
   if (typeof self.addEventListener === 'function') self.addEventListener('online', () => runSync('online').catch((e) => diag.recordError('online', e)));
 
+  // ── WP3 (Track A): lệnh bàn phím "quick-capture" (manifest không đặt suggested_key — người dùng tự gán phím).
+  // Mở side panel của tab hiện tại và để lại cờ trong storage.session; side panel đọc cờ rồi mở "Lưu nhanh".
+  if (chrome.commands && chrome.commands.onCommand) {
+    chrome.commands.onCommand.addListener((command, tab) => {
+      if (command !== 'quick-capture') return;
+      const flag = chrome.storage.session.set({ [C.QUICK_CAPTURE_FLAG]: Date.now() });
+      if (tab && Number.isInteger(tab.id) && chrome.sidePanel && chrome.sidePanel.open) {
+        chrome.sidePanel.open({ tabId: tab.id }).catch((e) => diag.recordError('sidePanel.open:command', e));
+      }
+      flag.catch((e) => diag.recordError('quickCaptureFlag', e));
+    });
+  }
+
   chrome.runtime.onInstalled.addListener(() => {
     if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
       chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((e) => diag.recordError('setPanelBehavior', e));
@@ -332,6 +345,32 @@ importScripts(
         }[msg.type];
         const res = await exclusive(fn);
         broadcast(msg.tabId);
+        scheduleSync();
+        return { ok: true, ...res };
+      }
+      // ── WP2/WP3 (Track A): kiểm trùng (chỉ đọc), xem trước gộp (chỉ đọc), gộp thủ công (ghi, cần người dùng xác nhận ở UI).
+      case M.KNOWLEDGE_CHECK_DUPLICATE:
+      case M.KNOWLEDGE_MERGE_PREVIEW: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        if (msg.type === M.KNOWLEDGE_CHECK_DUPLICATE) return { ok: true, result: await tracker.checkKnowledgeDuplicates(msg.item || {}) };
+        return { ok: true, preview: await tracker.previewKnowledgeMerge(msg.data || {}) };
+      }
+      case M.KNOWLEDGE_MERGE: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        const res = await exclusive(() => tracker.mergeKnowledge(msg.data || {}));
+        broadcast(null);
+        scheduleSync();
+        return { ok: true, ...res };
+      }
+      // ── WP3 (Track A): đặt trạng thái học thủ công — ghi một mục nhật ký status_set (không sửa trực tiếp bản ghi).
+      case M.KNOWLEDGE_SET_STATUS: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        const status = msg.status == null ? null : msg.status;
+        if (status !== null && !['mastered', 'archived'].includes(status)) return { ok: false, error: 'invalid_status' };
+        if (typeof msg.knowledgeId !== 'string' || !msg.knowledgeId) return { ok: false, error: 'unknown_knowledge' };
+        const res = await exclusive(() => tracker.setLearningStatus({ knowledgeId: msg.knowledgeId, status }));
+        broadcast(null);
         scheduleSync();
         return { ok: true, ...res };
       }

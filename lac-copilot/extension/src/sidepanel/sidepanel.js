@@ -20,9 +20,14 @@
     tabView: null,
     overview: null,
     knowledge: [],
-    kFilter: 'all',
+    knowledgeLoaded: false, // WP3: phân biệt "đang tải" với "kho trống"
+    kf: null, // WP3: bộ lọc kho (KnowledgeSearch.normalizeFilter, không gồm từ khoá) — nạp từ chrome.storage.local khi mở panel
     kQuery: '',
+    kAdv: false, // WP3: mở khung lọc nâng cao
+    kDetail: null, // WP3: knowledgeId đang xem chi tiết
+    qc: null, // WP3: Quick Capture { term, type, typeTouched, sense, meaning, example, attach }
     kEditing: null,
+    kMerge: null, // WP2: { a, b, keepId } — hộp gộp thủ công
     noteDrafts: {},
     reviewOpen: {},
     lastRenderKey: null,
@@ -44,8 +49,13 @@
     const t = S.settings.theme || 'auto';
     const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    // WP3 (C-08): "Ẩn mọi tính năng AI và gợi ý" — CSS ẩn mọi phần tử [data-ai-feature]; nhãn 🔧 nguồn gốc vẫn hiện.
+    if (S.settings && S.settings.hideAiFeatures) document.documentElement.dataset.hideAi = '1';
+    else delete document.documentElement.dataset.hideAi;
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  // WP3: nút "＋ Lưu nhanh" ở header — mở Quick Capture từ mọi tab.
+  document.getElementById('qcBtn').addEventListener('click', () => openQuickCapture());
   document.getElementById('themeBtn').addEventListener('click', async () => {
     const cur = document.documentElement.dataset.theme;
     await updateSettings({ theme: cur === 'dark' ? 'light' : 'dark' });
@@ -121,7 +131,28 @@
 
   async function loadKnowledge() {
     const r = await send({ type: M.LIST_KNOWLEDGE });
-    if (r.ok) S.knowledge = r.items;
+    if (r.ok) {
+      S.knowledge = r.items;
+      S.knowledgeLoaded = true;
+    }
+  }
+
+  // WP3: lệnh bàn phím "quick-capture" để lại cờ trong storage.session → mở "Lưu nhanh" (cờ cũ hơn 15 giây bị bỏ qua).
+  async function consumeQuickCaptureFlag() {
+    try {
+      const area = chrome.storage && chrome.storage.session;
+      if (!area) return;
+      const o = await area.get(C.QUICK_CAPTURE_FLAG);
+      const at = o && o[C.QUICK_CAPTURE_FLAG];
+      if (!at) return;
+      await area.remove(C.QUICK_CAPTURE_FLAG);
+      if (Date.now() - at < 15000) openQuickCapture();
+    } catch (_) {
+      /* không có storage.session → bỏ qua */
+    }
+  }
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => area === 'session' && changes[C.QUICK_CAPTURE_FLAG] && changes[C.QUICK_CAPTURE_FLAG].newValue && consumeQuickCaptureFlag());
   }
 
   const reload = U.debounce(() => load().catch(() => {}), 250);
@@ -951,28 +982,62 @@
     tip: [['content', 'Mẹo'], ['appliesToPart', 'Áp dụng cho Part']],
     errorPattern: [['category', 'Loại lỗi'], ['description', 'Mô tả lỗi'], ['remedy', 'Cách khắc phục']],
     personalNote: [['content', 'Nội dung ghi chú']],
+    // WP3: 3 loại của schema 1.3.0 (trường khớp KM.REVIEW_SPEC: cần meaningVi để ôn; insight không đưa vào ôn).
+    phrasalVerb: [['term', 'Phrasal verb'], ['meaningVi', 'Nghĩa tiếng Việt'], ['example', 'Ví dụ do bạn tự viết']],
+    idiom: [['term', 'Idiom'], ['meaningVi', 'Nghĩa tiếng Việt'], ['example', 'Ví dụ do bạn tự viết']],
+    insight: [['content', 'Nhận xét của bạn']],
   };
   const K_LONG = ['example', 'rule', 'description', 'content', 'remedy'];
 
-  /** v0.2.0: tìm kiếm trong kho (tiêu đề, các trường, ghi chú) — không phân biệt hoa thường. */
-  function knowledgeMatches(k, q) {
-    if (!q) return true;
-    const hay = [k.title, k.note, ...Object.values(k.fields || {})].join(' ').toLocaleLowerCase('vi');
-    return q
-      .toLocaleLowerCase('vi')
-      .split(/\s+/)
-      .filter(Boolean)
-      .every((w) => hay.includes(w));
+  // ── WP3 (Track A): tìm / lọc cục bộ, nhãn trạng thái và nguồn.
+  const KS = LAC.KnowledgeSearch;
+  const KMx = LAC.KnowledgeModel;
+  const K_TYPE_LABEL = Object.fromEntries(C.KnowledgeTypes.map((t) => [t.id, t.label]));
+  const K_STATUS = { new: 'Mới', learning: 'Đang học', reviewing: 'Đang ôn', mastered: 'Đã thuộc', archived: 'Lưu trữ', incomplete: 'Chờ bổ sung', note: 'Ghi chú' };
+  const K_ORIGIN = { user: '✍️ Tự viết', rules: '🔧 Theo quy tắc', import: '📥 Nhập từ file' };
+  const K_QUICK = [['due_today', 'Đến hạn hôm nay'], ['new_week', 'Mới tuần này'], ['my_errors', 'Lỗi sai của tôi']];
+  const K_SORT = [['newest', 'Mới nhất'], ['due', 'Đến hạn trước'], ['az', 'A–Z'], ['level', 'Mức thấp nhất trước']];
+  const hideAi = () => !!(S.settings && S.settings.hideAiFeatures);
+  const kStatus = (k) => KMx.displayStatus(k);
+  const kSyncOn = () => !!(S.cloud && S.cloud.signedIn && S.cloud.account && S.cloud.account.consent && S.cloud.account.consent.knowledge);
+  // Bộ lọc gần nhất được nhớ trên máy (chrome.storage.local, khoá "knowledgeFilter" — bị xoá cùng "Xoá dữ liệu cục bộ").
+  // KHÔNG nhớ từ khoá, thẻ, đề, khoảng ngày (có thể chứa nội dung cá nhân) — chỉ nhóm, trạng thái, mức, nguồn, lọc nhanh, sắp xếp.
+  const KF_KEY = 'knowledgeFilter';
+  const KF_KEEP = ['groups', 'statuses', 'levelMin', 'levelMax', 'origins', 'quick', 'sort'];
+  const keepKf = (o) => {
+    const keep = {};
+    for (const k of KF_KEEP) if (o && typeof o === 'object' && k in o) keep[k] = o[k];
+    return KS.normalizeFilter(keep);
+  };
+  async function loadKf() {
+    try {
+      const o = await chrome.storage.local.get(KF_KEY);
+      return keepKf(o && o[KF_KEY]);
+    } catch (_) {
+      return KS.normalizeFilter({});
+    }
+  }
+  function setKf(patch, { rerender = true } = {}) {
+    S.kfTouched = true;
+    S.kf = KS.normalizeFilter({ ...(S.kf || KS.EMPTY), ...patch, q: '' });
+    const keep = Object.fromEntries(KF_KEEP.map((k) => [k, S.kf[k]]));
+    Promise.resolve()
+      .then(() => chrome.storage.local.set({ [KF_KEY]: keep }))
+      .catch(() => {}); // không lưu được → chỉ nhớ trong phiên
+    if (rerender) render();
   }
 
   function openKnowledgeForm(prefill) {
     S.kEditing = { type: 'vocabulary', fields: {}, masteryLevel: 0, note: '', ...(prefill || {}) };
+    S.kDetail = null;
+    S.qc = null;
     document.querySelector('.tab[data-view="knowledge"]').click();
   }
 
   function knowledgeForm() {
     const k = S.kEditing;
-    const type = el('select', { 'aria-label': 'Loại kiến thức' }, C.KnowledgeType.map((t) => el('option', { value: t.id, text: t.label, selected: t.id === k.type })));
+    // WP3: đủ 10 loại lưu trữ (schema 1.3.0), nhãn theo 9 nhóm hiển thị.
+    const type = el('select', { 'aria-label': 'Loại kiến thức' }, C.KnowledgeTypes.map((t) => el('option', { value: t.id, text: t.label, selected: t.id === k.type })));
     const box = el('div', { class: 'view' });
     const inputs = {};
     const drawFields = () => {
@@ -991,7 +1056,13 @@
     const setLvl = () => (lvlLabel.textContent = (C.MasteryLevel.find((m) => m.level === Number(lvl.value)) || {}).label);
     lvl.addEventListener('input', setLvl);
     setLvl();
-    const note = el('textarea', { placeholder: 'Ghi chú thêm', value: k.note || '' });
+    const note = el('textarea', { placeholder: 'Ghi chú thêm', 'aria-label': 'Ghi chú thêm', value: k.note || '' });
+    // WP3: thẻ được giữ khi sửa (trước đây form không gửi tags → sửa mục làm mất thẻ).
+    const tagsIn = el('input', { type: 'text', id: 'k-tags', value: (k.tags || []).join(', '), placeholder: 'vd. part5, công-việc', 'aria-describedby': 'k-tags-hint' });
+    // WP2: senseKey phân biệt các nghĩa / từ loại của cùng một thuật ngữ (tuỳ chọn).
+    const sense = el('input', { type: 'text', id: 'k-sense', maxlength: String(C.KnowledgeLimits.senseKeyMax), value: k.senseKey || '', placeholder: 'vd. n. địa chỉ', 'aria-describedby': 'k-sense-hint' });
+    const dupBox = el('div', { id: 'k-dup', 'aria-live': 'polite' });
+    let senseConfirmed = false;
     const src = k.source && (k.source.questionNumber != null || k.source.testId) ? el('p', { class: 'muted small', text: `Nguồn: đề #${k.source.testId || '?'}${k.source.questionNumber != null ? ' · câu ' + k.source.questionNumber : ''}` }) : null;
     return el(
       'div',
@@ -1000,18 +1071,34 @@
       el('p', { class: 'muted small', text: 'Hãy viết bằng lời của bạn. LAC không sao chép lời giải, transcript hay đáp án của STUDY4.' }),
       el('label', { class: 'field' }, 'Loại', type),
       box,
+      el('label', { class: 'field' }, 'Từ loại / nghĩa này (tuỳ chọn)', sense, el('span', { class: 'muted small', id: 'k-sense-hint', text: 'Dùng khi một từ có nhiều nghĩa, ví dụ "address": n. địa chỉ / v. giải quyết.' })),
       el('label', { class: 'field' }, 'Mức độ nắm vững (chỉ để bạn tự theo dõi)', el('div', { class: 'row' }, lvl, lvlLabel)),
       note,
+      el('label', { class: 'field' }, 'Thẻ (tuỳ chọn, cách nhau bằng dấu phẩy)', tagsIn, el('span', { class: 'muted small', id: 'k-tags-hint', text: `Tối đa ${C.KnowledgeLimits.tagsMax} thẻ.` })),
       src,
+      dupBox,
       el('div', { class: 'row', style: 'margin-top:6px' }, el('button', {
         class: 'btn primary',
+        id: 'k-save',
         text: 'Lưu',
         onclick: async () => {
           const fields = {};
           for (const [f, i] of Object.entries(inputs)) fields[f] = i.value;
-          const res = await send({ type: M.SAVE_KNOWLEDGE, item: { knowledgeId: k.knowledgeId, type: type.value, fields, masteryLevel: Number(lvl.value), note: note.value, errorCategory: k.errorCategory || null, source: k.source || null } });
+          const tags = [...new Set(tagsIn.value.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, C.KnowledgeLimits.tagsMax);
+          const item = { knowledgeId: k.knowledgeId, type: type.value, fields, senseKey: sense.value, masteryLevel: Number(lvl.value), note: note.value, tags, errorCategory: k.errorCategory || null, source: k.source || null };
+          // WP2 (contract C-03): kiểm trùng TRƯỚC khi lưu. Chỉ trùng mục bị chặn; cùng thuật ngữ chưa phân nghĩa → hỏi.
+          const chk = await send({ type: M.KNOWLEDGE_CHECK_DUPLICATE, item });
+          const d = chk.ok ? chk.result : null;
+          if (d && d.exact) return showExactDuplicate(dupBox, d.exact);
+          if (d && d.senseAmbiguous && !senseConfirmed) {
+            return showSenseQuestion(dupBox, d.otherSenses, () => {
+              senseConfirmed = true;
+              document.getElementById('k-save').click();
+            });
+          }
+          const res = await send({ type: M.SAVE_KNOWLEDGE, item });
           if (res.ok) {
-            toast('Đã lưu vào kho kiến thức');
+            toast(['Đã lưu vào kho kiến thức', d ? dupNotice(d) : ''].filter(Boolean).join(' · '));
             anim.react(MS.CELEBRATE);
             S.kEditing = null;
             await loadKnowledge();
@@ -1023,20 +1110,428 @@
     );
   }
 
+  // ------------------------------------------------------------------ WP2: trùng mục, hỏi nghĩa, gộp thủ công
+  const senseLabel = (x) => (x.senseKey ? `${x.title} (${x.senseKey})` : `${x.title} (chưa ghi nghĩa)`);
+  const findK = (id) => S.knowledge.find((x) => x.knowledgeId === id);
+  const itemLabel = (x) => (x.senseKey ? `${x.title} (${x.senseKey})` : x.title);
+  const fieldLabel = (type, f) => ((K_FIELDS[type] || []).find((x) => x[0] === f) || [f, f])[1];
+  function showExactDuplicate(box, ex) {
+    const full = findK(ex.knowledgeId);
+    box.replaceChildren(
+      el('div', { class: 'card warn', role: 'alert' },
+        el('p', { text: `Mục này đã có trong kho: “${senseLabel(ex)}”. LAC không lưu bản trùng.` }),
+        el('div', { class: 'row' }, el('button', { class: 'btn small primary', text: 'Mở để bổ sung', onclick: () => full && openKnowledgeForm({ ...full, masteryLevel: full.mastery && full.mastery.level }) })))
+    );
+  }
+  function showSenseQuestion(box, senses, onNewSense) {
+    box.replaceChildren(
+      el('div', { class: 'card soft', role: 'group', 'aria-label': 'Nghĩa mới hay cùng nghĩa' },
+        el('p', { text: `Bạn đã có: ${senses.map(senseLabel).join('; ')}. Đây là nghĩa mới hay cùng nghĩa?` }),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn small primary', id: 'k-new-sense', text: 'Lưu thành nghĩa mới', onclick: onNewSense }),
+          ...senses.slice(0, 3).map((x) => el('button', { class: 'btn small', text: `Cùng nghĩa: mở “${senseLabel(x)}”`, onclick: () => { const f = findK(x.knowledgeId); if (f) openKnowledgeForm({ ...f, masteryLevel: f.mastery && f.mastery.level }); } }))),
+        el('p', { class: 'muted small', text: 'Mẹo: điền ô "Từ loại / nghĩa này" để LAC phân biệt các nghĩa.' }))
+    );
+    const b = document.getElementById('k-new-sense');
+    if (b) b.focus();
+  }
+  function dupNotice(d) {
+    const out = [];
+    if (d.otherSenses.length) out.push(`đã có ${d.otherSenses.length} nghĩa khác của từ này`);
+    if (d.otherTypes.length) out.push(`“${d.otherTypes[0].title}” cũng có ở loại khác`);
+    // WP3 (K13): gợi ý gần trùng là một gợi ý → ẩn khi bật hideAiFeatures.
+    if (d.near.length && !hideAi()) out.push(`có thể liên quan: ${d.near.slice(0, 3).map((x) => x.title).join(', ')}`);
+    return out.join(' · ');
+  }
+  const MERGE_WARN = { fields_truncated: 'Quá 20 trường — một số trường của mục bị gộp không được giữ.', tags_truncated: 'Quá 10 thẻ — chỉ giữ 10 thẻ đầu.', note_truncated: 'Ghi chú gộp quá 3.000 ký tự — phần cuối bị cắt.' };
+  const MERGE_ERR = { merge_stale: 'Dữ liệu vừa thay đổi — hãy xem trước lại.', merge_type_mismatch: 'Chỉ gộp được hai mục cùng loại.', merge_not_found: 'Không tìm thấy mục.', merge_same_item: 'Hãy chọn hai mục khác nhau.' };
+  function mergeCard() {
+    const m = S.kMerge;
+    const a = findK(m.a);
+    if (!a) return null;
+    const KMm = LAC.KnowledgeModel;
+    const ak = KMm.normalizeKey(a.type, a.title);
+    // Ứng viên: cùng loại; ưu tiên cùng thuật ngữ / gần trùng.
+    const cands = S.knowledge
+      .filter((x) => x.type === a.type && x.knowledgeId !== a.knowledgeId)
+      .map((x) => { const xk = KMm.normalizeKey(x.type, x.title); return { x, score: xk === ak ? 0 : KMm.isNear(ak, xk) ? 1 : 2 }; })
+      .sort((p, q) => p.score - q.score || String(p.x.title).localeCompare(String(q.x.title)))
+      .slice(0, 50);
+    const pick = el('select', { id: 'k-merge-with', 'aria-label': 'Gộp với mục' }, el('option', { value: '', text: '— chọn mục —' }), cands.map(({ x, score }) => el('option', { value: x.knowledgeId, text: (score < 2 ? '★ ' : '') + itemLabel(x), selected: m.b === x.knowledgeId })));
+    const body = el('div', { id: 'k-merge-preview', 'aria-live': 'polite' });
+    const close = () => ((S.kMerge = null), render());
+    const doPreview = async () => {
+      const b = findK(pick.value);
+      if (!b) return body.replaceChildren(el('p', { class: 'muted small', text: 'Chọn một mục để xem trước.' }));
+      const keep = KMm.defaultKeep(a, b, (a.srs && a.srs.reviewCount) || 0, (b.srs && b.srs.reviewCount) || 0);
+      const keepId = m.keepId && [a.knowledgeId, b.knowledgeId].includes(m.keepId) ? m.keepId : keep.knowledgeId;
+      const dropId = keepId === a.knowledgeId ? b.knowledgeId : a.knowledgeId;
+      const r = await send({ type: M.KNOWLEDGE_MERGE_PREVIEW, data: { keepId, dropId } });
+      if (!r.ok) return body.replaceChildren(el('p', { class: 'small', text: MERGE_ERR[r.error] || 'Không xem trước được.' }));
+      const p = r.preview;
+      const keepRec = findK(keepId);
+      body.replaceChildren(
+        el('fieldset', { class: 'field' }, el('legend', { text: 'Giữ lại mục' }),
+          ...[keepId, dropId].map((id) => el('label', { class: 'row small' }, el('input', { type: 'radio', name: 'k-keep', value: id, checked: id === keepId, onchange: () => { S.kMerge.keepId = id; S.kMerge.b = pick.value; doPreview(); } }), itemLabel(findK(id))))),
+        el('div', { class: 'qitem' },
+          el('b', { text: itemLabel(p.record) }),
+          ...Object.entries(p.record.fields || {}).filter(([, v]) => v).map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: fieldLabel(p.record.type, f) + ': ' }), v)),
+          p.record.tags.length ? el('p', { class: 'small muted', text: 'Thẻ: ' + p.record.tags.join(', ') }) : null,
+          p.record.note ? el('p', { class: 'small muted', text: p.record.note }) : null),
+        el('p', { class: 'small', id: 'k-merge-scope', text: `“${p.dropped.title}” sẽ bị xoá sau khi gộp${p.droppedReviewCount ? ` và ${p.droppedReviewCount} lượt ôn của nó không được chuyển sang` : ''}. Nếu đang bật đồng bộ kiến thức, mục bị gộp cũng sẽ bị xoá ở các thiết bị khác và không tự khôi phục.` }),
+        ...p.warnings.map((w) => el('p', { class: 'small', role: 'note', text: MERGE_WARN[w] || w })),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn small primary', id: 'k-merge-confirm', text: 'Gộp', onclick: async () => {
+            const res = await send({ type: M.KNOWLEDGE_MERGE, data: { keepId, dropId, keepUpdatedAt: p.keepUpdatedAt, dropUpdatedAt: p.dropUpdatedAt } });
+            if (!res.ok) return toast(MERGE_ERR[res.error] || 'Không gộp được');
+            toast(`Đã gộp vào “${keepRec ? keepRec.title : ''}”`);
+            S.kMerge = null;
+            await loadKnowledge();
+            render();
+          } }),
+          el('button', { class: 'btn small', text: 'Huỷ', onclick: close }))
+      );
+    };
+    pick.addEventListener('change', () => { S.kMerge.b = pick.value; S.kMerge.keepId = null; doPreview(); });
+    if (m.b) setTimeout(doPreview, 0);
+    return el('div', { class: 'card', id: 'k-merge' },
+      el('div', { class: 'card-head' }, el('h2', { text: 'Gộp mục' }), el('button', { class: 'btn small', text: 'Đóng', onclick: close })),
+      el('p', { class: 'muted small', text: `Gộp “${itemLabel(a)}” với một mục cùng loại. LAC không bao giờ tự gộp — bạn xem trước rồi mới xác nhận.` }),
+      el('label', { class: 'field' }, 'Gộp với', pick),
+      body);
+  }
+
+  // ------------------------------------------------------------------ WP3: Quick Capture (≤ 3 thao tác: mở → gõ → Enter)
+  function openQuickCapture() {
+    S.qc = { term: '', type: 'vocabulary', typeTouched: false, sense: '', meaning: '', example: '', attach: true };
+    S.kEditing = null;
+    S.kDetail = null;
+    S.view = 'knowledge';
+    applyView();
+    render();
+    loadKnowledge()
+      .then(() => S.view === 'knowledge' && S.qc && render())
+      .catch(() => {});
+    setTimeout(() => {
+      const t = document.getElementById('qc-term');
+      if (t) t.focus();
+    }, 0);
+  }
+  /** Phiên đang học của tab (để gắn mục vào phiên) — chỉ phiên đề STUDY4 có sessionId. */
+  function captureSession() {
+    const s = S.tabView && S.tabView.session;
+    return s && s.sessionId && s.testId ? s : null;
+  }
+  function quickCaptureCard() {
+    const q = S.qc;
+    const groups = C.KnowledgeGroups;
+    const groupOf = (type) => (groups.find((g) => g.types.includes(type)) || groups[0]).id;
+    const sess = captureSession();
+    const term = el('input', { type: 'text', id: 'qc-term', value: q.term, maxlength: String(C.KnowledgeLimits.titleMax), autocomplete: 'off', 'aria-label': 'Thuật ngữ', placeholder: 'vd. take over, deadline…' });
+    const chipBox = el('div', { class: 'chips', role: 'group', 'aria-label': 'Loại' });
+    const paraBox = el('label', { class: 'row small', id: 'qc-para' });
+    const guessNote = el('span', { class: 'muted small', id: 'qc-guess', 'data-ai-feature': '', 'aria-live': 'polite' });
+    const drawChips = () => {
+      const g = groupOf(q.type);
+      chipBox.replaceChildren(
+        ...groups.map((x) =>
+          el('button', {
+            type: 'button',
+            class: 'chip-btn' + (x.id === g ? ' on' : ''),
+            'aria-pressed': String(x.id === g),
+            'data-group': x.id,
+            text: x.label,
+            onclick: () => {
+              q.type = x.types[0];
+              q.typeTouched = true;
+              guessNote.textContent = '';
+              drawChips();
+            },
+          })
+        )
+      );
+      // Nhóm "Từ vựng" gồm cả Paraphrase: một ô đánh dấu để chọn kiểu con.
+      paraBox.replaceChildren(
+        ...(g === 'vocabulary'
+          ? [el('input', { type: 'checkbox', id: 'qc-paraphrase', checked: q.type === 'paraphrase', onchange: (e) => ((q.type = e.target.checked ? 'paraphrase' : 'vocabulary'), (q.typeTouched = true)) }), 'Đây là một cách nói khác (paraphrase)']
+          : [])
+      );
+    };
+    drawChips();
+    term.addEventListener('input', () => {
+      q.term = term.value;
+      // Đoán loại từ CHÍNH chữ người dùng gõ (quy tắc đơn giản, chạy trên máy). Tắt khi bật "Ẩn mọi tính năng AI và gợi ý".
+      if (!q.typeTouched && !hideAi()) {
+        const t = KS.guessType(term.value);
+        if (t && t !== q.type) {
+          q.type = t;
+          drawChips();
+          guessNote.textContent = `LAC đoán: ${K_TYPE_LABEL[t]} — bấm loại khác nếu chưa đúng.`;
+        }
+      }
+    });
+    const bind = (key, attrs, tag = 'input') => {
+      const x = el(tag, { ...attrs, value: q[key] });
+      x.addEventListener('input', () => (q[key] = x.value));
+      return x;
+    };
+    const sense = bind('sense', { type: 'text', id: 'qc-sense', maxlength: String(C.KnowledgeLimits.senseKeyMax), placeholder: 'vd. n. địa chỉ', 'aria-label': 'Từ loại / nghĩa này (tuỳ chọn)' });
+    const meaning = bind('meaning', { type: 'text', id: 'qc-meaning', maxlength: String(C.KnowledgeLimits.fieldValueMax), placeholder: 'Nghĩa hoặc ghi chú ngắn', 'aria-label': 'Nghĩa hoặc ghi chú' });
+    const example = bind('example', { id: 'qc-example', maxlength: String(C.KnowledgeLimits.contextTextMax), placeholder: 'Một câu do chính bạn đặt', 'aria-label': 'Ví dụ của bạn', 'aria-describedby': 'qc-example-hint', rows: '2' }, 'textarea');
+    const attach = sess ? el('input', { type: 'checkbox', id: 'qc-attach', checked: q.attach, onchange: (e) => (q.attach = e.target.checked) }) : null;
+    const dupBox = el('div', { id: 'qc-dup', 'aria-live': 'polite' });
+    let senseConfirmed = false;
+    const close = () => ((S.qc = null), render());
+    const save = async () => {
+      const t = q.term.trim();
+      if (!t) {
+        toast('Hãy gõ thuật ngữ trước');
+        return document.getElementById('qc-term') && document.getElementById('qc-term').focus();
+      }
+      const fields = buildQuickFields(q.type, t, q.meaning.trim());
+      const ex = q.example.trim();
+      const item = {
+        type: q.type,
+        title: t,
+        fields,
+        senseKey: q.sense,
+        masteryLevel: 0,
+        note: '',
+        tags: [],
+        context: ex ? { text: ex, authoredBy: 'user', sourceKind: 'own_sentence' } : null,
+        source: sess && q.attach ? { sessionId: sess.sessionId, testId: sess.testId } : null,
+      };
+      const chk = await send({ type: M.KNOWLEDGE_CHECK_DUPLICATE, item });
+      const d = chk.ok ? chk.result : null;
+      if (d && d.exact) return showExactDuplicate(dupBox, d.exact);
+      if (d && d.senseAmbiguous && !senseConfirmed) {
+        return showSenseQuestion(dupBox, d.otherSenses, () => {
+          senseConfirmed = true;
+          save();
+        });
+      }
+      const res = await send({ type: M.SAVE_KNOWLEDGE, item });
+      if (res.ok) {
+        toast(['Đã lưu vào kho', d ? dupNotice(d) : ''].filter(Boolean).join(' · '));
+        anim.react(MS.CELEBRATE);
+        S.qc = null;
+        await loadKnowledge();
+        render();
+      } else if (res.error === 'duplicate_knowledge') toast('Mục này đã có trong kho — hãy mở mục cũ để bổ sung');
+      else toast(knowledgeErrorText(res.error));
+    };
+    // Enter ở các ô một dòng = Lưu (ô ví dụ nhiều dòng: Ctrl/⌘ + Enter).
+    for (const x of [term, sense, meaning]) x.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && (e.preventDefault(), save()));
+    example.addEventListener('keydown', (e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), save()));
+    return el(
+      'div',
+      { class: 'card', id: 'qc-card', role: 'region', 'aria-label': 'Lưu nhanh' },
+      el('div', { class: 'card-head' }, el('h2', { text: '＋ Lưu nhanh' }), el('button', { class: 'btn small', type: 'button', text: 'Đóng', onclick: close })),
+      el('label', { class: 'field' }, 'Thuật ngữ', term),
+      chipBox,
+      paraBox,
+      guessNote,
+      el('label', { class: 'field' }, 'Từ loại / nghĩa này (tuỳ chọn)', sense),
+      el('label', { class: 'field' }, 'Nghĩa / ghi chú', meaning),
+      el('label', { class: 'field' }, 'Ví dụ của bạn (tuỳ chọn)', example, el('span', { class: 'muted small', id: 'qc-example-hint', text: 'Đừng chép câu hỏi, đáp án hay transcript nhé — câu của bạn là tốt nhất.' })),
+      attach ? el('label', { class: 'switch' }, attach, el('span', {}, el('div', { text: 'Gắn vào phiên đang học' }), el('div', { class: 'muted small', text: sess.testTitle || `Đề #${sess.testId}` }))) : null,
+      dupBox,
+      el('div', { class: 'row', style: 'margin-top:6px' }, el('button', { class: 'btn primary', type: 'button', id: 'qc-save', text: 'Lưu (Enter)', onclick: save }), el('button', { class: 'btn small', type: 'button', text: 'Mở form đầy đủ', onclick: () => openKnowledgeForm({ type: q.type, fields: buildQuickFields(q.type, q.term.trim(), q.meaning.trim()), senseKey: q.sense }) }))
+    );
+  }
+  /** Ánh xạ "thuật ngữ + nghĩa/ghi chú" của Quick Capture vào trường của từng loại (khớp KM.REVIEW_SPEC → đủ để ôn khi có nghĩa). */
+  function buildQuickFields(type, term, meaning) {
+    const m = meaning || '';
+    switch (type) {
+      case 'vocabulary':
+      case 'phrasalVerb':
+      case 'idiom':
+        return { term, meaningVi: m };
+      case 'collocation':
+        return { phrase: term, meaningVi: m };
+      case 'paraphrase':
+        return { original: term, paraphrase: m };
+      case 'grammar':
+        return { point: term, rule: m };
+      case 'tip':
+        return { content: [term, m].filter(Boolean).join('\n') };
+      case 'errorPattern':
+        return { category: term, description: m };
+      case 'personalNote':
+      case 'insight':
+        return { content: [term, m].filter(Boolean).join('\n') };
+      default:
+        return { term, meaningVi: m };
+    }
+  }
+  const KNOWLEDGE_ERR = {
+    knowledge_limit: 'Kho đã đạt giới hạn 20.000 mục.',
+    sense_key_too_long: 'Phần "từ loại / nghĩa" quá dài (tối đa 40 ký tự).',
+    title_too_long: 'Thuật ngữ quá dài (tối đa 200 ký tự).',
+    context_too_long: 'Câu ví dụ quá dài (tối đa 500 ký tự).',
+    unknown_knowledge: 'Không tìm thấy mục — có thể đã bị xoá.',
+    invalid_status: 'Trạng thái không hợp lệ.',
+  };
+  const knowledgeErrorText = (code) => KNOWLEDGE_ERR[code] || 'Không lưu được';
+
+  // ------------------------------------------------------------------ WP3: Chi tiết mục
+  const fmtDay = (ts) => (Number.isFinite(ts) ? new Date(ts).toLocaleDateString('vi-VN') : '—');
+  function knowledgeDetail() {
+    const k = findK(S.kDetail);
+    if (!k) {
+      S.kDetail = null;
+      return null;
+    }
+    const st = kStatus(k);
+    const ready = KMx.reviewReadiness(k);
+    const close = () => ((S.kDetail = null), render());
+    const tk = KMx.termKey(k);
+    const senses = tk ? S.knowledge.filter((x) => x.knowledgeId !== k.knowledgeId && KMx.termKey(x) === tk) : [];
+    const senseIds = new Set(senses.map((x) => x.knowledgeId));
+    const related = S.knowledge
+      .filter((x) => x.knowledgeId !== k.knowledgeId && !senseIds.has(x.knowledgeId))
+      .map((x) => {
+        const sameTag = (k.tags || []).find((t) => (x.tags || []).includes(t));
+        const sameSession = k.source && k.source.sessionId && x.source && x.source.sessionId === k.source.sessionId;
+        return sameTag ? { x, why: `cùng thẻ “${sameTag}”` } : sameSession ? { x, why: 'cùng phiên học' } : null;
+      })
+      .filter(Boolean)
+      .slice(0, 5);
+    // "Có thể liên quan" (gần trùng chính tả, theo quy tắc) — ẩn khi bật "Ẩn mọi tính năng AI và gợi ý" (K13).
+    const nk = KMx.normalizeKey(k.type, k.title);
+    const near = hideAi() || !nk ? [] : S.knowledge.filter((x) => x.type === k.type && x.knowledgeId !== k.knowledgeId && !senseIds.has(x.knowledgeId) && KMx.isNear(nk, KMx.normalizeKey(x.type, x.title))).slice(0, 3);
+    const link = (x, extra) => el('button', { type: 'button', class: 'linkish', text: itemLabel(x) + (extra ? ` · ${extra}` : ''), onclick: () => ((S.kDetail = x.knowledgeId), render()) });
+    const setStatus = async (status, okText) => {
+      const r = await send({ type: M.KNOWLEDGE_SET_STATUS, knowledgeId: k.knowledgeId, status });
+      if (!r.ok) return toast(knowledgeErrorText(r.error));
+      toast(okText);
+      await loadKnowledge();
+      render();
+    };
+    const missing = ready === 'incomplete' ? KMx.missingForReview(k).map((g) => g.map((f) => (f === 'title' ? 'tiêu đề' : fieldLabel(k.type, f))).join(' hoặc ')) : [];
+    const lastAt = (k.srs && k.srs.lastReviewedAt) || (k.mastery && k.mastery.lastReviewedAt) || null;
+    const dueAt = k.srs && Number.isFinite(k.srs.dueAt) ? k.srs.dueAt : null;
+    const ex = k.context && k.context.text ? k.context.text : null;
+    const src = k.source || {};
+    return el(
+      'div',
+      { class: 'card', id: 'k-detail', role: 'region', 'aria-label': `Chi tiết: ${itemLabel(k)}` },
+      el('div', { class: 'card-head' }, el('h2', { text: itemLabel(k) }), el('button', { class: 'btn small', type: 'button', text: 'Đóng', onclick: close })),
+      el('div', { class: 'row' }, el('span', { class: 'tag', text: K_TYPE_LABEL[k.type] || k.type }), el('span', { class: 'tag st-' + st, id: 'k-detail-status', text: K_STATUS[st] || st }), el('span', { class: 'muted small', text: K_ORIGIN[k.origin || 'user'] || '' })),
+      missing.length ? el('p', { class: 'small warn-text', text: `Chờ bổ sung: thiếu ${missing.join(', ')} — bổ sung để đưa vào ôn tập.` }) : null,
+      ...Object.entries(k.fields || {})
+        .filter(([, v]) => v)
+        .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: fieldLabel(k.type, f) + ': ' }), v)),
+      ex ? el('div', { class: 'qitem' }, el('p', { class: 'muted small', text: 'Ví dụ của bạn' }), el('p', { class: 'small', text: ex })) : null,
+      k.note ? el('p', { class: 'muted small', text: k.note }) : null,
+      (k.tags || []).length ? el('p', { class: 'small muted', text: 'Thẻ: ' + k.tags.join(', ') }) : null,
+      senses.length ? el('div', {}, el('h3', { text: 'Các nghĩa khác của từ này' }), el('div', { class: 'stack' }, senses.map((x) => link(x)))) : null,
+      el('h3', { text: 'Nguồn gốc' }),
+      el(
+        'dl',
+        { class: 'kv' },
+        el('dt', { text: 'Tạo ngày' }), el('dd', { text: fmtDay(k.createdAt) }),
+        el('dt', { text: 'Cách tạo' }), el('dd', { text: K_ORIGIN[k.origin || 'user'] || '—' }),
+        src.testId ? el('dt', { text: 'Từ phiên học' }) : null,
+        src.testId ? el('dd', { text: `Đề #${src.testId}${src.questionNumber != null ? ' · câu ' + src.questionNumber : ''}` }) : null
+      ),
+      el('h3', { text: 'Học tập' }),
+      el(
+        'dl',
+        { class: 'kv' },
+        el('dt', { text: 'Trạng thái' }), el('dd', { text: K_STATUS[st] || st }),
+        el('dt', { text: 'Mức' }), el('dd', { text: `${(k.mastery && k.mastery.level) || 0}/5 · ${(k.mastery && k.mastery.label) || 'Mới gặp'}` }),
+        el('dt', { text: 'Lần ôn gần nhất' }), el('dd', { text: lastAt ? fmtDateTime(lastAt) : 'Chưa ôn' }),
+        el('dt', { text: 'Lần ôn tới' }), el('dd', { text: dueAt ? fmtDateTime(dueAt) : ready === 'ready' && st !== 'archived' ? 'Chưa lên lịch' : '—' })
+      ),
+      related.length || near.length
+        ? el('div', {}, el('h3', { text: 'Liên quan' }), el('div', { class: 'stack' }, ...related.map(({ x, why }) => link(x, why)), ...near.map((x) => el('span', { 'data-ai-feature': '' }, link(x, 'có thể liên quan')))))
+        : null,
+      el(
+        'div',
+        { class: 'row', style: 'margin-top:8px' },
+        el('button', { class: 'btn small', type: 'button', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }),
+        ready === 'ready' && st !== 'mastered' ? el('button', { class: 'btn small', type: 'button', id: 'k-mark-mastered', text: 'Đánh dấu đã thuộc', onclick: () => setStatus('mastered', 'Đã đánh dấu đã thuộc') }) : null,
+        st === 'archived'
+          ? el('button', { class: 'btn small', type: 'button', id: 'k-unarchive', text: 'Bỏ lưu trữ', onclick: () => setStatus(null, 'Đã bỏ lưu trữ') })
+          : el('button', { class: 'btn small', type: 'button', id: 'k-archive', text: 'Lưu trữ', onclick: () => setStatus('archived', 'Đã lưu trữ — mục không vào hàng ôn') }),
+        el('button', { class: 'btn small danger', type: 'button', id: 'k-detail-delete', text: 'Xoá', onclick: () => deleteKnowledgeItem(k) })
+      )
+    );
+  }
+  /** Xoá một mục — hộp xác nhận nêu rõ PHẠM VI (contract C-12): máy này; nếu bật đồng bộ kiến thức thì cả máy chủ và thiết bị khác. */
+  async function deleteKnowledgeItem(k) {
+    const scope = kSyncOn()
+      ? `Xoá “${itemLabel(k)}”?\n\nMục sẽ bị xoá trên máy này. Vì bạn đang bật đồng bộ kiến thức, mục cũng sẽ bị xoá trên máy chủ và ở các thiết bị khác khi chúng đồng bộ. Nhật ký ôn của mục bị xoá theo. Không tự khôi phục.`
+      : `Xoá “${itemLabel(k)}”?\n\nMục và nhật ký ôn của nó sẽ bị xoá trên máy này. Không tự khôi phục.`;
+    if (!confirm(scope)) return;
+    const r = await send({ type: M.DELETE_KNOWLEDGE, knowledgeId: k.knowledgeId });
+    if (!r.ok) return toast('Không xoá được');
+    if (S.kDetail === k.knowledgeId) S.kDetail = null;
+    toast('Đã xoá mục');
+    await loadKnowledge();
+    render();
+  }
+
+  // ------------------------------------------------------------------ WP3: thanh tìm / lọc / sắp xếp
+  function knowledgeFilters(f, counts) {
+    const quick = el(
+      'div',
+      { class: 'chips', role: 'group', 'aria-label': 'Lọc nhanh' },
+      K_QUICK.map(([id, label]) => el('button', { type: 'button', class: 'chip-btn' + (f.quick === id ? ' on' : ''), 'aria-pressed': String(f.quick === id), 'data-quick': id, text: `${label} (${counts.quick[id]})`, onclick: () => setKf({ quick: f.quick === id ? '' : id }) }))
+    );
+    const groups = el(
+      'div',
+      { class: 'chips', role: 'group', 'aria-label': 'Nhóm' },
+      C.KnowledgeGroups.map((g) => {
+        const on = f.groups.includes(g.id);
+        return el('button', { type: 'button', class: 'chip-btn' + (on ? ' on' : ''), 'aria-pressed': String(on), 'data-group': g.id, text: `${g.label} (${counts.groups[g.id] || 0})`, onclick: () => setKf({ groups: on ? f.groups.filter((x) => x !== g.id) : [...f.groups, g.id] }) });
+      })
+    );
+    const sort = el('select', { id: 'k-sort', 'aria-label': 'Sắp xếp', onchange: (e) => setKf({ sort: e.target.value }) }, K_SORT.map(([v, l]) => el('option', { value: v, text: l, selected: f.sort === v })));
+    const adv = KS.activeCount({ ...f, groups: [], quick: '' });
+    const advBtn = el('button', { type: 'button', class: 'btn small', id: 'k-adv-toggle', 'aria-expanded': String(!!S.kAdv), 'aria-controls': 'k-adv', text: `Lọc nâng cao${adv ? ` (${adv})` : ''}`, onclick: () => ((S.kAdv = !S.kAdv), render()) });
+    const any = KS.activeCount(f) > 0;
+    const parts = [quick, groups, el('div', { class: 'row' }, el('label', { class: 'row small' }, 'Sắp xếp', sort), advBtn, any ? el('button', { type: 'button', class: 'btn small', id: 'k-clear', text: 'Xoá bộ lọc', onclick: () => setKf({ ...KS.EMPTY, sort: f.sort }) }) : null)];
+    if (S.kAdv) {
+      const fac = KS.facets(S.knowledge);
+      const check = (key, value, label) => {
+        const on = f[key].includes(value);
+        return el('label', { class: 'row small' }, el('input', { type: 'checkbox', checked: on, onchange: () => setKf({ [key]: on ? f[key].filter((x) => x !== value) : [...f[key], value] }) }), label);
+      };
+      const lv = (value, key, aria) => el('select', { 'aria-label': aria, onchange: (e) => setKf({ [key]: Number(e.target.value) }) }, [0, 1, 2, 3, 4, 5].map((n) => el('option', { value: String(n), text: String(n), selected: value === n })));
+      const pick = (key, list, aria, all) => el('select', { 'aria-label': aria, onchange: (e) => setKf({ [key]: e.target.value }) }, el('option', { value: '', text: all }), list.map((x) => el('option', { value: x.value, text: `${key === 'testId' ? 'Đề #' : ''}${x.value} (${x.count})`, selected: f[key] === x.value })));
+      const date = (key, aria) => el('input', { type: 'date', value: f[key], 'aria-label': aria, onchange: (e) => setKf({ [key]: e.target.value }) });
+      parts.push(
+        el(
+          'div',
+          { id: 'k-adv', class: 'kadv' },
+          el('fieldset', {}, el('legend', { text: 'Trạng thái' }), el('div', { class: 'chips' }, Object.entries(K_STATUS).map(([id, label]) => check('statuses', id, label)))),
+          el('fieldset', {}, el('legend', { text: 'Mức' }), el('div', { class: 'row small' }, 'từ', lv(f.levelMin, 'levelMin', 'Mức thấp nhất'), 'đến', lv(f.levelMax, 'levelMax', 'Mức cao nhất'))),
+          el('fieldset', {}, el('legend', { text: 'Nguồn' }), el('div', { class: 'chips' }, C.KnowledgeOrigin.map((o) => check('origins', o, K_ORIGIN[o])))),
+          fac.tags.length ? el('label', { class: 'field' }, 'Thẻ', pick('tag', fac.tags, 'Lọc theo thẻ', 'Mọi thẻ')) : null,
+          fac.tests.length ? el('label', { class: 'field' }, 'Đề', pick('testId', fac.tests, 'Lọc theo đề', 'Mọi đề')) : null,
+          el('fieldset', {}, el('legend', { text: 'Ngày tạo' }), el('div', { class: 'row small' }, 'từ', date('from', 'Tạo từ ngày'), 'đến', date('to', 'Tạo đến ngày')))
+        )
+      );
+    }
+    return parts;
+  }
+
   function renderKnowledge() {
     const root = document.getElementById('view-knowledge');
+    if (!S.kf) S.kf = KS.normalizeFilter({});
     const q = S.kQuery || '';
-    const byType = S.knowledge.filter((k) => S.kFilter === 'all' || k.type === S.kFilter);
-    const items = byType.filter((k) => knowledgeMatches(k, q));
-    const counts = {};
-    for (const k of S.knowledge) counts[k.type] = (counts[k.type] || 0) + 1;
-    const filter = el(
-      'select',
-      { 'aria-label': 'Lọc theo loại', onchange: (e) => ((S.kFilter = e.target.value), render()) },
-      el('option', { value: 'all', text: `Tất cả (${S.knowledge.length})` }),
-      C.KnowledgeType.map((t) => el('option', { value: t.id, text: `${t.label} (${counts[t.id] || 0})`, selected: S.kFilter === t.id }))
-    );
-    const search = el('input', { type: 'search', id: 'k-search', placeholder: 'Tìm trong kho…', 'aria-label': 'Tìm trong kho kiến thức', value: q });
+    const f = KS.normalizeFilter({ ...S.kf, q });
+    const now = Date.now();
+    const items = KS.apply(S.knowledge, f, now);
+    // Số đếm của chip: tính trên kho đã áp các điều kiện KHÁC (từ khoá + lọc nâng cao) để con số khớp kết quả khi bấm.
+    const base = KS.apply(S.knowledge, { ...f, groups: [], quick: '' }, now);
+    const counts = { groups: {}, quick: {} };
+    for (const g of C.KnowledgeGroups) counts.groups[g.id] = base.filter((k) => g.types.includes(k.type)).length;
+    const baseG = f.groups.length ? KS.apply(S.knowledge, { ...f, quick: '' }, now) : base;
+    for (const [id] of K_QUICK) counts.quick[id] = KS.apply(baseG, { quick: id }, now).length;
+    const search = el('input', { type: 'search', id: 'k-search', placeholder: 'Tìm trong kho (gõ không dấu cũng được)…', 'aria-label': 'Tìm trong kho kiến thức', value: q });
     // Tìm khi gõ nhưng không vẽ lại cả ô nhập (giữ con trỏ): chỉ vẽ lại sau 250ms ngừng gõ.
     let tmr = null;
     search.addEventListener('input', () => {
@@ -1051,40 +1546,83 @@
         }
       }, 250);
     });
-    const typeLabel = Object.fromEntries(C.KnowledgeType.map((t) => [t.id, t.label]));
+    const filtered = q.trim() || KS.activeCount(f) > 0;
+    const loading = S.knowledgeLoaded === false;
+    const empty = loading
+      ? el('p', { class: 'empty', role: 'status', text: 'Đang tải kho kiến thức…' })
+      : el(
+          'div',
+          { class: 'empty', id: 'k-empty' },
+          el('p', { text: S.knowledge.length ? 'Không có mục nào khớp bộ lọc / từ khoá.' : 'Kho còn trống. Bấm "＋ Lưu nhanh" để ghi một từ trong vài giây, hoặc "+ Thêm" để điền form đầy đủ — từ vựng, ngữ pháp, phrasal verb, idiom, lỗi sai cần ôn, ghi chú cá nhân… Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
+          S.knowledge.length && filtered ? el('button', { type: 'button', class: 'btn small', text: 'Xoá bộ lọc và từ khoá', onclick: () => ((S.kQuery = ''), setKf({ ...KS.EMPTY, sort: f.sort })) }) : null
+        );
+    // Vẽ lại (vd. khi kho vừa tải xong) không được cướp con trỏ: ghi nhớ ô đang gõ trong tab Kho rồi trả lại sau khi vẽ.
+    const act = document.activeElement;
+    const keepFocus = act && act.id && root.contains(act) ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
     root.replaceChildren(
       ...[
-          S.kEditing ? knowledgeForm() : null,
-          el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('button', { class: 'btn small soft', text: '+ Thêm', onclick: () => openKnowledgeForm({}) })), el('div', { class: 'kfilters' }, filter, search), q || S.kFilter !== 'all' ? el('p', { class: 'muted small', id: 'k-count', text: `Hiển thị ${items.length}/${S.knowledge.length} mục` }) : null),
-          items.length
-            ? el(
-                'div',
-                { class: 'qlist' },
-                items.map((k) =>
+        S.qc ? quickCaptureCard() : null,
+        S.kEditing ? knowledgeForm() : null,
+        S.kMerge ? mergeCard() : null,
+        S.kDetail ? knowledgeDetail() : null,
+        el(
+          'div',
+          { class: 'card' },
+          el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('div', { class: 'row' }, el('button', { class: 'btn small soft', type: 'button', id: 'k-quick', text: '＋ Lưu nhanh', onclick: openQuickCapture }), el('button', { class: 'btn small soft', type: 'button', text: '+ Thêm', onclick: () => openKnowledgeForm({}) }))),
+          el('div', { class: 'kfilters one' }, search),
+          ...knowledgeFilters(f, counts),
+          filtered ? el('p', { class: 'muted small', id: 'k-count', role: 'status', text: `Hiển thị ${items.length}/${S.knowledge.length} mục` }) : null
+        ),
+        items.length
+          ? el(
+              'div',
+              { class: 'qlist', id: 'k-list' },
+              items.slice(0, 200).map((k) => {
+                const st = kStatus(k);
+                return el(
+                  'div',
+                  { class: 'qitem', 'data-kid': k.knowledgeId },
                   el(
                     'div',
-                    { class: 'qitem' },
-                    el('div', { class: 'row' }, el('span', { class: 'tag', text: typeLabel[k.type] || k.type }), el('b', { text: k.title || '(chưa đặt tên)' }), el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }), k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null),
-                    ...Object.entries(k.fields || {})
-                      .filter(([, v]) => v)
-                      .map(([f, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: ((K_FIELDS[k.type] || []).find((x) => x[0] === f) || [f, f])[1] + ': ' }), v)),
-                    k.note ? el('p', { class: 'muted small', text: k.note }) : null,
-                    el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }), el('button', {
-                      class: 'btn small danger',
-                      text: 'Xoá',
-                      onclick: async () => {
-                        if (!confirm('Xoá mục kiến thức này?')) return;
-                        await send({ type: M.DELETE_KNOWLEDGE, knowledgeId: k.knowledgeId });
-                        await loadKnowledge();
-                        render();
-                      },
-                    }))
+                    { class: 'row' },
+                    el('span', { class: 'tag', text: K_TYPE_LABEL[k.type] || k.type }),
+                    el('button', { type: 'button', class: 'linkish ktitle', 'aria-label': `Xem chi tiết “${itemLabel(k)}”`, onclick: () => ((S.kDetail = k.knowledgeId), (S.kEditing = null), render(), window.scrollTo(0, 0)) }, el('b', { text: k.title || '(chưa đặt tên)' })),
+                    k.senseKey ? el('span', { class: 'muted small', text: `(${k.senseKey})` }) : null,
+                    el('span', { class: 'tag st-' + st, text: K_STATUS[st] || st }),
+                    k.origin === 'rules' ? el('span', { class: 'muted small', title: 'Tạo theo quy tắc', text: '🔧' }) : k.origin === 'import' ? el('span', { class: 'muted small', title: 'Nhập từ file', text: '📥' }) : null,
+                    el('span', { class: 'muted small', text: k.mastery ? k.mastery.label : '' }),
+                    k.testData ? el('span', { class: 'tag unanswered', text: 'thử nghiệm' }) : null
+                  ),
+                  ...Object.entries(k.fields || {})
+                    .filter(([, v]) => v)
+                    .slice(0, 3)
+                    .map(([f2, v]) => el('p', { class: 'small' }, el('span', { class: 'muted', text: fieldLabel(k.type, f2) + ': ' }), v)),
+                  k.note ? el('p', { class: 'muted small', text: k.note }) : null,
+                  el(
+                    'div',
+                    { class: 'row' },
+                    el('button', { class: 'btn small', type: 'button', text: 'Sửa', onclick: () => openKnowledgeForm({ ...k, masteryLevel: k.mastery && k.mastery.level }) }),
+                    el('button', { class: 'btn small', type: 'button', text: 'Gộp…', 'aria-label': `Gộp “${k.title}” với mục khác`, onclick: () => { S.kMerge = { a: k.knowledgeId, b: null, keepId: null }; render(); } }),
+                    el('button', { class: 'btn small danger', type: 'button', text: 'Xoá', 'aria-label': `Xoá “${itemLabel(k)}”`, onclick: () => deleteKnowledgeItem(k) })
                   )
-                )
-              )
-            : el('p', { class: 'empty', text: S.knowledge.length ? 'Không có mục nào khớp bộ lọc / từ khoá.' : 'Kho còn trống. Bấm "+ Thêm" để tự ghi từ vựng, ngữ pháp, paraphrase, lỗi sai cần ôn tập hoặc ghi chú cá nhân — hoặc từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
+                );
+              }),
+              items.length > 200 ? el('p', { class: 'muted small', text: `Đang hiện 200/${items.length} mục đầu — hãy thu hẹp bằng từ khoá hoặc bộ lọc.` }) : null
+            )
+          : empty,
       ].filter(Boolean)
     );
+    if (keepFocus) {
+      const again = document.getElementById(keepFocus.id);
+      if (again && document.activeElement !== again) {
+        again.focus();
+        try {
+          if (keepFocus.s != null) again.setSelectionRange(keepFocus.s, keepFocus.e);
+        } catch (_) {
+          /* ô không hỗ trợ chọn chữ */
+        }
+      }
+    }
   }
 
   // ------------------------------------------------------------------ DATA view
@@ -1412,6 +1950,15 @@
       ),
       el(
         'div',
+        { class: 'card', id: 'k-settings' },
+        el('h2', { text: 'Kho kiến thức' }),
+        sw(!!s.hideAiFeatures, 'Ẩn mọi tính năng AI và gợi ý', 'Không đoán loại khi Lưu nhanh, không gợi ý mục "có thể liên quan". Nhãn 🔧 (mục tạo theo quy tắc) vẫn hiện để bạn biết nguồn gốc.', async (e) => {
+          await updateSettings({ hideAiFeatures: e.target.checked });
+          render();
+        })
+      ),
+      el(
+        'div',
         { class: 'card' },
         el('h2', { text: 'Thời gian học' }),
         el('label', { class: 'field' }, 'Khoảng lặng vẫn tính là đang học (đọc bài, suy nghĩ)', sel(s.time.quietGraceSec, [[120, '2 phút'], [300, '5 phút'], [600, '10 phút'], [900, '15 phút']], (e) => updateSettings({ time: { quietGraceSec: Number(e.target.value) } }), 'Ngưỡng khoảng lặng')),
@@ -1427,7 +1974,7 @@
         experimental('collectResultSummary', 'Đọc số liệu tổng ở trang kết quả', 'Đúng/sai/bỏ trống, độ chính xác, thời gian hoàn thành.'),
         experimental('collectTagStats', 'Đọc bảng thống kê theo dạng câu hỏi', 'Nhãn dạng câu + số đúng/sai/bỏ qua.'),
         experimental('collectReviewStatus', 'Đọc trạng thái đúng/sai/bỏ trống ở trang chữa đề', 'Để tự lập danh sách câu cần ôn.'),
-        sw(false, 'Giải thích lỗi sai bằng AI', 'Chưa có (LAC không gọi AI API).', null, true)
+        el('div', { 'data-ai-feature': '' }, sw(false, 'Giải thích lỗi sai bằng AI', 'Chưa có (LAC không gọi AI API).', null, true))
       ),
       el(
         'div',
@@ -1512,5 +2059,13 @@
     return origReload();
   };
 
-  load().then(() => document.body.setAttribute('data-ready', '1'));
+  loadKf().then((kf) => {
+    if (S.kfTouched) return; // người dùng đã đổi bộ lọc trước khi kịp nạp → giữ lựa chọn mới
+    S.kf = kf;
+    if (S.view === 'knowledge') render();
+  });
+  load().then(() => {
+    document.body.setAttribute('data-ready', '1');
+    consumeQuickCaptureFlag();
+  });
 })();
