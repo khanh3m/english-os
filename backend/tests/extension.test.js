@@ -446,6 +446,61 @@ test('EXT11 (WP4) xoá theo nhóm: > 10 mục trên máy → MỘT lệnh delete
   }
 });
 
+test('EXT12 (Phase 6B tích hợp WP2 × WP3 × WP4, C-12) A gộp thủ công + đánh dấu đã thuộc; B NGOẠI TUYẾN và có SỬA CHƯA ĐỒNG BỘ trên mục bị gộp → có mạng lại: B tự xoá mục bị gộp (bia mộ thắng), nhận nội dung gộp + trạng thái; không hồi sinh, không lệnh xoá ngược', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const t = uuid().slice(0, 6);
+  const keep = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'schedule ' + t, meaning: 'lịch trình', example: 'Check the schedule.' } })).knowledgeId;
+  const drop = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'shedule ' + t, meaning: 'lịch', example: 'A typo.' } })).knowledgeId;
+  const st = (await A.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'agenda ' + t, meaning: 'chương trình nghị sự' } })).knowledgeId;
+  assert.equal((await A.cloud.run('a1')).state, 'ok');
+  let offline = false;
+  const B = extension({ fetchImpl: (...a) => (offline ? Promise.reject(new TypeError('Failed to fetch')) : fetch(...a)) });
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  assert.equal((await B.cloud.run('b1')).state, 'ok');
+  for (const k of [keep, drop, st]) assert.ok(await B.db.get('knowledge', k));
+
+  // A: gộp thủ công (WP2) + đánh dấu đã thuộc (WP3, nhật ký status_set) → đồng bộ.
+  const pv = await A.tracker.previewKnowledgeMerge({ keepId: keep, dropId: drop });
+  await A.tracker.mergeKnowledge({ keepId: keep, dropId: drop, keepUpdatedAt: pv.keepUpdatedAt, dropUpdatedAt: pv.dropUpdatedAt });
+  await A.tracker.setLearningStatus({ knowledgeId: st, status: 'mastered' });
+  const ra = await A.cloud.run('a2');
+  assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+  assert.equal(ra.serverDeletes.deleted, 1, 'mục bị gộp → lệnh xoá máy chủ');
+  const token = (await A.authStore.get('session')).accessToken;
+  assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${drop}?clientSchema=1.3.0`)).status, 410);
+
+  // B: sửa mục bị gộp khi chưa biết (chưa đồng bộ) + ngoại tuyến.
+  await B.tracker.saveKnowledge({ knowledgeId: drop, type: 'vocabulary', fields: { term: 'shedule ' + t, meaning: 'lịch (sửa trên B)', example: 'A typo.' } });
+  offline = true;
+  const off = await B.cloud.run('b-offline');
+  assert.equal(off.state, 'offline');
+  assert.ok(await B.db.get('knowledge', drop), 'ngoại tuyến: không mất gì');
+  offline = false;
+  const rb = await B.cloud.run('b2');
+  assert.equal(rb.state, 'ok', JSON.stringify(rb.error));
+  assert.equal(await B.db.get('knowledge', drop), undefined, 'bia mộ thắng bản sửa chưa đồng bộ (PO Q1)');
+  assert.deepEqual(await B.cloud.conflicts(), []);
+  assert.equal((await B.cloud.status()).remoteKnowledgeDeletes.count, 1);
+  assert.deepEqual((await B.db.get('knowledge', keep)).fields, (await A.db.get('knowledge', keep)).fields, 'B nhận nội dung gộp');
+  assert.equal((await B.db.get('knowledge', st)).learningStatus, 'mastered', 'B nhận trạng thái "đã thuộc" qua nhật ký status_set');
+  assert.equal((await B.db.getAll('events')).filter((e) => e.eventType === 'KNOWLEDGE_DELETED').length, 0, 'B không ghi lệnh xoá');
+
+  // Không hồi sinh, không vòng lặp: nhiều lượt nữa trên cả hai máy; máy chủ chỉ có MỘT bia mộ, mục không quay lại.
+  for (let i = 0; i < 2; i++) for (const x of [A, B]) assert.equal((await x.cloud.run('again' + i)).state, 'ok');
+  assert.equal((await api(g.url, token, 'GET', `/v1/entities/knowledge/${drop}?clientSchema=1.3.0`)).status, 410);
+  const tomb = await superDb(async (c) => (await c.query(`select count(*)::int n from eos.data_tombstones where user_id = $1 and entity_type = 'knowledge'`, [A.uid])).rows[0].n);
+  assert.equal(tomb, 1);
+  for (const x of [A, B]) assert.equal(await x.db.get('knowledge', drop), undefined);
+  assert.equal((await B.cloud.status()).remoteKnowledgeDeletes.count, 1, 'không đếm lại');
+});
+
 test('EXT4 xoá toàn bộ trên máy chủ (EOS10 thật) → xác nhận thế hệ, dữ liệu cũ không quay lại, dữ liệu mới đồng bộ tiếp', async () => {
   const x = extension();
   await signIn(x, `ext-${uuid()}@example.test`);
