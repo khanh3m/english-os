@@ -1,0 +1,13 @@
+[PASS] UI-01: Baseline V3.6/V3.7 SHA-256 integrity, V3.8 build determinism & unbuild parity (30 ms) {"v36Sha":"6f6f872459a94087","v37Sha":"e0b509203b2d1629","unbuildExact":true}
+[PASS] UI-02: Exhaustive Stored XSS across Home, Bank, Detail Modal, Review, Progress, History & Account (2603 ms) {"xssExecuted":false,"displayNameHtmlBlocked":true,"injectedElements":0,"nonGetCalls":0}
+[FAIL] UI-03: Account switch in same tab must clear V38.displayName and V38.bank search/filter state (3793 ms) -> Cross-account in-tab leak after signOut: User B sees greeting="Hello, Alice Secret!", search="alice-secret-query", visibleCards=0
+[FAIL] UI-04: Analytics "Tuần này" and "Tháng này" must show "—" when no session exists in current week/month (1743 ms) -> Old 45-day-ago session mislabeled as current period: History [Hôm nay, Tuần này, Tháng này]=["—","25 phút","25 phút"], Progress [Hôm nay, Tuần này]=["—","25 phút"]
+[FAIL] UI-05: Upcoming 7-day schedule dates must follow profile timezone (Asia/Ho_Chi_Minh), not browser timezone (America/New_York) (1569 ms) -> Upcoming schedule shifted by browser timezone: expected "22/12/2026" (Asia/Ho_Chi_Minh), UI rendered "21/12/2026" (America/New_York)
+[PASS] UI-06: v38Detail modal actual Tab and Shift+Tab focus trap & Escape focus return (1675 ms) {"tabStepsInDialog":6,"shiftTabStepsInDialog":6,"focusReturned":true}
+[PASS] UI-07: IDA-07-001..004 exhaustive verification (all disTopics, LAC multi-toggle, storage quota/security, shortcuts) (995 ms) {"topicsVerified":8,"lacMoods":["happy","normal","happy","normal"],"shortcutsSafe":true,"storageSafe":true,"prototype6StillHasOldSrs":true}
+[PASS] UI-08: Error states (429, 500, 503 with Retry recovery) & WP8-F03 session expiry persistence vs signOut (2126 ms) {"rateLimited":"OK","retryRecovery":"OK","sessionExpiryPersistsAcrossPages":true,"manualSignOutClearsExpired":true}
+[PASS] UI-09: Standalone Demo full axe-core WCAG 2.1 A/AA (10 pages × light/dark) + 390/768/1280 overflow + 0 network (10806 ms) {"pagesChecked":10,"themesChecked":2,"axeViolations":[],"overflows":[],"networkRequests":0}
+[PASS] UI-10: Connected Mode axe-core WCAG 2.1 A/AA on non-dashboard pages (account, daily, play, study, coach) × light/dark (7647 ms) {"pagesChecked":["account","daily","play","study","coach"],"axeViolations":[]}
+
+=== UI ADVERSARIAL SUMMARY ===
+PASS: 7/10, FAIL: 3

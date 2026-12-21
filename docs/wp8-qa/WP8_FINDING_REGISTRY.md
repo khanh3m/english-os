@@ -49,7 +49,7 @@
 
 | ID | Mức độ | Trạng thái trên `c1c7654` | Bằng chứng |
 |---|---|---|---|
-| **`WP6-F04`** | Medium (test/layout E2E extension) | **STILL_OPEN (pre-existing, ngoài phạm vi WP8)** | `lac-copilot` E2E `WP6-E10` FAIL: `light/600 #sum-close nằm trong khung` (`docs/wp8-qa/evidence/regression-lac-copilot.log`). Không phải hồi quy của WP8. |
+| **`WP6-F04`** | Medium (test/layout E2E extension) | **STILL_OPEN (pre-existing, ngoài phạm vi WP8)** | `lac-copilot` E2E `WP6-E10` FAIL: `light/600 #sum-close nằm trong khung` (`docs/wp8-qa/evidence/regression-lac-copilot.txt`). Không phải hồi quy của WP8. |
 
 ---
 

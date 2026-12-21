@@ -1,0 +1,13 @@
+[PASS] API-01: Auth, forged JWT, and non-GET method hardening (405 ms) {"checkedMethods":["POST","PUT","PATCH","DELETE"],"forgedJwt":401}
+[PASS] API-02: Tenant isolation under concurrent A/B load and cross-tenant cursor replay (1938 ms) {"concurrentCalls":40,"leaks":0}
+[PASS] API-03: Invalid IANA timezone via PATCH /v1/me resilience (finding probe) (389 ms) {"patchStatus":400,"patchError":"invalid_request","progressStatus":200,"progressError":null,"dueStatus":200,"dueError":null,"dailyStatus":200,"dailyError":null}
+[PASS] API-04: Cursor edge cases, extreme integer bounds, and identical-timestamp tie-breaking (788 ms) {"tieBreakItems":15,"tieBreakPages":4,"extremeCursors":"200 OK","invalidParams":"400 OK"}
+[PASS] API-05: Independent SRS v2 (±1 ms 24h boundary, out-of-order, status transitions, clock skew) parity with ReviewEngine (760 ms) {"earlyNoAdvanceInterval":3,"earlyWithin24hInterval":8,"earlyAgainInterval":1,"skew10dClockSkewFlag":true,"skew10dProgressClockAnomaly":false,"archivedExcludedFromReviewsToday":true,"reviewsToday":2}
+[PASS] API-06: DST timezones (America/New_York, Pacific/Auckland) and profile-less UTC default (1365 ms) {"utc":"2026-12-21T00:00:00.000Z","ny":"2026-12-21T05:00:00.000Z","nz":"2026-12-21T11:00:00.000Z"}
+[PASS] API-07: Performance stress benchmark (1,000 items + 6,000 reviews, incl. 1 heavy item with 1,005 reviews) (16351 ms) {"items":1000,"totalReviews":6000,"heavyItemReviews":1005,"msProgressCold":955,"msProgressWarm":937,"msDue50":932,"msDueAll5Pages":4764,"underTimeout15s":true}
+NOTICE:  database "eos_wp8_m13" does not exist, skipping
+NOTICE:  role "eos_api" has already been granted membership in role "authenticated" by role "postgres"
+[PASS] API-08: Real DB at migration 0013 (0.3.2, no 0014 installed): minDb returns 503 while /v1/knowledge & /v1/sessions still 200 (4595 ms) {"dbVersion":"0.3.2","progress":503,"due":503,"knowledge":200,"sessions":200}
+
+=== API ADVERSARIAL SUMMARY ===
+PASS: 8/8, FAIL: 0

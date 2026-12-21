@@ -27,10 +27,10 @@ Claude Code báo cáo `1059/1059 PASS, 0 SKIP`. Kết quả chạy lại độc 
 
 | Suite | Lệnh chạy | Kết quả độc lập | Ghi chú kỹ thuật & Log |
 |---|---|---|---|
-| `central-db` (pgTAP + Node) | `npm test` | **491/491 PASS** (405 pgTAP + 86 Node, 0 FAIL, 0 SKIP) | `docs/wp8-qa/evidence/regression-central-db.log` |
-| `backend` (API + FE8 + TLS) | `node scripts/stack.mjs up && npm test` | **93/97 PASS, 4 FAIL** lần 1 → **97/97 PASS** sau re-run `tls.test.js` (4/4 PASS) | Lần 1 `tls.test.js` lỗi bind cổng tạm `127.0.0.1:54398` (`address already in use`); re-run `node --test tests/tls.test.js` đạt **4/4 PASS**. Toàn bộ 7/7 `wp8.test.js` (`P1–P7`) và 7/7 `frontend-v38.test.js` (`FE8-1..FE8-7`) PASS ngay lần đầu. Logs: `regression-backend.log`, `regression-backend-tls.log`. |
-| `backend` Edge Runtime Smoke | `npm run edge:smoke` | **7/7 PASS** | `supabase/edge-runtime:v1.82.0`. Log: `regression-edge-smoke.log`. |
-| `lac-copilot` (Unit + DOM + E2E) | `env -u AXE_CORE npm test` | **463/464 PASS, 1 FAIL** (358/358 unit, 29/29 DOM, **76/77 E2E**) | **1 FAIL:** `WP6-E10` (`light/600 #sum-close nằm trong khung`). Đây là finding cũ **`WP6-F04`** đã tái hiện từ `944fec8` (không do WP8 gây ra vì WP8 không sửa file nào trong `lac-copilot/`). Log: `regression-lac-copilot.log`. |
+| `central-db` (pgTAP + Node) | `npm test` | **491/491 PASS** (405 pgTAP + 86 Node, 0 FAIL, 0 SKIP) | `docs/wp8-qa/evidence/regression-central-db.txt` |
+| `backend` (API + FE8 + TLS) | `node scripts/stack.mjs up && npm test` | **93/97 PASS, 4 FAIL** lần 1 → **97/97 PASS** sau re-run `tls.test.js` (4/4 PASS) | Lần 1 `tls.test.js` lỗi bind cổng tạm `127.0.0.1:54398` (`address already in use`); re-run `node --test tests/tls.test.js` đạt **4/4 PASS**. Toàn bộ 7/7 `wp8.test.js` (`P1–P7`) và 7/7 `frontend-v38.test.js` (`FE8-1..FE8-7`) PASS ngay lần đầu. Logs: `regression-backend.txt`, `regression-backend-tls.txt`. |
+| `backend` Edge Runtime Smoke | `npm run edge:smoke` | **7/7 PASS** | `supabase/edge-runtime:v1.82.0`. Log: `regression-edge-smoke.txt`. |
+| `lac-copilot` (Unit + DOM + E2E) | `env -u AXE_CORE npm test` | **463/464 PASS, 1 FAIL** (358/358 unit, 29/29 DOM, **76/77 E2E**) | **1 FAIL:** `WP6-E10` (`light/600 #sum-close nằm trong khung`). Đây là finding cũ **`WP6-F04`** đã tái hiện từ `944fec8` (không do WP8 gây ra vì WP8 không sửa file nào trong `lac-copilot/`). Log: `regression-lac-copilot.txt`. |
 | **Tổng cộng** | — | **1058/1059 PASS, 1 FAIL (cũ `WP6-F04`)** | Không phát hiện hồi quy mới do WP8 trong regression suite. |
 
 ---
@@ -184,6 +184,6 @@ Toàn bộ script tự động nằm trong `scripts/wp8-qa/` và kết quả JSO
   - `docs/wp8-qa/WP8_FINDING_REGISTRY.md` (sổ theo dõi finding chuẩn hoá cho Codex)
   - `scripts/wp8-qa/wp8-api-adversarial.mjs` (8 API probes tái chạy độc lập)
   - `scripts/wp8-qa/wp8-ui-adversarial.mjs` (10 UI/XSS/a11y/data-accuracy probes tái chạy độc lập)
-  - `docs/wp8-qa/evidence/wp8-api-adversarial.json` & `.log`
-  - `docs/wp8-qa/evidence/wp8-ui-adversarial.json` & `.log`
-  - `docs/wp8-qa/evidence/regression-{central-db,backend,backend-tls,edge-smoke,lac-copilot}.log`
+  - `docs/wp8-qa/evidence/wp8-api-adversarial.json` & `.txt`
+  - `docs/wp8-qa/evidence/wp8-ui-adversarial.json` & `.txt`
+  - `docs/wp8-qa/evidence/regression-{central-db,backend,backend-tls,edge-smoke,lac-copilot}.txt`

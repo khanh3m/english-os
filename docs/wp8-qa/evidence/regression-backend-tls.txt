@@ -1,0 +1,42 @@
+TAP version 13
+# (node:308540) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+# In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+# To prepare for this change:
+# - If you want the current behavior, explicitly use 'sslmode=verify-full'
+# - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+# See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\\n" và CRLF; từ chối không phải PEM
+ok 1 - TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\\n" và CRLF; từ chối không phải PEM
+  ---
+  duration_ms: 2592.616583
+  type: 'test'
+  ...
+# Subtest: TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+ok 2 - TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối
+  ---
+  duration_ms: 78.232795
+  type: 'test'
+  ...
+# [eos-api] db: kết nối tới máy chủ từ xa cần TLS có xác minh — đặt secret EOS_DB_CA_CERT (CA của Supabase) hoặc đúng một sslmode=verify-full
+# Subtest: TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+ok 3 - TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503
+  ---
+  duration_ms: 3199.912435
+  type: 'test'
+  ...
+# Subtest: TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+ok 4 - TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy
+  ---
+  duration_ms: 1.90618
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8323.14979
