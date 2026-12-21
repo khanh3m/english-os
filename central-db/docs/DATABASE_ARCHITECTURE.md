@@ -182,6 +182,14 @@ ghi chú/kiến thức — hiện trả `revision_required`/`revision_conflict` 
 - `eos.delete_all_my_learning_data('DELETE_ALL_MY_LEARNING_DATA')`: xoá mọi dữ liệu học tập, tăng `data_generation` → thiết bị cũ nhận
   `eos:resync_required` cho tới khi `eos.acknowledge_data_generation(device)`.
 - `eos.revoke_device`, `eos.delete_my_account_data('DELETE_MY_ACCOUNT')` (cascade toàn bộ eos; danh tính auth do backend Phase 5 xoá qua Auth Admin API).
+- **Xoá ↔ đồng bộ đồng thời (0015, G1-F-01; quyết định PO Q1: bia mộ thắng).** Khoá advisory theo giao dịch
+  `hashtextextended('eos:user_data:' || uid, 0)`: mọi lô nạp (`eos.begin_sync_batch` — sự kiện, ảnh chụp thực thể, nhật ký ôn) lấy khoá
+  **chia sẻ** ở câu lệnh đầu; `delete_my_records`, `delete_my_knowledge_by_filter`, `delete_all_my_learning_data`, `delete_my_account_data`
+  lấy khoá **độc quyền** ngay đầu. Nạp commit trước → lệnh xoá thấy và xoá luôn; xoá commit trước → lô bị từ chối `deleted_on_server` /
+  `resync_required`. `apply_snapshot` kiểm lại bia mộ sau khi khoá dòng. Thứ tự khoá: [khoá loại lô] → `user_data` → thiết bị → thực thể
+  → khoá chặn trùng nhật ký ôn (không chu trình). Chỉ hỗ trợ READ COMMITTED; mức khác → `eos:isolation_unsupported` (`0A000`). Hết
+  `lock_timeout` khi chờ → `55P03`, rollback toàn bộ (backend 0.2: 503, thử lại).
+- Ba hàm xoá gọi `eos.ensure_profile(uid)` trước khi ghi `privacy_requests` (0015, G1-F-02) — người dùng hợp lệ chưa có hồ sơ không còn gặp `23503`.
 - Quyền riêng tư được ưu tiên hơn tính bất biến của event. Bản sao lưu cũ có thể còn dữ liệu đã xoá cho tới hết hạn giữ (BACKUP_RECOVERY_GUIDE.md).
 
 ## 13. Bảo mật

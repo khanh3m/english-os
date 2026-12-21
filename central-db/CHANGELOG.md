@@ -1,5 +1,35 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.4 — 2026-12-21 (G1 Stabilization, chỉ cục bộ — CHƯA áp lên Supabase; chờ tái nghiệm thu độc lập + PO duyệt G1)
+
+Migration tiến `20261221000300_g1_stabilization.sql` (0015, một giao dịch). 0001–0014 không đổi (0014 nay được ghim
+`35bf7e93…09fc1b9` sau kiểm toán G1 của Antigravity tại `944fec8`). Không thêm/bớt bảng, cột, hàm hay quyền — chỉ `create or replace`
+thân hàm cùng chữ ký (owner/grant giữ nguyên; test V3/V5 so ACL trước = sau).
+- **G1-F-01 (HIGH)** — split-brain khi xoá chạy đồng thời với nạp lô: khoá advisory `eos:user_data:<uid>` — `begin_sync_batch` (mọi lô:
+  sự kiện, ảnh chụp, nhật ký ôn) lấy khoá **chia sẻ**; `delete_my_records`, `delete_my_knowledge_by_filter`,
+  `delete_all_my_learning_data`, `delete_my_account_data` lấy khoá **độc quyền** ngay đầu → xoá ↔ nạp của cùng người dùng tuần tự
+  hoá hoàn toàn (lô vẫn song song với nhau; người dùng khác không chặn nhau). `apply_snapshot` kiểm lại bia mộ sau khi khoá dòng,
+  ngay trước INSERT (lớp phòng thủ thứ hai). Bắt buộc READ COMMITTED: mức cô lập khác → `eos:isolation_unsupported` (0A000).
+- **G1-F-02 (MEDIUM)** — ba hàm xoá gọi `eos.ensure_profile(uid)` trước khi ghi `privacy_requests` → người dùng hợp lệ chưa có hồ sơ
+  không còn 23503/HTTP 500. Không nới RLS, không bỏ khoá ngoại. `delete_my_account_data` giữ hành vi IDA-05-001 (không tạo hồ sơ).
+- **G1-F-03 (LOW)** — `srs_replay(jsonb)` khử trùng theo `reviewId` như `ReviewLog.merge` (JS): trùng y hệt áp một lần (effectiveAt hội
+  tụ); cùng `reviewId` khác nội dung → `eos:review_conflict` (22023). Thuật toán v2 (0014) giữ nguyên; `srs_algorithm_version` = 2.
+- **WP12-F01 (LOW)** — `result_summary_bounds_error`: `attemptedCount > totalQuestions` → `summary_counts_exceed_total`.
+- `db_meta.db_version` = 0.3.4. `scripts/remote.mjs`: trạng thái 15/0.3.4; `VERIFY_SQL` + `verifyChecks` kiểm `srs_algorithm_version`
+  (G1-F-04: `'2'` từ 0014, vắng trước 0014); nhận diện thẻ đô-la Unicode (`$việt$`, WP12-F02). `g1-restore-rehearsal.mjs`
+  `LATEST_DB_VERSION` = 0.3.4. `package.json`/lock = 0.3.4 (BL-14, có test so với CHANGELOG).
+- Test mới: pgTAP `120_g1_stabilization.test.sql` (16), Node `g1_stabilization.test.js` (G1S-0…G1S-12, giao dịch thật đồng thời
+  trên nhiều kết nối). Kỳ vọng số migration / phiên bản trong 010, 110, M1, R3, PROBE-A/H, Q2-1/Q2-2, V1/V3 cập nhật sang 15/0.3.4
+  (không nới: vẫn từ chối 15/0.3.3, 16/…, thiếu/lệch `srs_algorithm_version`).
+
+## 0.3.3 — 2026-12-21 (Phase 6C, ADR-0007 phương án A — SRS v2, chỉ cục bộ; mục bổ sung khi rà BL-14)
+
+Migration tiến `20261221000200_srs_v2_early_review.sql` (0014, SHA-256 `35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9`).
+Chỉ thay thân hàm thuần `eos.srs_replay(jsonb)` (cùng chữ ký, `immutable`, quyền giữ nguyên) — "ôn sớm không giãn": lượt graded sớm hơn
+hạn quá 24 giờ được ghi nhận nhưng không giãn lịch (hard sớm chỉ đặt lại chuỗi nhớ; again như v1). `db_meta`: `db_version` = 0.3.3,
+`srs_algorithm_version` = 2. Không đổi dữ liệu, không đổi nhật ký ôn. Chi tiết: `docs/phase6/ADR-0007_EARLY_REVIEW_NO_EXTENSION.md`,
+`docs/phase6/PHASE6C_SRS_V2_REPORT.md`. (Mục này bị thiếu khi phát hành 0014 trên nhánh phát triển — bổ sung ở G1 Stabilization.)
+
 ## 0.3.2 — 2026-12-20 (Phase 6B WP4 / Track B, chỉ cục bộ — CHƯA áp lên Supabase; chưa tích hợp chính thức)
 
 Migration tiến `20261221000100_knowledge_sync_v2.sql` (0013, một giao dịch, SHA-256 tại thời điểm viết

@@ -45,6 +45,14 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
   0013 + 0014** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`) — phê duyệt của PO là phát triển 0014 ở local, **không** phải thực thi G1; không
   phát hành extension 0.4.0 khi remote chưa ở 14/0.3.3. WP6-F02: `TimeAccumulator.normalize` (khối time thiếu trường → null, không điền 0).
   WP6-F03: thẻ/lịch sử ghi giờ bắt đầu + kết thúc. Trạng thái: **Development Complete (Local) — Independent QA Pending**.
+- **G1 Stabilization** (nhánh `feature/g1-stabilization-0015` từ `944fec8`, sau audit Antigravity `c8b4787` — G1 Local Readiness NO-GO;
+  `docs/phase6/G1_STABILIZATION_REPORT.md`, `G1_FINDING_CLOSURE_MATRIX.md`, `G1_REQA_HANDOFF.md`): migration tiến **0015**
+  `20261221000300_g1_stabilization.sql` (SHA-256 `4841e63d…bee260d5`; DB **0.3.4**; `srs_algorithm_version` vẫn 2) — khoá
+  `eos:user_data:<uid>` tuần tự hoá xoá ↔ đồng bộ (G1-F-01, bia mộ thắng; chỉ READ COMMITTED, khác → `0A000`), `ensure_profile` trong 3 hàm
+  xoá (G1-F-02), khử trùng `reviewId` + `eos:review_conflict` trong `srs_replay` (G1-F-03), WP12-F01; guardrail `remote.mjs`/`remote-deploy.mjs`/
+  `capabilities.srsAlgorithmVersion` (G1-F-04), WP12-F02, BL-14; side panel giữ nút không đổi khi `load()` nền (WP6-F04). **Gói G1 đề xuất =
+  0011 + 0012 + 0013 + 0014 + 0015** — chỉ local, chờ Antigravity tái nghiệm thu; G1 **chưa** duyệt; không phát hành extension 0.4.0 / không
+  G2 khi remote chưa ở 15/0.3.4.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
 ## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
@@ -76,9 +84,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh WP6 sau SRS v2: 464 = 358 unit + 29 DOM + 77 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
-- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
+- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh G1 Stabilization: 468 = 358 unit + 32 DOM + 78 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh G1 Stabilization, 15 migration: 421 pgTAP + 100 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
+- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh G1 Stabilization: 85, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.
 

@@ -116,6 +116,10 @@ begin
   select string_agg(quote_ident(k), ', ') into cols from jsonb_object_keys(data) k;
 
   if cur is null then
+    -- G1-F-01: kiểm lại SAU khi khoá — một lệnh xoá có thể đã commit trong lúc chờ (dòng biến mất, bia mộ xuất hiện).
+    if exists (select 1 from eos.data_tombstones x where x.user_id = p_user_id and x.entity_type = p_type and x.entity_key = p_row ->> '_key') then
+      outcome := 'rejected'; reason := 'deleted_on_server'; return;
+    end if;
     execute format('insert into eos.%I (user_id, source_device_id, %s) select $1, $2, %s from jsonb_populate_record(null::eos.%I, $3)',
                    t.tbl, cols, cols, t.tbl)
       using p_user_id, p_device_id, data;
@@ -264,6 +268,10 @@ CREATE FUNCTION eos.begin_sync_batch(p_user_id uuid, p_device_id uuid, p_batch_i
 declare
   d eos.devices; gen int; h text; existing eos.sync_batches; n int;
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock_shared(hashtextextended('eos:user_data:' || p_user_id::text, 0));
   d := eos.assert_active_device(p_user_id, p_device_id);
   if not eos.has_active_consent(p_user_id, p_consent) then
     raise exception 'eos:consent_required' using errcode = '42501';
@@ -350,6 +358,11 @@ begin
   if p_confirm is distinct from 'DELETE_ALL_MY_LEARNING_DATA' then
     raise exception 'eos:confirmation_required' using errcode = '22023';
   end if;
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_all', 'pending') returning request_id into req;
   delete from eos.learning_events where user_id = uid;    get diagnostics c = row_count; counts := counts || jsonb_build_object('events', c);
   delete from eos.learning_sessions where user_id = uid;  get diagnostics c = row_count; counts := counts || jsonb_build_object('sessions', c);
@@ -379,6 +392,10 @@ begin
   if p_confirm is distinct from 'DELETE_MY_ACCOUNT' then
     raise exception 'eos:confirmation_required' using errcode = '22023';
   end if;
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
   perform 1 from eos.profiles where user_id = uid for update;
   had_profile := found;
   insert into eos.privacy_requests (user_id, request_type, status, completed_at, affected)
@@ -409,6 +426,11 @@ begin
   -- Bắt buộc có ít nhất một điều kiện: "xoá toàn bộ" đã có hàm riêng (delete_all_my_learning_data) với xác nhận riêng.
   if cardinality(types) = 0 and p_from is null and p_to is null then raise exception 'eos:filter_required' using errcode = '22023'; end if;
   if p_from is not null and p_to is not null and p_from >= p_to then raise exception 'eos:invalid_range' using errcode = '22023'; end if;
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
 
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_selected', 'pending') returning request_id into req;
   with del as (
@@ -455,6 +477,11 @@ begin
   if p_keys is null or cardinality(p_keys) = 0 or cardinality(p_keys) > 500 then
     raise exception 'eos:invalid_keys' using errcode = '22023';
   end if;
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_selected', 'pending') returning request_id into req;
 
   foreach k in array p_keys loop
@@ -2439,7 +2466,7 @@ CREATE FUNCTION eos.result_summary_bounds_error(p jsonb) RETURNS text
     SET search_path TO ''
     AS $$
 declare
-  k text; v numeric; tot numeric; c numeric; w numeric; s numeric;
+  k text; v numeric; tot numeric; c numeric; w numeric; s numeric; a numeric;
   num jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then return null; end if; -- hình dạng do result_summary_error kiểm
@@ -2458,7 +2485,8 @@ begin
   c := case when jsonb_typeof(p -> 'correctCount') = 'number' then (p ->> 'correctCount')::numeric end;
   w := case when jsonb_typeof(p -> 'wrongCount') = 'number' then (p ->> 'wrongCount')::numeric end;
   s := case when jsonb_typeof(p -> 'skippedCount') = 'number' then (p ->> 'skippedCount')::numeric end;
-  if tot is not null and (coalesce(c, 0) > tot or coalesce(w, 0) > tot or coalesce(s, 0) > tot
+  a := case when jsonb_typeof(p -> 'attemptedCount') = 'number' then (p ->> 'attemptedCount')::numeric end;
+  if tot is not null and (coalesce(c, 0) > tot or coalesce(w, 0) > tot or coalesce(s, 0) > tot or coalesce(a, 0) > tot
                           or coalesce(c, 0) + coalesce(w, 0) + coalesce(s, 0) > tot) then
     return 'summary_counts_exceed_total';
   end if;
@@ -2647,12 +2675,41 @@ CREATE FUNCTION eos.srs_replay(p_entries jsonb) RETURNS jsonb
     AS $$
 declare
   e jsonb; iv int := 0; ease int := 250; lapses int := 0; streak int := 0; cnt int := 0; status_set text; last_grade text;
-  last_id text; last_at bigint; due bigint; at bigint; ls text; lvl int;
+  last_id text; last_at bigint; due bigint; at bigint; ls text; lvl int; entries jsonb;
   max_iv constant int := 3650;          -- = KnowledgeLimits.maxIntervalDays (JS) = db_meta srs_max_interval_days (F-02)
   early_ms constant bigint := 86400000; -- = ReviewLog.EARLY_THRESHOLD_MS (ADR-0007)
 begin
+  -- G1-F-03: khoá nhận dạng = reviewId (mục thiếu reviewId giữ nguyên từng mục); nội dung = CONTENT_KEYS của ReviewLog (JS),
+  -- testData chuẩn hoá như !!testData. Cùng khoá, khác nội dung → lỗi (không âm thầm chọn một bản).
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) with ordinality as s(x, o)
+    group by coalesce(x ->> 'reviewId', '#' || o::text)
+    having count(distinct jsonb_build_object(
+      'reviewId', x -> 'reviewId', 'knowledgeId', x -> 'knowledgeId', 'kind', x -> 'kind', 'grade', x -> 'grade',
+      'status', x -> 'status', 'reviewedAt', x -> 'reviewedAt', 'installId', x -> 'installId', 'clientSeq', x -> 'clientSeq',
+      'testData', not (x -> 'testData' is null or x -> 'testData' in ('false'::jsonb, 'null'::jsonb, '0'::jsonb, '""'::jsonb)))) > 1
+  ) then
+    raise exception 'eos:review_conflict' using errcode = '22023';
+  end if;
+  -- Trùng y hệt → giữ lần xuất hiện đầu; nếu lần đầu thiếu effectiveAt dạng số mà một lần sau có → lấy effectiveAt + clockSkew
+  -- của lần sớm nhất có (= ReviewLog.merge).
+  select coalesce(jsonb_agg(m.v order by m.o), '[]'::jsonb) into entries
+  from (
+    select distinct on (k.rk) k.o,
+           case when jsonb_typeof(k.x -> 'effectiveAt') = 'number' then k.x
+                else k.x || coalesce((select jsonb_build_object('effectiveAt', y.x -> 'effectiveAt', 'clockSkew', y.x -> 'clockSkew')
+                                      from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) with ordinality as y(x, o)
+                                      where coalesce(y.x ->> 'reviewId', '#' || y.o::text) = k.rk
+                                        and jsonb_typeof(y.x -> 'effectiveAt') = 'number'
+                                      order by y.o limit 1), '{}'::jsonb) end as v
+    from (select s.x, s.o, coalesce(s.x ->> 'reviewId', '#' || s.o::text) as rk
+          from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) with ordinality as s(x, o)) k
+    order by k.rk, k.o
+  ) m;
+
   for e in
-    select x from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as t(x)
+    select x from jsonb_array_elements(entries) as t(x)
     order by coalesce((x ->> 'effectiveAt')::numeric, (x ->> 'reviewedAt')::numeric), (x ->> 'installId') collate "C",
              (x ->> 'clientSeq')::bigint, (x ->> 'reviewId') collate "C"
   loop
@@ -2692,14 +2749,14 @@ begin
                 'lapses', lapses, 'streak', streak, 'reviewCount', cnt, 'lastGrade', last_grade, 'lastReviewId', last_id,
                 'lastReviewedAt', last_at) end,
     'statusSet', status_set, 'learningStatus', ls, 'masteryLevel', lvl,
-    'applied', jsonb_array_length(coalesce(p_entries, '[]'::jsonb)));
+    'applied', jsonb_array_length(entries));
 end $$;
 
 --
 -- Name: FUNCTION srs_replay(p_entries jsonb); Type: COMMENT; Schema: eos; Owner: -
 --
 
-COMMENT ON FUNCTION eos.srs_replay(p_entries jsonb) IS 'Phát lại SRS thuần (số nguyên) — thuật toán v2 (ADR-0007, migration 0014): ôn sớm > 24 giờ trước hạn không giãn lịch. = ReviewLog.replay JS.';
+COMMENT ON FUNCTION eos.srs_replay(p_entries jsonb) IS 'Phát lại SRS thuần (số nguyên) — thuật toán v2 (ADR-0007, migration 0014); khử trùng reviewId, reviewId xung đột → eos:review_conflict (0015). = ReviewLog.replay JS.';
 
 --
 -- Name: sync_status(uuid); Type: FUNCTION; Schema: eos; Owner: -

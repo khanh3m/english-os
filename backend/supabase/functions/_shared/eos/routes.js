@@ -207,11 +207,15 @@ export const ROUTES = [
       const r = (await one(q, 'select eos.sync_status($1) as r', [id])).r;
       // WP4 (C-05): DB báo knowledgePull='legacy_1_2' vì backend 0.1 gọi pull_entities 3 tham số; backend 0.2 truyền clientSchema
       // nên ghi đè. reviewLogSync chỉ true khi kéo được nhật ký ôn (eos.pull_review_log của 0013, DB ≥ 0.3.2).
+      // G1-F-04: srsAlgorithmVersion = thuật toán eos.srs_replay của DB (= db_meta srs_algorithm_version): 2 từ 0014 (DB ≥ 0.3.3,
+      // ADR-0007), 1 ở 0011–0013 (DB 0.3.0–0.3.2), null khi DB chưa có SRS phía máy chủ (0.2.0). Chỉ thông tin — không route nào đổi.
+      const srsAlgorithmVersion = v.semverCmp(dbVersion, '0.3.3') >= 0 ? 2 : v.semverCmp(dbVersion, '0.3.0') >= 0 ? 1 : null;
       r.capabilities = {
         ...(r.capabilities && typeof r.capabilities === 'object' ? r.capabilities : {}),
         apiVersion: config.version,
         knowledgePull: 'client_schema',
         reviewLogSync: v.semverCmp(dbVersion, '0.3.2') >= 0,
+        srsAlgorithmVersion,
       };
       return r;
     },

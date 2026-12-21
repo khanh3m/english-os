@@ -8,7 +8,7 @@
   const LAC = globalThis.LAC;
   const C = LAC.Constants;
   const U = LAC.Util;
-  const { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download } = LAC.UI;
+  const { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download, patchChildren } = LAC.UI;
   const M = C.Msg;
   const MS = C.MascotState;
 
@@ -978,8 +978,9 @@
     // "Phiên gần đây" (lịch sử) nằm ở tab Dữ liệu; tab Hiện tại chỉ giữ thông tin phiên hiện tại + "Hôm nay".
     parts.push(todayCard());
     parts.push(sum[3]); // WP6.4: tổng kết các phiên trước (thu gọn)
-    root.replaceChildren(...parts.filter(Boolean));
-    if (keep) {
+    // G1 / WP6-F04: chỉ thay thẻ thực sự đổi — load() nền không được gỡ nút người dùng đang bấm.
+    patchChildren(root, parts);
+    if (keep && document.activeElement && document.activeElement.id !== keep) {
       const t = root.querySelector('#' + CSS.escape(keep));
       if (t) t.focus({ preventScroll: false });
     }

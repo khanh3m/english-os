@@ -1,0 +1,226 @@
+{
+  "timestamp": "2026-12-21T14:35:34.976Z",
+  "results": [
+    {
+      "id": "SRS-01",
+      "title": "Early review (<24h before due) good/hard no-extension + JS↔SQL parity",
+      "status": "PASS",
+      "detail": {
+        "goodOk": true,
+        "hardOk": true,
+        "jsG": {
+          "dueAt": 1799036800000,
+          "intervalDays": 8,
+          "ease": 2.5,
+          "lapses": 0,
+          "streak": 3,
+          "reviewCount": 6,
+          "lastGrade": "good",
+          "lastReviewId": "cccccccc-0000-4000-8000-000000000006",
+          "lastReviewedAt": 1798907200000
+        },
+        "jsH": {
+          "dueAt": 1799036800000,
+          "intervalDays": 8,
+          "ease": 2.5,
+          "lapses": 0,
+          "streak": 0,
+          "reviewCount": 4,
+          "lastGrade": "hard",
+          "lastReviewId": "cccccccc-0000-4000-8000-000000000004",
+          "lastReviewedAt": 1798604800000
+        }
+      }
+    },
+    {
+      "id": "SRS-02",
+      "title": "Early again consolidation & ease floor/lapses + JS↔SQL parity",
+      "status": "PASS",
+      "detail": {
+        "jsR": {
+          "srs": {
+            "dueAt": 1798518401000,
+            "intervalDays": 1,
+            "ease": 2.1,
+            "lapses": 2,
+            "streak": 0,
+            "reviewCount": 5,
+            "lastGrade": "again",
+            "lastReviewId": "cccccccc-0000-4000-8000-000000000005",
+            "lastReviewedAt": 1798432001000
+          },
+          "statusSet": null,
+          "learningStatus": "learning",
+          "masteryLevel": 0,
+          "applied": 5
+        },
+        "sqlR": {
+          "srs": {
+            "dueAt": 1798518401000,
+            "intervalDays": 1,
+            "ease": 2.1,
+            "lapses": 2,
+            "streak": 0,
+            "reviewCount": 5,
+            "lastGrade": "again",
+            "lastReviewId": "cccccccc-0000-4000-8000-000000000005",
+            "lastReviewedAt": 1798432001000
+          },
+          "statusSet": null,
+          "learningStatus": "learning",
+          "masteryLevel": 0,
+          "applied": 5
+        }
+      }
+    },
+    {
+      "id": "SRS-03",
+      "title": "Exact 24h boundary (±1 ms) for good/hard/again + iv=1 same-ms multi-device edge",
+      "status": "PASS",
+      "detail": {
+        "checksCount": 9,
+        "sameMsOk": true,
+        "failures": []
+      }
+    },
+    {
+      "id": "SRS-04",
+      "title": "Early good/hard/again × status_set (mastered/archived) & derived mastered drop",
+      "status": "PASS",
+      "detail": [
+        {
+          "name": "manual_mastered_then_early_good_clears_statusSet",
+          "parity": true,
+          "match": true,
+          "got": {
+            "statusSet": null,
+            "learningStatus": "learning",
+            "masteryLevel": 2,
+            "iv": 3
+          }
+        },
+        {
+          "name": "archived_preserved_on_early_good_and_early_again",
+          "parity": true,
+          "match": true,
+          "got": {
+            "statusSet": "archived",
+            "learningStatus": "archived",
+            "masteryLevel": 0,
+            "iv": 1
+          }
+        },
+        {
+          "name": "derived_mastered_then_early_hard_drops_to_reviewing",
+          "parity": true,
+          "match": true,
+          "got": {
+            "statusSet": null,
+            "learningStatus": "reviewing",
+            "masteryLevel": 1,
+            "iv": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "SRS-05",
+      "title": "Independent 500-sequence multi-device differential fuzzing (JS ↔ SQL)",
+      "status": "PASS",
+      "detail": {
+        "sequences": 500,
+        "totalEntries": 10039,
+        "earlyHits": 3779,
+        "mismatches": 0,
+        "firstMismatch": null
+      }
+    },
+    {
+      "id": "SRS-06",
+      "title": "Legacy 13→14 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension",
+      "status": "PASS",
+      "detail": {
+        "applied": 1,
+        "md5Unchanged": true,
+        "v1Iv": 8,
+        "v2Iv": 3,
+        "skewClockSkewFlag": true,
+        "skewIvSql": 8,
+        "skewIvJs": 8,
+        "parityAfterPull": true
+      }
+    },
+    {
+      "id": "SRS-07",
+      "title": "40 permutations + duplicate injection (JS vs direct eos.srs_replay vs table-backed ingest_review_log)",
+      "status": "FINDING",
+      "detail": {
+        "permutationsTested": 40,
+        "permFail": 0,
+        "refMatchesSql": true,
+        "jsDedupedOk": true,
+        "tableBackedReversedAndDuplicatesMatch": true,
+        "directSqlSrsReplayDedupedDuplicates": false,
+        "directSqlDupApplied": 11,
+        "expectedApplied": 8
+      }
+    },
+    {
+      "id": "SRS-08",
+      "title": "3650-day interval cap (good+hard) & [2000..2100] epoch timestamp bounds",
+      "status": "PASS",
+      "detail": {
+        "cappedIv": 3650,
+        "capParity": true,
+        "minMaxParity": true,
+        "sqlOutOfRangeRejected": true,
+        "jsOutOfRangeFiltered": true
+      }
+    },
+    {
+      "id": "SRS-09",
+      "title": "10,000 reviews/item cap (SQL ingest/replay + Client JS CX-WP11-01)",
+      "status": "PASS",
+      "detail": {
+        "serverCounts": {
+          "accepted": 1,
+          "rejected": 1,
+          "duplicate": 0
+        },
+        "server10001stReason": "review_log_full",
+        "srvCount": 10000,
+        "srvReplay10k": {
+          "reviewCount": 10000,
+          "intervalDays": 3
+        },
+        "cxWp1101": {
+          "err10001": "review_log_limit",
+          "storedAfter10001": 0,
+          "knowledgeAfter10001": 0,
+          "storedAfter10000": 10000,
+          "k10000Srs": {
+            "reviewCount": 10000,
+            "intervalDays": 3
+          },
+          "errPlus2": "review_log_limit",
+          "storedAfterPlus2": 9999
+        }
+      }
+    },
+    {
+      "id": "SRS-10",
+      "title": "Anti-resurrection: late review on deleted knowledge rejected & replay returns null",
+      "status": "PASS",
+      "detail": {
+        "lateRevReason": "deleted_on_server",
+        "replayDel": {
+          "srs": null,
+          "applied": 0,
+          "statusSet": null,
+          "masteryLevel": 0,
+          "learningStatus": "new"
+        }
+      }
+    }
+  ]
+}

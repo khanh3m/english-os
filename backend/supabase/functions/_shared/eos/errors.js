@@ -50,7 +50,9 @@ const EOS_MAP = {
   'eos:batch_too_large': [413, 'payload_too_large', 'split'],
 };
 
-const TRANSIENT_SQLSTATE = new Set(['57014', '40001', '40P01', '57P01', '57P02', '57P03', '53300', '08000', '08003', '08006', '08001', '08004']);
+// 55P03 (lock_not_available): G1-F-01 (0015) tuần tự hoá xoá ↔ đồng bộ của CÙNG người dùng bằng khoá; hết lock_timeout khi một lô lớn
+// đang chạy là tạm thời → 503 + thử lại (không phải 500). Không có ghi dở: giao dịch rollback toàn bộ.
+const TRANSIENT_SQLSTATE = new Set(['57014', '40001', '40P01', '55P03', '57P01', '57P02', '57P03', '53300', '08000', '08003', '08006', '08001', '08004']);
 const TRANSIENT_NODE = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN']);
 
 // Chuyển lỗi bất kỳ (pg, mạng, ApiError) thành ApiError an toàn. Không giữ message gốc.

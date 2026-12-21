@@ -1,0 +1,11 @@
+--- /home/user/english-os-wt/g1/scripts/g1-audit/g1-srs-v2-adversarial.mjs	2026-12-21 13:56:51.675149005 +0000
++++ g1-srs-v2-adversarial.mjs	2026-12-21 14:36:58.707970155 +0000
+@@ -496,7 +496,7 @@
+       const skewJs = jsReplay(skewRecs, kidSkew);
+ 
+       const ok =
+-        applied === 1 &&
++        applied === 2 /* ADAPTED(G1 0015): 13 → 15 áp 0014 + 0015 */ &&
+         md5Before === md5After &&
+         v1Replay.srs.intervalDays === 8 &&
+         v2Replay.srs.intervalDays === 3 &&

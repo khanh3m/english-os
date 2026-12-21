@@ -94,7 +94,7 @@ Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: xem `
   - `revisions` = `{khoá: revision máy chủ}` cho mục được nhận.
   - `rejected[].currentRevision` có mặt khi `revision_required` / `revision_conflict`.
 - `GET /v1/sync/status?deviceId=` → `{dataGeneration, device|null, resyncRequired, consent{…}, lastBatchAt, serverCounts{events, sessions, results, knowledge}, changeCursor, capabilities, recommendedExtensionVersion, upgradeRecommended}`. `device = null` khi thiết bị không thuộc người gọi.
-  - `capabilities` (DB ≥ 0.3.0; 0.2.0 ghi đè): `{knowledgeSchema, reviewLog, knowledgePull: "client_schema", apiVersion: "0.2.0", reviewLogSync: <DB ≥ 0.3.2>}`. Backend 0.1 trả `knowledgePull: "legacy_1_2"` và không có `apiVersion`.
+  - `capabilities` (DB ≥ 0.3.0; 0.2.0 ghi đè): `{knowledgeSchema, reviewLog, knowledgePull: "client_schema", apiVersion: "0.2.0", reviewLogSync: <DB ≥ 0.3.2>, srsAlgorithmVersion: 2 (DB ≥ 0.3.3) | 1 (DB 0.3.0–0.3.2) | null}` (G1 Stabilization, G1-F-04: cho client biết thuật toán `eos.srs_replay` đang chạy, khớp `db_meta.srs_algorithm_version`). Backend 0.1 trả `knowledgePull: "legacy_1_2"` và không có `apiVersion`.
   - `upgradeRecommended` chỉ `true` khi máy chủ đã công bố `extension_recommended_version` và thiết bị khai báo bản thấp hơn. Chỉ để thông báo — không bao giờ chặn đồng bộ.
 - `GET /v1/sync/changes/{note|review_item|knowledge}?after=&limit=&clientSchema=` → `{entityType, items: [{key, changeSeq, revision, serverUpdatedAt, sourceDeviceId, record}], nextCursor, hasMore, dataGeneration}`.
 - `GET /v1/sync/tombstones?after=&limit=` → `{items: [{entityType, entityKey, deletedAt, changeSeq}], nextCursor, hasMore, dataGeneration}`.

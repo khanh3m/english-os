@@ -1,0 +1,22 @@
+--- /home/user/english-os-wt/g1/scripts/g1-audit/g1-rehearsal-compat-probes.mjs	2026-12-21 13:56:51.675149005 +0000
++++ g1-rehearsal-compat-probes.mjs	2026-12-21 14:38:07.188992153 +0000
+@@ -543,8 +543,8 @@
+       ghostFn === 0 &&
+       histAfterFault === 12 &&
+       JSON.stringify(snapAfterFault) === JSON.stringify(snap12) &&
+-      resumedCount === 2 &&
+-      verAfterResume === '0.3.3' &&
++      resumedCount === 3 /* ADAPTED(G1 0015): 12 → 15 áp 0013 + 0014 + 0015 */ &&
++      verAfterResume === '0.3.4' &&
+       algoAfterResume === '2' &&
+       JSON.stringify(snapAfterResume) === JSON.stringify(snap12) &&
+       idempCount === 0;
+@@ -904,7 +904,7 @@
+       record(
+         'COMPAT-03',
+         'Operational guardrails for 0014 (SRS v2): remote-deploy FULL_DB_VERSION, VERIFY_SQL, /v1/sync/status capabilities',
+-        deployFullVer === '0.3.3' && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
++        deployFullVer === '0.3.4' /* ADAPTED(G1 0015): gói đầy đủ = 0015 / DB 0.3.4 */ && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
+         {
+           remoteDeployFullDbVersion: deployFullVer,
+           expectedForSrsV2: '0.3.3',

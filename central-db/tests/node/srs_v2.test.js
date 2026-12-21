@@ -88,7 +88,7 @@ test('V1: 9 vector ADR-0007 — eos.srs_replay = cột v2 (= ReviewLog JS); db_m
   assert.equal(RL.SRS_ALGORITHM_VERSION, 2);
   const meta = (await c.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0];
   assert.equal(meta && meta.value, String(RL.SRS_ALGORITHM_VERSION), 'db_meta = ReviewLog.SRS_ALGORITHM_VERSION');
-  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.3');
+  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.4');
   let differ = 0;
   for (const [vi, v] of FX.vectors.entries()) {
     const es = vectorEntries(v, vi);
@@ -193,7 +193,7 @@ test('V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguy
     const v1 = [];
     for (const x of users) for (const kid of x.kids) v1.push(await srsOf(x, kid));
 
-    assert.equal(await db.migrate(NAME, quiet), 1, 'áp đúng 1 migration (0014)');
+    assert.equal(await db.migrate(NAME, { to: '20261221000200', ...quiet }), 1, 'áp đúng 1 migration (0014)');
     assert.equal((await u.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.3');
     assert.equal((await u.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0].value, '2');
     assert.deepEqual((await u.query(LOG_MD5)).rows[0], logBefore, 'nhật ký ôn: cùng số dòng, cùng nội dung từng byte');
@@ -233,6 +233,21 @@ test('V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguy
     assert.equal(pl.items.length, 24, 'pull_review_log: nhật ký đầy đủ (gồm mọi lượt sớm)');
     const add = await pushLog(u, x.uid, x.device, [rev(F.uuid(), x.kids[1], 'good', now, 99, F.uuid())]);
     assert.equal(add.counts.accepted, 1);
+    assert.equal(await db.migrate(NAME, { to: '20261221000200', ...quiet }), 0, 'chạy lại tới 0014: 0 migration mới');
+    // G1 Stabilization: 14 → 15 trên CÙNG dữ liệu — nhật ký/kho không đổi, SRS (đã khử trùng ở 0015) = trước, quyền hàm không đổi.
+    const log14 = (await u.query(LOG_MD5)).rows[0];
+    const kn14 = (await u.query(KN_MD5)).rows[0];
+    const srs14 = [];
+    for (const y of users) for (const kid of y.kids) srs14.push(await srsOf(y, kid));
+    assert.equal(await db.migrate(NAME, quiet), 1, 'áp đúng 1 migration (0015)');
+    assert.equal((await u.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.4');
+    assert.equal((await u.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0].value, '2', '0015 giữ SRS v2');
+    assert.deepEqual((await u.query(LOG_MD5)).rows[0], log14, '15: nhật ký ôn không đổi từng byte');
+    assert.deepEqual((await u.query(KN_MD5)).rows[0], kn14, '15: kho kiến thức không đổi');
+    assert.deepEqual((await u.query(ACL)).rows, aclBefore, '15: quyền / SECURITY DEFINER / volatility / search_path của mọi hàm eos không đổi');
+    const srs15 = [];
+    for (const y of users) for (const kid of y.kids) srs15.push(await srsOf(y, kid));
+    assert.deepEqual(srs15, srs14, '15: SRS tính từ nhật ký đã lưu không đổi');
     assert.equal(await db.migrate(NAME, quiet), 0, 'chạy lại: 0 migration mới');
   } finally { await u.end(); }
 });

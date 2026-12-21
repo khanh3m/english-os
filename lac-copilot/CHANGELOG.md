@@ -2,6 +2,20 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### G1 Stabilization — WP6-F04 (2026-12-21, nhánh `feature/g1-stabilization-0015`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0 **không đổi**, IndexedDB v3)
+
+- **WP6-F04 (nguyên nhân gốc):** E2E WP6-E10 thỉnh thoảng nhận `boundingBox() = null` cho `#sum-close` / `#sum-rest` /
+  `#sum-review-now`. Truy vết (MutationObserver + stack) cho thấy một `load()` nền — kích hoạt bởi `tabs.onUpdated(status: complete)`,
+  `STATE_CHANGED` hoặc chu kỳ 15 giây, qua `reload()` debounce 250 ms — chạy **sau** khi người dùng đã mở tổng kết và gọi
+  `replaceChildren` cho toàn bộ tab "Hiện tại", nên các nút đang hiển thị bị gỡ khỏi trang dù nội dung y hệt. Đây là lỗi thật (cú bấm có thể
+  rơi vào nút đã bị gỡ, mất tiêu điểm/vị trí trình đọc màn hình, thẻ `role="alert"` bị đọc lại), không chỉ lỗi test.
+- Sửa: `LAC.UI.patchChildren` / `sameTree` (`sidepanel/ui.js`) — `renderNow` chỉ thay thẻ có nội dung khác (so thuộc tính, văn bản và
+  `value`/`checked`/`selected` của ô nhập), giữ nguyên đối tượng DOM, trình xử lý và tiêu điểm của thẻ không đổi. Không đổi giao diện,
+  không đổi dữ liệu, không tăng timeout, không tắt test.
+- Test: E2E **WP6-E10b** (xác định, không phụ thuộc thời điểm: phát `STATE_CHANGED` sau khi mở tổng kết → nút giữ nguyên đối tượng DOM,
+  thẻ bị làm "cũ" vẫn được vẽ lại; trên mã cũ thất bại ở lần chạy đối chứng — cả 4 nút đều bị thay đối tượng); DOM `patchChildren.test.js` (3). Cả tệp `wp6Summary.e2e.test.js` lặp 10/10
+  lần đạt 14/14 (trước sửa, cùng máy: WP6-E10 thất bại 5/6 lần chạy — 4/5 lần khi chạy kèm mã truy vết tạm thời, 1/1 lần không kèm).
+
 ### Phase 6C — PO duyệt ADR-0007 phương án A + quyết định WP6-F01…F04 (2026-12-21, nhánh `feature/phase6c-wp6-session-summary`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0 **không đổi**, IndexedDB v3)
 Chỉ local, dữ liệu tổng hợp. Không deploy, không truy cập remote, không đổi secrets. Migration 0014 chỉ áp trên DB test cục bộ.
 - **SRS v2 "ôn sớm không giãn"** (`shared/reviewLog.js`, `SRS_ALGORITHM_VERSION = 2`, `EARLY_THRESHOLD_MS` = 24 giờ, `isEarly`): lượt

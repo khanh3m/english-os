@@ -52,7 +52,7 @@ test('W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy 
   assert.equal(semverCmp('0.3.2', '0.3.2'), 0);
   assert.equal(semverCmp('rác', '0.0.1'), -1);
   assert.equal(dbStateOkForBackend({ n: 10, v: '0.2.0' }), false, 'thứ tự phát hành: DB 0.3 trước backend 0.2');
-  for (const r of [{ n: 11, v: '0.3.0' }, { n: 12, v: '0.3.1' }, { n: 13, v: '0.3.2' }, { n: 14, v: '0.3.3' }]) assert.equal(dbStateOkForBackend(r), true, JSON.stringify(r));
+  for (const r of [{ n: 11, v: '0.3.0' }, { n: 12, v: '0.3.1' }, { n: 13, v: '0.3.2' }, { n: 14, v: '0.3.3' }, { n: 15, v: '0.3.4' }]) assert.equal(dbStateOkForBackend(r), true, JSON.stringify(r));
   assert.equal(dbStateOkForBackend({ n: 13, v: '0.3.1' }), false, 'trạng thái lệch vẫn bị chặn');
   assert.deepEqual([...KNOWN_BACKEND_VERSIONS], ['0.1.0', '0.2.0']);
 });
@@ -68,6 +68,7 @@ test('W1: /health = 0.2.0; /v1/sync/status ghi đè capabilities (apiVersion, kn
     assert.equal(st.body.capabilities.apiVersion, '0.2.0');
     assert.equal(st.body.capabilities.knowledgePull, 'client_schema', 'DB báo legacy_1_2; backend 0.2 gọi bản có clientSchema nên ghi đè');
     assert.equal(st.body.capabilities.reviewLogSync, true);
+    assert.equal(st.body.capabilities.srsAlgorithmVersion, 2, 'G1-F-04: DB 0.3.4 tính SRS v2 (ADR-0007)');
     assert.equal(st.body.capabilities.reviewLog, true, 'trường của DB giữ nguyên');
     assert.equal(st.body.capabilities.knowledgeSchema, '1.3.0');
     assert.equal(typeof st.body.dataGeneration, 'number');
@@ -234,6 +235,7 @@ test('W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500);
       const st = await api(g.url, u.token, 'GET', `/v1/sync/status?deviceId=${u.deviceId}`);
       assert.equal(st.status, 200);
       assert.equal(st.body.capabilities.reviewLogSync, false, 'chưa kéo được nhật ký ôn → không quảng bá');
+      assert.equal(st.body.capabilities.srsAlgorithmVersion, 1, 'G1-F-04: DB 0.3.0/0.3.1 còn SRS v1');
       assert.equal(st.body.capabilities.knowledgePull, 'client_schema');
       const k = await api(g.url, u.token, 'GET', '/v1/knowledge');
       assert.equal(k.status, 200, '/v1/knowledge (V3.7) lùi về pull_entities 1.3, không 503');

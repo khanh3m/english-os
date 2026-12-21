@@ -1,0 +1,47 @@
+--- /home/user/english-os-wt/g1/scripts/g1-audit/g1-migration-probes.mjs	2026-12-21 13:56:51.675149005 +0000
++++ g1-migration-probes.mjs	2026-12-21 14:36:58.707676977 +0000
+@@ -146,7 +146,7 @@
+   record(
+     'G1M-01',
+     'Checksums 0001–0014 & Baseline V3.6 integrity',
+-    v36Ok && migs.length === 14 && mismatches.length === 0 ? 'PASS' : 'FAIL',
++    v36Ok && migs.length === 15 && mismatches.length === 0 /* ADAPTED(G1 0015): 14 → 15 migration */ ? 'PASS' : 'FAIL',
+     { totalMigrations: migs.length, v36Ok, mismatches }
+   );
+ }
+@@ -351,18 +351,24 @@
+       await c2.query(`SET LOCAL lock_timeout = '2s'`);
+       let r2 = null;
+       let r2Err = null;
+-      try {
+-        r2 = (
+-          await c2.query(
+-            `SELECT eos.delete_my_knowledge_by_filter(ARRAY['vocabulary'], NULL, NULL, 'DELETE_KNOWLEDGE_SELECTION') AS r`
+-          )
+-        ).rows[0].r;
+-        await c2.query('COMMIT');
+-      } catch (e) {
+-        r2Err = { code: e.code, message: e.message };
+-        await c2.query('ROLLBACK').catch(() => {});
++      // ADAPTED(G1 0015): biến thể KHÔNG có lock_timeout giả lập — xoá chờ Tx1 (như backend: chỉ statement_timeout), Tx1 commit, rồi xoá chạy.
++      if (process.env.G1_ADAPT_NO_LOCK_TIMEOUT === '1') await c2.query(`SET LOCAL lock_timeout = 0`);
++      const p2 = c2
++        .query(`SELECT eos.delete_my_knowledge_by_filter(ARRAY['vocabulary'], NULL, NULL, 'DELETE_KNOWLEDGE_SELECTION') AS r`)
++        .then(async (res) => { r2 = res.rows[0].r; await c2.query('COMMIT'); })
++        .catch(async (e) => { r2Err = { code: e.code, message: e.message }; await c2.query('ROLLBACK').catch(() => {}); });
++      if (process.env.G1_ADAPT_NO_LOCK_TIMEOUT === '1') {
++        for (let i = 0; i < 100; i++) {
++          const w = (await c.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%delete_my_knowledge_by_filter%' AND pid <> pg_backend_pid()`)).rows[0].n;
++          if (w > 0) break;
++          await new Promise((r) => setTimeout(r, 50));
++        }
++        await c1.query('COMMIT');
++        await p2;
++      } else {
++        await p2;
++        await c1.query('COMMIT');
+       }
+-      await c1.query('COMMIT');
+ 
+       const liveAfterA = (await c.query(`SELECT knowledge_id FROM eos.knowledge_entries WHERE user_id = $1`, [uidRace])).rows.map((r) => r.knowledge_id);
+       const tombsAfterA = (await c.query(`SELECT entity_key FROM eos.data_tombstones WHERE user_id = $1 AND entity_type = 'knowledge'`, [uidRace])).rows.map((r) => r.entity_key);

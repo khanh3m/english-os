@@ -27,17 +27,25 @@ const PLACEHOLDER_TOKEN = 'sbp_' + '0'.repeat(40); // không phải token thật
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
 // IDA-06-002: trước đây ghi cứng 0.2.0 / 10 → chặn deploy ngay sau G1. Bảng này PHẢI khớp central-db/scripts/remote.mjs
 // EXPECTED_BY_MIGRATIONS (test backend/tests/wp1_2_ops.test.js kiểm). eos-api 0.1.0 chạy được với các trạng thái này (đã test
-// local với DB 12 migration; 0.2.0 với DB 14 migration — 0014 chỉ đổi thân hàm thuần srs_replay); trạng thái lạ (15+, lệch phiên bản) → chặn. eos-api 0.2.0 thêm điều kiện dbStateOkForBackend.
-export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1', 13: '0.3.2', 14: '0.3.3' });
+// local với DB 12 migration; 0.2.0 với DB 14 và 15 migration — 0014 chỉ đổi thân hàm thuần srs_replay; 0015 chỉ đổi thân hàm, cùng chữ ký);
+// trạng thái lạ (16+, lệch phiên bản) → chặn. eos-api 0.2.0 thêm điều kiện dbStateOkForBackend.
+export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1', 13: '0.3.2', 14: '0.3.3', 15: '0.3.4' });
 export function dbStateOk(r) {
   return !!r && Object.prototype.hasOwnProperty.call(DB_STATES, r.n) && DB_STATES[r.n] === r.v;
+}
+// G1-F-04: db_meta srs_algorithm_version phải = '2' từ 0014 trở đi và VẮNG trước 0014 (= remote.mjs EXPECTED_BY_MIGRATIONS.srsAlgorithm).
+export function srsStateOk(r) {
+  return !!r && dbStateOk(r) && (r.s ?? null) === (r.n >= 14 ? '2' : null);
 }
 // WP4: bản backend sắp deploy (VERSION, đọc từ mã nguồn) cần DB ≥ MIN_DB_VERSION — eos-api 0.2.0 trên DB 10/0.2.0 bị chặn
 // (thứ tự phát hành DB 0.3 → backend 0.2). DB 0.3.0/0.3.1 chạy được nhưng route của 0013 trả 503 → cảnh báo không chặn.
 export function dbStateOkForBackend(r) {
   return dbStateOk(r) && semverCmp(r.v, MIN_DB_VERSION) >= 0;
 }
-export const FULL_DB_VERSION = '0.3.2';
+// ROUTES_DB_VERSION: mọi route của eos-api 0.2.0 chạy được (0013). FULL_DB_VERSION: đích của gói G1 (0011–0015, G1-F-04) — thấp hơn
+// vẫn deploy được nhưng thiếu bản sửa G1 Stabilization (khoá xoá ↔ đồng bộ, xoá khi chưa có hồ sơ) → cảnh báo, không chặn.
+export const ROUTES_DB_VERSION = '0.3.2';
+export const FULL_DB_VERSION = '0.3.4';
 // /health của function đang chạy: chấp nhận các bản đã biết (0.1.0 đang chạy trên dev; 0.2.0 sau khi deploy bản này).
 export const KNOWN_BACKEND_VERSIONS = Object.freeze(['0.1.0', VERSION]);
 if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
@@ -94,13 +102,16 @@ async function check() {
     return { ok, detail: r ? `login=${r.rolcanlogin} inherit=${r.rolinherit} super=${r.rolsuper} bypassrls=${r.rolbypassrls} member_of=${JSON.stringify(r.member_of)}` : 'không có vai trò eos_api' };
   }));
 
-  add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 hoặc 14/0.3.3)', await attempt(async () => {
+  add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2, 14/0.3.3 hoặc 15/0.3.4) và đúng thuật toán SRS', await attempt(async () => {
     const [r] = await ro(`select (select value from eos.db_meta where key = 'db_version') as v,
+        (select value from eos.db_meta where key = 'srs_algorithm_version') as s,
         (select count(*)::int from supabase_migrations.eos_migration_checksums) as n`);
     out.push({ name: `DB đủ cho eos-api ${VERSION} (≥ ${MIN_DB_VERSION})`, blocking: true, ok: dbStateOkForBackend(r),
-      detail: `db_version=${r.v}` + (dbStateOkForBackend(r) && semverCmp(r.v, FULL_DB_VERSION) < 0
-        ? ` — chạy được, nhưng route cần ${FULL_DB_VERSION} (kéo nhật ký ôn, xoá kiến thức theo bộ lọc) sẽ trả 503 db_version_unsupported` : '') });
-    return { ok: dbStateOk(r), detail: `db_version=${r.v} · checksum=${r.n}` };
+      detail: `db_version=${r.v}` + (dbStateOkForBackend(r) && semverCmp(r.v, ROUTES_DB_VERSION) < 0
+        ? ` — chạy được, nhưng route cần ${ROUTES_DB_VERSION} (kéo nhật ký ôn, xoá kiến thức theo bộ lọc) sẽ trả 503 db_version_unsupported` : '')
+        + (dbStateOkForBackend(r) && semverCmp(r.v, FULL_DB_VERSION) < 0
+          ? ` — CẢNH BÁO: chưa ở bản G1 đầy đủ ${FULL_DB_VERSION} (thiếu bản sửa G1 Stabilization 0015)` : '') });
+    return { ok: dbStateOk(r) && srsStateOk(r), detail: `db_version=${r.v} · checksum=${r.n} · srs_algorithm_version=${r.s ?? '—'}` };
   }));
 
   const auth = await attempt(async () => ({ ok: true, cfg: await api('GET', `/v1/projects/${REF}/config/auth`) }));
