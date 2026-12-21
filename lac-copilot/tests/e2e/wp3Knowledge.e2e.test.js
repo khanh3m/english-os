@@ -257,12 +257,14 @@ test('WP3-E5: bố cục 280 / 400 / 600 px không tràn ngang (Lưu nhanh + chi
   }
 });
 
-test('WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối', async (t) => {
-  const axePath = process.env.AXE_CORE ? path.join(process.env.AXE_CORE, 'axe.min.js') : null;
-  if (!axePath || !fs.existsSync(axePath)) {
-    t.skip('AXE_CORE chưa đặt — kiểm axe CHƯA chạy (không tính là đạt)');
-    return;
+test('WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối', async () => {
+  // Tích hợp 6B: axe-core là devDependency ghim phiên bản (npm ci là đủ); AXE_CORE (thư mục chứa axe.min.js) chỉ để ghi đè.
+  // Không tìm thấy → THẤT BẠI, không skip (một kiểm tra a11y bị bỏ qua không bao giờ được tính là đạt).
+  let axePath = process.env.AXE_CORE ? path.join(process.env.AXE_CORE, 'axe.min.js') : null;
+  if (!axePath) {
+    try { axePath = require.resolve('axe-core/axe.min.js'); } catch { axePath = null; }
   }
+  assert.ok(axePath && fs.existsSync(axePath), 'không tìm thấy axe-core: chạy "npm ci" trong lac-copilot (hoặc đặt AXE_CORE)');
   const src = fs.readFileSync(axePath, 'utf8');
   for (const theme of ['light', 'dark']) {
     await b.consent({ theme });
