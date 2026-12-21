@@ -20,6 +20,7 @@
     <nav class="tabs" role="tablist" aria-label="Mục chính">
       <button role="tab" class="tab active" data-view="now" aria-selected="true">Hiện tại</button>
       <button role="tab" class="tab" data-view="knowledge" aria-selected="false">Kho kiến thức</button>
+      <button role="tab" class="tab" data-view="review" aria-selected="false">Ôn tập</button>
       <button role="tab" class="tab" data-view="data" aria-selected="false">Dữ liệu</button>
       <button role="tab" class="tab" data-view="settings" aria-selected="false">Cài đặt</button>
     </nav>
@@ -28,6 +29,7 @@
       <section id="consent" class="card consent" hidden></section>
       <section id="view-now" class="view" data-view="now"></section>
       <section id="view-knowledge" class="view" data-view="knowledge" hidden></section>
+      <section id="view-review" class="view" data-view="review" hidden></section>
       <section id="view-data" class="view" data-view="data" hidden></section>
       <section id="view-settings" class="view" data-view="settings" hidden></section>
     </main>
@@ -43,6 +45,9 @@
     <script src="../shared/lacAnimationController.js"></script>
     <script src="ui.js"></script>
     <script src="knowledgeSearch.js"></script>
+    <script src="../shared/reviewLog.js"></script>
+    <script src="../shared/reviewEngine.js"></script>
+    <script src="review.js"></script>
     <script src="sidepanel.js"></script>
   </body>
 </html>

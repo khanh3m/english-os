@@ -3,7 +3,7 @@
  * E2E v0.1.1 — BUG FIX P1: chuyển tab trong Side Panel.
  * Lỗi v0.1.0: `.view { display: grid }` ghi đè thuộc tính HTML `hidden` → nội dung tab cũ vẫn hiển thị.
  * Test đo TRẠNG THÁI HIỂN THỊ THỰC TẾ (getComputedStyle display/visibility, kích thước hộp, innerText được render,
- * elementFromPoint) của cả 4 section, không chỉ class active hay thuộc tính hidden.
+ * elementFromPoint) của mọi section (4 tab; Phase 6C WP5 thêm tab thứ 5 "Ôn tập"), không chỉ class active hay thuộc tính hidden.
  * Chạy ở Light + Dark, chiều rộng 320/360/400/600 px. Chromium thật + extension thật trên MOCK FIXTURE.
  */
 const test = require('node:test');
@@ -16,11 +16,12 @@ const { ROOT } = require('../helpers/env.js');
 const SHOTS = path.join(ROOT, 'docs', 'screenshots', 'tabs');
 fs.mkdirSync(SHOTS, { recursive: true });
 
-const VIEWS = ['now', 'knowledge', 'data', 'settings'];
+const VIEWS = ['now', 'knowledge', 'review', 'data', 'settings']; // WP5: thêm 'review' theo đúng thứ tự trên thanh tab
 // Dấu hiệu nội dung riêng của từng tab (chỉ xuất hiện trong tab đó).
 const MARKERS = {
   now: ['Exam Mode', 'Tiến độ làm bài'],
   knowledge: ['Kho kiến thức (', 'E2E_KNOWLEDGE_TERM'],
+  review: ['Ôn 5 phút với LAC', 'Tiến độ ôn tập'], // WP5
   data: ['Dữ liệu trên máy của bạn', 'Phiên gần đây', 'Xoá dữ liệu'], // lịch sử phiên ở tab Dữ liệu, không ở Hiện tại
   settings: ['Giao diện', 'Chẩn đoán'],
 };
@@ -143,7 +144,7 @@ for (const theme of ['light', 'dark']) {
       assertOnlyVisible(m, 'now', `${theme}/${width} lúc mở`);
 
       // Đi qua tất cả các tab theo thứ tự rồi quay ngược (bao phủ mọi cặp chuyển kề nhau)
-      const order = [...VIEWS, 'data', 'knowledge', 'now', 'settings', 'now'];
+      const order = [...VIEWS, 'data', 'review', 'knowledge', 'now', 'settings', 'review', 'now'];
       for (const view of order) {
         const ctx = `${theme}/${width} → ${view}`;
         const c = await clickAndMeasure(panel, view);
@@ -154,7 +155,7 @@ for (const theme of ['light', 'dark']) {
           assert.equal(c.views[v].display, v === view ? 'grid' : 'none', `${ctx}: (đồng bộ) section ${v}`);
         }
         assert.ok(c.syncMs < 100, `${ctx}: chuyển tab đồng bộ mất ${c.syncMs.toFixed(1)} ms`);
-        await panel.waitForTimeout(view === 'knowledge' ? 300 : 80);
+        await panel.waitForTimeout(view === 'knowledge' || view === 'review' ? 300 : 80);
         m = await measure(panel);
         assertOnlyVisible(m, view, ctx);
         assertContent(m, view, ctx);

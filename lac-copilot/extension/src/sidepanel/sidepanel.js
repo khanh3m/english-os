@@ -76,7 +76,7 @@
   // hidden của các section. Được gọi khi bấm tab VÀ ở mỗi lần render() (kể cả do làm mới nền), nên tại mọi thời điểm
   // chỉ đúng một section .view hiển thị. CSS `[hidden] { display: none !important; }` đảm bảo hidden không bị
   // `.view { display: grid }` ghi đè (lỗi v0.1.0).
-  const VIEWS = ['now', 'knowledge', 'data', 'settings'];
+  const VIEWS = ['now', 'knowledge', 'review', 'data', 'settings'];
   function applyView() {
     if (!VIEWS.includes(S.view)) S.view = 'now';
     for (const x of document.querySelectorAll('.tab')) {
@@ -92,6 +92,7 @@
       applyView(); // phản hồi ngay, đồng bộ, trước mọi thao tác bất đồng bộ
       render();
       // Kho kiến thức chỉ được tải khi mở tab → tải lại để không hiển thị danh sách rỗng/cũ sau khi chuyển tab.
+      if (S.view === 'review') rvTab.show().catch(() => {});
       if (S.view === 'knowledge') {
         loadKnowledge()
           .then(() => S.view === 'knowledge' && render())
@@ -127,6 +128,7 @@
     if (S.view === 'knowledge') await loadKnowledge();
     applyTheme();
     render();
+    if (S.view === 'review' && reviewMounted) rvTab.refreshIdle();
   }
 
   async function loadKnowledge() {
@@ -980,7 +982,8 @@
     collocation: [['phrase', 'Collocation'], ['meaningVi', 'Nghĩa'], ['example', 'Ví dụ do bạn tự viết']],
     paraphrase: [['original', 'Cách nói A'], ['paraphrase', 'Cách nói B (paraphrase)'], ['context', 'Ngữ cảnh']],
     tip: [['content', 'Mẹo'], ['appliesToPart', 'Áp dụng cho Part']],
-    errorPattern: [['category', 'Loại lỗi'], ['description', 'Mô tả lỗi'], ['remedy', 'Cách khắc phục']],
+    // WP5: hai ô TUỲ CHỌN câu sai / câu đúng (schema 1.3.0 đã cho phép, KM.REVIEW_SPEC) → chế độ "Sửa lỗi sai" dạng chọn đáp án.
+    errorPattern: [['category', 'Loại lỗi'], ['description', 'Mô tả lỗi'], ['remedy', 'Cách khắc phục'], ['wrong', 'Câu sai do bạn tự viết (tuỳ chọn)'], ['right', 'Câu đúng (tuỳ chọn)']],
     personalNote: [['content', 'Nội dung ghi chú']],
     // WP3: 3 loại của schema 1.3.0 (trường khớp KM.REVIEW_SPEC: cần meaningVi để ôn; insight không đưa vào ôn).
     phrasalVerb: [['term', 'Phrasal verb'], ['meaningVi', 'Nghĩa tiếng Việt'], ['example', 'Ví dụ do bạn tự viết']],
@@ -2036,8 +2039,33 @@
     renderHeader();
     if (S.view === 'now') renderNow();
     else if (S.view === 'knowledge') renderKnowledge();
+    else if (S.view === 'review') renderReview();
     else if (S.view === 'data') renderData();
     else renderSettings();
+  }
+
+  // ------------------------------------------------------------------ Phase 6C WP5: tab "Ôn tập" (sidepanel/review.js)
+  const rvTab = LAC.ReviewView.create({
+    anim,
+    view: () => S.view,
+    cloud: () => S.cloud,
+    openQuickCapture: () => openQuickCapture(),
+    openKnowledge: (patch) => {
+      S.view = 'knowledge';
+      setKf(patch || {}, { rerender: false });
+      applyView();
+      render();
+      loadKnowledge()
+        .then(() => S.view === 'knowledge' && render())
+        .catch(() => {});
+    },
+  });
+  let reviewMounted = false;
+  function renderReview() {
+    if (!reviewMounted) {
+      rvTab.mount(document.getElementById('view-review'));
+      reviewMounted = true;
+    } else rvTab.draw();
   }
 
   // Đồng hồ trực tiếp: chỉ cập nhật con số, không vẽ lại toàn bộ (giữ nguyên nội dung đang gõ).
