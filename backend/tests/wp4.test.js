@@ -213,14 +213,15 @@ test('W4b: xoá kiến thức theo bộ lọc dùng giới hạn tần suất nh
   } finally { await g.close(); }
 });
 
-test('W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500); DB 0.3.1: route 0013 bị chặn, phần còn lại chạy; DB 0.2.0: mọi route /v1', async () => {
+test('W5: DB thấp hơn yêu cầu → 503 db_version_unsupported (không 500); DB 0.3.1 và 0.3.0: route 0013 bị chặn, phần còn lại chạy; DB 0.2.0: mọi route /v1', async () => {
   // Mỗi gateway() dựng app mới → bộ nhớ đệm phiên bản DB mới. db_meta được khôi phục trong finally.
   let u;
   {
     const g = await gateway();
     try { u = await user13(g.url); } finally { await g.close(); }
   }
-  await withDbVersion('0.3.1', async () => {
+  // Phase 6B tích hợp (Q2): cả hai trạng thái dừng giữa chừng hợp lệ của G1 — 12/0.3.1 và 11/0.3.0.
+  for (const v of ['0.3.1', '0.3.0']) await withDbVersion(v, async () => {
     const g = await gateway();
     try {
       const r = await api(g.url, u.token, 'GET', '/v1/sync/changes/review-log');
