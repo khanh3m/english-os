@@ -98,3 +98,5 @@ button.primary small,[data-theme=dark] button.primary small{color:#fff;opacity:.
 html:not([data-theme=dark]) .warn{color:#94592a}
 .eosc-live{color:#21704f}
 [data-theme=dark] .eosc-live{color:#7fd3ad}
+.line:has(> .v38-src){flex-wrap:wrap;gap:6px}
+@media(max-width:640px){.v38-src{white-space:normal;max-width:100%}}

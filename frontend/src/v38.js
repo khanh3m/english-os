@@ -74,7 +74,9 @@ function v38Error(e, retry) {
   const code = (e && e.code) || '';
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let t, d, cls = 'v38-err';
-  if (code === 'auth_required') {
+  // auth_required: không còn token; auth_4xx (trừ 429): làm mới phiên bị máy chủ xác thực từ chối (refresh token hết hạn/thu hồi).
+  if (code === 'auth_required' || (/^auth_4\d\d$/.test(code) && code !== 'auth_429')) {
+    V38.expired = true;   // giữ thông báo "hết phiên" kể cả khi trang được vẽ lại sau khi phiên bị xoá
     t = 'Phiên đăng nhập đã hết hạn'; d = 'Hãy đăng nhập lại để xem dữ liệu của bạn. Không có dữ liệu nào bị thay đổi.'; cls += ' v38-err-auth';
     return `<div class="card ${cls}" role="alert" data-v38-state="unauthorized"><b>${t}</b><p>${d}</p><button class="primary" onclick="goto('account')">Đăng nhập lại →</button></div>`;
   }
@@ -91,6 +93,10 @@ function v38Error(e, retry) {
 }
 function v38NeedSignIn(title) {
   const c = EOSC.cfg();
+  if (c && V38.expired) {
+    return v38Head(title, 'Trang này đọc dữ liệu thật đã đồng bộ từ extension LAC Copilot.', 'nodata') +
+      `<div class="card v38-err v38-err-auth" role="alert" data-v38-state="unauthorized"><b>Phiên đăng nhập đã hết hạn</b><p>Hãy đăng nhập lại để xem dữ liệu của bạn. Không có dữ liệu nào bị thay đổi.</p><button class="primary" onclick="goto('account')">Đăng nhập lại →</button></div>`;
+  }
   return v38Head(title, 'Trang này đọc dữ liệu thật đã đồng bộ từ extension LAC Copilot.', 'nodata') + eoscFileWarn() +
     `<div class="card v38-state" data-v38-state="signed_out"><b>${c ? 'Chưa đăng nhập ENGLISH OS Cloud' : 'Chưa kết nối máy chủ ENGLISH OS'}</b>
       <p>Đăng nhập để xem kho kiến thức, lịch ôn và lịch sử học của chính bạn. Muốn xem thử giao diện với dữ liệu mẫu? Mở bản minh hoạ bên dưới.</p>
@@ -594,6 +600,9 @@ self.__eosStoreFail = function () {
   V38.storageWarned = true;
   try { toast('Trình duyệt không cho lưu thêm (bộ nhớ đầy hoặc bị chặn). Thay đổi chỉ giữ trong tab này.'); } catch (_) { /* không chặn */ }
 };
+// Người dùng chủ động đăng xuất → không còn là "hết phiên".
+const v38SignOutPrev = EOSC.signOut;
+EOSC.signOut = async function () { V38.expired = false; return v38SignOutPrev(); };
 const v38SetCfgPrev = EOSC.setCfg;
 EOSC.setCfg = function (url, key) {
   try { return v38SetCfgPrev(url, key); } catch (e) {
@@ -634,6 +643,7 @@ const V38_SAMPLE_PAGES = { vocab: 'demo', review: 'demo', skills: 'demo', coach:
 const v38RenderPrev = render;
 render = function () {
   V38.seq++;
+  if (EOSC.signedIn()) V38.expired = false;
   if (V38.modal) { V38.modal = null; v38PaintModal(); }
   const main = document.getElementById('main');
   if (current === 'history') { main.innerHTML = v38HistoryPage(); if (v38Live()) v38HistoryLoad(); return; }

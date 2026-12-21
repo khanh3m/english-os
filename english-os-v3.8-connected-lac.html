@@ -132,6 +132,8 @@ button.primary small,[data-theme=dark] button.primary small{color:#fff;opacity:.
 html:not([data-theme=dark]) .warn{color:#94592a}
 .eosc-live{color:#21704f}
 [data-theme=dark] .eosc-live{color:#7fd3ad}
+.line:has(> .v38-src){flex-wrap:wrap;gap:6px}
+@media(max-width:640px){.v38-src{white-space:normal;max-width:100%}}
 </style></head><body><div class="shell"><aside><div class="brand">◈ ENGLISH <b>OS</b></div><div class="muted" style="margin-top:6px">Learn with LAC</div><div class="nav" id="nav"><small>KHÔNG GIAN HỌC · V3.8</small><button data-page="home" class="active">▦　Hôm nay</button><button data-page="vocab">◈　Kho tri thức</button><button data-page="review">↻　Ôn tập thông minh</button><button data-page="daily">☷　Daily Discovery</button><button data-page="skills">▥　Tiến độ & năng lực</button><button data-page="coach">✧　Trò chuyện với LAC</button><button data-page="play">♧　Góc giải trí</button><small>KẾT NỐI · ENGLISH OS CLOUD</small><button data-page="account">☁　Tài khoản & đồng bộ</button><button data-page="history">◷　Lịch sử học</button><button data-page="study">◫　STUDY4 Copilot (mô phỏng)</button></div><button class="theme-switch" id="themeSwitch" onclick="toggleTheme()">☾ Đổi giao diện</button><div class="bottom" style="margin-top:40px">● V3.8 Connected<br> Nhãn "Dữ liệu thật" = từ máy chủ · còn lại ghi rõ nguồn</div></aside><main class="main" id="main"></main></div><div id="toast" class="toast hidden"></div><script>
 const $=s=>document.querySelector(s), store=(k,v)=>{try{localStorage.setItem('eos_'+k,JSON.stringify(v));if(self.__eosMem)delete self.__eosMem[k]}catch(e){(self.__eosMem=self.__eosMem||{})[k]=v;if(self.__eosStoreFail)self.__eosStoreFail(e)}}, load=(k,d)=>{if(self.__eosMem&&Object.prototype.hasOwnProperty.call(self.__eosMem,k))return self.__eosMem[k];try{return JSON.parse(localStorage.getItem('eos_'+k))??d}catch{return d}};let words=load('words',[['allocate','Phân bổ','allocate a budget','Part 5 · Test 01','Cần ôn'],['reimburse','Hoàn trả chi phí','reimburse travel expenses','Part 7 · Test 01','Mới học'],['eligible for','Đủ điều kiện','eligible for a bonus','Part 5 · Test 02','Cần ôn'],['meet a deadline','Hoàn thành đúng hạn','meet a project deadline','Part 3 · Test 02','Đã nhớ'],['purchase','Mua','purchase = buy','Part 7 · Test 02','Đã nhớ']]);let current='home', idx=0, flipped=false;const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function toast(t){$('#toast').textContent=t;$('#toast').classList.remove('hidden');setTimeout(()=>$('#toast').classList.add('hidden'),2200)}function head(t,d){return `<div class="top"><div><div class="muted">ENGLISH OS / PERSONAL WORKSPACE</div><h1>${t}</h1><p>${d}</p></div><span class="tag">● DEMO · 16/12/2026</span></div>`}function metric(n,v,d){return `<div class="card"><div class="muted">${n}</div><div class="metric">${v}</div><div class="muted">${d}</div></div>`}function bar(n,v){return `<div class="line"><span>${n}</span><b>${v}%</b></div><div class="bar"><i style="width:${v}%"></i></div>`}function task(id,t){return `<div class="task"><label><input type="checkbox" ${load(id,false)?'checked':''} onchange="store('${id}',this.checked)"> ${t}</label></div>`}function goto(p){current=p;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render();window.scrollTo(0,0)}document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>goto(b.dataset.page));
 function home(){return head('Chào buổi sáng, Việt.','Học từ đề TOEIC, tích lũy kiến thức và phát triển tiếng Anh cho công việc.')+`<div class="card hero"><div><span class="pill">AI LEARNING INSIGHT</span><h2 style="margin-top:12px;font-size:23px">Ưu tiên Listening & Paraphrase</h2><p>Trong dữ liệu mẫu, bạn thường bỏ lỡ cách diễn đạt tương đương ở Part 3. Hôm nay hãy ôn lỗi cũ trước khi làm đề mới.</p></div><button class="primary" onclick="goto('review')">Bắt đầu ôn tập →</button></div><div class="grid four">${metric('Độ chính xác TOEIC','66%','132 / 200 câu · đề gần nhất')}${metric('Kho từ vựng',words.length,'Từ/cụm từ mẫu lưu cục bộ')}${metric('Câu cần chữa','68','Dữ liệu minh họa')}${metric('Chuỗi học tập','6 ngày','Dữ liệu minh họa')}</div><div class="grid two section"><div class="card"><h2>Tiến độ luyện đề</h2><div class="muted">Tỷ lệ đúng · 6 bài mẫu</div><svg class="chart" viewBox="0 0 450 150" preserveAspectRatio="none"><g stroke="#303b50"><path d="M0 30H450 M0 65H450 M0 100H450 M0 135H450"/></g><path d="M5 120 L90 96 L180 103 L270 67 L355 74 L445 36 L445 145 L5 145Z" fill="#8175dd" opacity=".13"/><path d="M5 120 L90 96 L180 103 L270 67 L355 74 L445 36" fill="none" stroke="#a395ff" stroke-width="3"/></svg><div class="line muted"><span>Test 01</span><span>Test 06</span></div></div><div class="card"><h2>Điểm cần cải thiện</h2>${bar('Listening · Paraphrase',42)}${bar('Grammar · Giới từ',55)}${bar('Reading · Tìm bằng chứng',73)}<button onclick="goto('skills')">Xem phân tích →</button></div></div><div class="grid two section"><div class="card"><h2>Nhiệm vụ hôm nay</h2>${task('t1','Ôn 10 từ vựng cũ')}${task('t2','Luyện 1 bài trên STUDY4')}${task('t3','Đọc 1 bài báo tiếng Anh')}${task('t4','Listening & shadowing 10 phút')}</div><div class="card"><h2>Daily English</h2><span class="pill">Marketing · Technology</span><p>Đọc nội dung về quảng cáo và luyện nghe chủ đề kinh doanh. Mỗi ngày một bài báo, một video phù hợp với năng lực.</p><button onclick="goto('daily')">Mở bản tin hôm nay →</button></div></div>`}
@@ -655,7 +657,9 @@ function v38Error(e, retry) {
   const code = (e && e.code) || '';
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let t, d, cls = 'v38-err';
-  if (code === 'auth_required') {
+  // auth_required: không còn token; auth_4xx (trừ 429): làm mới phiên bị máy chủ xác thực từ chối (refresh token hết hạn/thu hồi).
+  if (code === 'auth_required' || (/^auth_4\d\d$/.test(code) && code !== 'auth_429')) {
+    V38.expired = true;   // giữ thông báo "hết phiên" kể cả khi trang được vẽ lại sau khi phiên bị xoá
     t = 'Phiên đăng nhập đã hết hạn'; d = 'Hãy đăng nhập lại để xem dữ liệu của bạn. Không có dữ liệu nào bị thay đổi.'; cls += ' v38-err-auth';
     return `<div class="card ${cls}" role="alert" data-v38-state="unauthorized"><b>${t}</b><p>${d}</p><button class="primary" onclick="goto('account')">Đăng nhập lại →</button></div>`;
   }
@@ -672,6 +676,10 @@ function v38Error(e, retry) {
 }
 function v38NeedSignIn(title) {
   const c = EOSC.cfg();
+  if (c && V38.expired) {
+    return v38Head(title, 'Trang này đọc dữ liệu thật đã đồng bộ từ extension LAC Copilot.', 'nodata') +
+      `<div class="card v38-err v38-err-auth" role="alert" data-v38-state="unauthorized"><b>Phiên đăng nhập đã hết hạn</b><p>Hãy đăng nhập lại để xem dữ liệu của bạn. Không có dữ liệu nào bị thay đổi.</p><button class="primary" onclick="goto('account')">Đăng nhập lại →</button></div>`;
+  }
   return v38Head(title, 'Trang này đọc dữ liệu thật đã đồng bộ từ extension LAC Copilot.', 'nodata') + eoscFileWarn() +
     `<div class="card v38-state" data-v38-state="signed_out"><b>${c ? 'Chưa đăng nhập ENGLISH OS Cloud' : 'Chưa kết nối máy chủ ENGLISH OS'}</b>
       <p>Đăng nhập để xem kho kiến thức, lịch ôn và lịch sử học của chính bạn. Muốn xem thử giao diện với dữ liệu mẫu? Mở bản minh hoạ bên dưới.</p>
@@ -1175,6 +1183,9 @@ self.__eosStoreFail = function () {
   V38.storageWarned = true;
   try { toast('Trình duyệt không cho lưu thêm (bộ nhớ đầy hoặc bị chặn). Thay đổi chỉ giữ trong tab này.'); } catch (_) { /* không chặn */ }
 };
+// Người dùng chủ động đăng xuất → không còn là "hết phiên".
+const v38SignOutPrev = EOSC.signOut;
+EOSC.signOut = async function () { V38.expired = false; return v38SignOutPrev(); };
 const v38SetCfgPrev = EOSC.setCfg;
 EOSC.setCfg = function (url, key) {
   try { return v38SetCfgPrev(url, key); } catch (e) {
@@ -1215,6 +1226,7 @@ const V38_SAMPLE_PAGES = { vocab: 'demo', review: 'demo', skills: 'demo', coach:
 const v38RenderPrev = render;
 render = function () {
   V38.seq++;
+  if (EOSC.signedIn()) V38.expired = false;
   if (V38.modal) { V38.modal = null; v38PaintModal(); }
   const main = document.getElementById('main');
   if (current === 'history') { main.innerHTML = v38HistoryPage(); if (v38Live()) v38HistoryLoad(); return; }
