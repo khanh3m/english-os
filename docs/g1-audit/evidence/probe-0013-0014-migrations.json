@@ -1,0 +1,268 @@
+{
+  "timestamp": "2026-12-21T10:45:46.890Z",
+  "results": [
+    {
+      "id": "G1M-01",
+      "title": "Checksums 0001–0014 & Baseline V3.6 integrity",
+      "status": "PASS",
+      "detail": {
+        "totalMigrations": 14,
+        "v36Ok": true,
+        "mismatches": []
+      }
+    },
+    {
+      "id": "G1M-02",
+      "title": "PG Catalog Security, RLS, SECURITY DEFINER, search_path & anon isolation (all 14 migrations)",
+      "status": "PASS",
+      "detail": {
+        "tableCount": 21,
+        "noRls": [],
+        "viewCount": 15,
+        "nonInvokerViews": [],
+        "funcCount": 115,
+        "badSearchPath": [],
+        "anonExecFuncs": [],
+        "publicExecFuncs": [],
+        "directWrites": [],
+        "anonSchemaUsage": false,
+        "srsReplayGrants": {
+          "prosecdef": false,
+          "cfg": [
+            "search_path=\"\""
+          ],
+          "anon": false,
+          "pub": false,
+          "auth": true
+        },
+        "anonAttempts": {
+          "pull_review_log": "DENIED:42501:permission denied for schema eos",
+          "list_my_knowledge": "DENIED:42501:permission denied for schema eos",
+          "delete_my_knowledge_by_filter": "DENIED:42501:permission denied for schema eos",
+          "srs_replay": "DENIED:42501:permission denied for schema eos",
+          "knowledge_srs_replay": "DENIED:42501:permission denied for schema eos"
+        }
+      }
+    },
+    {
+      "id": "G1M-03",
+      "title": "0013 delete_my_knowledge_by_filter & privacy delete RPCs called by authenticated user WITHOUT eos.profiles row",
+      "status": "FINDING",
+      "detail": {
+        "pullNoProfItems": 0,
+        "listNoProfItems": 0,
+        "delete_my_knowledge_by_filter_0013": {
+          "ok": false,
+          "code": "23503",
+          "constraint": "privacy_requests_user_id_fkey",
+          "message": "insert or update on table \"privacy_requests\" violates foreign key constraint \"privacy_requests_user_id_fkey\"",
+          "detail": "Key (user_id)=(33333333-3333-4333-8333-333333333333) is not present in table \"profiles\"."
+        },
+        "delete_my_records": {
+          "ok": false,
+          "code": "23503",
+          "constraint": "privacy_requests_user_id_fkey",
+          "message": "insert or update on table \"privacy_requests\" violates foreign key constraint \"privacy_requests_user_id_fkey\"",
+          "detail": "Key (user_id)=(33333333-3333-4333-8333-333333333334) is not present in table \"profiles\"."
+        },
+        "delete_all_my_learning_data": {
+          "ok": false,
+          "code": "23503",
+          "constraint": "privacy_requests_user_id_fkey",
+          "message": "insert or update on table \"privacy_requests\" violates foreign key constraint \"privacy_requests_user_id_fkey\"",
+          "detail": "Key (user_id)=(33333333-3333-4333-8333-333333333335) is not present in table \"profiles\"."
+        },
+        "delete_my_account_data": {
+          "ok": true,
+          "result": {
+            "deleted": true,
+            "requestId": "3e732985-25fc-4ab7-aba7-46460061d5b8",
+            "alreadyDeleted": true,
+            "authIdentityRemoved": false
+          }
+        }
+      }
+    },
+    {
+      "id": "G1M-04",
+      "title": "0013 concurrency: delete_my_knowledge_by_filter vs ingest_entity_snapshots (advisory lock & resurrection race)",
+      "status": "FINDING",
+      "detail": {
+        "scenarioA_newInsertDuringFilterDelete": {
+          "ingestCounts": {
+            "accepted": 1,
+            "rejected": 0,
+            "duplicate": 0
+          },
+          "deleteResult": null,
+          "deleteErr": {
+            "code": "55P03",
+            "message": "canceling statement due to lock timeout"
+          },
+          "blockedOnAdvisoryLock": true,
+          "liveAfterCommit": [
+            "44444444-0000-4000-8000-000000000001",
+            "44444444-0000-4000-8000-000000000002",
+            "44444444-0000-4000-8000-000000000003",
+            "44444444-0000-4000-8000-000000000004",
+            "44444444-0000-4000-8000-000000000005",
+            "44444444-0000-4000-8000-000000000099"
+          ],
+          "tombstoneCount": 0,
+          "kNewSurvivedDelete": true
+        },
+        "scenarioB_updateVsFilterDelete": {
+          "deleteResult": {
+            "to": null,
+            "from": null,
+            "types": [
+              "vocabulary"
+            ],
+            "deleted": 6,
+            "requestId": "ab3629b6-40ce-4d04-a06b-b106f7fbc28a",
+            "entityType": "knowledge"
+          },
+          "ingestCounts": {
+            "accepted": 1,
+            "rejected": 0,
+            "duplicate": 0
+          },
+          "ingestRejected": [],
+          "liveAfterB": [
+            {
+              "knowledge_id": "44444444-0000-4000-8000-000000000099",
+              "revision": 1,
+              "title": "concurrent-updated"
+            }
+          ],
+          "tombsAfterB": [
+            {
+              "entity_key": "44444444-0000-4000-8000-000000000099",
+              "reason": "user_request"
+            }
+          ],
+          "splitBrainResurrection": true
+        },
+        "scenarioC_doubleConcurrentFilterDelete": {
+          "call1": {
+            "to": null,
+            "from": null,
+            "types": [
+              "grammar"
+            ],
+            "deleted": 0,
+            "requestId": "7df24a18-d17d-4a00-8c0d-05f1c06b7a0d",
+            "entityType": "knowledge"
+          },
+          "call2": {
+            "to": null,
+            "from": null,
+            "types": [
+              "grammar"
+            ],
+            "deleted": 1,
+            "requestId": "de4be8d8-d86f-4d43-8538-2315fabdf80b",
+            "entityType": "knowledge"
+          }
+        },
+        "scenarioD_updateVsDeleteMyRecords": {
+          "deleteResult": {
+            "deleted": 1,
+            "requestId": "d76b0e7e-3abd-4ef3-bd69-faf7ab88281d",
+            "entityType": "knowledge",
+            "tombstoned": 1,
+            "eventsDeleted": 0
+          },
+          "ingestCounts": {
+            "accepted": 1,
+            "rejected": 0,
+            "duplicate": 0
+          },
+          "liveAfterD": [
+            {
+              "knowledge_id": "44444444-0000-4000-8000-000000000077",
+              "revision": 1,
+              "title": "word-d-updated"
+            }
+          ],
+          "tombsAfterD": [
+            {
+              "entity_key": "44444444-0000-4000-8000-000000000077",
+              "reason": "user_request"
+            }
+          ],
+          "splitBrainDeleteMyRecords": true
+        }
+      }
+    },
+    {
+      "id": "G1M-05",
+      "title": "0013 Tenant isolation, pagination bounds, [from,to) delete, cascade & anti-resurrection",
+      "status": "PASS",
+      "detail": {
+        "pullReviewLogPagination": {
+          "negCursorRejected": true,
+          "limZeroClampedTo1": true,
+          "page1Count": 2,
+          "page1HasMore": true,
+          "page2Count": 1,
+          "page2HasMore": false,
+          "exact3Unique": true,
+          "isolatedFromB": true
+        },
+        "listMyKnowledge": {
+          "listNegRejected": true,
+          "totalItems": 4,
+          "hasNormalizedKey": true,
+          "hasV13Fields": true,
+          "isolatedFromB": true,
+          "sampleKeys": [
+            "key",
+            "record",
+            "revision",
+            "changeSeq",
+            "sourceDeviceId",
+            "serverUpdatedAt"
+          ]
+        },
+        "filterRejections": {
+          "badConfirm": "22023:eos:confirmation_required",
+          "emptyFilter": "22023:eos:filter_required",
+          "invertedRange": "22023:eos:invalid_range",
+          "badType": "22023:eos:invalid_types"
+        },
+        "halfOpenDeleteAndAntiResurrection": {
+          "deletedCount": 2,
+          "aRemaining": [
+            "11111111-0000-4000-8000-000000000002",
+            "11111111-0000-4000-8000-000000000003"
+          ],
+          "upperBoundKept": true,
+          "grammarKept": true,
+          "testDataAlsoDeleted": true,
+          "aLogsCascadedToZero": true,
+          "bUntouched": true,
+          "resurrectKnowledgeReason": "deleted_on_server",
+          "resurrectReviewReason": "deleted_on_server"
+        }
+      }
+    },
+    {
+      "id": "G1M-06",
+      "title": "Prior findings re-check (WP12-F-01, WP12-F-02, IDA-08-001, 0011 append-only trigger)",
+      "status": "PASS",
+      "detail": {
+        "wp12f01_stillOpen_attemptedGtTotalAccepted": true,
+        "wp12f01_resultSummaryError": null,
+        "wp12f02_stillOpen_unicodeTagFalsePositive": true,
+        "wp12f02_hits": [
+          "END $việt$"
+        ],
+        "ida08001_closedInRepo": true,
+        "reviewLogDirectUpdateBlocked": true,
+        "reviewLogDirectNullDeviceBlocked": true,
+        "deviceDeleteSetsNullSafely": true
+      }
+    }
+  ]
+}

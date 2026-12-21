@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: Codex: orphan or test review must roll back the whole import
+ok 1 - Codex: orphan or test review must roll back the whole import
+  ---
+  duration_ms: 85.00493
+  type: 'test'
+  ...
+# Subtest: Codex: valid limit, replay and duplicate file
+not ok 2 - Codex: valid limit, replay and duplicate file
+  ---
+  duration_ms: 11204.648627
+  type: 'test'
+  location: '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-audit/lac-copilot/tests/unit/_tmp_codex_wp11.cjs:32:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3 !== 3650
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3650
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-audit/lac-copilot/tests/unit/_tmp_codex_wp11.cjs:37:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Codex: import must respect WP1 per-item review limit
+ok 3 - Codex: import must respect WP1 per-item review limit
+  ---
+  duration_ms: 2008.226345
+  type: 'test'
+  ...
+# bytes=3492392
+# import rejected: review_log_limit
+# stored=0
+# Subtest: Codex E4: five good reviews plus orphan, then corrected backup
+not ok 4 - Codex E4: five good reviews plus orphan, then corrected backup
+  ---
+  duration_ms: 582.040049
+  type: 'test'
+  location: '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-audit/lac-copilot/tests/unit/_tmp_codex_wp11.cjs:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'learning',
+    +   2,
+    -   'mastered',
+        5,
+    +   3
+    -   5,
+    -   50
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'mastered'
+    1: 5
+    2: 5
+    3: 50
+  actual:
+    0: 'learning'
+    1: 2
+    2: 5
+    3: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-audit/lac-copilot/tests/unit/_tmp_codex_wp11.cjs:56:10)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14036.293398
