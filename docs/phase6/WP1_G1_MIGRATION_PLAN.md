@@ -1,3 +1,6 @@
+> **NO-GO.** Bản bổ sung local 0015 sau 0014, DB 0.3.4. Các bước bên dưới chỉ mô tả kế hoạch cũ đến 0014. Không thực thi trước khi cập nhật runbook và PO duyệt riêng.
+> 20261222000100_g1_stabilization.sql SHA-256 `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2`
+
 # WP1 / WP1.2 / WP4 / ADR-0007 — Kế hoạch triển khai migration 0011 + 0012 + 0013 + 0014 lên Supabase dev (để PO duyệt G1)
 
 > **Trạng thái:** CHỜ PHÊ DUYỆT — cập nhật ở **WP1.2** (2026-12-19, nhánh `feature/phase6b-wp1-2`). Chưa có bước nào dưới đây được
@@ -28,7 +31,7 @@
 > nhật ký ôn nào. Phê duyệt này chỉ là phê duyệt **phát triển 0014 ở local**, KHÔNG phải phê duyệt thực thi G1 trên Supabase.
 > Công cụ (chỉ kiểm local): `remote.mjs` chấp nhận 10/11/12/13/14; `remote-deploy.mjs check` chấp nhận thêm 14/0.3.3;
 > `g1-restore-rehearsal.mjs` kiểm `db_version` = 0.3.3. Diễn tập có dữ liệu 10 → 11 → 12 → 13 → 14: `phase6b_q2.test.js` Q2-2;
-> 13 → 14 giữ nguyên nhật ký ôn (md5): `srs_v2.test.js` V3. Bằng chứng: `docs/phase6/ADR-0007-srs-early-review.md`, `WP6_REPORT.md`.
+> 13 → 14 giữ nguyên nhật ký ôn (md5): `srs_v2.test.js` V3. Bằng chứng: `docs/phase6/ADR-0007_EARLY_REVIEW_NO_EXTENSION.md`, `WP6_REPORT.md`.
 
 ## 0. Phạm vi
 

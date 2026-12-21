@@ -63,7 +63,7 @@ test.after(async () => {
   await bk.dropDisposable('eos_probe_upgrade');
 });
 
-test('PROBE-A: nâng cấp DB có dữ liệu 10 → 14 migration (0011 + 0012 + 0013 + 0014) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0', async () => {
+test('PROBE-A: nâng cấp DB có dữ liệu 10 → 15 migration (0011 + 0012 + 0013 + 0014 + 0015) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0', async () => {
   await db.resetDb('eos_probe_upgrade', { migrateAll: false, ...quiet });
   assert.equal(await db.migrate('eos_probe_upgrade', { to: '20261217000100', ...quiet }), 10);
   const u = await L.connect(urlFor('eos_probe_upgrade'));
@@ -81,7 +81,7 @@ test('PROBE-A: nâng cấp DB có dữ liệu 10 → 14 migration (0011 + 0012 +
     const snapSql = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
     const before = (await u.query(snapSql)).rows[0].g1_snapshot;
     const revBefore = (await u.query('select knowledge_id, revision, change_seq, mastery_level from eos.knowledge_entries order by knowledge_id')).rows;
-    assert.equal(await db.migrate('eos_probe_upgrade', quiet), 4);
+    assert.equal(await db.migrate('eos_probe_upgrade', quiet), 5);
     const after = (await u.query(snapSql)).rows[0].g1_snapshot;
     assert.deepEqual(after, before, 'snapMatch');
     const parity = (await u.query(fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8'))).rows[0];
@@ -234,9 +234,11 @@ test('PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) 
   const R = await import(path.join(ROOT, 'scripts', 'remote.mjs'));
   assert.equal(typeof R.verifyChecks, 'function', 'remote.mjs xuất verifyChecks (kiểm được không cần mạng)');
   const okRole = { login: true, inherit: false, super: false, bypassrls: false, createrole: false, createdb: false, replication: false, db_create: false, db_connect: true };
-  const base = { history_rows: 14, db_version: '0.3.3', tables: 21, tables_without_rls: 0, anon_usage: false, anon_select_tables: 0,
+  const base = { srs_algorithm_version: '2', history_rows: 14, db_version: '0.3.3', tables: 21, tables_without_rls: 0, anon_usage: false, anon_select_tables: 0,
     authenticated_direct_write_tables: 0, definer_without_empty_search_path: 0, eos_api: okRole, eos_api_member_of: ['authenticated'], checksum_rows: 14 };
   const failed = (r, stage) => R.verifyChecks(r, { stage }).filter((x) => !x.ok).map((x) => x.name);
+  assert.ok(failed({ ...base, srs_algorithm_version: '1' }, 'post-5b').length);
+  assert.deepEqual(failed({ ...base, history_rows: 15, checksum_rows: 15, db_version: '0.3.4' }, 'post-5b'), []);
   assert.deepEqual(failed(base, 'post-5b'), [], 'sau Phase 5B (LOGIN=true) đạt');
   assert.deepEqual(failed({ ...base, history_rows: 10, db_version: '0.2.0', tables: 20, checksum_rows: 10 }, 'post-5b'), [], 'trước G1 (10 migration) đạt');
   assert.deepEqual(failed({ ...base, history_rows: 11, db_version: '0.3.0', tables: 21, checksum_rows: 11 }, 'post-5b'), [], 'dừng giữa 0011 và 0012 là trạng thái hợp lệ');

@@ -252,3 +252,46 @@ test('MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1
     await c2.end();
   }
 });
+
+test('G1-F01: insert giữ khoá, xoá đợi commit rồi tạo tombstone, replay không hồi sinh', async () => {
+  const { uid, device } = await L.syncReadyUser(c);
+  const other = await L.connect();
+  try {
+    const k = k13(F.uuid(), 'G1 concurrent');
+    let deletion;
+    await L.asUser(c, uid, async (q) => {
+      const { rows } = await q.query("select eos.ingest_entity_snapshots($1,$2,'knowledge',$3) r",
+        [device, F.uuid(), JSON.stringify(L.wrap([k]))]);
+      assert.equal(rows[0].r.counts.accepted, 1);
+      deletion = L.asUser(other, uid, async (d) => {
+        await d.query("set local lock_timeout = '10s'");
+        return (await d.query("select eos.delete_my_knowledge_by_filter(array['tip'],null,null,'DELETE_KNOWLEDGE_SELECTION') r")).rows[0].r;
+      });
+      deletion.catch(() => {}); // awaited after commit, including on cleanup
+      for (let i = 0; i < 100; i++) {
+        const check = await q.query('select pg_backend_pid() = any(pg_blocking_pids($1)) waiting', [other.processID]);
+        if (check.rows[0].waiting) return;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      assert.fail('delete did not wait for ingest');
+    });
+    assert.equal((await deletion).deleted, 1);
+    const replay = await L.pushEntities(c, uid, device, 'knowledge', L.wrap([k]));
+    assert.equal(replay.rejected[0].reason, 'deleted_on_server');
+    const check = await c.query('select count(*)::int n from eos.knowledge_entries where user_id=$1', [uid]);
+    assert.equal(check.rows[0].n, 0);
+  } finally { await other.end(); }
+});
+
+test('G1-F02: fresh auth user without profile can exercise each privacy RPC', async () => {
+  for (const sql of [
+    "select eos.delete_my_records('knowledge',array[$1::text])",
+    "select eos.delete_my_knowledge_by_filter(array['tip'],null,null,'DELETE_KNOWLEDGE_SELECTION')",
+    "select eos.delete_all_my_learning_data('DELETE_ALL_MY_LEARNING_DATA')",
+  ]) {
+    const uid = await L.createUser(c);
+    const out = await L.asUser(c, uid, q => q.query(sql, sql.includes('$1') ? [F.uuid()] : []));
+    assert.equal(out.rowCount, 1);
+    assert.equal((await c.query('select 1 from eos.privacy_requests where user_id=$1', [uid])).rowCount, 1);
+  }
+});

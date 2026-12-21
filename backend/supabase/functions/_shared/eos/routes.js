@@ -211,6 +211,7 @@ export const ROUTES = [
         ...(r.capabilities && typeof r.capabilities === 'object' ? r.capabilities : {}),
         apiVersion: config.version,
         knowledgePull: 'client_schema',
+        srsAlgorithmVersion: v.semverCmp(dbVersion, '0.3.3') >= 0 ? 2 : 1,
         reviewLogSync: v.semverCmp(dbVersion, '0.3.2') >= 0,
       };
       return r;

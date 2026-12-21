@@ -88,7 +88,7 @@ test('V1: 9 vector ADR-0007 — eos.srs_replay = cột v2 (= ReviewLog JS); db_m
   assert.equal(RL.SRS_ALGORITHM_VERSION, 2);
   const meta = (await c.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0];
   assert.equal(meta && meta.value, String(RL.SRS_ALGORITHM_VERSION), 'db_meta = ReviewLog.SRS_ALGORITHM_VERSION');
-  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.3');
+  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.4');
   let differ = 0;
   for (const [vi, v] of FX.vectors.entries()) {
     const es = vectorEntries(v, vi);
@@ -193,7 +193,7 @@ test('V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguy
     const v1 = [];
     for (const x of users) for (const kid of x.kids) v1.push(await srsOf(x, kid));
 
-    assert.equal(await db.migrate(NAME, quiet), 1, 'áp đúng 1 migration (0014)');
+    assert.equal(await db.migrate(NAME, { ...quiet, to: '20261221000200' }), 1, 'áp đúng 1 migration (0014)');
     assert.equal((await u.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.3');
     assert.equal((await u.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0].value, '2');
     assert.deepEqual((await u.query(LOG_MD5)).rows[0], logBefore, 'nhật ký ôn: cùng số dòng, cùng nội dung từng byte');
@@ -233,6 +233,7 @@ test('V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguy
     assert.equal(pl.items.length, 24, 'pull_review_log: nhật ký đầy đủ (gồm mọi lượt sớm)');
     const add = await pushLog(u, x.uid, x.device, [rev(F.uuid(), x.kids[1], 'good', now, 99, F.uuid())]);
     assert.equal(add.counts.accepted, 1);
+    assert.equal(await db.migrate(NAME, quiet), 1, 'áp 0015');
     assert.equal(await db.migrate(NAME, quiet), 0, 'chạy lại: 0 migration mới');
   } finally { await u.end(); }
 });
@@ -262,4 +263,16 @@ test('V4: lệch đồng hồ — reviewedAt ở tương lai bị kẹp effectiv
   assert.equal(local.srs.intervalDays, 20, 'trước khi có effectiveAt của máy chủ: JS tin reviewedAt (giới hạn đã biết, như v1)');
   const merged = RL.merge([...es, ...rows]).entries;
   assert.deepEqual(shape(RL.replay(merged, kid)), shape(srs), 'sau khi gộp bản của máy chủ: hội tụ về kết quả SQL');
+});
+
+test('G1-F03: replay trực tiếp khử trùng reviewId trước khi đếm applied và tính lịch', async () => {
+  for (const [i, vector] of FX.vectors.entries()) {
+    const es = vectorEntries(vector, i);
+    const input = [...es, ...es.slice().reverse()];
+    const sql = await sqlReplay(c, input);
+    const js = RL.replay(input, FX.knowledgeId);
+    assert.equal(sql.applied, es.length);
+    assert.equal(sql.applied, js.applied);
+    assert.deepEqual(shape(sql), shape(js), vector.name);
+  }
 });

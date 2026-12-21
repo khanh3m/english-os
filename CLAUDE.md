@@ -1,5 +1,9 @@
 # CLAUDE.md — ENGLISH OS – Learn with LAC
 
+## Tiếp quản tạm thời G1 · NO-GO
+
+Trên nhánh `codex/dev-g1-stabilization-0015`, đọc [bàn giao](docs/phase6/CONTINUATION_HANDOFF_FOR_CLAUDE.md) trước khi tiếp tục. DB local 0.3.4, migration 0015 sau 0014. Không sửa migration 0001–0014. WP8 ở nhánh riêng. Antigravity nghiệm thu độc lập. G1/G2/G3 chưa phê duyệt.
+
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
 
 ## Cấu trúc repo

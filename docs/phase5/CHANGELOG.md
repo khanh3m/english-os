@@ -1,5 +1,9 @@
 # CHANGELOG — Phase 5 (Backend, Authentication & Auto Sync)
 
+## G1 local · 0015, chưa triển khai
+
+Backend công bố capabilities.srsAlgorithmVersion. Guard kiểm phiên bản và metadata khi DB có từ 14 migration. Không đổi API ghi hay quyền của Dashboard.
+
 Nhánh `feature/phase5-backend-sync` (xếp chồng trên `feature/phase4-central-database`). Ngày 2026-12-17.
 **Chỉ cục bộ:** chưa migration/deploy lên Supabase `english-os-dev`, chưa kiểm thử trên STUDY4 thật, không có đồng bộ từ xa cho người dùng thật.
 

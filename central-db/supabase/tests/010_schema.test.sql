@@ -10,7 +10,7 @@ select tables_are('eos', array['db_meta','profiles','devices','consent_records',
   'knowledge_entry_tags','sync_batches','sync_receipts','data_tombstones','privacy_requests','change_counters','api_rate_counters',
   'knowledge_review_log'],
   'đúng 21 bảng như DATABASE_TABLE_CATALOG (18 của v0.1.0 + 2 của migration 0010 + 1 của migration 0011)');
-select is((select value from eos.db_meta where key = 'db_version'), '0.3.3', 'db_version = 0.3.3 (0011 + 0012 WP1.2 + 0013 WP4 + 0014 SRS v2; độc lập với extension 0.4.0)');
+select is((select value from eos.db_meta where key = 'db_version'), '0.3.4', 'db_version = 0.3.4 (0011 + 0012 WP1.2 + 0013 WP4 + 0014 SRS v2 + 0015; độc lập với extension 0.4.0)');
 select is((select value from eos.db_meta where key = 'client_schema_max_known'), '1.3.0', 'schema client tối đa đã biết = 1.3.0');
 
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -34,7 +34,6 @@ test.after(async () => {
 
 const send = (panel, msg) => panel.evaluate((m) => chrome.runtime.sendMessage(m), msg);
 const seed = (panel, item) => send(panel, { type: 'LAC_SAVE_KNOWLEDGE', item });
-const overflowX = (panel) => panel.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const examSessions = async () => (await b.all('sessions')).filter((s) => s.kind === 'EXAM');
 /** Mở trang làm bài (mock) → trả {page, sessionId} của phiên vừa tạo. */
 async function startExam() {
@@ -301,10 +300,25 @@ test('WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao 
       await panel.click('#sum-history-toggle');
       await panel.click('#sum-h-' + A.sid.slice(0, 8));
       await panel.waitForSelector('#sum-saved');
-      assert.ok((await overflowX(panel)) <= 0, `${theme}/${width} tràn ngang`);
-      for (const id of ['#sum-close', '#sum-rest', '#sum-review-now']) {
-        const box = await panel.locator(id).boundingBox();
-        assert.ok(box && box.x >= 0 && box.x + box.width <= width + 0.5, `${theme}/${width} ${id} nằm trong khung`);
+      // The panel can replace the card after loading history. Measure all controls
+      // in one render frame. Never retry a failed geometry assertion.
+      const ids = ['sum-close', 'sum-rest', 'sum-review-now'];
+      await panel.evaluate(() => document.fonts.ready.then(() => true));
+      const layout = await panel.waitForFunction((keys) => {
+        const root = document.documentElement;
+        const boxes = keys.map((key) => {
+          const el = document.getElementById(key);
+          if (!el || getComputedStyle(el).visibility !== 'visible') return null;
+          const { left, right, width, height } = el.getBoundingClientRect();
+          return width && height ? { key, left, right } : null;
+        });
+        return boxes.every(Boolean) && { overflow: root.scrollWidth - root.clientWidth, boxes };
+      }, ids, { polling: 'raf', timeout: 5000 });
+      const { overflow, boxes } = await layout.jsonValue();
+      await layout.dispose();
+      assert.ok(overflow <= 0, `${theme}/${width} tràn ngang ${overflow}px`);
+      for (const { key, left, right } of boxes) {
+        assert.ok(left >= 0 && right <= width + 0.5, `${theme}/${width} #${key} [${left}, ${right}]`);
       }
       await panel.screenshot({ path: path.join(SHOTS, `summary-${width}-${theme}.png`), fullPage: true });
       await panel.close();

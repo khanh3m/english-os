@@ -1,5 +1,9 @@
 # Changelog
 
+## Chưa phát hành · WP6-F04
+
+WP6-E10 đo ba nút cùng khung hình sau khi tải font, giữ giới hạn tràn và sáu tổ hợp giao diện. Chờ chạy lại Chromium MV3.
+
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
 ### Phase 6C — PO duyệt ADR-0007 phương án A + quyết định WP6-F01…F04 (2026-12-21, nhánh `feature/phase6c-wp6-session-summary`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0 **không đổi**, IndexedDB v3)

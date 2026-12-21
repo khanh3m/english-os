@@ -1,5 +1,9 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.4 · G1 local, chưa phát hành
+
+0015 giữ SRS v2 của 0014, khử trùng reviewId và đếm applied sau gộp. Khoá xoá đồng bộ với ingest snapshot. Ba RPC xoá đảm bảo profile tồn tại. Verify kiểm metadata SRS từ 0014.
+
 ## 0.3.2 — 2026-12-20 (Phase 6B WP4 / Track B, chỉ cục bộ — CHƯA áp lên Supabase; chưa tích hợp chính thức)
 
 Migration tiến `20261221000100_knowledge_sync_v2.sql` (0013, một giao dịch, SHA-256 tại thời điểm viết

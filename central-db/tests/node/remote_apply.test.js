@@ -48,13 +48,13 @@ test('R2: áp đủ migration bằng request từ xa → lịch sử + checksum 
   });
 });
 
-test('R3: kết quả giống thiết kế — db_version 0.3.3, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT', async () => {
+test('R3: kết quả giống thiết kế — db_version 0.3.4, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT', async () => {
   const r = (await c.query(`select (select value from eos.db_meta where key = 'db_version') as v,
       (select count(*)::int from pg_tables where schemaname = 'eos') as t,
       (select count(*)::int from pg_tables where schemaname = 'eos' and not rowsecurity) as nr,
       has_schema_privilege('anon', 'eos', 'usage') as anon,
       (select rolinherit from pg_roles where rolname = 'eos_api') as inh`)).rows[0];
-  assert.deepEqual(r, { v: '0.3.3', t: 21, nr: 0, anon: false, inh: false });
+  assert.deepEqual(r, { v: '0.3.4', t: 21, nr: 0, anon: false, inh: false });
 });
 
 test('R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì', async () => {
