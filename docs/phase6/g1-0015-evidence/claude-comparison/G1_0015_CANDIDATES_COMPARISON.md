@@ -1,3 +1,6 @@
+> Bản sao từ nhánh tham chiếu `feature/g1-stabilization-0015` @ `2667ae8` (chỉ để đối chiếu; PO đã chọn bản Codex). Trong bản sao này,
+> đường dẫn `evidence/candidates/…` tương ứng thư mục hiện tại; log đổi đuôi thành `.log.txt` (`*.log` bị `.gitignore` loại).
+
 # Hai ứng viên migration 0015 — so sánh kỹ thuật để PO chọn
 
 > Tài liệu chỉ đối chiếu, **không** chọn thay PO và **không** sửa nhánh Codex (chỉ đọc `origin/codex/*`). Chạy thật trên container cục bộ,
@@ -29,8 +32,8 @@
 
 | Kiểm | Trên A | Trên B | Bằng chứng |
 |---|---|---|---|
-| Bộ `g1_stabilization.test.js` của A (14 ca) | 14/14 | 9/14 — thất bại G1S-3 (xoá phiên ↔ event muộn), G1S-5 (nhật ký ôn), G1S-9 (mức cô lập), G1S-11 (`review_conflict`), G1S-12 (BL-14) | `evidence/candidates/g1_stabilization.test.on-codex-ba88a75.log` |
-| Test Codex thêm (`wp1_2_multidevice.test.js` G1-F01, G1-F02) | **11/11** | (Codex báo đạt) | `evidence/candidates/codex-wp1_2_multidevice.test.on-claude-f5f1ae4.log` |
+| Bộ `g1_stabilization.test.js` của A (14 ca) | 14/14 | 9/14 — thất bại G1S-3 (xoá phiên ↔ event muộn), G1S-5 (nhật ký ôn), G1S-9 (mức cô lập), G1S-11 (`review_conflict`), G1S-12 (BL-14) | `evidence/candidates/g1_stabilization.test.on-codex-ba88a75.log.txt` |
+| Test Codex thêm (`wp1_2_multidevice.test.js` G1-F01, G1-F02) | **11/11** | (Codex báo đạt) | `evidence/candidates/codex-wp1_2_multidevice.test.on-claude-f5f1ae4.log.txt` |
 | Probe xoá phiên chưa commit + event muộn của phiên | Lô chờ khoá → `deleted_on_server`, **0** event mồ côi | Lô **không** chờ → event được nhận; sau commit: **1 event sống + bia mộ phiên** (split-brain, trái Q1) | `evidence/candidates/probe-session-late-event.{test.js,results.txt}` |
 
 Các thất bại G1S-9/11/12 trên B là khác biệt phạm vi (B không làm các mục đó), không phải lỗi hồi quy. G1S-3 và probe xoá phiên là

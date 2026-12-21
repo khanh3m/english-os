@@ -1,0 +1,180 @@
+TAP version 13
+# Subtest: G1S-0: 0015 áp đúng — db 0.3.4, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+ok 1 - G1S-0: 0015 áp đúng — db 0.3.4, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+  ---
+  duration_ms: 35.171832
+  type: 'test'
+  ...
+# Subtest: G1S-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+ok 2 - G1S-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+  ---
+  duration_ms: 1602.748474
+  type: 'test'
+  ...
+# Subtest: G1S-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+ok 3 - G1S-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+  ---
+  duration_ms: 1471.437637
+  type: 'test'
+  ...
+# Subtest: G1S-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+not ok 4 - G1S-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+  ---
+  duration_ms: 6823.227842
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:181:1'
+  failureType: 'testCodeFailure'
+  error: 'pid 764 không chờ khoá (w=Client)'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    waitBlocked (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:72:35)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:226:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: G1S-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+ok 5 - G1S-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+  ---
+  duration_ms: 391.614317
+  type: 'test'
+  ...
+# Subtest: G1S-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+not ok 6 - G1S-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+  ---
+  duration_ms: 154.973756
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:274:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"acked":[],"counts":{"accepted":0,"rejected":1,"duplicate":0},"batchId":"f565ec40-30d2-4c69-8c56-c09ba75009a5","rejected":[{"index":0,"reason":"constraint:knowledge_review_log_user_id_knowledge_id_fkey","eventId":"fd2a9ae1-de22-4bcf-b384-289cefe11fc2","retryable":false}],"replayed":false,"revisions":{},"duplicates":[],"ignoredFields":[],"serverReceivedAt":"2026-12-21T15:20:48.039133+00:00"}
+    + actual - expected
+    
+    + 'constraint:knowledge_review_log_user_id_knowledge_id_fkey'
+    - 'deleted_on_server'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'deleted_on_server'
+  actual: 'constraint:knowledge_review_log_user_id_knowledge_id_fkey'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:289:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: G1S-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+ok 7 - G1S-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+  ---
+  duration_ms: 3355.315118
+  type: 'test'
+  ...
+# Subtest: G1S-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+ok 8 - G1S-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+  ---
+  duration_ms: 265.851755
+  type: 'test'
+  ...
+# Subtest: G1S-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+ok 9 - G1S-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+  ---
+  duration_ms: 652.902482
+  type: 'test'
+  ...
+# Subtest: G1S-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+not ok 10 - G1S-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+  ---
+  duration_ms: 116.343595
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:405:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection: repeatable read #0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:420:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: G1S-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+ok 11 - G1S-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+  ---
+  duration_ms: 307.536515
+  type: 'test'
+  ...
+# Subtest: G1S-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+not ok 12 - G1S-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+  ---
+  duration_ms: 59.821741
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:461:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async TestContext.<anonymous> (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:495:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: G1S-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+ok 13 - G1S-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+  ---
+  duration_ms: 352.675531
+  type: 'test'
+  ...
+# Subtest: G1S-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+not ok 14 - G1S-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+  ---
+  duration_ms: 10.993598
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:540:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '0.3.0',
+    +   '0.2.0',
+    +   '0.2.0',
+        '0.3.4',
+        '0.3.4',
+    -   '0.3.4',
+    -   '0.3.4',
+    -   '0.3.4'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '0.3.4'
+    1: '0.3.4'
+    2: '0.3.4'
+    3: '0.3.4'
+    4: '0.3.4'
+  actual:
+    0: '0.3.0'
+    1: '0.2.0'
+    2: '0.2.0'
+    3: '0.3.4'
+    4: '0.3.4'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/int2/central-db/tests/node/zz_tmp_g1s.test.js:547:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 9
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15699.265287
