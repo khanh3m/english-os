@@ -25,13 +25,15 @@ const API = 'https://api.supabase.com';
 const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 'eu-west-1' };
 // Trạng thái hợp lệ theo số migration đã áp trên remote (verify chỉ đọc — remote có thể chưa áp migration mới nhất của repo).
 // 10 = Phase 5 (db 0.2.0, 20 bảng); 11 = + 0011 Phase 6B WP1 (db 0.3.0, + knowledge_review_log); 12 = + 0012 WP1.2 (db 0.3.1,
-// không thêm bảng); 13 = + 0013 WP4 (db 0.3.2, không thêm bảng — chỉ hàm đồng bộ). 11–13 chỉ sau khi PO duyệt; 11 và 12 là trạng thái
+// không thêm bảng); 13 = + 0013 WP4 (db 0.3.2, không thêm bảng — chỉ hàm đồng bộ); 14 = + 0014 SRS v2 ADR-0007 (db 0.3.3, không thêm
+// bảng — chỉ thân eos.srs_replay + db_meta srs_algorithm_version). 11–14 chỉ sau khi PO duyệt thực thi G1; 11, 12, 13 là trạng thái
 // trung gian hợp lệ (dừng giữa các migration tiến).
 export const EXPECTED_BY_MIGRATIONS = {
   10: { dbVersion: '0.2.0', tables: 20 },
   11: { dbVersion: '0.3.0', tables: 21 },
   12: { dbVersion: '0.3.1', tables: 21 },
   13: { dbVersion: '0.3.2', tables: 21 },
+  14: { dbVersion: '0.3.3', tables: 21 },
 };
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
@@ -324,7 +326,7 @@ export function verifyChecks(r, { stage = 'post-5b' } = {}) {
   const a = r.eos_api && typeof r.eos_api === 'object' ? r.eos_api : null;
   const role = JSON.stringify(r.eos_api);
   const list = [
-    ['số migration đã áp là trạng thái đã biết (10, 11, 12 hoặc 13)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
+    ['số migration đã áp là trạng thái đã biết (10, 11, 12, 13 hoặc 14)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
     [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
     [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],
     ['0 bảng thiếu RLS', r.tables_without_rls === 0, r.tables_without_rls],

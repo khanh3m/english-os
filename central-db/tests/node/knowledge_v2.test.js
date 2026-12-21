@@ -52,9 +52,9 @@ test.after(async () => {
   for (const n of ['eos_k13_upgrade', 'eos_k13_old']) await bk.dropDisposable(n);
 });
 
-test('M1: nâng cấp DB có dữ liệu 0.2 → 0.3.2 (0011 + 0012 + 0013) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới', async () => {
+test('M1: nâng cấp DB có dữ liệu 0.2 → 0.3.3 (0011 + 0012 + 0013 + 0014) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới', async () => {
   const all = db.listMigrations();
-  assert.equal(all.length, 13); // WP1.2: + 0012 (ổn định hoá); WP4: + 0013 (đồng bộ Knowledge 1.3)
+  assert.equal(all.length, 14); // WP1.2: + 0012 (ổn định hoá); WP4: + 0013 (đồng bộ Knowledge 1.3); ADR-0007: + 0014 (SRS v2)
   const ten = all.slice(0, 10);
   await db.resetDb('eos_k13_upgrade', { migrateAll: false, ...quiet });
   assert.equal(await db.migrate('eos_k13_upgrade', { to: '20261217000100', ...quiet }), 10);
@@ -82,7 +82,7 @@ test('M1: nâng cấp DB có dữ liệu 0.2 → 0.3.2 (0011 + 0012 + 0013) — 
     const tagsBefore = (await u.query('select count(*)::int n from eos.knowledge_entry_tags')).rows[0].n;
     const sums = (await u.query('select version, sha256 from supabase_migrations.eos_migration_checksums order by version')).rows;
 
-    assert.equal(await db.migrate('eos_k13_upgrade', quiet), 3, 'chỉ áp 0011 + 0012 + 0013');
+    assert.equal(await db.migrate('eos_k13_upgrade', quiet), 4, 'chỉ áp 0011 + 0012 + 0013 + 0014');
     const after = (await u.query(`select ${cols} from eos.knowledge_entries order by knowledge_id`)).rows;
     assert.equal(after.length, 299);
     assert.deepEqual(after, before, 'mọi cột 1.2 của mọi dòng giữ nguyên từng giá trị');
@@ -97,7 +97,7 @@ test('M1: nâng cấp DB có dữ liệu 0.2 → 0.3.2 (0011 + 0012 + 0013) — 
     assert.equal(d.dflt, 299, 'cột 1.3 nhận mặc định');
     assert.equal(d.nk, 299, 'normalized_key được sinh cho dòng cũ');
     assert.equal((await u.query(`select count(*)::int n from eos.data_tombstones`)).rows[0].n, 1, 'bia mộ giữ nguyên');
-    assert.equal((await u.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.2');
+    assert.equal((await u.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.3');
     // Client 0.3.1 vẫn đẩy được bản ghi 1.2 sau nâng cấp; mục đã xoá không hồi sinh.
     const re = await L.pushEntities(u, uid, device, 'knowledge', L.wrap([recs[299]]));
     assert.equal(re.rejected[0].reason, 'deleted_on_server');
@@ -120,11 +120,12 @@ test('M2: vector dùng chung JS ↔ SQL — chuẩn hoá N1–N4, senseKey, "Ch�
   for (const [r, want] of VECTORS.readiness) {
     assert.equal((await c.query('select eos.knowledge_review_readiness($1, $2, $3, $4) k', [r.type, r.title, r.fields, r.learningStatus || 'new'])).rows[0].k, want, JSON.stringify(r));
   }
-  for (const [seq, iv, ease, lapses, streak, status] of VECTORS.srs.cases) {
+  for (const [seq, iv, ease, lapses, streak, status, dueDay] of VECTORS.srs.cases) {
     const es = [...seq].map((ch, j) => rev(`00000000-0000-4000-8000-${String(j + 1).padStart(12, '0')}`, F.uuid(), { g: 'good', a: 'again', h: 'hard' }[ch], T0 + j * DAY, j + 1, '00000000-0000-4000-8000-000000000500'));
     const r = (await c.query('select eos.srs_replay($1::jsonb) r', [JSON.stringify(es)])).rows[0].r;
     assert.deepEqual([r.srs.intervalDays, Math.round(r.srs.ease * 100), r.srs.lapses, r.srs.streak, r.learningStatus], [iv, ease, lapses, streak, status], seq);
-    assert.equal(r.srs.dueAt, es[es.length - 1].reviewedAt + iv * DAY);
+    // SRS v2 (ADR-0007): lượt ôn sớm không dời hạn → hạn = lượt đầu + dueDay ngày (vector ghi sẵn), không phải lượt cuối + iv.
+    assert.equal(r.srs.dueAt, es[0].reviewedAt + dueDay * DAY, `${seq} dueAt`);
   }
 });
 
@@ -204,12 +205,17 @@ test('M6: giới hạn — 10 000 lượt / mục (review_log_full); 20 000 mụ
 function refReplay(entries) {
   const s = [...entries].sort((a, b) => a.reviewedAt - b.reviewedAt || (a.installId < b.installId ? -1 : a.installId > b.installId ? 1 : 0)
     || a.clientSeq - b.clientSeq || (a.reviewId < b.reviewId ? -1 : 1));
-  let iv = 0, ease = 250, lapses = 0, streak = 0, n = 0, set = null;
+  let iv = 0, ease = 250, lapses = 0, streak = 0, n = 0, set = null, due = null;
   for (const e of s) {
     if (e.kind === 'status_set') { set = e.status; continue; }
-    if (e.grade === 'again') { iv = 1; lapses++; ease = Math.max(130, ease - 20); streak = 0; }
-    else if (e.grade === 'hard') { iv = Math.max(1, Math.floor((Math.max(iv, 1) * 120 + 50) / 100)); streak = 0; }
-    else { iv = iv === 0 ? 1 : iv === 1 ? 3 : Math.floor((iv * ease + 50) / 100); streak++; }
+    // SRS v2 (ADR-0007): good/hard sớm hơn hạn quá 24 giờ chỉ được đếm (hard sớm đặt streak = 0), không đổi khoảng/hạn.
+    if (e.grade !== 'again' && n > 0 && due !== null && e.reviewedAt < due - DAY) { if (e.grade === 'hard') streak = 0; }
+    else {
+      if (e.grade === 'again') { iv = 1; lapses++; ease = Math.max(130, ease - 20); streak = 0; }
+      else if (e.grade === 'hard') { iv = Math.max(1, Math.floor((Math.max(iv, 1) * 120 + 50) / 100)); streak = 0; }
+      else { iv = iv === 0 ? 1 : iv === 1 ? 3 : Math.floor((iv * ease + 50) / 100); streak++; }
+      due = e.reviewedAt + iv * DAY;
+    }
     n++;
     if (set !== 'archived') set = null;
   }

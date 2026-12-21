@@ -155,7 +155,7 @@ test('W3 (F-06): khoá giới hạn là THEO NGƯỜI DÙNG — giao dịch củ
   }
 });
 
-test('W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp) — kẹp 3650, không tràn số', async () => {
+test('W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp; srsOnTime đúng hạn) — kẹp 3650, không tràn số, SRS v2', async () => {
   const S = VECTORS.srsLong;
   assert.equal(S.maxIntervalDays, 3650);
   const G = { g: 'good', h: 'hard', a: 'again' };
@@ -172,4 +172,24 @@ test('W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/h
     seen.add(n);
   }
   for (const n of [19, 20, 25, 100, 10000]) assert.ok(seen.has(n), `có trường hợp ${n} lượt`);
+  // SRS v2 (ADR-0007): chuỗi cách 1 ngày phần lớn là ôn sớm → phép tính kẹp 3650 được phủ bởi chuỗi ĐÚNG HẠN (srsOnTime):
+  // lượt i ở dueAt sau lượt i−1, SQL tự tái tạo thời điểm bằng chính eos.srs_replay.
+  const O = VECTORS.srsOnTime;
+  assert.equal(O.algorithmVersion, 2);
+  assert.equal((await c.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0].value, String(O.algorithmVersion), 'db_meta = vector = JS');
+  let capped = 0;
+  for (const [pattern, n, iv, ease, lapses, streak, status, level, dueAt] of O.cases) {
+    const es = [];
+    let at = O.t0, r = null;
+    for (let i = 0; i < n; i++) {
+      es.push({ reviewId: '00000000-0000-4000-8000-' + i.toString(16).padStart(12, '0'), knowledgeId: O.knowledgeId, kind: 'graded',
+        grade: G[pattern[i % pattern.length]], status: null, reviewedAt: at, installId: O.installId, clientSeq: i + 1 });
+      r = (await c.query('select eos.srs_replay($1::jsonb) r', [JSON.stringify(es)])).rows[0].r;
+      at = r.srs.dueAt;
+    }
+    assert.deepEqual([r.srs.intervalDays, Math.round(r.srs.ease * 100), r.srs.lapses, r.srs.streak, r.learningStatus, r.masteryLevel, r.srs.dueAt],
+      [iv, ease, lapses, streak, status, level, dueAt], `đúng hạn ${pattern} × ${n}`);
+    if (iv === 3650) capped++;
+  }
+  assert.ok(capped >= 3, 'chuỗi đúng hạn chạm kẹp 3650');
 });

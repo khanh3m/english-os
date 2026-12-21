@@ -131,11 +131,13 @@ function perms(a) {
 }
 
 test('RL1: bảng giá trị SRS (vector dùng chung với SQL) — số nguyên, xác định', () => {
-  for (const [seq, iv, ease, lapses, streak, status] of V.srs.cases) {
+  assert.equal(RL.SRS_ALGORITHM_VERSION, 2, 'ADR-0007: thuật toán v2');
+  for (const [seq, iv, ease, lapses, streak, status, dueDay] of V.srs.cases) {
     const es = [...seq].map((c, j) => entry(j + 1, { grade: { g: 'good', a: 'again', h: 'hard' }[c] }));
     const r = RL.replay(es, u(99));
     assert.deepEqual([r.srs.intervalDays, Math.round(r.srs.ease * 100), r.srs.lapses, r.srs.streak, r.learningStatus], [iv, ease, lapses, streak, status], seq);
-    assert.equal(r.srs.dueAt, es[es.length - 1].reviewedAt + iv * DAY);
+    // v2: lượt cuối có thể là ôn sớm (không dời hạn) → hạn tính từ lượt đầu theo cột dueDay của vector dùng chung với SQL.
+    assert.equal(r.srs.dueAt, es[0].reviewedAt + dueDay * DAY, seq);
   }
   assert.deepEqual(RL.replay([], u(99)), { srs: null, statusSet: null, learningStatus: 'new', masteryLevel: 0, applied: 0 });
 });
@@ -279,9 +281,10 @@ test('KT4: ôn tập — mục "Chờ bổ sung"/insight không ôn được; nh
   const ins = await b.tracker.saveKnowledge({ type: 'insight', title: 'Tôi hay quên mạo từ', fields: { text: 'x' } });
   await assert.rejects(b.tracker.recordReview({ knowledgeId: ins.knowledgeId, grade: 'good' }), (e) => e.code === 'not_reviewable');
   const ok = await b.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'allocate', meaning: 'phân bổ' } });
-  for (const g of ['good', 'good', 'good']) {
+  // Ôn ĐÚNG HẠN (ngày 0 → 1 → 4): ADR-0007 — lượt sớm > 24 giờ trước hạn không giãn lịch, nên chuỗi 1-3-8 cần đúng hạn.
+  for (const [g, wait] of [['good', 1], ['good', 3], ['good', 1]]) {
     await b.tracker.recordReview({ knowledgeId: ok.knowledgeId, grade: g });
-    now.add(DAY);
+    now.add(wait * DAY);
   }
   const k = await b.db.get('knowledge', ok.knowledgeId);
   assert.equal(k.srs.intervalDays, 8);

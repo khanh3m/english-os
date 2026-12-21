@@ -1,6 +1,6 @@
 {
  "format": "english-os-central-db-schema",
- "dbVersion": "0.3.2",
+ "dbVersion": "0.3.3",
  "schema": "eos",
  "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
  "meta": [
@@ -18,7 +18,7 @@
   },
   {
    "key": "db_version",
-   "value": "0.3.2"
+   "value": "0.3.3"
   },
   {
    "key": "extension_recommended_version",
@@ -31,6 +31,10 @@
   {
    "key": "review_entries_per_item_max",
    "value": "10000"
+  },
+  {
+   "key": "srs_algorithm_version",
+   "value": "2"
   },
   {
    "key": "srs_max_interval_days",
@@ -105,6 +109,10 @@
   {
    "version": "20261221000100",
    "name": "knowledge_sync_v2"
+  },
+  {
+   "version": "20261221000200",
+   "name": "srs_v2_early_review"
   }
  ],
  "tables": [

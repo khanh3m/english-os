@@ -161,15 +161,15 @@ select ok(not (eos.sync_status(pg_temp.v('dev')::uuid) ->> 'upgradeRecommended')
 
 -- ------------------------------------------------------------------ L6 nhật ký ôn chỉ-thêm
 select is(pg_temp.acc(pg_temp.pushlog(jsonb_build_array(
-          pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'good', pg_temp.now_ms() - 3 * 86400000, 1),
-          pg_temp.rev(gen_random_uuid()::text, pg_temp.v('kn'), 'good', pg_temp.now_ms() - 2 * 86400000, 2),
-          pg_temp.rev(gen_random_uuid()::text, pg_temp.v('kn'), 'good', pg_temp.now_ms() - 1 * 86400000, 3)))), 3, '3 lượt ôn được nhận');
-select is((pg_temp.pushlog(jsonb_build_array(pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'good', pg_temp.now_ms() - 3 * 86400000, 1)))
+          pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'good', pg_temp.now_ms() - 5 * 86400000, 1),
+          pg_temp.rev(gen_random_uuid()::text, pg_temp.v('kn'), 'good', pg_temp.now_ms() - 4 * 86400000, 2),
+          pg_temp.rev(gen_random_uuid()::text, pg_temp.v('kn'), 'good', pg_temp.now_ms() - 1 * 86400000, 3)))), 3, '3 lượt ôn (đúng hạn: ngày −5, −4, −1) được nhận');
+select is((pg_temp.pushlog(jsonb_build_array(pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'good', pg_temp.now_ms() - 5 * 86400000, 1)))
           -> 'counts' ->> 'duplicate')::int, 1, 'gửi lại cùng lượt → duplicate (idempotent)');
-select is(pg_temp.reason(pg_temp.pushlog(jsonb_build_array(pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'again', pg_temp.now_ms() - 3 * 86400000, 1)))),
+select is(pg_temp.reason(pg_temp.pushlog(jsonb_build_array(pg_temp.rev(pg_temp.v('r1'), pg_temp.v('kn'), 'again', pg_temp.now_ms() - 5 * 86400000, 1)))),
           'review_conflict', 'cùng reviewId khác nội dung → review_conflict, không ghi đè');
 select is((select grade from eos.knowledge_review_log where review_id = pg_temp.v('r1')::uuid), 'good', 'bản đã lưu giữ nguyên');
-select is((eos.knowledge_srs_replay(pg_temp.v('kn')::uuid) -> 'srs' ->> 'intervalDays')::int, 8, 'phát lại SRS phía máy chủ: ggg → 8 ngày (khớp JS)');
+select is((eos.knowledge_srs_replay(pg_temp.v('kn')::uuid) -> 'srs' ->> 'intervalDays')::int, 8, 'phát lại SRS phía máy chủ: ggg đúng hạn → 8 ngày (khớp JS)');
 select pg_temp.pushlog(jsonb_build_array(pg_temp.rev(gen_random_uuid()::text, pg_temp.v('kv'), 'good', pg_temp.now_ms() + 3600000, 1)));
 select ok((select clock_skew and effective_at <= received_at from eos.knowledge_review_log where knowledge_id = pg_temp.v('kv')::uuid),
           'đồng hồ thiết bị nhanh > 5 phút → effective_at = lúc nhận, gắn cờ clock_skew');

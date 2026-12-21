@@ -83,7 +83,11 @@ test('CX-WP11-01 c: nhập 10.001 lượt cho một mục (máy trống) → t�
   const ok = await bundle(src.x, src.knowledgeId, 1, MAX);
   await send(x, ok);
   assert.equal(await logCount(x, src.knowledgeId), MAX);
-  assert.equal((await x.db.get('knowledge', src.knowledgeId)).srs.intervalDays, 3650);
+  // SRS dẫn xuất được phát lại từ ĐỦ 10.000 lượt. Các lượt cách nhau 1 ms → từ lượt thứ 3 là ôn sớm (ADR-0007, v2: không giãn lịch)
+  // nên khoảng ôn dừng ở 3 ngày (v1 trước đây: 3650).
+  const srs = (await x.db.get('knowledge', src.knowledgeId)).srs;
+  assert.equal(srs.reviewCount, MAX);
+  assert.equal(srs.intervalDays, 3);
 });
 
 test('CX-WP11-01 d: file nhập lặp lại (cùng file hai lần; file một phần; reviewId lặp TRONG một file) → idempotent / từ chối nguyên khối, không vượt giới hạn giả', async () => {

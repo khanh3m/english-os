@@ -27,8 +27,8 @@ const PLACEHOLDER_TOKEN = 'sbp_' + '0'.repeat(40); // không phải token thật
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
 // IDA-06-002: trước đây ghi cứng 0.2.0 / 10 → chặn deploy ngay sau G1. Bảng này PHẢI khớp central-db/scripts/remote.mjs
 // EXPECTED_BY_MIGRATIONS (test backend/tests/wp1_2_ops.test.js kiểm). eos-api 0.1.0 chạy được với các trạng thái này (đã test
-// local với DB 12 migration); trạng thái lạ (14+, lệch phiên bản) → chặn. eos-api 0.2.0 thêm điều kiện dbStateOkForBackend.
-export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1', 13: '0.3.2' });
+// local với DB 12 migration; 0.2.0 với DB 14 migration — 0014 chỉ đổi thân hàm thuần srs_replay); trạng thái lạ (15+, lệch phiên bản) → chặn. eos-api 0.2.0 thêm điều kiện dbStateOkForBackend.
+export const DB_STATES = Object.freeze({ 10: '0.2.0', 11: '0.3.0', 12: '0.3.1', 13: '0.3.2', 14: '0.3.3' });
 export function dbStateOk(r) {
   return !!r && Object.prototype.hasOwnProperty.call(DB_STATES, r.n) && DB_STATES[r.n] === r.v;
 }
@@ -94,7 +94,7 @@ async function check() {
     return { ok, detail: r ? `login=${r.rolcanlogin} inherit=${r.rolinherit} super=${r.rolsuper} bypassrls=${r.rolbypassrls} member_of=${JSON.stringify(r.member_of)}` : 'không có vai trò eos_api' };
   }));
 
-  add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0, 12/0.3.1 hoặc 13/0.3.2)', await attempt(async () => {
+  add('Migration đã áp là trạng thái tương thích (10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 hoặc 14/0.3.3)', await attempt(async () => {
     const [r] = await ro(`select (select value from eos.db_meta where key = 'db_version') as v,
         (select count(*)::int from supabase_migrations.eos_migration_checksums) as n`);
     out.push({ name: `DB đủ cho eos-api ${VERSION} (≥ ${MIN_DB_VERSION})`, blocking: true, ok: dbStateOkForBackend(r),

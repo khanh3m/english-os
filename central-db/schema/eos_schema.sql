@@ -2648,7 +2648,8 @@ CREATE FUNCTION eos.srs_replay(p_entries jsonb) RETURNS jsonb
 declare
   e jsonb; iv int := 0; ease int := 250; lapses int := 0; streak int := 0; cnt int := 0; status_set text; last_grade text;
   last_id text; last_at bigint; due bigint; at bigint; ls text; lvl int;
-  max_iv constant int := 3650;   -- = KnowledgeLimits.maxIntervalDays (JS) = db_meta srs_max_interval_days (F-02)
+  max_iv constant int := 3650;          -- = KnowledgeLimits.maxIntervalDays (JS) = db_meta srs_max_interval_days (F-02)
+  early_ms constant bigint := 86400000; -- = ReviewLog.EARLY_THRESHOLD_MS (ADR-0007)
 begin
   for e in
     select x from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as t(x)
@@ -2665,17 +2666,22 @@ begin
       raise exception 'eos:invalid_review_time' using errcode = '22023';
     end if;
     at := coalesce((e ->> 'effectiveAt')::numeric, (e ->> 'reviewedAt')::numeric)::bigint;
-    -- Tính bằng bigint TRƯỚC khi kẹp max_iv (F-02: iv*ease tràn int4 ở lượt good thứ 20 trước đây).
-    if e ->> 'grade' = 'again' then
-      iv := 1; lapses := lapses + 1; ease := greatest(130, ease - 20); streak := 0;
-    elsif e ->> 'grade' = 'hard' then
-      iv := least(max_iv::bigint, greatest(1::bigint, (greatest(iv, 1)::bigint * 120 + 50) / 100))::int; streak := 0;
+    if e ->> 'grade' is distinct from 'again' and cnt > 0 and due is not null and at < due - early_ms then
+      -- v2 (ADR-0007): ôn SỚM được ghi nhận nhưng không giãn (cũng không rút) lịch; hard sớm chỉ đặt lại chuỗi nhớ.
+      if e ->> 'grade' = 'hard' then streak := 0; end if;
     else
-      iv := case when iv = 0 then 1 when iv = 1 then 3 else least(max_iv::bigint, (iv::bigint * ease + 50) / 100)::int end;
-      streak := streak + 1;
+      -- Tính bằng bigint TRƯỚC khi kẹp max_iv (F-02: iv*ease tràn int4 ở lượt good thứ 20 trước đây).
+      if e ->> 'grade' = 'again' then
+        iv := 1; lapses := lapses + 1; ease := greatest(130, ease - 20); streak := 0;
+      elsif e ->> 'grade' = 'hard' then
+        iv := least(max_iv::bigint, greatest(1::bigint, (greatest(iv, 1)::bigint * 120 + 50) / 100))::int; streak := 0;
+      else
+        iv := case when iv = 0 then 1 when iv = 1 then 3 else least(max_iv::bigint, (iv::bigint * ease + 50) / 100)::int end;
+        streak := streak + 1;
+      end if;
+      due := at + iv::bigint * 86400000;
     end if;
     cnt := cnt + 1; last_grade := e ->> 'grade'; last_id := e ->> 'reviewId'; last_at := at;
-    due := at + iv::bigint * 86400000;
     if status_set is distinct from 'archived' then status_set := null; end if;
   end loop;
   ls := case when status_set is not null then status_set when cnt = 0 then 'new'
@@ -2688,6 +2694,12 @@ begin
     'statusSet', status_set, 'learningStatus', ls, 'masteryLevel', lvl,
     'applied', jsonb_array_length(coalesce(p_entries, '[]'::jsonb)));
 end $$;
+
+--
+-- Name: FUNCTION srs_replay(p_entries jsonb); Type: COMMENT; Schema: eos; Owner: -
+--
+
+COMMENT ON FUNCTION eos.srs_replay(p_entries jsonb) IS 'Phát lại SRS thuần (số nguyên) — thuật toán v2 (ADR-0007, migration 0014): ôn sớm > 24 giờ trước hạn không giãn lịch. = ReviewLog.replay JS.';
 
 --
 -- Name: sync_status(uuid); Type: FUNCTION; Schema: eos; Owner: -

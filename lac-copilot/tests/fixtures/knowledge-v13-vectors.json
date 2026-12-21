@@ -54,46 +54,64 @@
     [{ "type": "vocabulary", "title": "x", "fields": {}, "learningStatus": "archived" }, "archived"]
   ],
   "srs": {
-    "_comment": "Chuỗi đánh giá → trạng thái cuối (interval ngày, ease×100, lapses, streak, learningStatus). Thời điểm mỗi lượt cách nhau 1 ngày.",
+    "_comment": "Chuỗi đánh giá → trạng thái cuối (interval ngày, ease×100, lapses, streak, learningStatus, dueDay = số ngày từ lượt đầu tới dueAt). Thời điểm mỗi lượt cách nhau 1 ngày. Thuật toán SRS v2 (ADR-0007): lượt sớm > 24 giờ trước hạn không giãn lịch. Sinh bằng tools/gen-srs-long-vectors.js.",
     "cases": [
-      ["g", 1, 250, 0, 1, "learning"],
-      ["gg", 3, 250, 0, 2, "learning"],
-      ["ggg", 8, 250, 0, 3, "reviewing"],
-      ["gggg", 20, 250, 0, 4, "reviewing"],
-      ["ggggg", 50, 250, 0, 5, "mastered"],
-      ["a", 1, 230, 1, 0, "learning"],
-      ["ga", 1, 230, 1, 0, "learning"],
-      ["gga", 1, 230, 1, 0, "learning"],
-      ["ggag", 3, 230, 1, 1, "learning"],
-      ["h", 1, 250, 0, 0, "learning"],
-      ["ggh", 4, 250, 0, 0, "learning"],
-      ["gggh", 10, 250, 0, 0, "reviewing"],
-      ["aaaaaaa", 1, 130, 7, 0, "learning"],
-      ["gggggg", 125, 250, 0, 6, "mastered"],
-      ["agggg", 37, 230, 1, 4, "mastered"]
+      ["g",1,250,0,1,"learning",1],
+      ["gg",3,250,0,2,"learning",4],
+      ["ggg",3,250,0,2,"learning",4],
+      ["gggg",8,250,0,3,"reviewing",11],
+      ["ggggg",8,250,0,3,"reviewing",11],
+      ["a",1,230,1,0,"learning",1],
+      ["ga",1,230,1,0,"learning",2],
+      ["gga",1,230,1,0,"learning",3],
+      ["ggag",3,230,1,1,"learning",6],
+      ["h",1,250,0,0,"learning",1],
+      ["ggh",3,250,0,0,"learning",4],
+      ["gggh",4,250,0,0,"learning",7],
+      ["aaaaaaa",1,130,7,0,"learning",7],
+      ["gggggg",8,250,0,3,"reviewing",11],
+      ["agggg",7,230,1,2,"reviewing",10]
     ]
   },
   "srsLong": {
-    "_comment": "WP1.1 F-02: chuỗi dài (pattern lặp, n lượt cách nhau 1 ngày từ T0=1797386581000; xem tools/gen-srs-long-vectors.js) → [pattern, n, intervalDays, ease×100, lapses, streak, learningStatus, masteryLevel, dueAt]. Khoảng ôn bị kẹp ≤ maxIntervalDays.",
+    "_comment": "WP1.1 F-02: chuỗi dài (pattern lặp, n lượt cách nhau 1 ngày từ T0=1797386581000; xem tools/gen-srs-long-vectors.js) → [pattern, n, intervalDays, ease×100, lapses, streak, learningStatus, masteryLevel, dueAt]. Khoảng ôn bị kẹp ≤ maxIntervalDays. SRS v2: phần lớn lượt là ôn sớm (không giãn lịch) — độ phủ phép tính kẹp nằm ở srsOnTime.",
+    "algorithmVersion": 2,
     "maxIntervalDays": 3650,
     "t0": 1797386581000,
     "knowledgeId": "00000000-0000-4000-8000-0000000000ff",
     "installId": "00000000-0000-4000-8000-00000000000a",
     "cases": [
-      ["g",19,3650,250,0,19,"mastered",5,2114301781000],
-      ["g",20,3650,250,0,20,"mastered",5,2114388181000],
-      ["g",25,3650,250,0,25,"mastered",5,2114820181000],
-      ["g",100,3650,250,0,100,"mastered",5,2121300181000],
-      ["g",10000,3650,250,0,10000,"mastered",5,2976660181000],
+      ["g",19,20,250,0,4,"reviewing",4,1799978581000],
+      ["g",20,20,250,0,4,"reviewing",4,1799978581000],
+      ["g",25,20,250,0,4,"reviewing",4,1799978581000],
+      ["g",100,125,250,0,6,"mastered",5,1814925781000],
+      ["g",10000,3650,250,0,11,"mastered",5,2709079381000],
       ["gghga",100,1,130,20,0,"learning",0,1806026581000],
       ["gghga",10000,1,130,2000,0,"learning",0,2661386581000],
-      ["ggggggggggh",25,3650,250,0,3,"mastered",4,2114820181000],
-      ["ggggggggggh",100,3650,250,0,1,"reviewing",2,2121300181000],
+      ["ggggggggggh",25,25,250,0,0,"reviewing",0,1801188181000],
+      ["ggggggggggh",100,75,250,0,0,"reviewing",1,1810087381000],
       ["gggggggggggggggggggggggga",25,1,230,1,0,"learning",0,1799546581000],
       ["gggggggggggggggggggggggga",10000,1,130,400,0,"learning",0,2661386581000],
-      ["hgggggggggg",100,3650,250,0,0,"reviewing",1,2121300181000],
-      ["agggggggggggggggggg",100,7,130,6,4,"reviewing",4,1806544981000],
-      ["ggggggggggggggggggggha",10000,60,130,454,12,"mastered",5,2666484181000]
+      ["hgggggggggg",100,125,250,0,0,"reviewing",1,1814925781000],
+      ["agggggggggggggggggg",100,4,130,6,2,"learning",2,1806199381000],
+      ["ggggggggggggggggggggha",10000,7,130,454,4,"reviewing",4,2661732181000]
+    ]
+  },
+  "srsOnTime": {
+    "_comment": "ADR-0007: lượt 0 ở t0, lượt i ở dueAt của trạng thái sau lượt i−1 (đúng hạn — không có lượt sớm). Cùng bộ sinh reviewId/installId/clientSeq như srsLong. SQL tái tạo thời điểm bằng cách gọi eos.srs_replay tăng dần. → [pattern, n, intervalDays, ease×100, lapses, streak, learningStatus, masteryLevel, dueAt].",
+    "algorithmVersion": 2,
+    "maxIntervalDays": 3650,
+    "t0": 1797386581000,
+    "knowledgeId": "00000000-0000-4000-8000-0000000000ff",
+    "installId": "00000000-0000-4000-8000-00000000000a",
+    "cases": [
+      ["g",10,3650,250,0,10,"mastered",5,2394496981000],
+      ["g",16,3650,250,0,16,"mastered",5,4286656981000],
+      ["gggggh",12,3650,250,0,0,"reviewing",1,2769386581000],
+      ["ggggga",12,1,210,2,0,"learning",0,1817431381000],
+      ["gggggggggga",16,85,230,1,5,"mastered",5,2407370581000],
+      ["hgggg",8,375,250,0,2,"mastered",3,1855015381000],
+      ["agggggggg",12,6,210,2,2,"learning",2,1956621781000]
     ]
   }
 }

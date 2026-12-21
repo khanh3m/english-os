@@ -18,6 +18,10 @@
  *   again: interval = 1, lapses+1, ease −0,20 (tối thiểu 1,30), streak = 0
  *   hard : interval = max(1, round(max(interval,1) × 1,2)), streak = 0
  *   good : interval = 0→1, 1→3, còn lại round(interval × ease); streak+1
+ *   SRS v2 (ADR-0007, PO duyệt 2026-12-21) — "ôn sớm không giãn": lượt graded là SỚM khi mục đã có lịch (reviewCount > 0, dueAt ≠ null)
+ *   và effAt < dueAt − 24 giờ (tuyệt đối, không theo múi giờ). good sớm: chỉ ghi nhận (reviewCount, lastGrade, lastReviewId,
+ *   lastReviewedAt) — interval, ease, streak, dueAt GIỮ NGUYÊN; hard sớm: như good sớm nhưng streak = 0; again sớm: như v1 (củng cố).
+ *   "Sớm" được SUY RA khi phát lại từ trạng thái ngay trước lượt → không thêm trường, không đổi nhật ký; SQL eos.srs_replay (0014) y hệt.
  *   Mọi khoảng bị kẹp ≤ MAX_INTERVAL_DAYS (3650 ngày, đồng nhất SQL) — tính bằng số an toàn TRƯỚC khi kẹp (F-02).
  *   testData: là NỘI DUNG bất biến của mục (đổi cờ trên cùng reviewId = xung đột, không âm thầm bỏ cờ). Lượt ôn testData không bao
  *   giờ ảnh hưởng SRS/trạng thái của mục học thật (replay với parentTestData = false bỏ qua chúng) (F-07).
@@ -29,6 +33,10 @@
   const C = LAC.Constants || (typeof require === 'function' ? require('./constants.js') : null);
 
   const DAY_MS = 86400000;
+  /** Phiên bản thuật toán phát lại (thuộc tính của MÃ, không của dữ liệu). = db_meta 'srs_algorithm_version' của migration 0014. */
+  const SRS_ALGORITHM_VERSION = 2;
+  /** ADR-0007: lượt ôn sớm hơn hạn quá ngưỡng này (24 giờ tuyệt đối) là "ôn sớm". */
+  const EARLY_THRESHOLD_MS = DAY_MS;
   const SKEW_MS = 5 * 60000;
   const EASE0 = 250; // ease × 100
   const EASE_MIN = 130;
@@ -111,11 +119,26 @@
     return { intervalDays: 0, ease100: EASE0, lapses: 0, streak: 0, reviewCount: 0, lastGrade: null, lastReviewId: null, lastReviewedAt: null, dueAt: null, statusSet: null };
   }
 
+  /** ADR-0007: lượt `e` có phải ôn SỚM so với trạng thái `s` ngay trước nó không (suy ra khi phát lại, không lưu). */
+  function isEarly(s, e) {
+    return !!e && e.kind === 'graded' && s.reviewCount > 0 && Number.isFinite(s.dueAt) && effAt(e) < s.dueAt - EARLY_THRESHOLD_MS;
+  }
+
   /** Áp một lượt (thuần). Số nguyên: round(x × ease/100) = floor((x × ease100 + 50) / 100). */
   function step(s, e) {
     const n = { ...s };
     if (e.kind === 'status_set') {
       n.statusSet = e.status;
+      return n;
+    }
+    if (e.grade !== 'again' && isEarly(s, e)) {
+      // v2: ôn sớm được GHI NHẬN nhưng không giãn (cũng không rút) lịch; "hard" sớm chỉ đặt lại chuỗi nhớ.
+      if (e.grade === 'hard') n.streak = 0;
+      n.reviewCount = s.reviewCount + 1;
+      n.lastGrade = e.grade;
+      n.lastReviewId = e.reviewId;
+      n.lastReviewedAt = effAt(e);
+      if (n.statusSet !== 'archived') n.statusSet = null;
       return n;
     }
     const iv = s.intervalDays;
@@ -216,7 +239,7 @@
     };
   }
 
-  const ReviewLog = { DAY_MS, SKEW_MS, MAX_INTERVAL_DAYS, ENTRY_KEYS, applyToKnowledge, CONTENT_KEYS, entryError, sameContent, compare, effectiveFor, merge, initialState, step, derive, replay, createEntry };
+  const ReviewLog = { SRS_ALGORITHM_VERSION, EARLY_THRESHOLD_MS, isEarly, DAY_MS, SKEW_MS, MAX_INTERVAL_DAYS, ENTRY_KEYS, applyToKnowledge, CONTENT_KEYS, entryError, sameContent, compare, effectiveFor, merge, initialState, step, derive, replay, createEntry };
   LAC.ReviewLog = ReviewLog;
   if (typeof module !== 'undefined' && module.exports) module.exports = ReviewLog;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

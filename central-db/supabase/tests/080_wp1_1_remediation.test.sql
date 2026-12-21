@@ -48,6 +48,18 @@ create function pg_temp.series(p_pattern text, p_n int) returns jsonb language s
     'reviewedAt', 1797386581000 + i::bigint * 86400000, 'installId', 'x', 'clientSeq', i + 1) order by i), '[]')
   from generate_series(0, p_n - 1) i
 $$;
+-- ADR-0007 (SRS v2): n lượt ĐÚNG HẠN — lượt 0 ở t0, lượt i ở dueAt sau lượt i−1 (không lượt nào là ôn sớm) → giữ độ phủ phép tính kẹp.
+create function pg_temp.ontime(p_pattern text, p_n int) returns jsonb language plpgsql as $$
+declare es jsonb := '[]'; at bigint := 1797386581000; i int;
+begin
+  for i in 0 .. p_n - 1 loop
+    es := es || jsonb_build_array(jsonb_build_object('reviewId', 'r' || lpad(i::text, 6, '0'), 'kind', 'graded',
+      'grade', case substr(p_pattern, (i % length(p_pattern)) + 1, 1) when 'g' then 'good' when 'h' then 'hard' else 'again' end,
+      'reviewedAt', at, 'installId', 'x', 'clientSeq', i + 1));
+    at := (eos.srs_replay(es) -> 'srs' ->> 'dueAt')::bigint;
+  end loop;
+  return es;
+end $$;
 -- Ảnh nội dung nhật ký của một người dùng, KHÔNG gồm source_device_id (để so trước/sau xoá thiết bị).
 create function pg_temp.log_digest(p_uid text) returns text language sql as $$
   select md5(coalesce(string_agg((to_jsonb(r) - 'source_device_id')::text, '|' order by r.review_id), ''))
@@ -125,10 +137,10 @@ select is((select count(*)::int from eos.knowledge_review_log where user_id = pg
 
 -- ------------------------------------------------------------------ R3 (F-02) số an toàn + kẹp 3650 + thời điểm hợp lệ
 select is((select value from eos.db_meta where key = 'srs_max_interval_days'), '3650', 'db_meta srs_max_interval_days = 3650 (= JS)');
-select is((eos.srs_replay(pg_temp.series('g', 19)) -> 'srs' ->> 'intervalDays')::int, 3650, '19 good → 3650 (trước đây 18 673 833)');
-select is((eos.srs_replay(pg_temp.series('g', 20)) -> 'srs' ->> 'intervalDays')::int, 3650, '20 good → không tràn int4, 3650');
-select is(eos.srs_replay(pg_temp.series('g', 10000)) -> 'srs' ->> 'streak', '10000', '10 000 good → không tràn, streak 10 000');
-select is((eos.srs_replay(pg_temp.series('ggggggggggggggggggggh', 21)) -> 'srs' ->> 'intervalDays')::int, 3650, 'hard sau mức kẹp vẫn ≤ 3650');
+select is((eos.srs_replay(pg_temp.ontime('g', 10)) -> 'srs' ->> 'intervalDays')::int, 3650, '10 good đúng hạn → chạm trần 3650 (trước F-02: tràn 18 673 833 ở 19 lượt)');
+select is((eos.srs_replay(pg_temp.ontime('g', 16)) -> 'srs' ->> 'intervalDays')::int, 3650, '16 good đúng hạn (tới năm ~2088) → không tràn int4, giữ 3650');
+select is(eos.srs_replay(pg_temp.series('g', 10000)) -> 'srs' ->> 'reviewCount', '10000', '10 000 good cách 1 ngày → không tràn, ghi nhận đủ 10 000 lượt (v2: lượt sớm không giãn)');
+select is((eos.srs_replay(pg_temp.ontime('gggggh', 12)) -> 'srs' ->> 'intervalDays')::int, 3650, 'hard đúng hạn sau mức kẹp vẫn ≤ 3650');
 select ok((select bool_and((eos.srs_replay(pg_temp.series(p, n)) -> 'srs' ->> 'intervalDays')::int between 1 and 3650)
            from (values ('gha', 100), ('ggggh', 250), ('gggga', 1000), ('ghhga', 25)) t(p, n)), 'chuỗi hỗn hợp: khoảng luôn trong [1, 3650]');
 select throws_ok($$ select eos.srs_replay('[{"reviewId":"a","kind":"graded","grade":"good","reviewedAt":1,"installId":"x","clientSeq":1}]') $$,

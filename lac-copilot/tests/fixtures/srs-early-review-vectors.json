@@ -2,7 +2,8 @@
  "t0": 1799024400000,
  "knowledgeId": "00000000-0000-4000-8000-0000000000aa",
  "installId": "00000000-0000-4000-9000-000000000001",
- "note": "dueAt tính bằng NGÀY kể từ t0; v1 = thuật toán WP1 đang chạy; v2 = đề xuất ADR-0007 (chưa kích hoạt)",
+ "algorithmVersion": 2,
+ "note": "dueAt tính bằng NGÀY kể từ t0; v2 = thuật toán ĐANG CHẠY (ADR-0007, PO duyệt 2026-12-21; ReviewLog + eos.srs_replay migration 0014); v1 = thuật toán WP1 đã thay thế (đóng băng, để so sánh)",
  "vectors": [
   {
    "name": "V1 không có lượt sớm (đúng hạn) → v1 = v2",

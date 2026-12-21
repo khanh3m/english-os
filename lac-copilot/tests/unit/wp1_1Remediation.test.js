@@ -27,6 +27,9 @@ function entry(i, kid, grade, extra = {}) {
   return { reviewId: u(500000 + i), knowledgeId: kid, kind: 'graded', grade, status: null, reviewedAt: T0 + i * DAY, installId: u(777),
            clientSeq: i + 1, effectiveAt: null, clockSkew: false, schemaVersion: '1.3.0', createdAt: T0 + i * DAY, testData: false, ...extra };
 }
+/** Ngày ôn ĐÚNG HẠN cho chuỗi good (1 → 3 → 8 → 20 → 50 ngày). ADR-0007: lượt sớm > 24 giờ trước hạn không giãn lịch (SRS v2). */
+const ON_TIME_DAYS = [0, 1, 4, 12, 32];
+const onTime = (i) => ({ reviewedAt: T0 + ON_TIME_DAYS[i] * DAY, createdAt: T0 + ON_TIME_DAYS[i] * DAY });
 async function exportOne(name, { testData = false } = {}) {
   const src = backend({ name });
   const k = await src.tracker.saveKnowledge({ type: 'vocabulary', fields: { term: 'allocate', meaning: 'phân bổ' } });
@@ -44,7 +47,7 @@ async function snapshot(db) {
 }
 
 // =========================================================================== F-02
-test('R02-1: vector dài dùng chung với SQL — 19/20/25/100/10 000 lượt good + chuỗi good/hard/again hỗn hợp; kẹp ≤ 3650', () => {
+test('R02-1: vector dài dùng chung với SQL — 19/20/25/100/10 000 lượt good + chuỗi good/hard/again hỗn hợp + chuỗi đúng hạn; kẹp ≤ 3650', () => {
   assert.equal(RL.MAX_INTERVAL_DAYS, 3650);
   assert.equal(C.KnowledgeLimits.maxIntervalDays, 3650);
   assert.equal(V.srsLong.maxIntervalDays, 3650, 'trần JS = trần trong vector dùng chung với SQL');
@@ -56,9 +59,20 @@ test('R02-1: vector dài dùng chung với SQL — 19/20/25/100/10 000 lượt g
       [iv, ease, lapses, streak, status, level, dueAt], `${pattern}×${n}`);
     assert.ok(r.srs.intervalDays <= 3650 && Number.isSafeInteger(r.srs.dueAt) && !Number.isNaN(new Date(r.srs.dueAt).getTime()), `${pattern}×${n}: dueAt hợp lệ`);
   }
-  // PROBE-C1/C2: 19 và 20 lượt good — trước đây 18 673 833 / 46 684 583 ngày (năm ~53 154); nay kẹp 3650.
-  const g20 = V.srsLong.cases.find((c) => c[0] === 'g' && c[1] === 20);
-  assert.equal(g20[2], 3650);
+  // PROBE-C1/C2 (F-02): kẹp 3650 — từ SRS v2 (ADR-0007) chuỗi cách nhau 1 ngày phần lớn là ôn sớm nên không chạm trần; độ phủ phép
+  // tính kẹp nằm ở srsOnTime (mỗi lượt đúng hạn). Trước F-02: 18 673 833 / 46 684 583 ngày (năm ~53 154).
+  assert.equal(V.srsLong.algorithmVersion, RL.SRS_ALGORITHM_VERSION);
+  assert.equal(V.srsOnTime.algorithmVersion, RL.SRS_ALGORITHM_VERSION);
+  for (const [pattern, n, iv, ease, lapses, streak, status, level, dueAt] of V.srsOnTime.cases) {
+    const es = GEN.onTimeEntries(pattern, n);
+    assert.ok(es.every((e) => e.reviewedAt < Date.UTC(2100, 0, 1)), `${pattern}×${n}: thời điểm < 2100`);
+    const r = RL.replay(es, GEN.KID);
+    assert.deepEqual([r.srs.intervalDays, Math.round(r.srs.ease * 100), r.srs.lapses, r.srs.streak, r.learningStatus, r.masteryLevel, r.srs.dueAt],
+      [iv, ease, lapses, streak, status, level, dueAt], `đúng hạn ${pattern}×${n}`);
+  }
+  assert.equal(V.srsOnTime.cases.find((c) => c[0] === 'g' && c[1] === 10)[2], 3650, '10 lượt good đúng hạn → chạm trần 3650');
+  assert.equal(V.srsOnTime.cases.find((c) => c[0] === 'g' && c[1] === 16)[2], 3650, 'vẫn 3650 sau trần (không tràn)');
+  assert.equal(V.srsOnTime.cases.find((c) => c[0] === 'gggggh')[2], 3650, 'hard sau mức kẹp vẫn ≤ 3650');
 });
 
 test('R02-2: bất biến trên 3 000 chuỗi giả ngẫu nhiên (≤ 400 lượt) — interval ∈ [1, 3650], dueAt ≤ năm 2100 + 3650 ngày, Date hợp lệ', () => {
@@ -98,12 +112,12 @@ test('R04-1 (PROBE-E4): nhập bundle có reviewLog MỒ CÔI → từ chối c�
   assert.deepEqual(await snapshot(dst.db), before, 'nguyên tử: không ghi gì');
 });
 
-test('R04-2 (PROBE-E4): 5 lượt good → learningStatus/mastery/srs khớp ReviewLog.replay (mastered, level 5, 50 ngày)', async () => {
+test('R04-2 (PROBE-E4): 5 lượt good đúng hạn → learningStatus/mastery/srs khớp ReviewLog.replay (mastered, level 5, 50 ngày)', async () => {
   const { bundle, kid } = await exportOne('r04-2-src');
   const k = bundle.data.knowledge[0];
   assert.equal(k.learningStatus, 'new');
   assert.equal(k.mastery.level, 0);
-  bundle.data.reviewLog = [0, 1, 2, 3, 4].map((i) => entry(i, kid, 'good'));
+  bundle.data.reviewLog = [0, 1, 2, 3, 4].map((i) => entry(i, kid, 'good', onTime(i)));
   const dst = backend({ name: 'r04-2-dst' });
   const r = await dst.LAC.JsonExport.importBundle({ db: dst.db, bundle });
   assert.equal(r.reviewLog, 5);
@@ -117,7 +131,7 @@ test('R04-2 (PROBE-E4): 5 lượt good → learningStatus/mastery/srs khớp Rev
 
 test('R04-3: nhập lặp lại → không nhân bản; xung đột cùng reviewId khác nội dung → GIỮ bản trên máy, báo reviewLogConflicts', async () => {
   const { bundle, kid } = await exportOne('r04-3-src');
-  bundle.data.reviewLog = [0, 1, 2].map((i) => entry(i, kid, 'good'));
+  bundle.data.reviewLog = [0, 1, 2].map((i) => entry(i, kid, 'good', onTime(i)));
   const dst = backend({ name: 'r04-3-dst' });
   await dst.LAC.JsonExport.importBundle({ db: dst.db, bundle: JSON.parse(JSON.stringify(bundle)) });
   const again = await dst.LAC.JsonExport.importBundle({ db: dst.db, bundle: JSON.parse(JSON.stringify(bundle)) });
@@ -202,7 +216,7 @@ test('R07-1: testData là NỘI DUNG — cùng reviewId khác testData (false→
 
 test('R07-2: lượt ôn testData không ảnh hưởng SRS/trạng thái của mục THẬT; mục test dùng mọi lượt', () => {
   const kid = u(71);
-  const real = [0, 1, 2].map((i) => entry(i, kid, 'good'));
+  const real = [0, 1, 2].map((i) => entry(i, kid, 'good', onTime(i)));
   const junk = [3, 4, 5, 6].map((i) => entry(i, kid, 'again', { testData: true }));
   const rReal = RL.replay([...real, ...junk], kid, { parentTestData: false });
   assert.deepEqual(rReal, RL.replay(real, kid), 'mục thật: lượt test bị bỏ qua');
