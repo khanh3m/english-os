@@ -1,8 +1,13 @@
 # Phase 6C / WP6 — Session Learning Summary · Báo cáo phát triển
 
 > **Trạng thái: WP6 — Development Complete (Local) — Independent QA Pending.**
-> Chỉ local, dữ liệu tổng hợp. Không migration, không đổi backend `src`, không đổi DB, không đổi HTML V3.6/V3.7, không thao tác cloud,
+> Chỉ local, dữ liệu tổng hợp. Không đổi backend `src`, không đổi HTML V3.6/V3.7, không thao tác cloud,
 > không AI, không mở rộng quyền thu thập dữ liệu STUDY4. Không bắt đầu WP7/WP8. QA Codex/Antigravity tiếp tục hoãn theo quyết định PO.
+>
+> **Cập nhật 2026-12-21 — sau quyết định PO:** ADR-0007 phương án A đã duyệt và kích hoạt ở local (SRS v2 trong JS + migration tiến 0014
+> `20261221000200_srs_v2_early_review.sql`, DB 0.3.3, **chưa áp lên Supabase**); WP6-F02/F03 đã sửa; F01 giữ nguyên; F04 theo dõi.
+> Checkpoint mới `91192da8e1562a9f1b02ad3a38c7d3e2d6dcee3b`, regression **1045/1045, 0 skip**. Chi tiết: `PHASE6C_SRS_V2_REPORT.md`,
+> `WP6_TEST_REPORT.md` §6. Các mục bên dưới giữ nguyên mô tả WP6 tại `d3d5c5e`.
 
 ## 1. Nhánh, checkpoint, liên kết
 
@@ -96,8 +101,9 @@
 
 ## 8. Ảnh hưởng phát hành / cổng
 - Không thay đổi thứ tự phát hành (DB 0.3 → backend 0.2 → extension 0.4.0). WP6 không cần backend hay DB mới.
-- Nếu PO duyệt ADR-0007: thêm migration 0014 vào gói G1 (G1 = 0011 + 0012 + 0013 + 0014) — **chưa làm**.
+- PO đã duyệt ADR-0007: migration 0014 đã viết và kiểm ở local, gói G1 = 0011 + 0012 + 0013 + 0014 (`WP1_G1_MIGRATION_PLAN.md`).
+  **Thực thi G1 trên Supabase chưa được phê duyệt và chưa làm.**
 
 ## 9. Chưa làm / ngoài phạm vi
-- WP7, WP8 (gồm `/v1/knowledge/progress`, `/due`), kích hoạt ADR-0007, mọi thao tác cloud, AI.
+- WP7, WP8 (gồm `/v1/knowledge/progress`, `/due`), thực thi G1, mọi thao tác cloud, AI.
 - Xem `WP6_KNOWN_LIMITATIONS.md` và `WP6_FINDING_REGISTRY.md`.

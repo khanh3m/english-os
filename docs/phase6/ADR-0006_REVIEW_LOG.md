@@ -46,6 +46,10 @@ Khi thiết kế WP1, nhóm phát hiện cách làm này có 4 vấn đề:
      Kiểm bằng vector dài 19/20/25/100/10 000 lượt (good/hard/again hỗn hợp) dùng chung JS ↔ SQL.
    - (WP1.1 F-07) Lượt `testData = true` không bao giờ được phát lại cho mục học thật; máy chủ từ chối gắn chúng vào mục thật
      (`test_data_mismatch`); `v_knowledge_progress` bỏ mục test.
+   - (ADR-0007, PO duyệt 2026-12-21 — **SRS v2**, `SRS_ALGORITHM_VERSION = 2`, migration 0014) Lượt `good`/`hard` **sớm** —
+     mục đã có lịch và `effAt < dueAt − 24 giờ` — chỉ được ghi nhận (reviewCount, lastGrade, lastReviewId, lastReviewedAt):
+     **không** đổi interval, ease, dueAt; `hard` sớm đặt streak = 0. `again` sớm và mọi lượt không sớm như ba quy tắc trên.
+     Nhật ký không đổi (chỉ-thêm); "sớm" được suy ra khi phát lại. Chi tiết: `ADR-0007_EARLY_REVIEW_NO_EXTENSION.md`.
    - Một lượt chấm điểm xoá trạng thái đặt tay, **trừ** `archived`.
    - `learningStatus`:
      - trạng thái đặt tay, nếu có;

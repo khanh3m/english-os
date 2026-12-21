@@ -79,3 +79,58 @@ bộ thật (assert) nhưng **không** sinh tổng kết; không thông báo l�
 - Không đo hiệu năng trên trình duyệt thật (U16 chỉ là ngưỡng trên fake-indexeddb).
 - Tệp demo được kiểm nhập thật vào extension trong Chromium (4 phiên, 9 mục, lịch sử + thẻ tổng kết hiển thị đúng) — kiểm bằng script tạm,
   không thành test tự động.
+
+## 6. Bổ sung sau quyết định PO — SRS v2 (ADR-0007 phương án A) + WP6-F02/F03/F04
+
+> Đã chạy thật, chỉ local, dữ liệu tổng hợp. Checkpoint mã `91192da8e1562a9f1b02ad3a38c7d3e2d6dcee3b`. Log: `wp6-evidence/srs2-final-*.txt`
+> (`srs2-final-checkpoint.txt` ghi checkpoint và tổng). Migration 0014 **chưa** áp lên Supabase; G1 chưa thực thi.
+
+### 6.1 Regression
+
+| Bộ | WP6 `d3d5c5e` | SRS v2 + F02/F03 `91192da` | Thay đổi |
+|---|---|---|---|
+| DB pgTAP | 391 | **405** | +14 (`110_srs_v2.test.sql`) |
+| DB Node | 82 | **86** | +4 (`srs_v2.test.js` V1, V2, V3/V5, V4) |
+| Extension unit | 354 | **358** | +4 (`wp6TimeStatsF02.test.js` F02-1…4) |
+| Extension DOM | 29 | 29 | |
+| Extension E2E (Chromium) | 77 | 77 | assertion mới trong E1/E3 (WP5) và E2/E3 (WP6) |
+| Backend | 83 | 83 | chạy trên DB 14 migration (0.3.3) |
+| Edge smoke | 7 | 7 | |
+| **Tổng** | **1023/1023** | **1045/1045** | 0 fail, 0 skip, 0 todo |
+
+V3.6 SHA-256 `6f6f8724…ae89` khớp; V3.7 không đổi. Quét log tìm token/khoá: không thấy. Sau E2E chỉ khôi phục ảnh `lac-copilot/docs/screenshots`
+và `docs/phase5/screenshots`; ảnh `docs/phase6/wp5/` và `docs/phase6/wp6/` được cập nhật có chủ ý (câu giải thích ngưỡng 24 giờ, giờ bắt đầu/kết thúc).
+
+### 6.2 Test mới
+- `central-db/supabase/tests/110_srs_v2.test.sql` (14): `srs_algorithm_version` = 2, `db_version` 0.3.3; `srs_replay` immutable,
+  `SECURITY DEFINER`, `search_path = ''`, quyền; sớm 2 ngày không giãn; đúng −24 giờ = đúng hạn; −24 giờ −1 ms = sớm; "hard" sớm chỉ
+  đặt streak 0; "again" sớm như v1; `effectiveAt` quyết định; đảo thứ tự nhận → cùng kết quả.
+- `central-db/tests/node/srs_v2.test.js` (4): V1 parity 9 vector ADR (mọi trường) · V2 400 nhật ký ngẫu nhiên xác định (seed 20261221,
+  3 thiết bị, 1/3 lượt sát mép 24 giờ, có xáo trộn thứ tự) JS = SQL · V3/V5 nâng 13 → 14 có dữ liệu (2 người dùng × 6 mục × 24 lượt):
+  md5 nhật ký trước = sau, checksum 0011–0013 không đổi, ACL mọi hàm giữ nguyên, đúng 4 mục đổi trạng thái theo v2, pull/ingest chạy ·
+  V4 clock skew (`reviewedAt` tương lai bị kẹp → "sớm" xét theo `effectiveAt`).
+- `lac-copilot/tests/unit/wp6TimeStatsF02.test.js` (4): tái hiện lỗi F02 (TimeStats thiếu trường → xuất/nhập không tương thích) và
+  hồi quy: thiếu trường bắt buộc → `null` + đếm `timeBlocksOmitted`, **không** điền 0 hay suy diễn; TimeStats đầy đủ đi qua xuất → nhập
+  nguyên vẹn; `session.time` hỏng được tính lại từ khối thời gian hợp lệ của chính phiên.
+
+### 6.3 Test có sẵn đổi có chủ ý (không xoá, không skip, không nới)
+- **Thuật toán đổi → giá trị đổi** (có ghi chú giá trị v1): vector `knowledge-v13-vectors.json` (`srs.cases` thêm `dueDay`, `srsLong`,
+  thêm họ `srsOnTime`; bản sao trong `central-db/tests/fixtures/extension/` khớp từng byte), `wp6SrsEarlyVectors` (mã chạy = v2, v1 giữ làm
+  tham chiếu đóng băng trong `tests/helpers/srsEarlyReference.js`), `phase6bImportLimit` CX-WP11-01 c, `knowledge_v2` M2/M7.
+- **Ý định là kiểm giãn khoảng / kẹp 3650 → chuyển sang lượt đúng hạn, giữ kỳ vọng cũ:** `knowledgeV13` RL1/KT4, `wp1_1Remediation`
+  R02-1/R04-2/R04-3/R07-2, pgTAP 070 và 080, `wp1_1_concurrency` W4, `wp1_1_probes` C2.
+- **Số migration / phiên bản DB 13 → 14, 0.3.2 → 0.3.3:** pgTAP 010, `phase6b_q2`, `knowledge_v2` M1, `remote_apply` R3, `wp1_1_probes`
+  PROBE-A/PROBE-H, backend `wp1_2_ops` OPS4, `wp4`.
+- **F02:** `timeAndLiveness` (test `cleanTime` viết lại theo quy tắc mới, giữ mọi ca từ chối), `wp6Summary` (dữ liệu đầu vào dùng TimeStats
+  đầy đủ thay cho payload rút gọn — kỳ vọng không đổi).
+- **Giao diện:** E2E `wp5Review` E1 (`#rv-early-rule` nêu ngưỡng 24 giờ, câu cũ không còn) và E3 (câu trên thẻ ôn sớm); `wp6Summary` E2
+  (thẻ "Bắt đầu … · kết thúc … · mã phiên …") và E3 (lịch sử "bắt đầu … · kết thúc …").
+
+### 6.4 WP6-F04 (theo dõi, không tắt test)
+E10 không đổi. Ở regression cuối `91192da` E10 **đạt** (cả 6 tổ hợp sáng/tối × 280/400/600); lỗi `#sum-rest` không có boundingBox chưa tái
+hiện. F04 vẫn ở trạng thái theo dõi trong `WP6_FINDING_REGISTRY.md`.
+
+### 6.5 Chưa kiểm
+- Không áp 0014 lên Supabase dev, không chạy G1, không đo trên Chrome cài đặt của người dùng hay STUDY4 thật.
+- Gói xem trước dựng lại từ `91192da` (`wp6-demo/SHA256SUMS.txt`); tệp demo nhập lại trong Chromium bằng script tạm: 4 phiên, 9 mục,
+  thẻ và lịch sử hiện "bắt đầu … · kết thúc …" (ảnh `wp6-demo/demo-import-400-light.png`) — không phải test tự động.

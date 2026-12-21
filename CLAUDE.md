@@ -8,7 +8,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 | `english-os-v3.6-animated-lac.html` | Ứng dụng baseline (V3.6) | **Không sửa, không thay thế.** SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89` |
 | `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
 | `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.4.0** trên nhánh `feature/phase6b-wp1` → `feature/phase6b-integration` → `feature/phase6c-wp5-smart-review` (WP5: tab Ôn tập) → `feature/phase6c-wp6-session-summary` (WP6: tổng kết phiên) (schema dữ liệu client 1.3.0; IndexedDB v3; **chưa phát hành** — chỉ sau backend 0.2). Bản đang cài/đã kiểm trên dev: **v0.3.1** (schema 1.2.0; IndexedDB v2) | Phase 6B WP1 + WP1.1 (sửa F-01…F-10 sau nghiệm thu Antigravity lần 1) — Knowledge 1.3 + nhật ký ôn (chờ Antigravity nghiệm thu lần 2). Phase 5 — auth/đồng ý/đồng bộ lô bền; v0.3.1 sửa QA-01 (date-time) + QA-02 (làm sạch chẩn đoán). Đồng bộ đầu-cuối bằng **dữ liệu tổng hợp** trên dev đã đạt (S1–S9, 2026-12-17); E7–E9 trên STUDY4 thật (1 bài luyện do Computer Use thao tác, không phải việc học thật) đạt trên dev |
-| `central-db/` | ENGLISH OS Central Database **v0.3.1** trên nhánh `feature/phase6b-wp1-2` (12 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff` không đổi; 0012 = ổn định hoá WP1.2 `20261219000100_wp1_2_stabilization.sql` SHA-256 `13f3154c…a18f`, không thêm bảng; **chỉ test local**, chưa áp remote — chờ G1 = 0011 + 0012). Nhánh `feature/phase6b-wp1` (WP1.1) vẫn ở v0.3.0 / 11 migration. Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
+| `central-db/` | ENGLISH OS Central Database **v0.3.1** trên nhánh `feature/phase6b-wp1-2` (12 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff` không đổi; 0012 = ổn định hoá WP1.2 `20261219000100_wp1_2_stabilization.sql` SHA-256 `13f3154c…a18f`, không thêm bảng; **chỉ test local**, chưa áp remote — chờ G1 = 0011 + 0012). Nhánh `feature/phase6c-wp6-session-summary`: **v0.3.3**, 14 migration (+0013 WP4 `e43551dd…bdcc`, +0014 SRS v2 `35bf7e93…c1b9`), G1 = 0011–0014, chỉ local. Nhánh `feature/phase6b-wp1` (WP1.1) vẫn ở v0.3.0 / 11 migration. Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
 | `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); đầu-cuối với dữ liệu tổng hợp đạt; chưa với dữ liệu thật |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
 | `docs/phase5/` | Tài liệu Phase 5 (kiến trúc, API, xác thực, đồng bộ, bảo mật, test, checklist) | |
@@ -31,13 +31,20 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
   `background/reviewService.js`, tab "Ôn tập" `sidepanel/review.js`, sửa hội tụ `effectiveAt` trong `cloudSync` (WP5-F01). **Không** migration,
   **không** đổi backend (chỉ test EXT13), HTML V3.7 không đổi; extension vẫn 0.4.0 chưa phát hành. Trạng thái: **WP5 — Development Complete (Local)
   — Independent QA Pending**. Tài liệu: `docs/phase6/WP5_*.md`, ảnh `docs/phase6/wp5/`, demo `docs/phase6/wp5-demo/`. PO 2026-12-21: WP5-F07
-  → `/progress`, `/due` chuyển WP8; WP5-F02 "Ôn sớm không giãn" → `docs/phase6/ADR-0007_EARLY_REVIEW_NO_EXTENSION.md` (ĐỀ XUẤT, chưa kích hoạt;
-  cần migration tiến 0014 + G1, PO duyệt riêng).
+  → `/progress`, `/due` chuyển WP8; WP5-F02 "Ôn sớm không giãn" → `docs/phase6/ADR-0007_EARLY_REVIEW_NO_EXTENSION.md` (PO duyệt phương án A
+  2026-12-21 — xem mục SRS v2 bên dưới).
 - **Phase 6C WP6 — Session Learning Summary** (nhánh `feature/phase6c-wp6-session-summary` từ `490d0b6`; checkpoint mã `d3d5c5e`):
   `shared/sessionSummary.js`, `background/summaryService.js`, `sidepanel/summary.js` (thẻ tổng kết + chấm trên tab "Hiện tại" + lịch sử),
   lọc ôn theo `sessionId`. Tổng kết **tính lại từ dữ liệu gốc** (không bản sao, không migration, không đổi DB/backend `src`/HTML/content script).
   Trạng thái: **WP6 — Development Complete (Local) — Independent QA Pending**. Tài liệu `docs/phase6/WP6_*.md`, ảnh `docs/phase6/wp6/`, demo + gói
   xem trước WP5+WP6 `docs/phase6/wp6-demo/`. **Không bắt đầu WP7/WP8** khi PO chưa yêu cầu.
+- **Phase 6C — SRS v2 (ADR-0007 phương án A, PO duyệt 2026-12-21) + WP6-F01…F04** (cùng nhánh WP6; `docs/phase6/PHASE6C_SRS_V2_REPORT.md`):
+  `ReviewLog` `SRS_ALGORITHM_VERSION = 2` (lượt good/hard sớm hơn hạn quá 24 giờ không giãn lịch; giải thích trên tab Ôn tập) + migration
+  tiến **0014** `20261221000200_srs_v2_early_review.sql` (SHA-256 `35bf7e93…09fc1b9`; DB **0.3.3**; `db_meta.srs_algorithm_version = 2`;
+  chỉ thay thân `eos.srs_replay`) — **chỉ local**; 0011–0013 không sửa; schema client giữ 1.3.0; nhật ký ôn giữ nguyên. **G1 = 0011 + 0012 +
+  0013 + 0014** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`) — phê duyệt của PO là phát triển 0014 ở local, **không** phải thực thi G1; không
+  phát hành extension 0.4.0 khi remote chưa ở 14/0.3.3. WP6-F02: `TimeAccumulator.normalize` (khối time thiếu trường → null, không điền 0).
+  WP6-F03: thẻ/lịch sử ghi giờ bắt đầu + kết thúc. Trạng thái: **Development Complete (Local) — Independent QA Pending**.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
 ## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
@@ -69,8 +76,8 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh WP6: 460 = 354 unit + 29 DOM + 77 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh 6B/WP5/WP6: 391 pgTAP + 82 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
+- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh WP6 sau SRS v2: 464 = 358 unit + 29 DOM + 77 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
 - Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.

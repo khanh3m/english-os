@@ -2,6 +2,24 @@
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
+### Phase 6C — PO duyệt ADR-0007 phương án A + quyết định WP6-F01…F04 (2026-12-21, nhánh `feature/phase6c-wp6-session-summary`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0 **không đổi**, IndexedDB v3)
+Chỉ local, dữ liệu tổng hợp. Không deploy, không truy cập remote, không đổi secrets. Migration 0014 chỉ áp trên DB test cục bộ.
+- **SRS v2 "ôn sớm không giãn"** (`shared/reviewLog.js`, `SRS_ALGORITHM_VERSION = 2`, `EARLY_THRESHOLD_MS` = 24 giờ, `isEarly`): lượt
+  `good`/`hard` sớm hơn hạn quá 24 giờ chỉ được ghi nhận (không giãn interval/ease/dueAt; `hard` sớm đặt streak = 0); `again` và lượt không
+  sớm như v1. Nhật ký ôn không đổi (vẫn chỉ-thêm), "sớm" suy ra khi phát lại. Cặp SQL: migration tiến **0014**
+  `central-db/supabase/migrations/20261221000200_srs_v2_early_review.sql` (DB 0.3.3); 0011–0013 không sửa. G1 = 0011 + 0012 + 0013 + 0014.
+- Vector dùng chung sinh lại (`tools/gen-srs-long-vectors.js`): `srs.cases` có cột `dueDay`, `srsLong` v2, họ mới `srsOnTime` (đúng hạn,
+  giữ độ phủ kẹp 3650). `tests/helpers/srsEarlyReference.js`: v1 đóng băng + v2 độc lập; `wp6SrsEarlyVectors` so với mã chạy thật.
+- *Thay đổi test có chủ ý (không nới assertion):* RL1, KT4, R04-2/3, R07-2 chuyển sang lượt đúng hạn (giữ kỳ vọng cũ); R02-1 kiểm kẹp 3650
+  qua `srsOnTime`; CX-WP11-01 c kiểm `intervalDays = 3` (v2; v1 cũ là 3650 do 10 000 lượt cách 1 ngày).
+- **Giao diện:** tab Ôn tập giải thích ngưỡng 24 giờ (`#rv-early-rule`), bỏ câu "mỗi lượt vẫn vào lịch ôn"; thẻ ôn sớm và tổng kết phiên có câu
+  tương ứng.
+- **WP6-F02** (`TimeAccumulator.normalize`, `SessionTracker.cleanTime`, `JsonExport`): khối `instances.*.time` thiếu trường bắt buộc không còn
+  làm bản xuất hỏng — ingest từ chối (giữ snapshot hợp lệ gần nhất), xuất/nhập ghi `null` + `counts.timeBlocksOmitted`; không điền 0.
+- **WP6-F03** (`sidepanel/summary.js`): thẻ và lịch sử ghi "bắt đầu … · kết thúc …". **WP6-F01**: giữ tên tab "Hiện tại". **WP6-F04**: theo dõi.
+- Test mới: `wp6TimeStatsF02` (4) unit; DB `srs_v2.test.js` (4) + pgTAP `110_srs_v2` (14) →
+  **358 unit + 29 DOM + 77 E2E = 464** (extension).
+
 ### Phase 6C WP6 — Session Learning Summary (2026-12-21, nhánh `feature/phase6c-wp6-session-summary`; vẫn CHƯA phát hành; 0.4.0, schema 1.3.0, IndexedDB v3)
 Chỉ local, dữ liệu tổng hợp. Không migration, không đổi DB/backend `src`, không đổi HTML V3.6/V3.7, không đổi content script/manifest.
 Báo cáo: `docs/phase6/WP6_REPORT.md`.

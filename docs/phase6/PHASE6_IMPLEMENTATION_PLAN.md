@@ -6,7 +6,9 @@
 > Independent QA Pending* (PO chấp nhận, QA độc lập tạm hoãn); **WP5 — Development Complete (Local) — Independent QA Pending**
 > (`WP5_ACCEPTANCE_HANDOFF.md`). `GET /v1/knowledge/progress` / `/due` **chuyển sang WP8** (PO duyệt 2026-12-21, WP5-F07).
 > **WP6 — Development Complete (Local) — Independent QA Pending** (`WP6_ACCEPTANCE_HANDOFF.md`, nhánh `feature/phase6c-wp6-session-summary`).
-> WP5-F02 ("Ôn sớm không giãn") → `ADR-0007` ĐỀ XUẤT; nếu PO duyệt, migration tiến 0014 vào gói G1 (0011 + 0012 + 0013 + 0014).
+> WP5-F02 ("Ôn sớm không giãn") → `ADR-0007` **PO duyệt phương án A (2026-12-21)**: SRS v2 trong extension + migration tiến **0014**
+> (DB 0.3.3) — chỉ local (`PHASE6C_SRS_V2_REPORT.md`). Gói G1 = **0011 + 0012 + 0013 + 0014**; phê duyệt này **không** phải phê duyệt
+> thực thi G1. WP6-F01 (giữ "Hiện tại"), F02 (TimeStats), F03 (giờ bắt đầu/kết thúc) đã xử lý; F04 theo dõi.
 > G1–G4 chưa duyệt. WP7/WP8 chưa bắt đầu — chờ PO.
 > Mỗi WP kết thúc bằng: test đạt (không skip), tài liệu, commit/push trên nhánh tính năng, báo cáo. Thao tác cloud (migration, deploy, secret, cron, xoá dữ liệu) **luôn** cần phê duyệt riêng.
 
@@ -56,7 +58,7 @@ WP0 ─► WP-UX ─► WP1 ─┬─► WP2 ─► WP3 ─┬─► WP6
 - **Song song được:** WP2/WP3 với WP4.
 - **Cửa phê duyệt:**
   - G0: PO duyệt kế hoạch WP-UX và báo cáo WP0 (hiện tại);
-  - G1: áp migration `0011` lên dev;
+  - G1: áp migration `0011` lên dev (nay là gói 0011 + 0012 + 0013 + 0014 — `WP1_G1_MIGRATION_PLAN.md`);
   - G2: deploy `eos-api` 0.2.0;
   - G3: dữ liệu tổng hợp lên dev cho WP7;
   - G4: ghi từ web (WP9);

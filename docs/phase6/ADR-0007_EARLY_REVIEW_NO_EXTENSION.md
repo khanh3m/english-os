@@ -1,6 +1,10 @@
 # ADR-0007 — Ôn sớm không giãn khoảng ôn (WP5-F02)
 
-- **Trạng thái: ĐỀ XUẤT — chưa kích hoạt.** Chờ PO duyệt ADR này. Muốn kích hoạt phải có một migration tiến mới, đi cùng gói G1, và PO duyệt riêng.
+- **Trạng thái: ĐÃ DUYỆT — phương án A (PO, 2026-12-21). Đã kích hoạt ở mức LOCAL:** `ReviewLog` (`SRS_ALGORITHM_VERSION = 2`) và
+  migration tiến **0014** `20261221000200_srs_v2_early_review.sql` (DB 0.3.3, SHA-256 `35bf7e93…09fc1b9`), chỉ áp trên DB test cục bộ.
+  **Chưa** áp lên Supabase: 0014 thuộc gói G1 = 0011 + 0012 + 0013 + 0014, cần PO duyệt **thực thi** G1 riêng. Phê duyệt của PO là
+  phê duyệt phát triển 0014 ở local, không phải phê duyệt chạy G1, không deploy, không đổi secrets.
+- PO chấp nhận ngưỡng 24 giờ (ôn trong vòng 24 giờ trước hạn không bị coi là sớm) với điều kiện giải thích rõ trên giao diện — đã làm (§7).
 - Ngày: 2026-12-21 · Phase 6C, viết trong WP6 theo quyết định PO về WP5-F02.
 - Liên quan:
   - `ADR-0006_REVIEW_LOG.md` (nhật ký ôn chỉ-thêm, phát lại xác định);
@@ -27,7 +31,7 @@ v1 **không phân biệt** lượt ôn sớm với lượt ôn đúng hạn. Khi
 
 ## 2. Đánh giá ảnh hưởng (thực hiện trước khi sửa)
 
-| Khía cạnh | Ảnh hưởng nếu áp dụng đề xuất này (phương án A) |
+| Khía cạnh | Ảnh hưởng của phương án A (đánh giá trước khi sửa — đã xác nhận khi kích hoạt) |
 |---|---|
 | **Schema dữ liệu** (client 1.3.0, bảng `eos.knowledge_review_log`) | **Không đổi.** Lượt "sớm" được suy ra khi phát lại, từ trạng thái ngay trước lượt đó. Không thêm trường, không thêm cột |
 | **Nhật ký ôn** | **Không đổi.** Vẫn chỉ-thêm. Mỗi lượt sớm vẫn là một dòng `graded` như cũ. Không sửa, không xoá dòng nào |
@@ -45,12 +49,12 @@ v1 **không phân biệt** lượt ôn sớm với lượt ôn đúng hạn. Khi
 
 | | Phương án | Schema / migration | Xác định đa thiết bị | Đánh giá |
 |---|---|---|---|---|
-| **A** (đề xuất) | Suy ra "sớm" khi phát lại: `effAt(e) < dueAt_trước − 24h` | Không đổi schema. Thêm 1 migration hàm (`0014`) | Có, vì chỉ phụ thuộc vào nhật ký | Chi phí thấp nhất; không đụng hợp đồng đồng bộ |
+| **A** (PO duyệt) | Suy ra "sớm" khi phát lại: `effAt(e) < dueAt_trước − 24h` | Không đổi schema. Thêm 1 migration hàm (`0014`) | Có, vì chỉ phụ thuộc vào nhật ký | Chi phí thấp nhất; không đụng hợp đồng đồng bộ |
 | B | Ghi cờ `early` vào từng lượt ôn (trường nội dung mới) | Schema 1.4.0, thêm cột, đổi `content_hash` và hợp đồng 1.0–1.3 | Có | Biết chính xác người dùng bấm "Ôn sớm" (cũng giải được WP5-F03), nhưng đổi hợp đồng đồng bộ và cần client cũ tương thích. Chi phí cao |
 | C | Chỉ chặn ở giao diện (không ghi, hoặc ghi mà bỏ qua khi tính) | — | **Không**: thiết bị khác và SQL tính khác nhau | **Loại**, theo quyết định PO |
 | D | Giữ v1 | — | Có | Không đáp ứng định hướng PO |
 
-## 4. Quy tắc v2 (đề xuất)
+## 4. Quy tắc v2 (đã duyệt, đang chạy ở local)
 
 Gọi `s` là trạng thái ngay trước lượt `e`. Lượt `e` là **sớm** khi thoả cả ba điều kiện:
 - `e.kind = 'graded'`;
@@ -59,7 +63,7 @@ Gọi `s` là trạng thái ngay trước lượt `e`. Lượt `e` là **sớm**
 
 Xử lý từng trường hợp:
 
-| Lượt | v1 (hiện tại) | v2 (đề xuất) |
+| Lượt | v1 (đã thay thế) | v2 (đang chạy) |
 |---|---|---|
 | `good` sớm | interval × ease (hoặc 1→3); streak + 1; dueAt = e + interval | Ghi nhận: reviewCount + 1, lastGrade, lastReviewId, lastReviewedAt. **Giữ nguyên** interval, ease, streak, dueAt |
 | `hard` sớm | interval × 1,2; streak = 0 | Như `good` sớm nhưng **streak = 0**. Không giãn, không rút |
@@ -75,8 +79,8 @@ Các bất biến giữ nguyên:
 ## 5. Nguyên tắc chuyển đổi phiên bản thuật toán
 
 1. **Phiên bản thuật toán là thuộc tính của mã phát lại, không của dữ liệu.** Không lưu SRS dẫn xuất làm nguồn sự thật; `knowledge.srs` chỉ là bộ nhớ đệm và luôn được tính lại từ nhật ký.
-2. Có hằng số `SRS_ALGORITHM_VERSION` ở cả JS (`reviewLog.js`) và SQL (ghi chú cùng hàm, kèm test so khớp). JS và SQL đổi **cùng một lúc**, trong cùng một bộ test vector.
-3. **Trước phát hành đầu tiên** (hiện tại): chuyển thẳng sang v2, không cần mốc chuyển. Lý do: chưa có client phát hành nào sinh nhật ký ôn.
+2. Có hằng số `SRS_ALGORITHM_VERSION` ở cả JS (`reviewLog.js`) và SQL (`eos.db_meta.srs_algorithm_version`, ghi bởi 0014, kèm test so khớp). JS và SQL đổi **cùng một lúc**, trong cùng một bộ test vector.
+3. **Trước phát hành đầu tiên** (đã áp dụng 2026-12-21): chuyển thẳng sang v2, không cần mốc chuyển. Lý do: chưa có client phát hành nào sinh nhật ký ôn; trên dev `knowledge_review_log` chưa tồn tại (G1 chưa áp). Hệ quả cho G1: nếu 0014 không áp được thì **không** phát hành extension 0.4.0 (máy chủ v1, client v2 sẽ lệch) — ghi ở `WP1_G1_MIGRATION_PLAN.md` §3.
 4. **Sau khi đã phát hành** (nếu sau này đổi lần nữa): dùng mốc `T_cutover`, ghi cứng trong mã:
    - lượt có `effAt < T_cutover` phát lại theo luật cũ;
    - lượt từ mốc trở đi phát lại theo luật mới.
@@ -101,17 +105,32 @@ Thời điểm gốc `t0` = 2027-01-04 01:00 UTC; `dueAt` tính bằng số ngà
 | V8 | 0, 1, 64 good (bỏ học 60 ngày) | 8 / 72 / 3 | giống v1 (không phạt) | 0 |
 | V9 | 0 good (mục mới) | 1 / 1 / 1 | giống v1 | 0 |
 
-Kết quả test (đã chạy thật, 2026-12-21): `wp6SrsEarlyVectors.test.js` đạt 3/3.
-- T1: cột v1 khớp `ReviewLog.replay` đang chạy; cột v2 khớp bản tham chiếu.
-- T2: các thuộc tính ở §4.
-- T3: 30 hoán vị cho cùng kết quả; ranh giới 24 giờ đúng đến ±1 ms.
+Kết quả test (đã chạy thật, 2026-12-21, sau khi kích hoạt):
+- `wp6SrsEarlyVectors.test.js` 3/3 — T1: cột v2 khớp **mã chạy thật** (`ReviewLog.replay`, `SRS_ALGORITHM_VERSION` = 2) và bản tham
+  chiếu độc lập; cột v1 khớp bản v1 **đóng băng** (`srsEarlyReference.stepV1`). T2: thuộc tính §4 + `ReviewLog.step` = tham chiếu từng
+  bước. T3: 30 hoán vị cho cùng kết quả; ranh giới 24 giờ đúng đến ±1 ms (đúng −24 giờ → không sớm).
+- `central-db/tests/node/srs_v2.test.js` 4 test — V1: 9 vector qua `eos.srs_replay` = v2 = JS (mọi trường); V2: 400 nhật ký ngẫu nhiên
+  đa thiết bị (dày quanh mép 24 giờ) JS ↔ SQL khớp, kể cả khi đảo thứ tự nhận; V3/V5: nâng cấp có dữ liệu 13 → 14 giữ nguyên nhật ký
+  ôn từng byte (md5), quyền mọi hàm không đổi, checksum 0011–0013 không đổi, SRS chuyển sang v2 = JS trên chính nhật ký đã lưu, API
+  backend 0.1/0.2 chạy; V4: lệch đồng hồ — "sớm" xét theo `effectiveAt` do máy chủ kẹp.
+- pgTAP `110_srs_v2.test.sql` 14 assertion (metadata, thuộc tính hàm, ranh giới ±1 ms, hard/again sớm, effectiveAt).
+- Vector dùng chung `knowledge-v13-vectors.json` sinh lại cho v2 (`srs.cases` thêm cột `dueDay`; `srsLong` v2; họ mới `srsOnTime`
+  — mỗi lượt đúng vào hạn trước đó — giữ độ phủ kẹp 3650 của F-02 vì chuỗi cách 1 ngày dưới v2 phần lớn là ôn sớm).
+- Các test cũ chạm SRS được sửa theo ý định ban đầu: test kiểm giãn khoảng/kẹp chuyển sang lượt **đúng hạn** (giữ kỳ vọng cũ);
+  test kiểm chính thuật toán đổi giá trị theo v2 (có ghi chú giá trị v1 cũ).
 
-## 7. Việc cần làm khi PO duyệt (chưa làm)
+## 7. Việc đã làm sau khi PO duyệt (2026-12-21, chỉ local)
 
-1. `reviewLog.js`: thêm `SRS_ALGORITHM_VERSION = 2` và áp quy tắc §4 trong `step`, dùng chính bản tham chiếu. Chạy lại `wp6SrsEarlyVectors` sau khi đổi T1 sang so với `ReviewLog.replay`.
-2. Migration tiến `0014_srs_early_review.sql` (`create or replace function eos.srs_replay`). Thêm pgTAP và test Node so khớp vector v2.
-3. Cập nhật `WP1_G1_MIGRATION_PLAN.md` (gói G1 có thêm 0014) và diễn tập lại.
-4. Sửa câu giải thích trong tab "Ôn tập" và tài liệu `ADR-0006`.
-5. Chạy regression đầy đủ.
+1. ✅ `reviewLog.js`: `SRS_ALGORITHM_VERSION = 2`, `EARLY_THRESHOLD_MS = 86 400 000`, `isEarly`; quy tắc §4 trong `step`.
+2. ✅ Migration tiến `20261221000200_srs_v2_early_review.sql` (0014): `create or replace function eos.srs_replay` (cùng chữ ký,
+   `immutable`, `search_path` rỗng — quyền giữ nguyên), `db_version` 0.3.3, `db_meta.srs_algorithm_version = 2`. **0011–0013 không
+   sửa** (checksum kiểm bởi `phase6b_q2` Q2-1 và `srs_v2` V3). Schema client **giữ 1.3.0** — đúng đánh giá §2.
+3. ✅ `WP1_G1_MIGRATION_PLAN.md`: G1 = 0011 + 0012 + 0013 + 0014 (SHA 0014, bước, điều kiện dừng, phục hồi). Diễn tập có dữ liệu
+   10 → 11 → 12 → 13 → 14 (`phase6b_q2` Q2-2), diễn tập sao lưu/khôi phục (`g1_restore_rehearsal`, đích 0.3.3), công cụ
+   `remote.mjs` / `remote-deploy.mjs` chấp nhận 14/0.3.3 — **chỉ kiểm local, không gọi mạng**.
+4. ✅ Giao diện: tab "Ôn tập" giải thích ngưỡng (`#rv-early-rule`): *"lượt ôn sớm hơn hạn quá 24 giờ được ghi lại nhưng không làm
+   giãn lịch ôn; trả lời “Chưa nhớ” thì LAC đưa mục về ôn sớm hơn. Ôn khi còn dưới 24 giờ tới hạn được tính như ôn đúng hạn."*;
+   thẻ ôn sớm và tổng kết phiên có câu tương ứng; câu cũ "mỗi lượt vẫn vào lịch ôn" đã bỏ (E2E kiểm). `ADR-0006` §7 cập nhật.
+5. ✅ Regression đầy đủ — kết quả ở `WP6_TEST_REPORT.md` §SRS v2.
 
-**Hiện trạng:** mã chạy thật vẫn là v1. WP6 không phụ thuộc quyết định này: tổng kết phiên chỉ đếm số mục và dùng ReviewEngine để phân nhóm mới / đến hạn / ôn sớm.
+**Chưa làm (cần phê duyệt riêng):** áp 0014 lên Supabase (thực thi G1), deploy backend, phát hành extension 0.4.0.
