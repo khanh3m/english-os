@@ -88,7 +88,7 @@ test('V1: 9 vector ADR-0007 — eos.srs_replay = cột v2 (= ReviewLog JS); db_m
   assert.equal(RL.SRS_ALGORITHM_VERSION, 2);
   const meta = (await c.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0];
   assert.equal(meta && meta.value, String(RL.SRS_ALGORITHM_VERSION), 'db_meta = ReviewLog.SRS_ALGORITHM_VERSION');
-  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.5');
+  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.6');
   let differ = 0;
   for (const [vi, v] of FX.vectors.entries()) {
     const es = vectorEntries(v, vi);
@@ -233,7 +233,7 @@ test('V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguy
     assert.equal(pl.items.length, 24, 'pull_review_log: nhật ký đầy đủ (gồm mọi lượt sớm)');
     const add = await pushLog(u, x.uid, x.device, [rev(F.uuid(), x.kids[1], 'good', now, 99, F.uuid())]);
     assert.equal(add.counts.accepted, 1);
-    assert.equal(await db.migrate(NAME, quiet), 2, 'áp 0015 + 0016');
+    assert.equal(await db.migrate(NAME, quiet), 3, 'áp 0015 + 0016 + 0017');
     assert.equal(await db.migrate(NAME, quiet), 0, 'chạy lại: 0 migration mới');
   } finally { await u.end(); }
 });

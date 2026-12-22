@@ -1,5 +1,14 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.6 — 2026-12-22 (Phase 6C Final Remediation, chỉ cục bộ — CHƯA áp lên Supabase)
+
+Migration tiến `20261222000300_final_remediation.sql` (0017, SHA-256 `11a557e21d8d2e3fc7ceead8b64d20c1ce1b9df143578d4bb402734e848a0c6d`; 0001–0016 không đổi, 0016 được ghim). Không thêm
+bảng/cột/quyền; SRS v2 và quy tắc xoá Q1 không đổi. Gói G1 đề xuất = 0011 … 0017.
+- **G1-FINAL-F01** (deadlock 40P01 giữa các lô nạp của nhiều thiết bị cùng người dùng): `ingest_review_log` lấy `eos:knowledge_cap:<uid>`
+  (chung với bản chụp kiến thức) và `ingest_event_batch` lấy `eos:snapshot:event:<uid>` trước `begin_sync_batch`. Đóng ba chu trình
+  tái hiện 30/30 vòng trên 0016: nhật ký ↔ nhật ký ngược thứ tự (DEEP-04), nhật ký ↔ bản chụp kiến thức, event ↔ event trùng ngược thứ tự.
+- **Đính chính 0.3.5:** câu "Thứ tự khoá toàn cục cố định → không deadlock" của 0016 chỉ đúng cho xoá ↔ nạp, không đúng cho nạp ↔ nạp.
+
 ## 0.3.5 — 2026-12-22 (Phase 6C Final Stabilization, chỉ cục bộ — CHƯA áp lên Supabase)
 
 Migration tiến `20261222000200_final_stabilization.sql` (0016, một giao dịch; 0001–0015 không đổi, 0015 bản Codex được ghim SHA

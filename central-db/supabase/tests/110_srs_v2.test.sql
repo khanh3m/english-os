@@ -12,7 +12,7 @@ create function pg_temp.e(p_ms bigint, p_grade text, p_seq int) returns jsonb la
 $$;
 create function pg_temp.d(p_day numeric) returns bigint language sql as $$ select round(p_day * 86400000)::bigint $$;
 
-select is((select value from eos.db_meta where key = 'db_version'), '0.3.5', 'V0: db_version 0.3.5 sau 0016');
+select is((select value from eos.db_meta where key = 'db_version'), '0.3.6', 'V0: db_version 0.3.6 sau 0017');
 select is((select value from eos.db_meta where key = 'srs_algorithm_version'), '2', 'V0: srs_algorithm_version = 2 (= ReviewLog.SRS_ALGORITHM_VERSION)');
 select is((select provolatile::text || case when prosecdef then 't' else 'f' end || coalesce(array_to_string(proconfig, ','), '')
            from pg_proc where oid = 'eos.srs_replay(jsonb)'::regprocedure), 'ifsearch_path=""', 'V0: srs_replay vẫn immutable, không SECURITY DEFINER, search_path rỗng');

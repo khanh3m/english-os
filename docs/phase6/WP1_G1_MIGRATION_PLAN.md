@@ -1,114 +1,42 @@
-> **NO-GO — CHƯA ĐƯỢC THỰC THI.** PO (2026-12-22): không chấp nhận G1 GO; sửa finding đã tái hiện rồi chuyển tái nghiệm thu độc lập.
-> Gói G1 hiện hành = **0011 … 0016** (6 file, DB **0.3.5**) — xem §R (runbook đề xuất, thay các bước §2 mô tả gói cũ đến 0014).
-> Không bước nào dưới đây được chạy trên Supabase; không PAT; không deploy.
+# Kế hoạch G1 — áp migration 0011 … 0017 lên Supabase dev `english-os-dev`
 
-## §R. Gói G1 hiện hành và runbook đề xuất (Phase 6C Final Stabilization, 2026-12-22) — CHỜ PO DUYỆT
-
-### R.1 Gói migration (SHA-256 — đổi một byte là lỗi chặn G1)
-
-| # | File | SHA-256 | db_version sau khi áp |
-|---|---|---|---|
-| 0011 | `20261218000100_knowledge_bank_v2.sql` | `ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff` | 0.3.0 |
-| 0012 | `20261219000100_wp1_2_stabilization.sql` | `13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f` | 0.3.1 |
-| 0013 | `20261221000100_knowledge_sync_v2.sql` | `e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc` | 0.3.2 |
-| 0014 | `20261221000200_srs_v2_early_review.sql` | `35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9` | 0.3.3 |
-| 0015 | `20261222000100_g1_stabilization.sql` (bản Codex, PO chọn) | `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2` | 0.3.4 |
-| 0016 | `20261222000200_final_stabilization.sql` | `051ad6e84d0da18f65cb358b76cba4dbd26e1021c565bd826d77adb6bdf29dcc` | **0.3.5** |
-
-Trạng thái cuối mong đợi: **16** dòng lịch sử + **16** dòng checksum; **21** bảng (không đổi từ 0011); `srs_algorithm_version = '2'`;
-`db_version = '0.3.5'`. 0015 và 0016 không thêm bảng/cột/quyền; 0016 chỉ `create or replace` 7 hàm (cùng chữ ký, cùng ACL) + `db_meta`.
-
-0016 sửa (bằng chứng: `PHASE6C_FINAL_STABILIZATION_REPORT.md`): INT-G1-R01 split-brain xoá phiên ↔ event muộn (khoá theo người dùng
-`eos:user_data:<uid>` — lô nạp chia sẻ, lệnh xoá độc quyền), R02 (`deleted_on_server` thay `constraint:…`), R03 (`srs_replay` báo
-`eos:review_conflict`), R04 (từ chối mức cô lập khác READ COMMITTED), WP12-F01.
-
-### R.2 Thay đổi so với các bước §2 (áp dụng khi PO duyệt G1)
-
-| Bước | Thay đổi |
-|---|---|
-| 0 | Kiểm thêm: không có `20261222000100` / `20261222000200` trong lịch sử; `count(*)` checksum của **6** version = 0 |
-| 1 | `preflight`: đúng **6** migration chờ áp với SHA ở R.1 |
-| 3b | `g1-restore-rehearsal.mjs` diễn tập **0011 … 0016** trên bản khôi phục: số migration = 16, `db_version` = 0.3.5, ảnh chụp trước = sau, parity = 0 |
-| 4 | Collation (giữ nguyên, bắt buộc): `select lower('ĐỊA CHỈ') = 'địa chỉ';` = `true`, ghi lại `datcollate/datctype/datlocprovider` vào nhật ký. `false` → DỪNG |
-| 5 | `apply --confirm jtcpsngwjogwugbesmiu` áp 6 file, mỗi file một giao dịch. Tách bước bằng `--to` vẫn được phép |
-| 6 | `verify --stage post-5b`: 16/16; `db_version` 0.3.5; `srs_algorithm_version` = 2; 21 bảng; quyền 3 hàm 0013 như cũ. Thêm (chỉ đọc): `select current_setting('default_transaction_isolation');` = `read committed` (0016 từ chối mức khác) |
-| 9 | `remote-deploy.mjs check` chấp nhận 16/0.3.5 (đã thêm `DB_STATES[16]`, `FULL_DB_VERSION = '0.3.5'`) |
-
-### R.3 Dừng giữa chừng
-
-Mỗi file là một giao dịch nguyên tử: lỗi ở file thứ k → DB ở trạng thái k−1 hoàn chỉnh. Trạng thái trung gian được công cụ chấp nhận:
-11/0.3.0, 12/0.3.1, 13/0.3.2, 14/0.3.3, 15/0.3.4. Xử lý:
-- **Dừng ở 14 hoặc 15** (lỗi khi áp 0015/0016, PAT hết hạn…): không sửa lịch sử, không reset. Backend 0.1.0 đang chạy vẫn dùng được
-  (đã test local trên DB 14/15/16 migration). Không deploy backend 0.2.0 (G2) khi chưa đạt 16/0.3.5. Ghi nhật ký, báo PO, chạy lại
-  `apply` (idempotent — chỉ áp file còn thiếu) trong phiên G1 kế tiếp với PAT mới.
-- Ở trạng thái 15/0.3.4, split-brain INT-G1-R01 **vẫn còn** trên server → giữ tạm dừng đồng bộ trên mọi thiết bị (§1.5) cho tới khi đạt 16.
-- Lỗi checksum/SHA lệch, collation `false`, verify vai trò không đạt → DỪNG, không thử lại.
-
-### R.4 Diễn tập đã chạy (chỉ local, dữ liệu tổng hợp)
-- 10 → 11 → … → 16 từng bước có dữ liệu, dừng ở mỗi trạng thái: `central-db/tests/node/phase6b_q2.test.js` Q2-2/Q2-3.
-- Sao lưu/khôi phục + diễn tập gói trên bản khôi phục: `central-db/tests/node/g1_restore_rehearsal.test.js`.
-- Khoá xoá ↔ nạp nhiều vòng, cả hai thứ tự: `central-db/tests/node/final_stabilization.test.js` (FS-0 … FS-18).
-
-> Lịch sử: bản bổ sung 0015 (DB 0.3.4) — 20261222000100_g1_stabilization.sql SHA-256 `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2`.
-
-# WP1 / WP1.2 / WP4 / ADR-0007 — Kế hoạch triển khai migration 0011 + 0012 + 0013 + 0014 lên Supabase dev (để PO duyệt G1)
-
-> **Trạng thái:** CHỜ PHÊ DUYỆT — cập nhật ở **WP1.2** (2026-12-19, nhánh `feature/phase6b-wp1-2`). Chưa có bước nào dưới đây được
-> chạy trên Supabase. 0011 và 0012 mới chỉ được áp lên các DB test `eos_*` trong container local. **Không có PAT** trong môi trường
-> hiện tại (PAT Phase 5B đã bị thu hồi). Không tự triển khai G1.
+> **G1 REMOTE: NO-GO — CHƯA ĐƯỢC THỰC THI.** Cập nhật 2026-12-22 (Phase 6C Final Remediation). Gói đề xuất: **0011 … 0017** (7 file, DB **0.3.6**).
+> Không bước nào dưới đây đã chạy trên Supabase; không có PAT; không deploy. Cần: nghiệm thu độc lập 0017 → PO duyệt G1 → PAT mới.
 >
-> **Thay đổi ở WP1.2:** G1 = **0011 (không đổi so với WP1.1) + 0012** (migration tiến `20261219000100_wp1_2_stabilization.sql`,
-> khắc phục IDA-04-001…006, IDA-05-001, CODEX-QA-03 phía DB). 0011 **không** bị sửa (SHA-256 giữ nguyên). Bổ sung: tính nhất quán
-> sao lưu khi có thiết bị đang đồng bộ (§1.5), bảo vệ file sao lưu (§1.6), phạm vi dữ liệu phục hồi được (§1.7), điều kiện dừng
-> giữa 0011 và 0012 (§3), kế hoạch vận hành tồn đọng IDA-06-004 (§6). Công cụ: `remote.mjs` chặn lệnh BEGIN/COMMIT top-level
-> (IDA-06-003); `remote-deploy.mjs check` chấp nhận DB 10/0.2.0, 11/0.3.0, 12/0.3.1 (IDA-06-002).
-> Bối cảnh và bằng chứng: `WP1_2_REMEDIATION_REPORT.md`, `WP1_2_FINDING_CLOSURE_MATRIX.md`, `WP1_2_TECHNICAL_DEBT.md` (TD-01, TD-02).
->
-> **Thay đổi ở Phase 6B Track B (WP4, 2026-12-20) — quyết định PO Q2 "Gộp vào G1":** G1 = **0011 + 0012 + 0013**
-> (`20261221000100_knowledge_sync_v2.sql`, DB **0.3.2**), áp trong **cùng một phiên G1, với cùng một PAT**. 0011 và 0012 không đổi
-> (SHA-256 giữ nguyên). 0013 chỉ thêm 3 hàm (không bảng, không cột, không sửa dữ liệu trừ `db_meta.db_version`). **0013 chưa qua nghiệm
-> thu độc lập** — điều kiện §1.1 nay gồm cả nhánh WP4. Quyết định này **không** cho phép chạy gì trên remote: G1 vẫn cần WP1.2 được
-> nghiệm thu, PO duyệt rõ ràng bằng câu ở §1.2 và một PAT mới quyền tối thiểu, thời hạn ngắn, thu hồi ngay sau G1. Công cụ đã hỗ trợ
-> sẵn (chỉ kiểm local): `remote.mjs` chấp nhận trạng thái 10/11/12/13; `remote-deploy.mjs check` chấp nhận 10/0.2.0, 11/0.3.0,
-> 12/0.3.1, 13/0.3.2; `g1-restore-rehearsal.mjs` áp mọi migration sau migration thứ 10 và kiểm `db_version` = 0.3.2.
-> Ghi chú: phần chú thích đầu file 0013 vẫn viết "G1 hiện = 0011 + 0012; gộp 0013 vào G1 là quyết định riêng" — **không** sửa để giữ
-> nguyên SHA-256 đang được dẫn chiếu; quyết định gộp được ghi ở đây và ở `PHASE6B_PARALLEL_PLAN.md` §7.
->
-> **Thay đổi ở Phase 6C (2026-12-21) — PO duyệt ADR-0007 phương án A (SRS v2 "ôn sớm không giãn"):** G1 = **0011 + 0012 + 0013 +
-> 0014** (`20261221000200_srs_v2_early_review.sql`, DB **0.3.3**), cùng một phiên G1, cùng một PAT. 0011, 0012, 0013 **không đổi**
-> (SHA-256 giữ nguyên, test `phase6b_q2` Q2-1 và `srs_v2` V3 kiểm). 0014 chỉ thay **thân** hàm thuần `eos.srs_replay` (cùng chữ ký,
-> cùng quyền) và ghi `db_meta` (`db_version` 0.3.3, `srs_algorithm_version` = 2); **không** thêm bảng/cột, **không** sửa/xoá dòng
-> nhật ký ôn nào. Phê duyệt này chỉ là phê duyệt **phát triển 0014 ở local**, KHÔNG phải phê duyệt thực thi G1 trên Supabase.
-> Công cụ (chỉ kiểm local): `remote.mjs` chấp nhận 10/11/12/13/14; `remote-deploy.mjs check` chấp nhận thêm 14/0.3.3;
-> `g1-restore-rehearsal.mjs` kiểm `db_version` = 0.3.3. Diễn tập có dữ liệu 10 → 11 → 12 → 13 → 14: `phase6b_q2.test.js` Q2-2;
-> 13 → 14 giữ nguyên nhật ký ôn (md5): `srs_v2.test.js` V3. Bằng chứng: `docs/phase6/ADR-0007_EARLY_REVIEW_NO_EXTENSION.md`, `WP6_REPORT.md`.
+> Đây là runbook **duy nhất** đang hiệu lực. Các bản cũ (gói 0011–0014/0.3.3, 0011–0016/0.3.5) đã được thay hoàn toàn; xem lịch sử git của
+> file này (bản trước: `ac005a5`) và §7. Số liệu trong các báo cáo WP cũ là ảnh chụp tại thời điểm đó, không phải hướng dẫn vận hành.
 
-## 0. Phạm vi
+## 0. Phạm vi và gói migration (SHA-256 — đổi một byte là lỗi chặn G1)
+
+| # | File | SHA-256 | db_version sau khi áp | Nội dung |
+|---|---|---|---|---|
+| 0011 | `20261218000100_knowledge_bank_v2.sql` | `ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff` | 0.3.0 | Bảng `knowledge_review_log` (20 → 21 bảng), 5 cột mới trên `knowledge_entries`, hàm Knowledge 1.3 |
+| 0012 | `20261219000100_wp1_2_stabilization.sql` | `13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f` | 0.3.1 | Thay thân hàm/view cùng chữ ký + hàm thuần mới; khoá advisory cấp lô cho bản chụp |
+| 0013 | `20261221000100_knowledge_sync_v2.sql` | `e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc` | 0.3.2 | 3 hàm mới: `pull_review_log`, `list_my_knowledge`, `delete_my_knowledge_by_filter` (chỉ `authenticated` EXECUTE) |
+| 0014 | `20261221000200_srs_v2_early_review.sql` | `35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9` | 0.3.3 | Thân `srs_replay` (SRS v2, ADR-0007) + `srs_algorithm_version = '2'` |
+| 0015 | `20261222000100_g1_stabilization.sql` | `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2` | 0.3.4 | Bản Codex (PO chọn): khoá xoá ↔ bản chụp, khử trùng `reviewId`, hồ sơ trước khi xoá |
+| 0016 | `20261222000200_final_stabilization.sql` | `051ad6e84d0da18f65cb358b76cba4dbd26e1021c565bd826d77adb6bdf29dcc` | 0.3.5 | Khoá `eos:user_data` xoá ↔ nạp (hết split-brain), chặn mức cô lập khác READ COMMITTED, mã lỗi đúng |
+| 0017 | `20261222000300_final_remediation.sql` | `11a557e21d8d2e3fc7ceead8b64d20c1ce1b9df143578d4bb402734e848a0c6d` | **0.3.6** | Khoá theo loại cho `ingest_review_log` và `ingest_event_batch` (hết deadlock nạp ↔ nạp, G1-FINAL-F01) |
+
+Mỗi file là một giao dịch, không chứa BEGIN/COMMIT top-level (công cụ tự kiểm). Test `phase6b_q2` Q2-1 kiểm bảy SHA này với file trong repo.
 
 | Mục | Giá trị |
 |---|---|
-| Dự án | `english-os-dev` — ref `jtcpsngwjogwugbesmiu`, eu-west-1 (gắn cứng trong `central-db/scripts/remote.mjs`; ref khác bị từ chối) |
-| Migration 1 | `20261218000100_knowledge_bank_v2.sql` (0011) — **bản WP1.1, không đổi ở WP1.2**: 955 dòng, một giao dịch, không có BEGIN/COMMIT tường minh. SHA-256 **`ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff`** (bản `decfbc8` `87c55eba…6c7dc` đã bị thay — **không** được áp bản cũ) |
-| Migration 2 | `20261219000100_wp1_2_stabilization.sql` (0012) — 372 dòng, một giao dịch, không BEGIN/COMMIT tường minh (kiểm tự động OPS5). SHA-256 **`13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f`**. Chỉ `create or replace` hàm/view cùng chữ ký + hàm thuần mới; **không** thêm bảng, **không** sửa dữ liệu (trừ `db_meta.db_version`) |
-| Migration 3 | `20261221000100_knowledge_sync_v2.sql` (0013, WP4) — 101 dòng, một giao dịch, không BEGIN/COMMIT tường minh. SHA-256 **`e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc`**. Chỉ `create function` 3 hàm mới (`eos.pull_review_log`, `eos.list_my_knowledge`, `eos.delete_my_knowledge_by_filter`) + `revoke` từ `public, anon` / `grant execute` cho `authenticated`; **không** thêm bảng/cột, **không** đổi hàm cũ, **không** sửa dữ liệu (trừ `db_meta.db_version`) |
-| Migration 4 | `20261221000200_srs_v2_early_review.sql` (0014, ADR-0007) — một giao dịch, không BEGIN/COMMIT tường minh. SHA-256 **`35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9`**. Chỉ `create or replace function eos.srs_replay(jsonb)` (cùng chữ ký, `immutable`, `search_path` rỗng — quyền/owner giữ nguyên) + `db_meta` (`db_version`, `srs_algorithm_version`); **không** thêm bảng/cột, **không** đổi hàm khác, **không** sửa dữ liệu học tập hay nhật ký ôn |
-| Kết quả | Sau 0011: `db_version` 0.2.0 → **0.3.0**; 20 → **21** bảng (thêm `eos.knowledge_review_log`); 5 cột mới trên `eos.knowledge_entries`; hàm mới/thay thế (xem `WP1_SCHEMA_FIELD_MAPPING.md` §7); `db_meta` thêm `srs_max_interval_days = 3650`, `extension_recommended_version = ''`. Sau 0012: `db_version` **0.3.1**, vẫn 21 bảng; khoá advisory cấp lô, so dữ liệu con, khoá thiết bị, miền giá trị kết quả, view loại test_data, xoá tài khoản chạy lại được, thời điểm RFC 3339. Sau 0013: `db_version` **0.3.2**, vẫn 21 bảng; thêm 3 hàm cho `eos-api` 0.2.0 (kéo nhật ký ôn, kho 1.3 chỉ đọc, xoá theo bộ lọc) — chỉ được dùng sau G2. Sau 0014: `db_version` **0.3.3**, vẫn 21 bảng; `db_meta.srs_algorithm_version = '2'`; `eos.knowledge_srs_replay` tính theo SRS v2 (lượt ôn sớm hơn hạn quá 24 giờ không giãn lịch) — trên dev nhật ký ôn đang rỗng nên không kết quả nào đổi |
-| Không thay đổi | Secret của Edge Function, cấu hình Auth/signup, consent, cron, Edge Function `eos-api` (vẫn v1), extension đang cài (0.3.1), dữ liệu E7 (không xoá, không sửa giá trị 1.2) |
-| Production | Không có. Kế hoạch này **chỉ** cho dev |
+| Dự án | `english-os-dev` — ref `jtcpsngwjogwugbesmiu`, eu-west-1 (gắn cứng trong `central-db/scripts/remote.mjs`) |
+| Trạng thái trước | 10 migration, DB 0.2.0, 20 bảng |
+| Trạng thái sau | **17** dòng lịch sử + **17** dòng checksum; DB **0.3.6**; **21** bảng; `srs_algorithm_version = '2'`; `extension_recommended_version = ''` |
+| Không thay đổi | Secret Edge Function, cấu hình Auth, consent, cron, `eos-api` v1 (0.1.0), extension đang cài (0.3.1), dữ liệu E7, giá trị cột 1.2 |
+| Production | Không có. Kế hoạch này chỉ cho dev |
 
-Theo thiết kế, client 0.3.1 và backend 0.1 tiếp tục chạy bình thường sau 0011 (ma trận C2) và sau 0013 (0013 không đổi hàm cũ; EXT3b
-chạy mã eos-api 0.1.0 thật trên DB 0013 — ma trận C4) và sau 0014 (backend 0.1 không gọi `srs_replay`; backend 0.2 có cổng
-`minDb` 0.3.2 so theo semver nên chạy với 0.3.3 — chạy thật trong test backend trên DB 14 migration). G1 **không** kéo theo deploy backend
-hay phát hành extension. Sau G1, `sync_status.upgradeRecommended` vẫn là `false` (F-09) cho tới khi có bản phát hành tương thích.
+Client 0.3.1 và backend 0.1.0 tiếp tục chạy ở mọi trạng thái 10 … 17 (test local: `phase6b_q2` Q2-2, `EXT3b`). G1 không kéo theo deploy backend (**G2**)
+hay phát hành extension 0.4.0 (**G3**). Thứ tự bắt buộc: DB 0.3.6 → backend 0.2.0 → extension 0.4.0.
 
 ## 1. Điều kiện trước khi bắt đầu
 
-1. Nghiệm thu độc lập nhánh `feature/phase6b-wp1-2` (WP1.2, gồm WP1.1) đạt và PO chấp nhận kết quả; **và** migration 0013 của WP4
-   (`feature/phase6b-wp4`) được nghiệm thu (tối thiểu: pgTAP `100`, diễn tập G1 trên dữ liệu tổng hợp). G1 chạy từ commit đã nghiệm
-   thu chứa cả bốn file với đúng SHA-256 ở §0 (thường là commit tích hợp chính thức sau khi PO phê duyệt). 0014 (ADR-0007) cũng phải
-   qua nghiệm thu độc lập (tối thiểu: vector JS ↔ SQL, `srs_v2.test.js`, diễn tập 10 → 14).
-2. PO trả lời rõ: "Duyệt G1: áp 0011 (SHA-256 `ed5c1294…7305bff`), 0012 (SHA-256 `13f3154c…69a5a18f`), 0013 (SHA-256
-   `e43551dd…a6ebdcc`) và 0014 (SHA-256 `35bf7e93…09fc1b9`) lên english-os-dev".
+1. Nghiệm thu độc lập **cả bảy** migration ở §0 đạt và PO chấp nhận kết quả. Hiện trạng: 0011–0016 — Antigravity báo G1 Local Readiness GO
+   (nhánh `antigravity/g1-final-requa`); **0017 — CHƯA nghiệm thu độc lập**. Kết quả của 0011–0016 không được dùng thay cho 0017. G1 chạy từ
+   commit đã nghiệm thu chứa đúng bảy SHA-256 ở §0.
+2. PO trả lời rõ: "Duyệt G1: áp 0011–0017 lên english-os-dev, SHA-256 theo §0 của kế hoạch tại commit `<sha>`".
 3. **PAT mới — chỉ cấp sau khi PO đã duyệt G1** (PAT Phase 5B đã thu hồi ngày 2026-12-17, commit `f145047`; Management API trả 401):
    - PO tạo PAT trên Dashboard Supabase (Account → Access Tokens). **Quyền tối thiểu**: nếu Dashboard cho chọn phạm vi, chỉ cấp
      quyền cần cho Database/migration của **đúng dự án** `english-os-dev`; nếu cho chọn thời hạn, chọn **ngắn nhất** đủ cho phiên G1
@@ -135,7 +63,7 @@ hay phát hành extension. Sau G1, `sync_status.upgradeRecommended` vẫn là `f
       cd central-db && node scripts/g1-restore-rehearsal.mjs --dump backups/eos_data_truoc_g1.sql --snapshot backups/snapshot_truoc_g1.json
       ```
       Công cụ tạo DB mới `eos_restore_rehearsal` (từ chối nếu đã tồn tại), áp đúng 10 migration đã phát hành, nạp dump, so ảnh chụp
-      với remote, rồi **diễn tập chính 0011 + 0012 + 0013 + 0014** trên bản khôi phục (kiểm số migration = 14, `db_version` = 0.3.3, ảnh
+      với remote, rồi **diễn tập chính 0011 … 0017** trên bản khôi phục (kiểm số migration = 17, `db_version` = 0.3.6, ảnh
       chụp trước = sau, parity = 0) và xoá DB. Mã thoát 0 = đạt.
       Chỉ đi tiếp khi **mọi** kiểm tra đạt. (Công cụ đã được kiểm bằng dữ liệu tổng hợp: `central-db/tests/node/g1_restore_rehearsal.test.js`, 3/3.)
    5. Phương án bổ sung (không thay thế bước 2–4): xuất JSON dữ liệu của tài khoản E7 qua V3.7 / `GET /v1/privacy/export` (`export_my_data`).
@@ -163,68 +91,77 @@ hay phát hành extension. Sau G1, `sync_status.upgradeRecommended` vẫn là `f
 
 ## 2. Các bước
 
-Các bước **[RO]** chỉ đọc. Bước **[GHI]** chỉ chạy sau khi có phê duyệt G1. Mọi lệnh `remote.mjs` chạy với `NODE_USE_ENV_PROXY=1` trong `central-db/`.
+**[RO]** chỉ đọc; **[GHI]** chỉ sau khi PO duyệt G1. Lệnh `remote.mjs` chạy với `NODE_USE_ENV_PROXY=1` trong `central-db/`.
 
 | # | Bước | Lệnh / cách làm | Tiêu chí đạt |
 |---|---|---|---|
-| 0 | **[RO]** Xác nhận 0011, 0012, 0013, 0014 CHƯA từng được áp | PO chạy trong SQL Editor: `select version from supabase_migrations.schema_migrations order by version;` và `select count(*) from supabase_migrations.eos_migration_checksums where version in ('20261218000100', '20261219000100', '20261221000100', '20261221000200');` | Đúng 10 dòng, dòng cuối `20261217000100`; không có `20261218000100` / `20261219000100` / `20261221000100` / `20261221000200`; count = 0. **Nếu đã có 0011, 0012, 0013 hoặc 0014: DỪNG**, báo PO, không sửa lịch sử |
-| 1 | **[RO]** Preflight | `node scripts/remote.mjs preflight` | Đúng ref, tên, region; lịch sử 10 migration, checksum khớp repo; đúng **4** migration chờ áp (0011 SHA `ed5c1294…`, 0012 SHA `13f3154c…`, 0013 SHA `e43551dd…`, 0014 SHA `35bf7e93…`); không file nào chứa lệnh điều khiển giao dịch top-level (IDA-06-003) |
-| 2 | **[RO]** Verify trạng thái hiện tại | `node scripts/remote.mjs verify --stage post-5b` | `db_version` 0.2.0; 20 bảng; mọi bảng bật RLS; anon không có quyền; authenticated không ghi trực tiếp; `eos_api` **LOGIN + CONNECT** (sau Phase 5B), **NOINHERIT**, không SUPERUSER/BYPASSRLS/CREATEROLE/CREATEDB/REPLICATION, **không quyền CREATE trên database**, chỉ thành viên `authenticated`. Nếu một kiểm tra vai trò không đạt: **DỪNG**, báo PO — không nới kiểm tra |
-| 3 | **[RO]** Ảnh chụp toàn vẹn TRƯỚC | `central-db/scripts/sql/g1-integrity-snapshot.sql` (PO chạy trong SQL Editor). Lưu JSON (§1.4.3) | Có JSON. Chỉ chứa số dòng và md5, không chứa nội dung học tập |
-| 3b | **[RO, máy PO]** Sao lưu + diễn tập khôi phục | §1.4 | `g1-restore-rehearsal.mjs` thoát 0 |
-| 4 | **[RO]** Kiểm collation | `select datcollate, datctype, datlocprovider, daticulocale from pg_database where datname = current_database();` và `select lower('ĐỊA CHỈ') = 'địa chỉ';` | `true`. Nếu `false`: **DỪNG** (khoá chuẩn hoá tiếng Việt sẽ lệch client) |
-| 5 | **[GHI]** Áp 0011, 0012, 0013 rồi 0014 | `node scripts/remote.mjs apply --confirm jtcpsngwjogwugbesmiu` (áp lần lượt; **mỗi file một giao dịch riêng**; kiểm mọi file trước khi gửi file đầu) | Công cụ tự kiểm: endpoint ghi chạy bằng `postgres`; probe nguyên tử đạt; một request = một giao dịch; checksum từng file được ghi và xác nhận. Muốn tách bước: `--to 20261218000100`, `--to 20261219000100`, `--to 20261221000100`, rồi chạy lại không có `--to` (cùng PAT, cùng phiên G1) |
-| 6 | **[RO]** Verify sau khi áp | `node scripts/remote.mjs verify --stage post-5b` | 14/14 migration; `db_version` 0.3.3; `select value from eos.db_meta where key = 'srs_algorithm_version'` = `2`; 21 bảng; 3 hàm 0013 chỉ `authenticated` được EXECUTE — `verify` chưa kiểm quyền hàm nên PO chạy thêm (chỉ đọc): `select proname, has_function_privilege('anon', oid, 'EXECUTE') as anon, has_function_privilege('authenticated', oid, 'EXECUTE') as auth from pg_proc where pronamespace = 'eos'::regnamespace and proname in ('pull_review_log','list_my_knowledge','delete_my_knowledge_by_filter');` → 3 dòng, `anon = false`, `auth = true`; `knowledge_review_log` bật RLS, 1 policy SELECT; authenticated chỉ SELECT; anon không có quyền; số dòng checksum = lịch sử; mọi kiểm tra vai trò như bước 2. (Dừng giữa chừng: 11/0.3.0, 12/0.3.1 và 13/0.3.2 cũng là trạng thái verify chấp nhận) |
-| 7 | **[RO]** Ảnh chụp toàn vẹn SAU | Chạy lại bước 3 | JSON giống hệt bước 3 (đã diễn tập ở 3b). Kèm `select count(*) from eos.knowledge_review_log` = 0 |
+| 0 | **[RO]** Xác nhận 0011–0017 chưa từng được áp | SQL Editor: `select version from supabase_migrations.schema_migrations order by version;` và `select count(*) from supabase_migrations.eos_migration_checksums where version in ('20261218000100', '20261219000100', '20261221000100', '20261221000200', '20261222000100', '20261222000200', '20261222000300');` | Đúng 10 dòng, dòng cuối `20261217000100`; count = 0. Có bất kỳ version nào của gói → **DỪNG** |
+| 1 | **[RO]** Preflight | `node scripts/remote.mjs preflight` | Đúng ref/tên/region; checksum 10 migration cũ khớp; đúng **7** migration chờ áp với SHA ở §0; không file nào có lệnh điều khiển giao dịch |
+| 2 | **[RO]** Verify trước | `node scripts/remote.mjs verify --stage post-5b` | 10/0.2.0; 20 bảng; RLS mọi bảng; anon không quyền; `eos_api` LOGIN + CONNECT, NOINHERIT, không đặc quyền, chỉ thành viên `authenticated`. Không đạt → **DỪNG**, không nới kiểm tra |
+| 3 | **[RO]** Ảnh chụp toàn vẹn TRƯỚC | `central-db/scripts/sql/g1-integrity-snapshot.sql` trong SQL Editor, lưu JSON (§1.4.3) | Có JSON (chỉ số dòng + md5) |
+| 3b | **[RO, máy PO]** Sao lưu + diễn tập khôi phục | §1.4 | `g1-restore-rehearsal.mjs` thoát 0: khôi phục khớp ảnh chụp; 0011 … 0017 áp được trên bản khôi phục; 17 migration; 0.3.6; ảnh trước = sau; parity 0 |
+| 4 | **[RO]** Collation và mức cô lập | `select datcollate, datctype, datlocprovider from pg_database where datname = current_database();` · `select lower('ĐỊA CHỈ') = 'địa chỉ';` · `select current_setting('default_transaction_isolation');` | `true` và `read committed` (0016 từ chối mức khác). Khác → **DỪNG** |
+| 5 | **[GHI]** Áp 0011 … 0017 | `node scripts/remote.mjs apply --confirm jtcpsngwjogwugbesmiu` | 7 file, mỗi file một giao dịch, checksum ghi trong cùng giao dịch. Tách bước: thêm `--to <version>` rồi chạy lại không có `--to` |
+| 6 | **[RO]** Verify sau | `node scripts/remote.mjs verify --stage post-5b`, rồi SQL Editor (truy vấn A, B bên dưới) | 17/17; 0.3.6; `srs_algorithm_version` = 2; 21 bảng; vai trò như bước 2; A: 5 dòng `anon=false, auth=true, definer=true`; B: `true, true` |
+| 7 | **[RO]** Ảnh chụp toàn vẹn SAU | Như bước 3 | Giống hệt bước 3; `select count(*) from eos.knowledge_review_log` = 0 |
 | 8 | **[RO]** Parity khoá | `central-db/scripts/sql/g1-parity-check.sql` | `mismatches = 0` |
-| 9 | **[RO]** Kiểm điều kiện deploy + smoke backend hiện tại | `cd backend && NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs check` rồi `… smoke` | `check`: mục migration đạt với 14/0.3.3 (IDA-06-002 — trước WP1.2 công cụ này chặn). `smoke` 5/5 như Phase 5B. Backend `eos-api` v1 (0.1.0 cũ trên cloud) không đổi và chạy được trên DB 0.3.3 (đã test local: EXT3b chạy mã eos-api 0.1.0 thật trên DB 14 migration). Deploy 0.2.0 là **G2**, không thuộc G1 |
-| 10 | **[RO]** Kiểm F-09 | PO chạy `select value from eos.db_meta where key = 'extension_recommended_version';` | `''` (rỗng) → `upgradeRecommended = false` cho mọi thiết bị |
-| 11 | **Thu hồi PAT** | PO thu hồi PAT trên Dashboard và xoá network secret của `api.supabase.com`; Claude chạy lại `node scripts/remote.mjs preflight` | Management API trả **401** (giống Phase 5B E10). Ghi nhận thời điểm thu hồi |
-| 12 | Ghi nhật ký | `docs/phase6/WP1_G1_EXECUTION_LOG.md`: thời điểm, đầu ra bước 0–11 (không có secret, không có dữ liệu học tập), kết quả | Commit + push lên nhánh được PO chỉ định |
+| 9 | **[RO]** Kiểm backend hiện tại | `cd backend && NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs check` rồi `… smoke` | `check` chấp nhận 17/0.3.6; smoke 5/5 với `eos-api` 0.1.0. Không deploy |
+| 10 | **[RO]** Không đề xuất nâng cấp | `select value from eos.db_meta where key = 'extension_recommended_version';` | `''` |
+| 11 | **Thu hồi PAT** | PO thu hồi trên Dashboard, xoá network secret `api.supabase.com`; chạy lại `preflight` | Management API trả **401** |
+| 12 | Ghi nhật ký | `docs/phase6/WP1_G1_EXECUTION_LOG.md` (đầu ra bước 0–11, không secret, không dữ liệu học tập) | Commit + push lên nhánh PO chỉ định |
 
-Thời gian dự kiến 15–25 phút (chưa kể sao lưu trên máy PO). `alter table eos.knowledge_entries` (cột sinh `normalized_key`) giữ khoá
-ACCESS EXCLUSIVE trong lúc ghi lại bảng; với vài chục dòng trên dev, khoá chỉ kéo dài cỡ mili giây. Không cần ngừng dịch vụ. Với DB
-lớn hơn trong tương lai cần đo lại thời gian khoá trước khi áp.
+Truy vấn A (quyền các hàm mới/đổi):
+```sql
+select proname, prosecdef as definer, has_function_privilege('anon', oid, 'EXECUTE') as anon, has_function_privilege('authenticated', oid, 'EXECUTE') as auth
+from pg_proc where pronamespace = 'eos'::regnamespace
+  and proname in ('pull_review_log', 'list_my_knowledge', 'delete_my_knowledge_by_filter', 'ingest_review_log', 'ingest_event_batch');
+```
+Truy vấn B (0017 có hiệu lực — khoá đứng trước `begin_sync_batch`):
+```sql
+select strpos(prosrc, case proname when 'ingest_review_log' then 'eos:knowledge_cap:' else 'eos:snapshot:event:' end)
+       between 1 and strpos(prosrc, 'eos.begin_sync_batch') as ok
+from pg_proc where pronamespace = 'eos'::regnamespace and proname in ('ingest_review_log', 'ingest_event_batch');
+```
 
-## 3. Điều kiện dừng
+`alter table eos.knowledge_entries` (0011) giữ khoá ACCESS EXCLUSIVE khi ghi lại bảng — với vài chục dòng trên dev là rất ngắn (chưa đo trên remote).
 
-Dừng ngay và báo PO, **không** thử sửa trên remote, khi gặp một trong các trường hợp sau:
-- Bước 0 thấy 0011, 0012, 0013 hoặc 0014 (bất kỳ checksum nào) đã có trong lịch sử.
-- Preflight thấy lịch sử hoặc checksum lệch, số migration chờ áp khác 4, SHA khác bảng §0, hoặc file chứa BEGIN/COMMIT top-level.
-- Lô đồng bộ được nhận trong lúc sao lưu (§1.5.2) và không làm lại được.
-- 0011 áp thành công nhưng 0012 thất bại: remote ở **11 migration / db 0.3.0** — trạng thái hợp lệ (client 0.3.1 và backend 0.1
-  hoạt động; các lỗi IDA-04 vẫn còn trên remote). **Không** thử lại mù quáng: ghi lỗi, báo PO; sửa bằng migration tiến mới hoặc
-  sửa 0012 (chỉ khi xác nhận 0012 chưa áp ở đâu) và xin phê duyệt lại.
-- 0012 áp thành công nhưng 0013 thất bại: remote ở **12 migration / db 0.3.1** — trạng thái hợp lệ (client 0.3.1, backend 0.1;
-  backend 0.2 nếu sau này deploy thì route 0013 trả 503 — ma trận C8). Xử lý như trên; G2 hoãn tới khi 0013 được áp.
-- 0013 áp thành công nhưng 0014 thất bại: remote ở **13 migration / db 0.3.2** — trạng thái hợp lệ; SRS trên máy chủ vẫn là v1 trong
-  khi extension 0.4.0 (khi phát hành) tính v2 → lịch ôn hai phía lệch với lượt ôn sớm. Vì vậy **extension 0.4.0 không được phát hành
-  khi remote chưa ở 14/0.3.3** (`srs_algorithm_version` = 2). Xử lý như trên.
-- Verify vai trò `eos_api` không đạt ở giai đoạn `post-5b` (không đổi sang `pre-5b`, không nới kiểm tra).
-- Chưa có bản sao lưu, hoặc diễn tập khôi phục (3b) không đạt.
-- Collation không xử lý được tiếng Việt (bước 4).
-- `apply` thất bại. Giao dịch đã tự rollback: công cụ ghi lịch sử và checksum trong **cùng** giao dịch, nên remote vẫn ở 10 migration.
-- Verify, snapshot hoặc parity không đạt; smoke backend không đạt; PAT trả 401/403 bất ngờ.
+## 3. Dừng giữa chừng
+
+Lỗi ở file thứ k → giao dịch của file đó rollback, các file sau không được gửi, DB ở trạng thái k−1 **hoàn chỉnh**. Mọi trạng thái dưới đây được
+`remote.mjs verify` và `remote-deploy.mjs check` nhận diện; backend 0.1.0 + extension 0.3.1 vẫn chạy.
+
+| Dừng ở | DB | Còn thiếu gì trên máy chủ | Xử lý |
+|---|---|---|---|
+| 11 | 0.3.0 | Lỗi đa thiết bị IDA-04; 3 hàm 0013 | Giữ tạm dừng đồng bộ; không G2 |
+| 12 | 0.3.1 | 3 hàm 0013 (backend 0.2 sẽ trả 503 ở route tương ứng) | Như trên |
+| 13 | 0.3.2 | SRS vẫn v1, lệch với extension 0.4.0 | Như trên; không G3 |
+| 14 | 0.3.3 | Xoá ↔ nạp chưa khoá | Như trên |
+| 15 | 0.3.4 | Split-brain INT-G1-R01 | Như trên |
+| 16 | 0.3.5 | Deadlock nạp ↔ nạp (G1-FINAL-F01): lô bị 40P01 → 503, client gửi lại; không mất dữ liệu | Như trên; không G2 cho tới khi đạt 17/0.3.6 |
+
+Ở mọi trạng thái trung gian: không sửa lịch sử, không reset, ghi nhật ký, báo PO. Khi nguyên nhân đã rõ, chạy lại `apply` (chỉ áp file còn thiếu).
+
+**Dừng ngay, không thử lại:** bước 0 thấy version của gói; checksum/SHA lệch; số migration chờ áp khác 7; có lô đồng bộ trong lúc sao lưu mà không
+làm lại được (§1.5.2); chưa có bản sao lưu hoặc diễn tập 3b không đạt; collation/mức cô lập sai; verify vai trò, ảnh chụp, parity hay smoke không
+đạt; PAT trả 401/403 bất ngờ.
 
 ## 4. Phục hồi
 
-Nguyên tắc: **chỉ phục hồi tiến**. Không reset, không drop schema, không xoá dòng lịch sử, không sửa file 0011 đã áp.
+**Chỉ phục hồi tiến.** Không reset, không drop schema, không xoá dòng lịch sử, không sửa file đã áp. Migration sửa tiếp theo có số **0018**.
 
 | Tình huống | Xử lý |
 |---|---|
-| `apply` lỗi ở 0011 | Giao dịch của 0011 tự rollback; 0012 không được gửi. Remote vẫn 10 migration. Không còn gì phải dọn |
-| `apply` lỗi ở 0012 | Giao dịch của 0012 tự rollback; 0013 không được gửi; remote ở 11/0.3.0 (hợp lệ, xem §3) |
-| `apply` lỗi ở 0013 | Giao dịch của 0013 tự rollback; 0014 không được gửi; remote ở 12/0.3.1 (hợp lệ, xem §3); G2 hoãn |
-| `apply` lỗi ở 0014 | Giao dịch của 0014 tự rollback; remote ở 13/0.3.2 (hợp lệ, xem §3); `srs_replay` vẫn v1; không phát hành extension 0.4.0 |
-| Áp xong nhưng verify / parity không đạt | Client 0.3.1 và backend 0.1 vẫn dùng được (phép chiếu 1.2). Viết migration tiến **0015** để sửa; test local; xin phê duyệt riêng |
-| Cần vô hiệu hoá tính năng 1.3 trên máy chủ | Migration tiến 0015 đổi `sync_status.capabilities.knowledgeSchema` về `'1.2.0'`, để client 0.4 (nếu có) giữ knowledge 1.3 trên máy (ma trận C3) |
-| Phát hiện mất / lệch dữ liệu 1.2 (snapshot lệch) | Theo thiết kế không thể xảy ra (0011 không sửa giá trị cột 1.2; đã diễn tập trên bản khôi phục ở 3b). Nếu vẫn xảy ra: **dừng mọi ghi** (PO tạm dừng extension), so khớp với bản dump §1.4, lập kế hoạch khôi phục dữ liệu riêng (nạp lại từ dump vào remote là thao tác ghi phá huỷ → cần phê duyệt riêng). Bản dump đã được chứng minh khôi phục được ở 3b |
-| Muốn quay SRS về v1 | Migration tiến 0015 khôi phục thân `srs_replay` của 0011 (bản WP1.1) và `srs_algorithm_version` = 1 — chỉ thân hàm, nhật ký ôn không đổi nên đảo ngược được hoàn toàn; extension phải đổi đồng thời (ADR-0007 §5) |
-| Muốn gỡ hẳn 0011 | Không khuyến nghị. Nếu PO yêu cầu: migration tiến 0015 xoá 3 hàm 0013, `knowledge_review_log` và 5 cột, khôi phục hàm từ 0010, đặt `db_version` 0.2.x. Phá huỷ dữ liệu 1.3 → cần phê duyệt riêng |
+| `apply` lỗi ở file bất kỳ của gói | Theo bảng §3. Không có gì phải dọn |
+| Áp xong nhưng verify/parity không đạt | Backend 0.1.0/extension 0.3.1 vẫn dùng được (phép chiếu 1.2). Viết migration tiến 0018, test local, xin phê duyệt riêng |
+| Cần tắt tính năng 1.3 trên máy chủ | 0018 đổi `sync_status.capabilities.knowledgeSchema` về `'1.2.0'` |
+| Phát hiện mất/lệch dữ liệu 1.2 | Dừng mọi ghi (tạm dừng extension), so với dump §1.4, lập kế hoạch khôi phục riêng (nạp dump vào remote là ghi phá huỷ → phê duyệt riêng) |
+| Muốn quay SRS về v1 | 0018 khôi phục thân `srs_replay` của 0011 và `srs_algorithm_version = '1'`; extension phải đổi đồng thời (ADR-0007 §5) |
+| Khoá của 0017 gây chờ quá lâu | 0018 khôi phục thân hai hàm của 0007/0011. Không khuyến nghị: deadlock quay lại |
+| Muốn gỡ hẳn gói | Không khuyến nghị; phá huỷ dữ liệu 1.3 → phê duyệt riêng |
 
 ## 5. Sau G1 (ngoài phạm vi phê duyệt này)
 
-- Backend 0.2 (WP4) và deploy của nó (**G2**) cần phê duyệt riêng; `remote-deploy.mjs check` phải xanh với 14/0.3.3 (cũng chấp nhận 13/0.3.2 cho backend, nhưng extension 0.4.0 cần 14 — §3). Extension 0.4.0 chỉ phát hành sau backend 0.2 (`WP1_COMPATIBILITY_MATRIX.md` §4).
+- Backend 0.2 (WP4) và deploy của nó (**G2**) cần phê duyệt riêng; `remote-deploy.mjs check` phải xanh với **17/0.3.6** (công cụ cũng nhận 11–16 để không chặn chẩn đoán, và ghi rõ "chưa đủ G1"; quy trình thì không cho G2 ở trạng thái đó — §3). Extension 0.4.0 chỉ phát hành sau backend 0.2 (`WP1_COMPATIBILITY_MATRIX.md` §4).
 - Đặt `extension_recommended_version = '0.4.0'` (để bật đề xuất nâng cấp) là thao tác ghi riêng, chỉ khi 0.4.0 thật sự phát hành, cần PO duyệt.
 - Không tạo cron, không đổi secret, không bật lại consent nhân dịp G1.
 - Các sửa backend của WP1.2 (IDA-05-003/004/005, `serverTime`, TLS ?host=) **chỉ có trên cloud sau khi deploy lại** `eos-api` — phê
@@ -241,4 +178,20 @@ Thứ tự đề xuất theo `PHASE5B_CLOSEOUT_CHECKLIST.md`: **C2 → C11 → C
 | O2 (C11) | Tắt đăng ký mới | Thu hẹp bề mặt lạm dụng (IDA-05-004 còn trên cloud tới khi deploy lại) | Dashboard → Authentication → tắt "Allow new users to sign up" sau khi đủ tài khoản thử | Đăng ký email mới bị từ chối; tài khoản cũ vẫn OTP được |
 | O3 (C7) | Lịch dọn dẹp hằng ngày | `api_rate_counters` (> 1 ngày) và receipt `sync_batches` (30 ngày) tăng dần về giới hạn 500 MB của gói Free | Chạy tay một lần `select eos.run_maintenance();` (vai trò service_role/postgres) và ghi thời gian; rồi tạo lịch `eos-maintenance-daily` `17 3 * * *` (pg_cron/Dashboard) | Lần chạy tay < 5 s; lịch hiển thị trong Dashboard; sau 2 ngày số dòng `api_rate_counters` không tăng đơn điệu |
 | O4 | Theo dõi dung lượng | Phát hiện sớm tồn đọng | Hằng tuần chạy (chỉ đọc): `select relname, pg_size_pretty(pg_total_relation_size(c.oid)) from pg_class c where relnamespace = 'eos'::regnamespace and relkind = 'r' order by pg_total_relation_size(c.oid) desc limit 10;` và `select pg_size_pretty(pg_database_size(current_database()));` | Tổng < 70 % hạn mức gói; vượt → báo PO trước khi tăng gói (không tự nâng gói trả phí) |
-| O5 | Deploy lại `eos-api` có sửa WP1.2 | Đưa IDA-05-003/004/005 + `serverTime` + TLS lên cloud | `remote-deploy.mjs check` → `deploy --confirm <ref>` (phê duyệt riêng, thường cùng WP4) | `check` đạt với DB 0.3.3; smoke đạt; `/v1/me` có `serverTime` |
+| O5 | Deploy lại `eos-api` có sửa WP1.2 | Đưa IDA-05-003/004/005 + `serverTime` + TLS lên cloud | `remote-deploy.mjs check` → `deploy --confirm <ref>` (phê duyệt riêng, thường cùng WP4) | `check` đạt với DB 0.3.6; smoke đạt; `/v1/me` có `serverTime` |
+
+## 7. Diễn tập đã chạy (chỉ local, dữ liệu tổng hợp) và lịch sử gói
+
+- 10 → 11 → … → 17 từng bước có dữ liệu; ở **mỗi** bước: lỗi giả lập cuối file → rollback về đúng trạng thái trước, verify đạt, rồi áp tiếp:
+  `central-db/tests/node/phase6b_q2.test.js` Q2-2/Q2-3.
+- Sao lưu/khôi phục + diễn tập gói trên bản khôi phục: `central-db/tests/node/g1_restore_rehearsal.test.js` G1R-1…3.
+- Khoá xoá ↔ nạp: `final_stabilization.test.js` FS-0…FS-18. Khoá nạp ↔ nạp: `final_remediation.test.js` FR-1…FR-9.
+
+| Thời điểm | Gói đề xuất | DB cuối |
+|---|---|---|
+| WP1.2 (2026-12-19) | 0011–0012 | 0.3.1 |
+| WP4, PO Q2 (2026-12-20) | 0011–0013 | 0.3.2 |
+| ADR-0007 (2026-12-21) | 0011–0014 | 0.3.3 |
+| G1 Stabilization (2026-12-22) | 0011–0015 | 0.3.4 |
+| Final Stabilization (2026-12-22) | 0011–0016 | 0.3.5 |
+| **Final Remediation (2026-12-22) — hiện hành** | **0011–0017** | **0.3.6** |

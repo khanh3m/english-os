@@ -5,7 +5,7 @@ begin;
 \ir _helpers.psql
 select plan(22);
 
-select is((select value from eos.db_meta where key = 'db_version'), '0.3.5', 'FS0: db_version 0.3.5');
+select is((select value from eos.db_meta where key = 'db_version'), '0.3.6', 'FS0: db_version 0.3.6 (sau 0017)');
 select is((select value from eos.db_meta where key = 'srs_algorithm_version'), '2', 'FS0: srs_algorithm_version vẫn 2');
 
 -- INT-G1-R01: khoá eos:user_data có ở đường vào chung của lô nạp (chia sẻ) và ở cả 4 hàm xoá (độc quyền).

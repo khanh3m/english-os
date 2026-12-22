@@ -88,8 +88,8 @@ async function devices(uid, n) {
 test.before(async () => { c = await L.connect(); });
 test.after(async () => { await c.end(); });
 
-test('FS-0: 0016 áp đúng — db 0.3.5, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ', async () => {
-  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.5');
+test('FS-0: 0016 áp đúng (DB mới nhất 0.3.6), srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ', async () => {
+  assert.equal((await c.query(`select value from eos.db_meta where key = 'db_version'`)).rows[0].value, '0.3.6');
   assert.equal((await c.query(`select value from eos.db_meta where key = 'srs_algorithm_version'`)).rows[0].value, '2');
   const fns = {
     'delete_my_records(text,text[])': true,

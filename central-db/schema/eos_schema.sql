@@ -1118,6 +1118,8 @@ declare
   replay jsonb; ev jsonb; i int := -1; row jsonb; key text; ignored text[];
   outcome text; reason text; retryable boolean; existing record; ins_id uuid; cname text;
 begin
+  -- G1-FINAL-F01 (0017): cùng khoá với delete_my_records('event'), lấy TRƯỚC begin_sync_batch.
+  perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:event:' || uid::text, 0));
   replay := eos.begin_sync_batch(uid, p_device_id, p_batch_id, 'events', p_events, 'remote_sync_activity');
   if replay is not null then return replay; end if;
 
@@ -1185,6 +1187,8 @@ declare
   cname text; rid uuid; kid uuid; kind text; grade text; status text; rat timestamptz; eff timestamptz; skew boolean; seq bigint;
   h text; prev text; sv text; td boolean; recv timestamptz := date_trunc('milliseconds', now());
 begin
+  -- G1-FINAL-F01 (0017): cùng khoá với bản chụp kiến thức, lấy TRƯỚC begin_sync_batch (thứ tự khoá toàn cục của 0016).
+  perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || uid::text, 0));
   replay := eos.begin_sync_batch(uid, p_device_id, p_batch_id, 'review_log', p_entries, 'remote_sync_knowledge');
   if replay is not null then return replay; end if;
 

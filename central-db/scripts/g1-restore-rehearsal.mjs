@@ -31,7 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADMIN_URL = process.env.EOS_DB_ADMIN_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const CONTAINER = process.env.EOS_DOCKER_CONTAINER || 'eosdb';
 const LAST_RELEASED = '20261217000100';   // migration thứ 10 (đang có trên english-os-dev)
-const LATEST_DB_VERSION = '0.3.5';        // sau mọi migration của nhánh: 0011 (0.3.0) + 0012 (0.3.1, WP1.2) + 0013 (0.3.2, WP4) + 0014 (0.3.3, SRS v2) + 0015 (0.3.4) + 0016 (0.3.5)
+const LATEST_DB_VERSION = '0.3.6';        // sau mọi migration của nhánh: 0011 (0.3.0) + 0012 (0.3.1, WP1.2) + 0013 (0.3.2, WP4) + 0014 (0.3.3, SRS v2) + 0015 (0.3.4) + 0016 (0.3.5) + 0017 (0.3.6)
 const SNAP_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
 const PARITY_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8');
 

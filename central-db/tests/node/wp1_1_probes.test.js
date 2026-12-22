@@ -63,7 +63,7 @@ test.after(async () => {
   await bk.dropDisposable('eos_probe_upgrade');
 });
 
-test('PROBE-A: nâng cấp DB có dữ liệu 10 → 16 migration (0011 + 0012 + 0013 + 0014 + 0015 + 0016) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0', async () => {
+test('PROBE-A: nâng cấp DB có dữ liệu 10 → 17 migration (0011 … 0017) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0', async () => {
   await db.resetDb('eos_probe_upgrade', { migrateAll: false, ...quiet });
   assert.equal(await db.migrate('eos_probe_upgrade', { to: '20261217000100', ...quiet }), 10);
   const u = await L.connect(urlFor('eos_probe_upgrade'));
@@ -81,7 +81,7 @@ test('PROBE-A: nâng cấp DB có dữ liệu 10 → 16 migration (0011 + 0012 +
     const snapSql = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
     const before = (await u.query(snapSql)).rows[0].g1_snapshot;
     const revBefore = (await u.query('select knowledge_id, revision, change_seq, mastery_level from eos.knowledge_entries order by knowledge_id')).rows;
-    assert.equal(await db.migrate('eos_probe_upgrade', quiet), 6);
+    assert.equal(await db.migrate('eos_probe_upgrade', quiet), 7);
     const after = (await u.query(snapSql)).rows[0].g1_snapshot;
     assert.deepEqual(after, before, 'snapMatch');
     const parity = (await u.query(fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8'))).rows[0];
@@ -240,6 +240,7 @@ test('PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) 
   assert.ok(failed({ ...base, srs_algorithm_version: '1' }, 'post-5b').length);
   assert.deepEqual(failed({ ...base, history_rows: 15, checksum_rows: 15, db_version: '0.3.4' }, 'post-5b'), []);
   assert.deepEqual(failed({ ...base, history_rows: 16, checksum_rows: 16, db_version: '0.3.5' }, 'post-5b'), []);
+  assert.deepEqual(failed({ ...base, history_rows: 17, checksum_rows: 17, db_version: '0.3.6' }, 'post-5b'), []);
   assert.deepEqual(failed(base, 'post-5b'), [], 'sau Phase 5B (LOGIN=true) đạt');
   assert.deepEqual(failed({ ...base, history_rows: 10, db_version: '0.2.0', tables: 20, checksum_rows: 10 }, 'post-5b'), [], 'trước G1 (10 migration) đạt');
   assert.deepEqual(failed({ ...base, history_rows: 11, db_version: '0.3.0', tables: 21, checksum_rows: 11 }, 'post-5b'), [], 'dừng giữa 0011 và 0012 là trạng thái hợp lệ');
@@ -250,6 +251,7 @@ test('PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) 
   assert.ok(failed({ ...base, history_rows: 14, db_version: '0.3.2' }, 'post-5b').length > 0, '14 migration mà db_version 0.3.2 → lệch');
   assert.ok(failed({ ...base, history_rows: 15, db_version: '0.3.3', checksum_rows: 15 }, 'post-5b').length > 0, 'số migration lạ → lệch');
   assert.ok(failed({ ...base, history_rows: 16, db_version: '0.3.4', checksum_rows: 16 }, 'post-5b').length > 0, '16 migration mà db 0.3.4 → lệch');
+  assert.ok(failed({ ...base, history_rows: 17, db_version: '0.3.5', checksum_rows: 17 }, 'post-5b').length > 0, '17 migration mà db 0.3.5 → lệch');
   assert.deepEqual(failed({ ...base, eos_api: { ...okRole, login: false, db_connect: true } }, 'pre-5b'), [], 'trước bước đặt mật khẩu đạt ở pre-5b');
   assert.ok(failed({ ...base, eos_api: { ...okRole, login: false } }, 'post-5b').length > 0, 'post-5b mà NOLOGIN → lệch trạng thái');
   assert.ok(failed(base, 'pre-5b').length > 0, 'pre-5b mà LOGIN → lệch trạng thái');

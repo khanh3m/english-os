@@ -1,6 +1,6 @@
 {
  "format": "english-os-central-db-schema",
- "dbVersion": "0.3.5",
+ "dbVersion": "0.3.6",
  "schema": "eos",
  "generatedFrom": "PostgreSQL catalog of a disposable local database after applying all migrations",
  "meta": [
@@ -18,7 +18,7 @@
   },
   {
    "key": "db_version",
-   "value": "0.3.5"
+   "value": "0.3.6"
   },
   {
    "key": "extension_recommended_version",
@@ -121,6 +121,10 @@
   {
    "version": "20261222000200",
    "name": "final_stabilization"
+  },
+  {
+   "version": "20261222000300",
+   "name": "final_remediation"
   }
  ],
  "tables": [
