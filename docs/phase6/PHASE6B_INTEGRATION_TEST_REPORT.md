@@ -1,5 +1,8 @@
 # Phase 6B — Báo cáo kiểm thử tích hợp (local)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **Đã chạy thật** trên một checkpoint duy nhất, ngày 2026-12-21, môi trường container local, **dữ liệu tổng hợp**.
 > Không chạy trên Supabase remote, không chạy trên STUDY4 thật (E2E dùng mock STUDY4, mạng ngoài bị chặn).
 > Checkpoint: **`f66781f24918705e4eac8c1aa1e7bb5ab550ad23`** (nhánh `feature/phase6b-integration`).

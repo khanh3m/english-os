@@ -1,5 +1,8 @@
 # Phase 6B — Báo cáo Integration & Final Stabilization (local)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Trạng thái: **hoàn thành ở môi trường local, chờ Codex nghiệm thu độc lập và PO phê duyệt.**
 > Không merge `main`, không G1/G2, không truy cập Supabase remote, không yêu cầu PAT, không sửa baseline V3.6, không làm WP5.
 > Đồng bộ từ xa **chưa** hoạt động cho người dùng thật: DB 0.3.2 và backend 0.2.0 chưa áp/chưa deploy lên `english-os-dev`.

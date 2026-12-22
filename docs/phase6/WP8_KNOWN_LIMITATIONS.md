@@ -1,5 +1,8 @@
 # Phase 6C / WP8 — Hạn chế đã biết (đọc trước khi demo / nghiệm thu)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > WP8 — Development Complete (Local) — Independent QA Pending. Nhánh `feature/phase6c-wp8-dashboard-v38`.
 
 ## 1. Phạm vi và môi trường

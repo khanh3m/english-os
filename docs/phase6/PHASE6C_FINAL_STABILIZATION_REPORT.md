@@ -1,5 +1,10 @@
 # Phase 6C Final Stabilization — Báo cáo
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+>
+> **Đính chính:** nhận định "thứ tự khoá cố định → không deadlock" chỉ đúng cho xoá ↔ nạp. Nạp ↔ nạp có deadlock (G1-FINAL-F01), sửa bằng 0017.
+
 > **Trạng thái: Stabilization Complete (Local) — Independent QA Pending. G1 vẫn NO-GO.** Chỉ phát triển và kiểm thử local, dữ liệu
 > tổng hợp. Không thực thi G1/G2/G3, không truy cập Supabase remote, không yêu cầu PAT, không deploy, không sửa secrets, không merge main,
 > không sửa nhánh Codex/Antigravity, không bắt đầu WP8c/WP9/WP10/Phase 08. Đồng bộ từ xa cho người dùng thật **chưa** hoạt động. Không

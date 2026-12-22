@@ -1,5 +1,8 @@
 # Phase 6C Final Stabilization — Ma trận đóng finding
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **Trạng thái: Stabilization Complete (Local) — Independent QA Pending. G1 vẫn NO-GO.** `FIXED_LOCAL` = đã sửa và kiểm thử **ở mức
 > local, dữ liệu tổng hợp**; không phải "đã nghiệm thu". Chỉ Codex (Independent QA) / Antigravity (Independent Deep Audit) và PO đổi
 > trạng thái sang VERIFIED/CLOSED. Không thao tác Supabase remote, không deploy, không đổi secrets.

@@ -1,5 +1,8 @@
 # Phase 6C / WP8 — Bàn giao nghiệm thu (cho PO và QA độc lập)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **WP8 — Development Complete (Local) — Independent QA Pending.** Nhánh `feature/phase6c-wp8-dashboard-v38` (từ
 > `feature/phase6c-wp6-session-summary` @ `944fec8`). Checkpoint mã: **`4906064`** (xem `wp8-evidence/final-checkpoint.txt`). Regression **1059/1059, 0 skip**.
 > Dữ liệu tổng hợp, chỉ local. **Không** migration mới; 0011–0014 không đổi; G1/G2/G3 không thực thi; không deploy; không remote.

@@ -1,5 +1,8 @@
 # Phase 6B — Ma trận đóng finding (Integration & Final Stabilization)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Nhánh `feature/phase6b-integration`, checkpoint regression `f66781f`. Mọi trạng thái "đóng" là **đóng ở mức local, chờ nghiệm thu độc lập**.
 > Nguồn finding: báo cáo Codex WP1.2 tại `f3cf7d26ab4ee7be90b32dc11f353f353a8e823b` (`lac-copilot/docs/qa/WP1_2_CODEX_QA_REPORT.md`,
 > chỉ đọc trên nhánh Codex), báo cáo WP2/WP3/WP4, conflict audit 6B. Ma trận 32 finding IDA + CODEX-QA-01…05 của WP1.2 vẫn ở

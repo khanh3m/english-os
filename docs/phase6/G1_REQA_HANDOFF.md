@@ -1,5 +1,8 @@
 # Handoff cho Antigravity · yêu cầu re-QA độc lập
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 **Không triển khai. Không dùng Supabase remote, secrets thật hoặc dữ liệu STUDY4.** Giữ NO-GO. Dùng bản sao riêng tại ba88a75 (mã Codex), 944fec8 (đối chứng WP6), c8b4787 (probe gốc). Lấy tài liệu và patch từ HEAD codex/dev-g1-stabilization-0015. Không sửa nhánh audit.
 
 ## Thiết lập

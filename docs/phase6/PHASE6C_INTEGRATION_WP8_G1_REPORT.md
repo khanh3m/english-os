@@ -1,5 +1,8 @@
 # Phase 6C — Tích hợp WP8 (Dashboard V3.8) + G1 Stabilization 0015 (bản Codex) · Báo cáo
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **Trạng thái: Integration Complete (Local) — Independent QA Pending. G1 vẫn NO-GO.** Chỉ local, dữ liệu tổng hợp. Không thực thi
 > G1/G2/G3, không Supabase remote, không đổi secrets, không deploy, không merge main, không PR. Đồng bộ từ xa cho người dùng thật **chưa**
 > hoạt động. Không tuyên bố sẵn sàng production. Dừng chờ PO.

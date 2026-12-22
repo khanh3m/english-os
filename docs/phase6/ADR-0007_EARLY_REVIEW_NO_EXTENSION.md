@@ -1,5 +1,8 @@
 # ADR-0007 — Ôn sớm không giãn khoảng ôn (WP5-F02)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 - **Trạng thái: ĐÃ DUYỆT — phương án A (PO, 2026-12-21). Đã kích hoạt ở mức LOCAL:** `ReviewLog` (`SRS_ALGORITHM_VERSION = 2`) và
   migration tiến **0014** `20261221000200_srs_v2_early_review.sql` (DB 0.3.3, SHA-256 `35bf7e93…09fc1b9`), chỉ áp trên DB test cục bộ.
   **Chưa** áp lên Supabase: 0014 thuộc gói G1 = 0011 + 0012 + 0013 + 0014, cần PO duyệt **thực thi** G1 riêng. Phê duyệt của PO là

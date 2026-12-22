@@ -1,0 +1,207 @@
+TAP version 13
+# Subtest: VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có
+not ok 1 - VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có
+  ---
+  duration_ms: 3503.77439
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:102:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    sau 3 load() nền
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:110:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ
+not ok 2 - VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ
+  ---
+  duration_ms: 1268.27231
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:125:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:135:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ
+not ok 3 - VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ
+  ---
+  duration_ms: 1418.062216
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '',
+    +   ''
+    -   'https://nhap-chua-luu.supabase.co',
+    -   'sb_publishable_NHAP_CHUA_LUU_123456'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'https://nhap-chua-luu.supabase.co'
+    1: 'sb_publishable_NHAP_CHUA_LUU_123456'
+  actual:
+    0: ''
+    1: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:164:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô
+not ok 4 - VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô
+  ---
+  duration_ms: 1312.683552
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:184:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + ''
+    - 'sb_publishable_TONGHOP_abcdefghijkl'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'sb_publishable_TONGHOP_abcdefghijkl'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:195:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ
+not ok 5 - VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ
+  ---
+  duration_ms: 30309.603522
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:221:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.fill: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('#cloud-email')[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:223:11)
+  ...
+# Subtest: VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung
+not ok 6 - VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung
+  ---
+  duration_ms: 1840.100622
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:260:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== 'draft-word'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'draft-word'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:271:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới
+not ok 7 - VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới
+  ---
+  duration_ms: 1137.167077
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:291:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    data #export-csv
+    + actual - expected
+    
+      [
+    +   false,
+    +   false,
+    +   false
+    -   true,
+    -   true,
+    -   true
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: true
+    1: true
+    2: true
+  actual:
+    0: false
+    1: false
+    2: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:297:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng
+not ok 8 - VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng
+  ---
+  duration_ms: 1589.594301
+  type: 'test'
+  location: 'lac-copilot/tests/e2e/viewDraft.e2e.test.js:312:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '' !== '7'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '7'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (lac-copilot/tests/e2e/viewDraft.e2e.test.js:321:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 0
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43189.507096

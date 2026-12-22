@@ -1,5 +1,8 @@
 # Phase 6B — Backlog: finding mức Thấp và nợ kỹ thuật KHÔNG chặn triển khai
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Lập ở bước Integration & Final Stabilization (nhánh `feature/phase6b-integration`). Mỗi mục có **tiêu chí xử lý xong** đo được.
 > "Không chặn" = không ảnh hưởng toàn vẹn dữ liệu, quyền riêng tư hay tương thích; không chặn G1/G2 khi PO duyệt.
 > Nợ kỹ thuật TD-01…TD-12 của WP1.2 (`WP1_2_TECHNICAL_DEBT.md`) vẫn hiệu lực; bảng dưới chỉ thêm mục mới của 6B hoặc mục thay đổi trạng thái.

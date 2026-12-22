@@ -1,5 +1,8 @@
 # G1 · 0015 (bản Codex) — Phụ lục bàn giao tái nghiệm thu cho Antigravity, trên checkpoint tích hợp WP8 + G1
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Bổ sung cho `G1_REQA_HANDOFF.md` (Codex viết, giữ nguyên). Trạng thái: **G1 Local Readiness — chờ Antigravity tái nghiệm thu; G1 vẫn
 > NO-GO.** Không thực thi G1/G2/G3, không Supabase remote, không PAT, không deploy, không đổi secrets, không merge main, không dữ liệu học
 > thật. Tác giả không tự đánh dấu đã nghiệm thu độc lập.

@@ -1,5 +1,8 @@
 # Phase 6 — Kế hoạch triển khai (Work Packages)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Đã cập nhật theo Phase 6A review của PO (2026-12-17): Q1–Q4, quyết định UX, refinement 1–7, thêm **WP-UX** (sau WP0, trước WP1).
 > Hiện trạng: **WP0 đã làm trong phạm vi được phép** (báo cáo `docs/phase6/WP0_REPORT.md`) — dừng chờ PO duyệt. **Chưa** bắt đầu WP-UX hay WP1.
 > **Cập nhật tiến độ 2026-12-21:** WP-UX V2 ✔ (PO nghiệm thu); WP1/WP1.1/WP1.2 ✔ local; 6B Integration (WP2–WP4) — *Development Complete —

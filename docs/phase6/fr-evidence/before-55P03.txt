@@ -1,0 +1,134 @@
+TAP version 13
+# Subtest: LT1: 55P03 với mọi ngôn ngữ thông báo (kể cả rỗng/thiếu) → 503 service_unavailable, backoff, Retry-After 30
+not ok 1 - LT1: 55P03 với mọi ngôn ngữ thông báo (kể cả rỗng/thiếu) → 503 service_unavailable, backoff, Retry-After 30
+  ---
+  duration_ms: 1.902869
+  type: 'test'
+  location: 'backend/tests/lock_timeout.test.js:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    fr
+    + actual - expected
+    
+      [
+    +   500,
+    +   'internal_error',
+    -   503,
+    -   'service_unavailable',
+        'backoff',
+    +   undefined
+    -   '30'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 503
+    1: 'service_unavailable'
+    2: 'backoff'
+    3: '30'
+  actual:
+    0: 500
+    1: 'internal_error'
+    2: 'backoff'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/lock_timeout.test.js:17:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: LT2: các SQLSTATE tạm thời khác cũng không phụ thuộc thông báo; lỗi dữ liệu / quyền / mã lạ KHÔNG bị coi là tạm thời
+not ok 2 - LT2: các SQLSTATE tạm thời khác cũng không phụ thuộc thông báo; lỗi dữ liệu / quyền / mã lạ KHÔNG bị coi là tạm thời
+  ---
+  duration_ms: 0.412576
+  type: 'test'
+  location: 'backend/tests/lock_timeout.test.js:21:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    55P03
+    + actual - expected
+    
+      [
+    +   500,
+    -   503,
+        'backoff'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 503
+    1: 'backoff'
+  actual:
+    0: 500
+    1: 'backoff'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/lock_timeout.test.js:24:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: LT3: qua HTTP — lô event chờ khoá của thiết bị khác quá hạn → 503 + Retry-After, không ghi dở, không lộ chi tiết; gửi lại CÙNG batchId → 200
+ok 3 - LT3: qua HTTP — lô event chờ khoá của thiết bị khác quá hạn → 503 + Retry-After, không ghi dở, không lộ chi tiết; gửi lại CÙNG batchId → 200
+  ---
+  duration_ms: 2242.060886
+  type: 'test'
+  ...
+# Subtest: LT4: 55P03 THẬT từ Postgres, thay thông báo bằng từng ngôn ngữ → cùng một ánh xạ
+not ok 4 - LT4: 55P03 THẬT từ Postgres, thay thông báo bằng từng ngôn ngữ → cùng một ánh xạ
+  ---
+  duration_ms: 164.632453
+  type: 'test'
+  location: 'backend/tests/lock_timeout.test.js:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    annulation de la requête à cause du délai de verrou
+    + actual - expected
+    
+      [
+    +   500,
+    +   'internal_error',
+    -   503,
+    -   'service_unavailable',
+        'backoff',
+    +   {}
+    -   {
+    -     'Retry-After': '30'
+    -   }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 503
+    1: 'service_unavailable'
+    2: 'backoff'
+    3:
+      Retry-After: '30'
+  actual:
+    0: 500
+    1: 'internal_error'
+    2: 'backoff'
+    3:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://backend/tests/lock_timeout.test.js:72:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2500.635396

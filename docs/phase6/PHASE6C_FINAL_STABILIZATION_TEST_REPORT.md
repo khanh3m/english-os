@@ -1,5 +1,8 @@
 # Phase 6C Final Stabilization — Báo cáo kiểm thử
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Mọi số liệu dưới đây **đã chạy thật** trong container local (Docker `supabase/postgres:17.12.0.006`, Chromium Playwright cài sẵn), dữ
 > liệu tổng hợp. Không chạy trên Supabase remote, không dữ liệu STUDY4. Không test nào bị xoá, nới assertion hay skip. Log gốc ở
 > `docs/phase6/fs-evidence/`.

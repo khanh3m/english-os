@@ -1,5 +1,8 @@
 # Phase 6C — SRS v2 "ôn sớm không giãn" (ADR-0007 phương án A) + quyết định WP6-F01…F04 · Báo cáo phát triển
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **Trạng thái: Development Complete (Local) — Independent QA Pending.** Nhánh `feature/phase6c-wp6-session-summary`.
 > Phê duyệt của PO (2026-12-21) là phê duyệt **phát triển migration 0014 ở local** — **không** phải phê duyệt thực thi G1 trên Supabase.
 > Không deploy, không truy cập remote, không đổi secrets, không merge `main`, không bắt đầu WP7. Dữ liệu tổng hợp, chỉ local.

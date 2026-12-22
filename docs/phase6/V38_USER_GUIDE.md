@@ -3,7 +3,7 @@
 > Dành cho người học và PO khi xem thử. Hướng dẫn chạy kiểm thử cho QA: `WP8_ACCEPTANCE_HANDOFF.md` §3–§4.
 >
 > **Hiện trạng (2026-12-22, Phase 6C Final Stabilization):** V3.8 chỉ chạy được với **stack cục bộ** trong repo (dữ liệu tổng hợp). Dự án dev `english-os-dev` vẫn ở
-> DB 0.2.0 + backend v1 — **chưa** có API dashboard. V3.8 chỉ dùng được trên dev sau khi PO duyệt và thực hiện G1 (DB 0.3.5 = 0011…0016) rồi G2
+> DB 0.2.0 + backend v1 — **chưa** có API dashboard. V3.8 chỉ dùng được trên dev sau khi PO duyệt và thực hiện G1 (DB 0.3.6 = 0011…0017) rồi G2
 > (backend có WP8). Đồng bộ từ xa cho người dùng thật **chưa** hoạt động. Đây không phải bản phát hành production.
 
 ## 1. Bàn giao gồm gì

@@ -1,5 +1,8 @@
 # Phase 6C / WP6 — Bàn giao nghiệm thu (cho PO và QA độc lập)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > **WP6 — Development Complete (Local) — Independent QA Pending.** Nhánh `feature/phase6c-wp6-session-summary`, checkpoint mã
 > `91192da8e1562a9f1b02ad3a38c7d3e2d6dcee3b` (WP6 + SRS v2 theo ADR-0007 đã duyệt + WP6-F02/F03). Regression **1045/1045, 0 skip**.
 > Dữ liệu tổng hợp, chỉ local. Migration 0014 chỉ ở local — **G1 chưa được phê duyệt thực thi, chưa áp lên Supabase.**

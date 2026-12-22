@@ -1,5 +1,8 @@
 # G1 · Ma trận chuyển nghiệm thu
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 Trạng thái do bên phát triển tự kiểm tra. Antigravity quyết định kết quả re-QA độc lập. Không dùng bảng này để phê duyệt cloud.
 
 |ID|Mức theo audit|Bằng chứng trước|Thay đổi và bằng chứng sau|Trạng thái đề nghị|

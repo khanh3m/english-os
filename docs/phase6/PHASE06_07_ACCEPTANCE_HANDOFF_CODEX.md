@@ -1,5 +1,8 @@
 # Phase 06–07 — Bàn giao nghiệm thu tổng hợp cho Codex (checkpoint tích hợp WP8 + G1 0015)
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 > Gửi: Codex (nghiệm thu độc lập) và PO. **Chỉ local, dữ liệu tổng hợp.** Không cần và không được dùng Supabase remote, PAT, secret cloud
 > hay dữ liệu STUDY4 thật. Không merge, không deploy, không migration remote. Trạng thái các WP giữ nguyên "Development Complete (Local) —
 > Independent QA Pending"; tác giả không tự đánh dấu đã nghiệm thu.

@@ -1,0 +1,85 @@
+TAP version 13
+# Subtest: FR-1 (G1-FINAL-F01 / DEEP-04): hai thiết bị đẩy nhật ký ôn [K1..K20] ↔ [K20..K1] × 30 vòng → 0 deadlock, đủ mọi lượt
+not ok 1 - FR-1 (G1-FINAL-F01 / DEEP-04): hai thiết bị đẩy nhật ký ôn [K1..K20] ↔ [K20..K1] × 30 vòng → 0 deadlock, đủ mọi lượt
+  ---
+  duration_ms: 30439.878776
+  type: 'test'
+  location: 'central-db/tests/node/final_remediation.test.js:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (central-db/tests/node/final_remediation.test.js:61:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: FR-2: cùng reviewId gắn mục khác nhau, ngược thứ tự × 30 vòng → 0 deadlock; một bản thắng, bản kia review_conflict, không ghi đè
+ok 2 - FR-2: cùng reviewId gắn mục khác nhau, ngược thứ tự × 30 vòng → 0 deadlock; một bản thắng, bản kia review_conflict, không ghi đè
+  ---
+  duration_ms: 706.486336
+  type: 'test'
+  ...
+# Subtest: FR-3: nhật ký ôn ↔ bản chụp kiến thức cùng các mục, ngược thứ tự × 30 vòng → 0 deadlock
+not ok 3 - FR-3: nhật ký ôn ↔ bản chụp kiến thức cùng các mục, ngược thứ tự × 30 vòng → 0 deadlock
+  ---
+  duration_ms: 30539.907315
+  type: 'test'
+  location: 'central-db/tests/node/final_remediation.test.js:82:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (central-db/tests/node/final_remediation.test.js:86:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: FR-4: hai thiết bị gửi CÙNG các event theo thứ tự ngược × 30 vòng → 0 deadlock; mỗi event đúng một dòng
+not ok 4 - FR-4: hai thiết bị gửi CÙNG các event theo thứ tự ngược × 30 vòng → 0 deadlock; mỗi event đúng một dòng
+  ---
+  duration_ms: 30939.686077
+  type: 'test'
+  location: 'central-db/tests/node/final_remediation.test.js:91:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (central-db/tests/node/final_remediation.test.js:95:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 1
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92696.257019

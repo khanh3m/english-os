@@ -1,5 +1,8 @@
 # WP1.2 — Ma trận đóng finding
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 Nhánh `feature/phase6b-wp1-2`. Baseline: `f64d572` (WP1.1). Commit sửa:
 
 - **D1** `aa7ca31`: extension.

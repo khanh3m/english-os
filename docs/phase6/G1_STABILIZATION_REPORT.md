@@ -1,5 +1,8 @@
 # G1 Stabilization · 0015
 
+> **Gói G1 trong tài liệu này đã được thay thế (2026-12-22, Phase 6C Final Remediation):** gói đề xuất hiện hành là **0011 … 0017**, DB **0.3.6**; runbook duy nhất:
+> [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md). G1 Remote vẫn **NO-GO**. Số liệu bên dưới là ảnh chụp tại thời điểm viết.
+
 Mã [ba88a75](https://github.com/khanh3m/english-os/commit/ba88a75c91aec28266ce06443610882ec0561b80) trên nền WP6. [Migration 0015](../../central-db/supabase/migrations/20261222000100_g1_stabilization.sql) đưa DB local lên 0.3.4, giữ metadata SRS 2 và 21 bảng. Không sửa dữ liệu nhật ký, bảng, grants hoặc migration đã ghim.
 
 ## Lý do và cách sửa
