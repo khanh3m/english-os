@@ -1,5 +1,55 @@
-> **NO-GO.** Bản bổ sung local 0015 sau 0014, DB 0.3.4. Các bước bên dưới chỉ mô tả kế hoạch cũ đến 0014. Không thực thi trước khi cập nhật runbook và PO duyệt riêng.
-> 20261222000100_g1_stabilization.sql SHA-256 `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2`
+> **NO-GO — CHƯA ĐƯỢC THỰC THI.** PO (2026-12-22): không chấp nhận G1 GO; sửa finding đã tái hiện rồi chuyển tái nghiệm thu độc lập.
+> Gói G1 hiện hành = **0011 … 0016** (6 file, DB **0.3.5**) — xem §R (runbook đề xuất, thay các bước §2 mô tả gói cũ đến 0014).
+> Không bước nào dưới đây được chạy trên Supabase; không PAT; không deploy.
+
+## §R. Gói G1 hiện hành và runbook đề xuất (Phase 6C Final Stabilization, 2026-12-22) — CHỜ PO DUYỆT
+
+### R.1 Gói migration (SHA-256 — đổi một byte là lỗi chặn G1)
+
+| # | File | SHA-256 | db_version sau khi áp |
+|---|---|---|---|
+| 0011 | `20261218000100_knowledge_bank_v2.sql` | `ed5c12945b4847aa837365f32bd4a4c0f261aeaeedf9c5b274d39d2bb7305bff` | 0.3.0 |
+| 0012 | `20261219000100_wp1_2_stabilization.sql` | `13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f` | 0.3.1 |
+| 0013 | `20261221000100_knowledge_sync_v2.sql` | `e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc` | 0.3.2 |
+| 0014 | `20261221000200_srs_v2_early_review.sql` | `35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9` | 0.3.3 |
+| 0015 | `20261222000100_g1_stabilization.sql` (bản Codex, PO chọn) | `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2` | 0.3.4 |
+| 0016 | `20261222000200_final_stabilization.sql` | `051ad6e84d0da18f65cb358b76cba4dbd26e1021c565bd826d77adb6bdf29dcc` | **0.3.5** |
+
+Trạng thái cuối mong đợi: **16** dòng lịch sử + **16** dòng checksum; **21** bảng (không đổi từ 0011); `srs_algorithm_version = '2'`;
+`db_version = '0.3.5'`. 0015 và 0016 không thêm bảng/cột/quyền; 0016 chỉ `create or replace` 7 hàm (cùng chữ ký, cùng ACL) + `db_meta`.
+
+0016 sửa (bằng chứng: `PHASE6C_FINAL_STABILIZATION_REPORT.md`): INT-G1-R01 split-brain xoá phiên ↔ event muộn (khoá theo người dùng
+`eos:user_data:<uid>` — lô nạp chia sẻ, lệnh xoá độc quyền), R02 (`deleted_on_server` thay `constraint:…`), R03 (`srs_replay` báo
+`eos:review_conflict`), R04 (từ chối mức cô lập khác READ COMMITTED), WP12-F01.
+
+### R.2 Thay đổi so với các bước §2 (áp dụng khi PO duyệt G1)
+
+| Bước | Thay đổi |
+|---|---|
+| 0 | Kiểm thêm: không có `20261222000100` / `20261222000200` trong lịch sử; `count(*)` checksum của **6** version = 0 |
+| 1 | `preflight`: đúng **6** migration chờ áp với SHA ở R.1 |
+| 3b | `g1-restore-rehearsal.mjs` diễn tập **0011 … 0016** trên bản khôi phục: số migration = 16, `db_version` = 0.3.5, ảnh chụp trước = sau, parity = 0 |
+| 4 | Collation (giữ nguyên, bắt buộc): `select lower('ĐỊA CHỈ') = 'địa chỉ';` = `true`, ghi lại `datcollate/datctype/datlocprovider` vào nhật ký. `false` → DỪNG |
+| 5 | `apply --confirm jtcpsngwjogwugbesmiu` áp 6 file, mỗi file một giao dịch. Tách bước bằng `--to` vẫn được phép |
+| 6 | `verify --stage post-5b`: 16/16; `db_version` 0.3.5; `srs_algorithm_version` = 2; 21 bảng; quyền 3 hàm 0013 như cũ. Thêm (chỉ đọc): `select current_setting('default_transaction_isolation');` = `read committed` (0016 từ chối mức khác) |
+| 9 | `remote-deploy.mjs check` chấp nhận 16/0.3.5 (đã thêm `DB_STATES[16]`, `FULL_DB_VERSION = '0.3.5'`) |
+
+### R.3 Dừng giữa chừng
+
+Mỗi file là một giao dịch nguyên tử: lỗi ở file thứ k → DB ở trạng thái k−1 hoàn chỉnh. Trạng thái trung gian được công cụ chấp nhận:
+11/0.3.0, 12/0.3.1, 13/0.3.2, 14/0.3.3, 15/0.3.4. Xử lý:
+- **Dừng ở 14 hoặc 15** (lỗi khi áp 0015/0016, PAT hết hạn…): không sửa lịch sử, không reset. Backend 0.1.0 đang chạy vẫn dùng được
+  (đã test local trên DB 14/15/16 migration). Không deploy backend 0.2.0 (G2) khi chưa đạt 16/0.3.5. Ghi nhật ký, báo PO, chạy lại
+  `apply` (idempotent — chỉ áp file còn thiếu) trong phiên G1 kế tiếp với PAT mới.
+- Ở trạng thái 15/0.3.4, split-brain INT-G1-R01 **vẫn còn** trên server → giữ tạm dừng đồng bộ trên mọi thiết bị (§1.5) cho tới khi đạt 16.
+- Lỗi checksum/SHA lệch, collation `false`, verify vai trò không đạt → DỪNG, không thử lại.
+
+### R.4 Diễn tập đã chạy (chỉ local, dữ liệu tổng hợp)
+- 10 → 11 → … → 16 từng bước có dữ liệu, dừng ở mỗi trạng thái: `central-db/tests/node/phase6b_q2.test.js` Q2-2/Q2-3.
+- Sao lưu/khôi phục + diễn tập gói trên bản khôi phục: `central-db/tests/node/g1_restore_rehearsal.test.js`.
+- Khoá xoá ↔ nạp nhiều vòng, cả hai thứ tự: `central-db/tests/node/final_stabilization.test.js` (FS-0 … FS-18).
+
+> Lịch sử: bản bổ sung 0015 (DB 0.3.4) — 20261222000100_g1_stabilization.sql SHA-256 `40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2`.
 
 # WP1 / WP1.2 / WP4 / ADR-0007 — Kế hoạch triển khai migration 0011 + 0012 + 0013 + 0014 lên Supabase dev (để PO duyệt G1)
 

@@ -26,7 +26,7 @@ const EXPECTED = { ref: 'jtcpsngwjogwugbesmiu', name: 'english-os-dev', region: 
 // Trạng thái hợp lệ theo số migration đã áp trên remote (verify chỉ đọc — remote có thể chưa áp migration mới nhất của repo).
 // 10 = Phase 5 (db 0.2.0, 20 bảng); 11 = + 0011 Phase 6B WP1 (db 0.3.0, + knowledge_review_log); 12 = + 0012 WP1.2 (db 0.3.1,
 // không thêm bảng); 13 = + 0013 WP4 (db 0.3.2, không thêm bảng — chỉ hàm đồng bộ); 14 = + 0014 SRS v2 ADR-0007 (db 0.3.3, không thêm
-// bảng — chỉ thân eos.srs_replay + db_meta srs_algorithm_version). 0015 = 0.3.4, không thêm bảng. 11–15 chỉ sau khi PO duyệt thực thi G1; 11, 12, 13 là trạng thái
+// bảng — chỉ thân eos.srs_replay + db_meta srs_algorithm_version). 0015 = 0.3.4, 0016 = 0.3.5 (Final Stabilization), không thêm bảng. 11–16 chỉ sau khi PO duyệt thực thi G1; 11, 12, 13 là trạng thái
 // trung gian hợp lệ (dừng giữa các migration tiến).
 export const EXPECTED_BY_MIGRATIONS = {
   10: { dbVersion: '0.2.0', tables: 20 },
@@ -35,6 +35,7 @@ export const EXPECTED_BY_MIGRATIONS = {
   13: { dbVersion: '0.3.2', tables: 21 },
   14: { dbVersion: '0.3.3', tables: 21 },
   15: { dbVersion: '0.3.4', tables: 21 },
+  16: { dbVersion: '0.3.5', tables: 21 },
 };
 
 const REF = process.env.SUPABASE_PROJECT_REF || EXPECTED.ref;
@@ -212,8 +213,9 @@ export function transactionControlStatements(sql) {
     }
     if (c === '"') { i++; while (i < n && !(sql[i] === '"' && sql[i + 1] !== '"')) i += sql[i] === '"' ? 2 : 1; i++; out += ' x '; continue; }
     if (c === '$') {
-      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
-      if (m && !/[A-Za-z0-9_]$/.test(out)) {
+      // WP12-F02: thẻ đô-la theo quy tắc định danh của Postgres — mọi ký tự ngoài ASCII (vd. $việt$) là "chữ cái".
+      const m = /^\$([A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF]*)?\$/.exec(sql.slice(i));
+      if (m && !/[A-Za-z0-9_\u0080-\uFFFF]$/.test(out)) {
         const end = sql.indexOf(m[0], i + m[0].length);
         i = end < 0 ? n : end + m[0].length;
         out += ' '; continue;
@@ -328,7 +330,7 @@ export function verifyChecks(r, { stage = 'post-5b' } = {}) {
   const a = r.eos_api && typeof r.eos_api === 'object' ? r.eos_api : null;
   const role = JSON.stringify(r.eos_api);
   const list = [
-    ['số migration đã áp là trạng thái đã biết (10, 11, 12, 13, 14 hoặc 15)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
+    ['số migration đã áp là trạng thái đã biết (10, 11, 12, 13, 14, 15 hoặc 16)', !!EXPECTED_BY_MIGRATIONS[r.history_rows], r.history_rows],
     ['SRS v2 từ 0014', r.history_rows < 14 || r.srs_algorithm_version === '2', r.srs_algorithm_version],
     [`db_version = ${exp.dbVersion}`, r.db_version === exp.dbVersion, r.db_version],
     [`${exp.tables} bảng trong eos`, r.tables === exp.tables, r.tables],

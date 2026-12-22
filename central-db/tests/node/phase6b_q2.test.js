@@ -3,7 +3,7 @@
  * (2026-12-21) mở rộng G1 = 0011 + 0012 + 0013 + 0014 (SRS v2, chỉ phát triển local — KHÔNG phải phê duyệt chạy G1 remote). Chỉ database CỤC BỘ dùng-một-lần,
  * dữ liệu TỔNG HỢP, không gọi mạng, không chạm Supabase remote.
  *  Q2-1 checksum migration đã ghim (0011, 0012, 0013) = file trong repo = sổ checksum sau khi áp; 10 migration đã phát hành không đổi
- *  Q2-2 nâng cấp CÓ DỮ LIỆU 10 → 11 → 12 → 13 → 14 → 15 từng bước: ở mỗi bước verify của remote.mjs (VERIFY_SQL + verifyChecks) đạt,
+ *  Q2-2 nâng cấp CÓ DỮ LIỆU 10 → 11 → 12 → 13 → 14 → 15 → 16 từng bước: ở mỗi bước verify của remote.mjs (VERIFY_SQL + verifyChecks) đạt,
  *       ảnh chụp toàn vẹn G1 = trước nâng cấp, parity khoá = 0, chạy lại migrate = 0
  *  Q2-3 dừng ở 11 và ở 12: API mà backend 0.1 và 0.2 dùng ở trạng thái đó vẫn chạy (ingest/pull 3 tham số, pull 4 tham số,
  *       nhật ký ôn); hàm của 0013 CHƯA tồn tại (backend 0.2 chặn route bằng db_version — backend/tests/wp4 W5); áp tiếp tới 13 được
@@ -31,14 +31,17 @@ const PINNED = {
   '20261219000100_wp1_2_stabilization.sql': '13f3154cfd4bc48efbb6452cef32e86289b8c4df2898e4a2536d4e3269a5a18f',
   '20261221000100_knowledge_sync_v2.sql': 'e43551dd1e4d215d2bf4b721b936c603a7b03a0c95adf71327961f324a6ebdcc',
   '20261221000200_srs_v2_early_review.sql': '35bf7e93adbcdf74d4fefe4d41f5775619958bad4964b96a1a80c570109fc1b9',
+  // 0015 (bản Codex, PO chọn 2026-12-21) — ghim từ Phase 6C Final Stabilization; sửa bằng 0016, không sửa 0015.
+  '20261222000100_g1_stabilization.sql': '40a4b734548733c0402dd1935faa253cc3b853c682ad353e97c061cd49fb54a2',
 };
-const G1_NEXT = '20261222000100_g1_stabilization.sql';
+const G1_NEXT = '20261222000200_final_stabilization.sql';
 const STEPS = [
   { to: '20261218000100', n: 11, v: '0.3.0' },
   { to: '20261219000100', n: 12, v: '0.3.1' },
   { to: '20261221000100', n: 13, v: '0.3.2' },
   { to: '20261221000200', n: 14, v: '0.3.3' },
   { to: '20261222000100', n: 15, v: '0.3.4' },
+  { to: '20261222000200', n: 16, v: '0.3.5' },
 ];
 const NEW_FNS = ['pull_review_log(bigint,integer)', 'list_my_knowledge(bigint,integer)',
   'delete_my_knowledge_by_filter(text[],timestamp with time zone,timestamp with time zone,text)'];
@@ -79,16 +82,16 @@ test.after(async () => {
   await bk.dropDisposable(NAME);
 });
 
-test('Q2-1: checksum đã ghim của 0011/0012/0013/0014 = file trong repo (không sửa); repo có đúng 15 migration, 5 migration sau migration thứ 10', () => {
+test('Q2-1: checksum đã ghim của 0011/0012/0013/0014 = file trong repo (không sửa); repo có đúng 16 migration, 6 migration sau migration thứ 10', () => {
   for (const [f, h] of Object.entries(PINNED)) assert.equal(sha(f), h, `${f} không được sửa (checksum ghim trong kế hoạch G1)`);
   const files = db.listMigrations();
-  assert.equal(files.length, 15);
+  assert.equal(files.length, 16);
   assert.deepEqual(files.filter((m) => m.version > '20261217000100').map((m) => m.file), [...Object.keys(PINNED), G1_NEXT]);
   const plan = fs.readFileSync(path.join(ROOT, '..', 'docs', 'phase6', 'WP1_G1_MIGRATION_PLAN.md'), 'utf8');
   for (const f of [...Object.keys(PINNED), G1_NEXT]) assert.ok(plan.includes(sha(f)), `kế hoạch G1 ghi SHA-256 của ${f}`);
 });
 
-test('Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13', async () => {
+test('Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13', async () => {
   const before = await snapshot();
   assert.equal(before.tables.knowledge_entries, 38, 'có dữ liệu thật để so: 2 × 19 mục kiến thức còn lại');
   assert.equal(before.tables.learning_events, 8);
@@ -125,7 +128,7 @@ test('Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 
   }
   assert.equal(await db.migrate(NAME, quiet), 0, 'chạy lại: 0 migration mới');
   const sums = (await c.query(`select version, sha256 from supabase_migrations.eos_migration_checksums where version > '20261217000100' order by version`)).rows;
-  assert.deepEqual(sums.map((r) => r.sha256), [...Object.values(PINNED), sha(G1_NEXT)], 'sổ checksum ghi đúng SHA đã ghim + 0015');
+  assert.deepEqual(sums.map((r) => r.sha256), [...Object.values(PINNED), sha(G1_NEXT)], 'sổ checksum ghi đúng SHA đã ghim (gồm 0015) + 0016');
 });
 
 test('Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối', async () => {
@@ -149,7 +152,7 @@ test('Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ
   assert.ok(aList.items.length > 0);
   assert.equal(aList.items.some((i) => bIds.has((i.record || i).knowledgeId)), false, 'A không thấy mục của B');
   const aLog = await L.asUser(c, A.uid, async (q) => (await q.query(`select eos.pull_review_log(0, 500) as r`)).rows[0].r);
-  assert.equal(aLog.items.length, 5, 'A có 5 lượt ôn (một ở mỗi bước 11/12/13/14/15)');
+  assert.equal(aLog.items.length, 6, 'A có 6 lượt ôn (một ở mỗi bước 11/12/13/14/15/16)');
   assert.equal(aLog.items.every((i) => (i.record || i).knowledgeId === A.recs[0].knowledgeId), true, 'A chỉ thấy lượt ôn của A');
   const del = await L.asUser(c, A.uid, async (q) => (await q.query(
     `select eos.delete_my_knowledge_by_filter(array['vocabulary','grammar','tip'], null, null, 'DELETE_KNOWLEDGE_SELECTION') as r`)).rows[0].r);

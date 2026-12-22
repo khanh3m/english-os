@@ -264,6 +264,10 @@ CREATE FUNCTION eos.begin_sync_batch(p_user_id uuid, p_device_id uuid, p_batch_i
 declare
   d eos.devices; gen int; h text; existing eos.sync_batches; n int;
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock_shared(hashtextextended('eos:user_data:' || p_user_id::text, 0));
   d := eos.assert_active_device(p_user_id, p_device_id);
   if not eos.has_active_consent(p_user_id, p_consent) then
     raise exception 'eos:consent_required' using errcode = '42501';
@@ -347,9 +351,19 @@ CREATE FUNCTION eos.delete_all_my_learning_data(p_confirm text) RETURNS jsonb
     AS $$
 declare uid uuid := eos.require_user(); req uuid; counts jsonb := '{}'; c int; gen int;
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
   if p_confirm is distinct from 'DELETE_ALL_MY_LEARNING_DATA' then
     raise exception 'eos:confirmation_required' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:note:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:result:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:review_item:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:snapshot:session:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_all', 'pending') returning request_id into req;
   delete from eos.learning_events where user_id = uid;    get diagnostics c = row_count; counts := counts || jsonb_build_object('events', c);
   delete from eos.learning_sessions where user_id = uid;  get diagnostics c = row_count; counts := counts || jsonb_build_object('sessions', c);
@@ -376,9 +390,13 @@ CREATE FUNCTION eos.delete_my_account_data(p_confirm text) RETURNS jsonb
     AS $$
 declare uid uuid := eos.require_user(); req uuid; had_profile boolean;
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
   if p_confirm is distinct from 'DELETE_MY_ACCOUNT' then
     raise exception 'eos:confirmation_required' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
   perform 1 from eos.profiles where user_id = uid for update;
   had_profile := found;
   insert into eos.privacy_requests (user_id, request_type, status, completed_at, affected)
@@ -401,6 +419,9 @@ CREATE FUNCTION eos.delete_my_knowledge_by_filter(p_types text[], p_from timesta
 declare
   uid uuid := eos.require_user(); req uuid; n int; t text; types text[] := coalesce(p_types, '{}');
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
   if p_confirm is distinct from 'DELETE_KNOWLEDGE_SELECTION' then raise exception 'eos:confirmation_required' using errcode = '22023'; end if;
   if cardinality(types) > 10 then raise exception 'eos:invalid_types' using errcode = '22023'; end if;
   foreach t in array types loop
@@ -410,6 +431,9 @@ begin
   if cardinality(types) = 0 and p_from is null and p_to is null then raise exception 'eos:filter_required' using errcode = '22023'; end if;
   if p_from is not null and p_to is not null and p_from >= p_to then raise exception 'eos:invalid_range' using errcode = '22023'; end if;
 
+  perform pg_advisory_xact_lock(hashtextextended('eos:knowledge_cap:' || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_selected', 'pending') returning request_id into req;
   with del as (
     delete from eos.knowledge_entries k
@@ -449,12 +473,18 @@ CREATE FUNCTION eos.delete_my_records(p_entity_type text, p_keys text[]) RETURNS
 declare
   uid uuid := eos.require_user(); req uuid; k text; n_main int := 0; n_events int := 0; c int;
 begin
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'eos:isolation_unsupported' using errcode = '0A000';
+  end if;
   if p_entity_type not in ('session', 'event', 'result', 'note', 'review_item', 'knowledge') then
     raise exception 'eos:invalid_entity_type' using errcode = '22023';
   end if;
   if p_keys is null or cardinality(p_keys) = 0 or cardinality(p_keys) > 500 then
     raise exception 'eos:invalid_keys' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(case when p_entity_type = 'knowledge' then 'eos:knowledge_cap:' else 'eos:snapshot:' || p_entity_type || ':' end || uid::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eos:user_data:' || uid::text, 0));
+  perform eos.ensure_profile(uid);
   insert into eos.privacy_requests (user_id, request_type, status) values (uid, 'delete_selected', 'pending') returning request_id into req;
 
   foreach k in array p_keys loop
@@ -2439,7 +2469,7 @@ CREATE FUNCTION eos.result_summary_bounds_error(p jsonb) RETURNS text
     SET search_path TO ''
     AS $$
 declare
-  k text; v numeric; tot numeric; c numeric; w numeric; s numeric;
+  k text; v numeric; tot numeric; c numeric; w numeric; s numeric; a numeric;
   num jsonb;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then return null; end if; -- hình dạng do result_summary_error kiểm
@@ -2458,7 +2488,8 @@ begin
   c := case when jsonb_typeof(p -> 'correctCount') = 'number' then (p ->> 'correctCount')::numeric end;
   w := case when jsonb_typeof(p -> 'wrongCount') = 'number' then (p ->> 'wrongCount')::numeric end;
   s := case when jsonb_typeof(p -> 'skippedCount') = 'number' then (p ->> 'skippedCount')::numeric end;
-  if tot is not null and (coalesce(c, 0) > tot or coalesce(w, 0) > tot or coalesce(s, 0) > tot
+  a := case when jsonb_typeof(p -> 'attemptedCount') = 'number' then (p ->> 'attemptedCount')::numeric end;
+  if tot is not null and (coalesce(c, 0) > tot or coalesce(w, 0) > tot or coalesce(s, 0) > tot or coalesce(a, 0) > tot
                           or coalesce(c, 0) + coalesce(w, 0) + coalesce(s, 0) > tot) then
     return 'summary_counts_exceed_total';
   end if;
@@ -2646,16 +2677,41 @@ CREATE FUNCTION eos.srs_replay(p_entries jsonb) RETURNS jsonb
     SET search_path TO ''
     AS $$
 declare
-  e jsonb; iv int := 0; ease int := 250; lapses int := 0; streak int := 0; cnt int := 0; status_set text; last_grade text;
+  applied_count int := 0; e jsonb; iv int := 0; ease int := 250; lapses int := 0; streak int := 0; cnt int := 0; status_set text; last_grade text;
   last_id text; last_at bigint; due bigint; at bigint; ls text; lvl int;
   max_iv constant int := 3650;          -- = KnowledgeLimits.maxIntervalDays (JS) = db_meta srs_max_interval_days (F-02)
   early_ms constant bigint := 86400000; -- = ReviewLog.EARLY_THRESHOLD_MS (ADR-0007)
 begin
+  -- INT-G1-R03 (0016): cùng reviewId mà KHÁC nội dung → lỗi rõ ràng, không âm thầm chọn một bản (yêu cầu PO G1-F-03; JS merge
+  -- cũng báo danh sách xung đột). Nội dung = đúng bộ trường dùng để khử trùng bên dưới (effectiveAt/clockSkew của máy chủ không phải
+  -- nội dung). Nhật ký đã lưu không thể có cặp này (khoá chính + ingest_review_log → review_conflict), nên knowledge_srs_replay không đổi.
+  if exists (
+    select 1 from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as t(x)
+    where x ->> 'reviewId' is not null
+    group by x ->> 'reviewId'
+    having count(distinct jsonb_build_array(x->'knowledgeId', x->'kind', x->'grade', x->'status', x->'reviewedAt',
+             x->'installId', x->'clientSeq', coalesce(x->'testData','false'::jsonb))::text) > 1
+  ) then
+    raise exception 'eos:review_conflict' using errcode = '22023';
+  end if;
   for e in
-    select x from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) as t(x)
+    -- Valid review entries: mirror ReviewLog.merge before chronological replay.
+    -- Keep distinct legacy entries without IDs. Prefer server time for identical content.
+    select x from (
+      select distinct on (x ->> 'reviewId', legacy) x
+      from (
+        select x, case when x ->> 'reviewId' is null then ord end as legacy, ord
+        from jsonb_array_elements(coalesce(p_entries, '[]'::jsonb)) with ordinality as t(x, ord)
+      ) src
+      order by x ->> 'reviewId', legacy,
+        jsonb_build_array(x->'knowledgeId', x->'kind', x->'grade', x->'status', x->'reviewedAt',
+          x->'installId', x->'clientSeq', coalesce(x->'testData','false'::jsonb))::text collate "C",
+        (jsonb_typeof(x->'effectiveAt') = 'number') desc nulls last, ord
+    ) merged
     order by coalesce((x ->> 'effectiveAt')::numeric, (x ->> 'reviewedAt')::numeric), (x ->> 'installId') collate "C",
              (x ->> 'clientSeq')::bigint, (x ->> 'reviewId') collate "C"
   loop
+    applied_count := applied_count + 1;
     if e ->> 'kind' = 'status_set' then
       status_set := e ->> 'status';
       continue;
@@ -2692,7 +2748,7 @@ begin
                 'lapses', lapses, 'streak', streak, 'reviewCount', cnt, 'lastGrade', last_grade, 'lastReviewId', last_id,
                 'lastReviewedAt', last_at) end,
     'statusSet', status_set, 'learningStatus', ls, 'masteryLevel', lvl,
-    'applied', jsonb_array_length(coalesce(p_entries, '[]'::jsonb)));
+    'applied', applied_count);
 end $$;
 
 --

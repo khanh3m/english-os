@@ -1,0 +1,111 @@
+TAP version 13
+# Subtest: G1S-0: 0015 áp đúng — db 0.3.4, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+not ok 1 - G1S-0: 0015 áp đúng — db 0.3.4, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+  ---
+  duration_ms: 20.875302
+  type: 'test'
+  location: '/home/user/english-os-wt/fs/central-db/tests/node/zz_g1s.test.js:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '0.3.5' !== '0.3.4'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '0.3.4'
+  actual: '0.3.5'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/fs/central-db/tests/node/zz_g1s.test.js:106:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: G1S-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+ok 2 - G1S-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+  ---
+  duration_ms: 1503.278475
+  type: 'test'
+  ...
+# Subtest: G1S-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+ok 3 - G1S-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+  ---
+  duration_ms: 1376.868856
+  type: 'test'
+  ...
+# Subtest: G1S-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+ok 4 - G1S-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+  ---
+  duration_ms: 1853.642792
+  type: 'test'
+  ...
+# Subtest: G1S-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+ok 5 - G1S-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+  ---
+  duration_ms: 406.428854
+  type: 'test'
+  ...
+# Subtest: G1S-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+ok 6 - G1S-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+  ---
+  duration_ms: 295.045589
+  type: 'test'
+  ...
+# Subtest: G1S-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+ok 7 - G1S-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+  ---
+  duration_ms: 3118.411079
+  type: 'test'
+  ...
+# Subtest: G1S-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+ok 8 - G1S-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+  ---
+  duration_ms: 248.813614
+  type: 'test'
+  ...
+# Subtest: G1S-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+ok 9 - G1S-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+  ---
+  duration_ms: 647.462526
+  type: 'test'
+  ...
+# Subtest: G1S-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+ok 10 - G1S-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+  ---
+  duration_ms: 319.150036
+  type: 'test'
+  ...
+# Subtest: G1S-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+ok 11 - G1S-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+  ---
+  duration_ms: 281.525884
+  type: 'test'
+  ...
+# Subtest: G1S-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+ok 12 - G1S-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+  ---
+  duration_ms: 70.509762
+  type: 'test'
+  ...
+# Subtest: G1S-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+ok 13 - G1S-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+  ---
+  duration_ms: 352.148357
+  type: 'test'
+  ...
+# Subtest: G1S-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+ok 14 - G1S-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+  ---
+  duration_ms: 10.434501
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 13
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10598.460195

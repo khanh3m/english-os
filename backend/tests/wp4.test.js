@@ -53,6 +53,7 @@ test('W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy 
   assert.equal(semverCmp('rác', '0.0.1'), -1);
   assert.equal(dbStateOkForBackend({ n: 10, v: '0.2.0' }), false, 'thứ tự phát hành: DB 0.3 trước backend 0.2');
   assert.equal(dbStateOkForBackend({ n: 15, v: '0.3.4', algo: '2' }), true);
+  assert.equal(dbStateOkForBackend({ n: 16, v: '0.3.5', algo: '2' }), true);
   for (const algo of [undefined, '1']) assert.equal(dbStateOkForBackend({ n: 14, v: '0.3.3', algo }), false);
   for (const r of [{ n: 11, v: '0.3.0' }, { n: 12, v: '0.3.1' }, { n: 13, v: '0.3.2' }, { n: 14, v: '0.3.3', algo: '2' }]) assert.equal(dbStateOkForBackend(r), true, JSON.stringify(r));
   assert.equal(dbStateOkForBackend({ n: 13, v: '0.3.1' }), false, 'trạng thái lệch vẫn bị chặn');

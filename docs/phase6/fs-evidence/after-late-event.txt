@@ -1,0 +1,17 @@
+TAP version 13
+# {"deleted":{"deleted":0,"requestId":"d943e758-36db-43a3-bfd4-73ca80c3048f","entityType":"session","tombstoned":1,"eventsDeleted":2},"blockedBeforeCommit":true,"ingest":{"acked":0,"rejected":[{"index":0,"reason":"deleted_on_server","eventId":"ca988217-cb3b-44f6-aef5-67429a1d23a9","retryable":false}]},"orphanEventsAfter":0,"sessionTombstone":1}
+# Subtest: probe (c): xoá phiên chưa commit + event muộn
+ok 1 - probe (c): xoá phiên chưa commit + event muộn
+  ---
+  duration_ms: 1016.82127
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1087.64512

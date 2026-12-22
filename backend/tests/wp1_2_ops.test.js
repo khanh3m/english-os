@@ -60,6 +60,17 @@ test('OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level b
   for (const m of listMigrations()) assert.deepEqual(transactionControlStatements(m.sql), [], `${m.file} sạch`);
 });
 
+test('OPS5b (WP12-F02): thẻ đô-la Unicode ($việt$, $ñ$) và thẻ chứa chữ số không bị coi là BEGIN/END top-level; lệnh thật bên ngoài vẫn bị bắt', () => {
+  // Trước (944fec8, còn ở 914e748/b433212): regex thẻ chỉ ASCII → "END $việt$" trong thân hàm bị báo dương tính giả (probe G1M-06 của Antigravity).
+  const fn = (tag) => `create function f() returns int language plpgsql as ${tag} begin return 1; end ${tag};`;
+  for (const tag of ['$việt$', '$ñ$', '$bản_2$', '$Đ9$', '$t1$']) assert.deepEqual(transactionControlStatements(fn(tag)), [], tag);
+  assert.deepEqual(transactionControlStatements(fn('$việt$') + '\ncommit;'), ['commit'], 'commit top-level sau thân Unicode vẫn bị bắt');
+  assert.deepEqual(transactionControlStatements('select $1; begin;'), ['begin'], '$1 (tham số) không phải thẻ đô-la');
+  assert.deepEqual(transactionControlStatements('select a$b$; commit;'), ['commit'], 'a$b$ là định danh, không mở chuỗi đô-la');
+  assert.deepEqual(transactionControlStatements('select việt$x$; commit;'), ['commit'], 'định danh Unicode chứa $ không mở chuỗi đô-la');
+});
+
+
 test('OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404', async () => {
   const web = await startFrontend({ port: 0 });
   try {

@@ -1,5 +1,19 @@
 # CHANGELOG — ENGLISH OS Central Database
 
+## 0.3.5 — 2026-12-22 (Phase 6C Final Stabilization, chỉ cục bộ — CHƯA áp lên Supabase)
+
+Migration tiến `20261222000200_final_stabilization.sql` (0016, một giao dịch; 0001–0015 không đổi, 0015 bản Codex được ghim SHA
+`40a4b734…4a2`). Không thêm bảng/cột/quyền. Gói G1 = 0011 … 0016.
+- **INT-G1-R01** (split-brain xoá ↔ nạp): một khoá theo người dùng `eos:user_data:<uid>` — `begin_sync_batch` (đường vào của mọi lô
+  event / bản chụp / nhật ký ôn) lấy dạng chia sẻ; `delete_my_records`, `delete_my_knowledge_by_filter`, `delete_all_my_learning_data`,
+  `delete_my_account_data` lấy dạng độc quyền. Thứ tự khoá toàn cục cố định → không deadlock. Xoá phiên khi event muộn đang tới: event
+  bị từ chối `deleted_on_server` hoặc bị xoá cùng phiên — không còn event mồ côi.
+- **INT-G1-R02**: lượt ôn đua với xoá mục kiến thức → `deleted_on_server` (trước: `constraint:…_fkey`).
+- **INT-G1-R03**: `srs_replay` — cùng `reviewId` khác nội dung → `eos:review_conflict` (khử trùng bản y hệt giữ nguyên như 0015).
+- **INT-G1-R04**: nạp/xoá ở mức cô lập khác READ COMMITTED → `eos:isolation_unsupported` (0A000).
+- **WP12-F01**: `result_summary_bounds_error` từ chối `attemptedCount` > `totalQuestions`.
+- **BL-14 / INT-G1-R05**: `package.json`/`package-lock.json` = 0.3.5 = CHANGELOG = `db_version` (test FS-12).
+
 ## 0.3.4 · G1 local, chưa phát hành
 
 0015 giữ SRS v2 của 0014, khử trùng reviewId và đếm applied sau gộp. Khoá xoá đồng bộ với ingest snapshot. Ba RPC xoá đảm bảo profile tồn tại. Verify kiểm metadata SRS từ 0014.

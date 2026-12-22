@@ -1,6 +1,6 @@
 {
   "name": "english-os-central-db",
-  "version": "0.3.0",
+  "version": "0.3.5",
   "private": true,
   "description": "ENGLISH OS Central Database v0.1.0 — PostgreSQL/Supabase-compatible migrations, RLS, ingestion primitives and tests (local only).",
   "license": "UNLICENSED",
