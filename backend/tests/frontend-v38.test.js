@@ -77,6 +77,9 @@ function k13(type, title, createdAt, over = {}) {
     source: null, mastery: { level: 1, label: 'Đã xem', reviewCount: 0, lastReviewedAt: null }, origin: 'user', testData: false,
     createdAt, updatedAt: createdAt, schemaVersion: '1.3.0', senseKey: '', context: null, provenance: null, reviewState: 'confirmed', learningStatus: 'new', ...over };
 }
+/** Cách đây `ms`, nhưng không lùi quá đầu ngày hôm nay giờ VN — nếu không, chạy test ngay sau nửa đêm VN (17:00Z) thì lượt ôn "vừa xong" rơi
+ *  sang hôm qua và mục (hạn +1 ngày) thành "đến hạn hôm nay" một cách ĐÚNG ĐẮN, làm sai giả định của dữ liệu mẫu. */
+const todayVN = (now, ms) => now - Math.min(ms, Math.floor(((now + 7 * 3600000) % 86400000) / 2));
 let seq = 0;
 const rev = (knowledgeId, at, over = {}) => ({ reviewId: uuid(), knowledgeId, kind: 'graded', grade: 'good', status: null, reviewedAt: at, installId: INSTALL,
   clientSeq: ++seq, effectiveAt: null, clockSkew: false, schemaVersion: '1.3.0', createdAt: at, testData: false, ...over });
@@ -99,8 +102,8 @@ async function seedReview(token) {
   };
   const r = await api(g.url, u.token, 'POST', '/v1/sync/entities/knowledge', { deviceId: u.deviceId, batchId: uuid(), records: Object.values(K).map((record) => ({ record })) });
   assert.equal(r.body.counts.rejected, 0, r.text);
-  const L = [rev(K.due.knowledgeId, now - 20 * DAY), rev(K.weak.knowledgeId, now - 4 * DAY), rev(K.weak.knowledgeId, now - 3 * 3600000, { grade: 'again' }),
-    rev(K.later.knowledgeId, now - 10 * DAY), rev(K.later.knowledgeId, now - 2 * DAY), rev(K.sense1.knowledgeId, now - 3600000)];
+  const L = [rev(K.due.knowledgeId, now - 20 * DAY), rev(K.weak.knowledgeId, now - 4 * DAY), rev(K.weak.knowledgeId, todayVN(now, 3 * 3600000), { grade: 'again' }),
+    rev(K.later.knowledgeId, now - 10 * DAY), rev(K.later.knowledgeId, now - 2 * DAY), rev(K.sense1.knowledgeId, todayVN(now, 3600000))];
   const rl = await api(g.url, u.token, 'POST', '/v1/sync/review-log', { deviceId: u.deviceId, batchId: uuid(), entries: L });
   assert.equal(rl.body.counts.rejected, 0, rl.text);
   return { u, K };

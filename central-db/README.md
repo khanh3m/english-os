@@ -7,8 +7,8 @@ extension v0.3.0 kết nối tới database này **trên stack cục bộ**; ch�
 ## Có gì
 | Thư mục | Nội dung |
 |---|---|
-| `supabase/migrations/` | 10 migration (schema `eos`, 20 bảng, 14 view, 88 hàm, RLS, hàm nhập/xoá/xuất/kéo/bảo trì) |
-| `supabase/tests/` | 6 file pgTAP (nhóm A, B, E, F, G + `060_phase5_support`) |
+| `supabase/migrations/` | 17 migration, DB 0.3.6 (schema `eos`, 21 bảng, view, hàm — số đầy đủ ở `schema/eos_schema.json`; dev trên cloud vẫn 10 migration / 0.2.0; RLS, hàm nhập/xoá/xuất/kéo/bảo trì) |
+| `supabase/tests/` | 13 file pgTAP |
 | `supabase/seed.sql` | dữ liệu tổng hợp cho phát triển |
 | `supabase/config.jsonc` | cấu hình Supabase CLI (sinh bằng CLI 3.6.0) |
 | `tests/node/` | test Node (nhóm C, D, H, I) · `tests/fixtures/` dữ liệu tổng hợp |
@@ -31,7 +31,7 @@ npm ci
 npm test
 ```
 
-`npm test` xoá và tạo lại database dùng-một-lần `eos_test`, áp 10 migration, chạy 208 test pgTAP và 30 test Node
+`npm test` xoá và tạo lại database dùng-một-lần `eos_test`, áp 17 migration, chạy 433 test pgTAP và 118 test Node
 (runner tự `create extension if not exists pgtap` trong schema `extensions`; image Supabase có sẵn gói pgTAP).
 
 Lệnh khác: `npm run db:migrate`, `npm run db:status`, `npm run schema:export`, `node scripts/backup.mjs backup|restore|verify …` (xem đầu file), `node scripts/perf.mjs`.

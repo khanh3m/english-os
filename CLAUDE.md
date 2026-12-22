@@ -1,14 +1,14 @@
 # CLAUDE.md — ENGLISH OS – Learn with LAC
 
-## Trạng thái hiện tại · Phase 6C Final Stabilization · G1 NO-GO
+## Trạng thái hiện tại · Phase 6C Final Remediation · G1 Remote NO-GO
 
-Nhánh `feature/phase6c-final-stabilization` (từ `b433212`, mã nền Codex `914e748`; Claude Code = Main Developer, Codex = Independent QA,
-Antigravity = Independent Deep Audit). Giữ **0015 bản Codex**; thêm migration tiến **0016** `20261222000200_final_stabilization.sql`
-(SHA `051ad6e8…dcc`, DB local **0.3.5**): khoá xoá ↔ nạp theo người dùng (INT-G1-R01), R02–R05, WP12-F01/F02. Side panel: `patchChildren`
-cho "Hiện tại" và "Ôn tập" (WP6-F04 gốc), ghi chú bền theo phiên (CX-G1-01). V3.8: WP8-QA-F01…F05, WP8-F01. Trạng thái **FIXED_LOCAL —
-Independent QA Pending**. Báo cáo `docs/phase6/PHASE6C_FINAL_STABILIZATION_REPORT.md`; ma trận `PHASE6C_FINAL_FINDING_CLOSURE_MATRIX.md`;
-bàn giao Antigravity `G1_FINAL_REQA_HANDOFF.md`, Codex `PHASE06_07_FINAL_QA_HANDOFF.md`. Gói G1 đề xuất = 0011…0016
-(`WP1_G1_MIGRATION_PLAN.md` §R). Không sửa 0001–0016. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
+Nhánh `feature/phase6c-final-remediation` (từ `ac005a5`; Claude Code = Main Developer, Codex = Independent QA, Antigravity = Independent
+Deep Audit). Sửa 5 finding tái nghiệm thu: migration tiến **0017** `20261222000300_final_remediation.sql` (SHA `11a557e2…0c6d`, DB local
+**0.3.6**) hết deadlock nạp ↔ nạp (G1-FINAL-F01); backend ánh xạ `55P03` → 503 (CX-FS-03/F02); side panel giữ phạm vi xuất và nội dung chưa
+lưu (CX-FS-01/02); runbook G1 thống nhất (F03). Trạng thái **Developer Verified — Independent QA Pending**. Tài liệu:
+`docs/phase6/FINAL_REMEDIATION_{REPORT,TEST_REPORT,CLOSURE_MATRIX,ACCEPTANCE_HANDOFF}.md`.
+**Gói G1 hiện hành = 0011 … 0017 / 0.3.6** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`); mọi chỗ khác trong file này ghi gói G1 nhỏ hơn là lịch sử.
+Kết quả nghiệm thu 0011–0016 **không** áp dụng cho 0017. Không sửa 0001–0017. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
 
@@ -18,7 +18,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 | `english-os-v3.6-animated-lac.html` | Ứng dụng baseline (V3.6) | **Không sửa, không thay thế.** SHA-256 `6f6f872459a94087d32a55cf8ba21f33eb5f7c463350598d00f14c09b323ae89` |
 | `STUDY4_*.md`, `study4_dom_probe.js`, `LAC_COPILOT_ARCHITECTURE.md` | Tài liệu kỹ thuật Phase 1 | tham khảo |
 | `lac-copilot/` | Extension Chrome MV3 LAC Copilot **v0.4.0** trên nhánh `feature/phase6b-wp1` → `feature/phase6b-integration` → `feature/phase6c-wp5-smart-review` (WP5: tab Ôn tập) → `feature/phase6c-wp6-session-summary` (WP6: tổng kết phiên) (schema dữ liệu client 1.3.0; IndexedDB v3; **chưa phát hành** — chỉ sau backend 0.2). Bản đang cài/đã kiểm trên dev: **v0.3.1** (schema 1.2.0; IndexedDB v2) | Phase 6B WP1 + WP1.1 (sửa F-01…F-10 sau nghiệm thu Antigravity lần 1) — Knowledge 1.3 + nhật ký ôn (chờ Antigravity nghiệm thu lần 2). Phase 5 — auth/đồng ý/đồng bộ lô bền; v0.3.1 sửa QA-01 (date-time) + QA-02 (làm sạch chẩn đoán). Đồng bộ đầu-cuối bằng **dữ liệu tổng hợp** trên dev đã đạt (S1–S9, 2026-12-17); E7–E9 trên STUDY4 thật (1 bài luyện do Computer Use thao tác, không phải việc học thật) đạt trên dev |
-| `central-db/` | ENGLISH OS Central Database **v0.3.1** trên nhánh `feature/phase6b-wp1-2` (12 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff` không đổi; 0012 = ổn định hoá WP1.2 `20261219000100_wp1_2_stabilization.sql` SHA-256 `13f3154c…a18f`, không thêm bảng; **chỉ test local**, chưa áp remote — chờ G1 = 0011 + 0012). Nhánh `feature/phase6c-wp6-session-summary`: **v0.3.3**, 14 migration (+0013 WP4 `e43551dd…bdcc`, +0014 SRS v2 `35bf7e93…c1b9`), G1 = 0011–0014, chỉ local. Nhánh `feature/phase6b-wp1` (WP1.1) vẫn ở v0.3.0 / 11 migration. Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
+| `central-db/` | ENGLISH OS Central Database **v0.3.1** trên nhánh `feature/phase6b-wp1-2` (12 migration; 0011 = Knowledge Bank v2 + `knowledge_review_log`, bản WP1.1 SHA-256 `ed5c1294…5bff` không đổi; 0012 = ổn định hoá WP1.2 `20261219000100_wp1_2_stabilization.sql` SHA-256 `13f3154c…a18f`, không thêm bảng; **chỉ test local**, chưa áp remote — chờ G1 = 0011 + 0012). Nhánh `feature/phase6c-wp6-session-summary`: **v0.3.3**, 14 migration (+0013 WP4 `e43551dd…bdcc`, +0014 SRS v2 `35bf7e93…c1b9`), G1 = 0011–0014, chỉ local. Nhánh `feature/phase6c-final-remediation`: **v0.3.6**, 17 migration, G1 = 0011–0017, chỉ local. Nhánh `feature/phase6b-wp1` (WP1.1) vẫn ở v0.3.0 / 11 migration. Dev `english-os-dev` đang ở **v0.2.0** (10 migration) | Phase 4 + migration tiến 0010 — đã áp lên dự án dev (Phase 5B, 2026-12-17) |
 | `backend/` | ENGLISH OS backend **v0.1.0** — Edge Function `eos-api` + stack cục bộ (gateway, GoTrue, SMTP giả) | Phase 5 — đã deploy lên dự án dev `english-os-dev` (function v1, Phase 5B, 2026-12-17); đầu-cuối với dữ liệu tổng hợp đạt; chưa với dữ liệu thật |
 | `frontend/`, `english-os-v3.7-connected-lac.html` | V3.7 Connected = V3.6 + trang kết nối (dựng bằng `node frontend/build-v37.mjs`) | Phase 5 |
 | `english-os-v3.8-connected-lac.html`, `docs/phase6/wp8-demo/` | V3.8 Connected (WP8, nhánh `feature/phase6c-wp8-dashboard-v38`) = V3.6 + `connected.*` + `v38.*`, dashboard **chỉ đọc** (dựng bằng `node frontend/build-v38.mjs`; bản demo độc lập `--demo`, không gọi mạng) | Phase 6C WP8 — Development Complete (Local) — Independent QA Pending |
@@ -70,7 +70,11 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
   phụ lục tái nghiệm thu — chờ Antigravity và PO. Gói G1 = 0011 + 0012 + 0013 + 0014 + 0015.
 - **Phase 6C Final Stabilization** (PO giao 2026-12-22, nhánh `feature/phase6c-final-stabilization`): PO không chấp nhận G1 GO, yêu cầu sửa
   finding đã tái hiện trước tái nghiệm thu. 0016 (DB 0.3.5) sửa INT-G1-R01…R05, WP12-F01/F02; side panel WP6-F04/R06, CX-G1-01; V3.8
-  WP8-QA-F01…F05, WP8-F01. Regression local 1115/1115. Gói G1 đề xuất = 0011…0016. Không bắt đầu WP8c, WP9, WP10, Phase 08.
+  WP8-QA-F01…F05, WP8-F01. Regression local 1115/1115. Gói G1 lúc đó = 0011…0016. Không bắt đầu WP8c, WP9, WP10, Phase 08.
+- **Phase 6C Final Remediation** (PO giao 2026-12-22): Codex FAIL, Antigravity G1 Local GO cho 0011–0016; PO giữ G1 Remote NO-GO và yêu cầu 0017.
+  Quy tắc khoá khi nạp: mỗi hàm nạp lấy khoá advisory theo (người dùng, loại) TRƯỚC `begin_sync_batch`; hàm nạp mới phải theo cùng thứ tự.
+  Quy tắc side panel: nội dung chưa lưu phải nằm trong `S` (hoặc `sticky()`), không chỉ trong ô nhập — mọi `load()` nền đều vẽ lại; bản nháp
+  gắn tài khoản xoá trong `syncAccount()`.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
 ## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
@@ -102,9 +106,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh final-stabilization: 472 = 358 unit + 32 DOM + 82 E2E Playwright; nhánh tích hợp WP8 + G1: 464 = 358 + 29 + 77; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh final-stabilization, 16 migration: 427 pgTAP + 108 Node — cần cluster sạch và `eos_api` NOLOGIN; nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
-- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh final-stabilization: 101; nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
+- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh final-remediation: 480 = 358 unit + 32 DOM + 90 E2E; nhánh final-stabilization: 472 = 358 unit + 32 DOM + 82 E2E Playwright; nhánh tích hợp WP8 + G1: 464 = 358 + 29 + 77; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh final-remediation, 17 migration: 433 pgTAP + 118 Node; chạy một file Node riêng thì phải `node scripts/db.mjs reset` trước; nhánh final-stabilization, 16 migration: 427 pgTAP + 108 Node — cần cluster sạch và `eos_api` NOLOGIN; nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
+- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh final-remediation: 105; nhánh final-stabilization: 101; nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Trang V3.8: sửa `frontend/src/v38*.{js,css}` rồi `node frontend/build-v38.mjs && node frontend/build-v38.mjs --demo`; FE8-1 kiểm V3.8 + demo khớp bản dựng, đảo ngược đúng từng byte V3.6, V3.7 không đổi. FE8 sinh lại ảnh `docs/phase6/wp8/`.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.

@@ -1,6 +1,11 @@
 # CHANGELOG — Phase 5 (Backend, Authentication & Auto Sync)
 
-## G1 local · 0015, chưa triển khai
+## Phase 6C Final Remediation (2026-12-22) — backend vẫn 0.2.0, chưa deploy
+
+`toApiError` nhận SQLSTATE `55P03` (và `57P05`, `25P03`, `25P04`) trực tiếp → HTTP 503, `retry: backoff`, `Retry-After`; không còn dựa vào chữ
+"timeout" trong thông báo. DB đích của G2: 17 migration / 0.3.6. Test `lock_timeout.test.js` LT1–LT4.
+
+## G1 local · 0015, chưa triển khai (lịch sử — đã thay bằng gói 0011…0017)
 
 Backend công bố capabilities.srsAlgorithmVersion. Guard kiểm phiên bản và metadata khi DB có từ 14 migration. Không đổi API ghi hay quyền của Dashboard.
 

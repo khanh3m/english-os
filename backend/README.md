@@ -30,7 +30,7 @@ npm run edge:smoke
 npm run gateway
 ```
 
-- `npm run stack:up`: dựng GoTrue thật, SMTP giả, rồi áp 10 migration lên `eos_stack`.
+- `npm run stack:up`: dựng GoTrue thật, SMTP giả, rồi áp mọi migration trong repo (hiện 17) lên `eos_stack`.
 - `npm test`: 33 test trên GoTrue + Postgres thật.
 - `npm run edge:smoke`: chạy cùng mã đó trong `supabase/edge-runtime:v1.82.0` (Deno).
 - `npm run gateway`: mở http://127.0.0.1:54321 (`/auth/v1`, `/functions/v1/eos-api`) cho extension và trang v3.7.

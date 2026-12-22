@@ -27,6 +27,9 @@ function k13(type, title, createdAt, over = {}) {
   };
 }
 let seq = 0;
+/** Cách đây `ms`, nhưng không lùi quá đầu ngày hôm nay giờ VN — nếu không, chạy test ngay sau nửa đêm VN (17:00Z) thì lượt ôn "vừa xong" rơi
+ *  sang hôm qua và mục (hạn +1 ngày) thành "đến hạn hôm nay" một cách ĐÚNG ĐẮN, làm sai giả định của dữ liệu mẫu. */
+const todayVN = (now, ms) => now - Math.min(ms, Math.floor(((now + 7 * 3600000) % 86400000) / 2));
 function rev(knowledgeId, at, over = {}) {
   seq += 1;
   return { reviewId: uuid(), knowledgeId, kind: 'graded', grade: 'good', status: null, reviewedAt: at, installId: INSTALL, clientSeq: seq,
@@ -116,7 +119,7 @@ async function seedVaried(base, u) {
   // today/overdue: một lượt "good" cách đây 1 ngày (khoảng 1 ngày → đến hạn quanh hôm nay)
   L.push(rev(K.today.knowledgeId, now - 1 * DAY - 2 * HOUR));
   // weak: trả lời "again" gần đây
-  L.push(rev(K.weak.knowledgeId, now - 3 * DAY), rev(K.weak.knowledgeId, now - 2 * HOUR, { grade: 'again' }));
+  L.push(rev(K.weak.knowledgeId, now - 3 * DAY), rev(K.weak.knowledgeId, todayVN(now, 2 * HOUR), { grade: 'again' }));
   // strong: nhiều lượt good, hạn ở tương lai
   for (const d of [28, 26, 22, 14, 3]) L.push(rev(K.strong.knowledgeId, now - d * DAY));
   // manual: đánh dấu đã thuộc
