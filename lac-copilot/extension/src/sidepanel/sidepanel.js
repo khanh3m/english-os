@@ -34,9 +34,72 @@
     cloud: null, // v0.3.0: trạng thái đồng bộ đám mây (không có token)
     conflicts: [],
     devices: null,
-    otp: { email: '', sent: false, busy: false },
+    otp: newOtp(),
     cloudForm: false,
+    cloudDraft: null, // { url, key } đang gõ, chưa lưu — CHỈ trong bộ nhớ của panel, không ghi storage/log
+    account: undefined, // userId của tài khoản đang hiển thị (undefined = chưa biết) — xem syncAccount()
+    ui: newUi(),
+    reviewDrafts: {}, // câu cần ôn đang sửa, chưa lưu xong
+    manualDrafts: {}, // kết quả tự nhập đang gõ
+    kRev: 0, // tăng khi nội dung kho đổi
   };
+
+  // ------------------------------------------------------------------ trạng thái giao diện CHƯA LƯU (CX-FS-01, CX-FS-02)
+  // load() nền (STATE_CHANGED, tabs.onUpdated, chu kỳ 15 giây) dựng lại view bất kỳ lúc nào, kể cả khi không ô nào có tiêu điểm. Quy tắc:
+  //  1. mọi lựa chọn/nội dung người dùng đang soạn nằm trong S (ghi ngay ở sự kiện input/change), DOM chỉ là hình chiếu của S;
+  //  2. handler đọc S lúc bấm, không đọc biến của lần vẽ cũ;
+  //  3. view được cập nhật bằng paint() → thẻ không đổi giữ nguyên đối tượng DOM (tiêu điểm, con trỏ, nút đang bấm).
+  function newOtp() {
+    return { email: '', sent: false, busy: false, code: '', label: '' };
+  }
+  function newUi() {
+    return { includeTestData: true, json: null, ack: false, diag: null, health: null, open: {} };
+  }
+  /** Thuộc tính cho <details>: nhớ trạng thái mở/đóng qua các lần vẽ. */
+  const keepOpen = (key) => ({ open: !!S.ui.open[key], ontoggle: (e) => (S.ui.open[key] = e.target.open) });
+  /**
+   * Đổi tài khoản / đăng xuất → bỏ mọi trạng thái giao diện của tài khoản trước. Phiên hết hạn (reauth) vẫn là người đó → giữ.
+   * Nội dung học tập đang soạn (ghi chú, form Kho) thuộc về MÁY, không thuộc tài khoản → không đụng tới.
+   */
+  function syncAccount(status) {
+    if (!status || status.state === 'reauth') return;
+    const now = status.signedIn ? status.userId || status.emailMasked || '?' : null;
+    const prev = S.account;
+    S.account = now;
+    if (prev === undefined || prev === now) return;
+    S.cloudDraft = null;
+    S.cloudForm = false;
+    S.otp = newOtp();
+    S.devices = null;
+    S.conflicts = [];
+    if (prev === null) return; // đăng nhập lần đầu: chưa có tài khoản cũ → giữ lựa chọn ở tab Dữ liệu
+    S.ui = newUi();
+    if (S.kdel) Object.assign(S.kdel, { open: false, types: [], from: '', to: '', scope: 'device', out: '' });
+  }
+  /** Cập nhật một view: chỉ thay thẻ đổi nội dung; nếu thẻ chứa ô đang có tiêu điểm phải thay thì trả tiêu điểm + vùng chọn về ô cùng id. */
+  function paint(root, nodes) {
+    const act = document.activeElement;
+    let keep = null;
+    if (act && act.id && root.contains(act)) {
+      keep = { id: act.id, s: null, e: null };
+      try {
+        keep.s = act.selectionStart;
+        keep.e = act.selectionEnd;
+      } catch (_) {
+        /* ô không hỗ trợ chọn chữ */
+      }
+    }
+    patchChildren(root, nodes);
+    if (!keep) return;
+    const again = document.getElementById(keep.id);
+    if (!again || document.activeElement === again) return;
+    again.focus();
+    try {
+      if (keep.s != null) again.setSelectionRange(keep.s, keep.e);
+    } catch (_) {
+      /* ô không hỗ trợ chọn chữ */
+    }
+  }
 
   // ------------------------------------------------------------------ mascot
   const mascotBox = document.getElementById('mascot');
@@ -84,10 +147,11 @@
       x.classList.toggle('active', on);
       x.setAttribute('aria-selected', String(on));
     }
-    for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== S.view;
+    for (const v of document.querySelectorAll('.view[data-view]')) v.hidden = v.dataset.view !== S.view;
   }
   for (const b of document.querySelectorAll('.tab')) {
     b.addEventListener('click', () => {
+      if (S.view === 'data' && b.dataset.view !== 'data') S.ui.json = null; // rời tab → bỏ bản xem JSON (có thể rất lớn và đã cũ)
       S.view = b.dataset.view;
       applyView(); // phản hồi ngay, đồng bộ, trước mọi thao tác bất đồng bộ
       render();
@@ -116,7 +180,10 @@
     S.tabId = await resolveTabId();
     const [tv, ov, cs] = await Promise.all([send({ type: M.GET_TAB_VIEW, tabId: S.tabId }), send({ type: M.GET_OVERVIEW }), send({ type: M.CLOUD_STATUS })]);
     if (tv.ok) S.tabView = tv.view;
-    if (cs && cs.ok) S.cloud = cs.status;
+    if (cs && cs.ok) {
+      S.cloud = cs.status;
+      syncAccount(S.cloud);
+    }
     if (S.view === 'data' && S.cloud && S.cloud.conflicts > 0) {
       const c = await send({ type: M.CLOUD_CONFLICTS });
       S.conflicts = c.ok ? c.items : [];
@@ -135,7 +202,12 @@
   async function loadKnowledge() {
     const r = await send({ type: M.LIST_KNOWLEDGE });
     if (r.ok) {
-      S.knowledge = r.items;
+      const sig = JSON.stringify(r.items);
+      if (sig !== S.kSig) {
+        S.kSig = sig;
+        S.kRev++; // danh sách/chi tiết/hộp gộp mang data-rev → dựng lại khi BẤT KỲ trường nào đổi, kể cả trường không hiển thị
+        S.knowledge = r.items;
+      }
       S.knowledgeLoaded = true;
     }
   }
@@ -258,27 +330,41 @@
     const parts = [head, intro];
 
     if (!c.configured || S.cloudForm) {
-      const url = el('input', { type: 'url', placeholder: 'https://<mã-dự-án>.supabase.co', value: c.supabaseUrl || '', 'aria-label': 'Địa chỉ máy chủ', id: 'cloud-url' });
-      const key = el('input', { type: 'text', placeholder: 'Khoá publishable (sb_publishable_…)', 'aria-label': 'Khoá publishable', id: 'cloud-key', autocomplete: 'off' });
+      const D = S.cloudDraft || {};
+      const draft = (k) => (e) => (S.cloudDraft = { ...(S.cloudDraft || {}), [k]: e.target.value });
+      const url = el('input', { type: 'url', placeholder: 'https://<mã-dự-án>.supabase.co', value: D.url != null ? D.url : c.supabaseUrl || '', 'aria-label': 'Địa chỉ máy chủ', id: 'cloud-url', oninput: draft('url') });
+      const key = el('input', { type: 'text', placeholder: 'Khoá publishable (sb_publishable_…)', 'aria-label': 'Khoá publishable', id: 'cloud-key', autocomplete: 'off', value: D.key || '', oninput: draft('key') });
       parts.push(
         el('label', { class: 'field' }, 'Địa chỉ máy chủ', url),
         el('label', { class: 'field' }, 'Khoá publishable (công khai theo thiết kế)', key),
         el('p', { class: 'muted small', text: 'KHÔNG dán khoá bí mật, service-role, mật khẩu database hay access token vào đây — extension sẽ từ chối.' }),
-        el('button', {
+        el('div', { class: 'row' }, el('button', {
           class: 'btn primary',
           id: 'cloud-save',
           text: 'Lưu & cấp quyền truy cập máy chủ',
           onclick: () => {
             const u = String(url.value || '').trim().replace(/\/+$/, '');
+            const publishableKey = key.value;
             // Phải gọi permissions.request NGAY trong thao tác người dùng (không await trước đó).
             const ask = chrome.permissions && chrome.permissions.request ? chrome.permissions.request({ origins: [u + '/*'] }).catch(() => false) : Promise.resolve(false);
             ask.then(async (granted) => {
               if (!granted) return toast('Chưa cấp quyền truy cập máy chủ — đồng bộ vẫn tắt.', 4000);
-              S.cloudForm = false;
-              await cloudCall({ type: M.CLOUD_CONFIGURE, supabaseUrl: u, publishableKey: key.value }, 'Đã lưu cấu hình máy chủ');
+              const r = await send({ type: M.CLOUD_CONFIGURE, supabaseUrl: u, publishableKey });
+              if (r.ok) {
+                S.cloudForm = false;
+                S.cloudDraft = null;
+                S.otp = newOtp();
+                toast('Đã lưu cấu hình máy chủ');
+              } else {
+                // Lưu lỗi: giữ địa chỉ để sửa; khoá bị từ chối có thể là khoá bí mật dán nhầm → không giữ lại.
+                S.cloudDraft = { url: u, key: '' };
+                toast(r.message || 'Không thực hiện được', 4500);
+              }
+              await load();
+              render();
             });
           },
-        })
+        }), el('button', { class: 'btn', id: 'cloud-cancel', text: 'Huỷ', onclick: () => ((S.cloudForm = false), (S.cloudDraft = null), render()) }))
       );
       return el('div', { class: 'card', id: 'cloud-card' }, parts);
     }
@@ -288,14 +374,14 @@
         class: 'btn primary',
         text: 'Cấp quyền truy cập máy chủ',
         onclick: () => {
-          chrome.permissions.request({ origins: [c.supabaseUrl + '/*'] }).then(() => load(), () => load());
+          chrome.permissions.request({ origins: [S.cloud.supabaseUrl + '/*'] }).then(() => load(), () => load());
         },
       }));
     }
 
     if (!c.signedIn) {
       if (c.state === 'reauth') parts.push(el('p', { class: 'small warn-text', text: 'Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Dữ liệu trên máy vẫn được giữ; hãy đăng nhập lại để đồng bộ tiếp.' }));
-      const email = el('input', { type: 'email', placeholder: 'email@example.com', value: S.otp.email, 'aria-label': 'Email', id: 'cloud-email', autocomplete: 'email' });
+      const email = el('input', { type: 'email', placeholder: 'email@example.com', value: S.otp.email, 'aria-label': 'Email', id: 'cloud-email', autocomplete: 'email', oninput: (e) => (S.otp.email = e.target.value) });
       parts.push(el('label', { class: 'field' }, 'Email tài khoản ENGLISH OS (không phải tài khoản STUDY4)', email));
       if (!S.otp.sent) {
         parts.push(el('button', {
@@ -304,20 +390,21 @@
           text: 'Gửi mã đăng nhập',
           disabled: S.otp.busy,
           onclick: async () => {
-            S.otp.email = email.value;
-            S.otp.busy = true;
-            const r = await send({ type: M.CLOUD_REQUEST_OTP, email: email.value });
-            S.otp.busy = false;
+            const o = S.otp;
+            o.email = email.value;
+            o.busy = true;
+            const r = await send({ type: M.CLOUD_REQUEST_OTP, email: o.email });
+            o.busy = false;
             if (r.ok) {
-              S.otp.sent = true;
+              o.sent = true;
               toast('Đã gửi mã 6 số tới ' + r.emailMasked, 4000);
             } else toast(r.message || 'Không gửi được mã', 4500);
             render();
           },
         }));
       } else {
-        const code = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: '6 chữ số', 'aria-label': 'Mã xác nhận', id: 'cloud-otp', autocomplete: 'one-time-code' });
-        const label = el('input', { type: 'text', maxlength: '60', placeholder: 'Ví dụ: Máy ở nhà', 'aria-label': 'Tên thiết bị', id: 'cloud-device-label' });
+        const code = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: '6 chữ số', 'aria-label': 'Mã xác nhận', id: 'cloud-otp', autocomplete: 'one-time-code', value: S.otp.code, oninput: (e) => (S.otp.code = e.target.value) });
+        const label = el('input', { type: 'text', maxlength: '60', placeholder: 'Ví dụ: Máy ở nhà', 'aria-label': 'Tên thiết bị', id: 'cloud-device-label', value: S.otp.label, oninput: (e) => (S.otp.label = e.target.value) });
         parts.push(
           el('label', { class: 'field' }, 'Mã xác nhận trong email', code),
           el('label', { class: 'field' }, 'Tên thiết bị (để bạn nhận ra; không dùng số serial/MAC)', label),
@@ -328,15 +415,15 @@
             onclick: async () => {
               const r = await send({ type: M.CLOUD_VERIFY_OTP, email: S.otp.email, code: code.value, deviceLabel: label.value });
               if (r.ok) {
-                S.otp = { email: '', sent: false, busy: false };
+                S.otp = newOtp();
                 toast('Đã đăng nhập ' + r.emailMasked + '. Đồng bộ vẫn TẮT cho tới khi bạn bật.', 4500);
               } else toast(r.message || 'Không đăng nhập được', 4500);
               load();
             },
-          }), el('button', { class: 'btn', text: 'Nhập lại email', onclick: () => ((S.otp.sent = false), render()) }))
+          }), el('button', { class: 'btn', text: 'Nhập lại email', onclick: () => ((S.otp.sent = false), (S.otp.code = ''), render()) }))
         );
       }
-      parts.push(el('button', { class: 'btn small', text: 'Đổi máy chủ', onclick: () => ((S.cloudForm = true), render()) }));
+      parts.push(el('button', { class: 'btn small', text: 'Đổi máy chủ', onclick: () => ((S.cloudForm = true), (S.cloudDraft = null), render()) }));
       return el('div', { class: 'card', id: 'cloud-card' }, parts);
     }
 
@@ -373,7 +460,7 @@
 
     const devBox = el('div', { id: 'cloud-devices' });
     if (S.devices) {
-      devBox.append(el('table', { class: 't' }, el('tbody', {}, S.devices.map((d) => el('tr', {},
+      devBox.append(el('table', { class: 't' }, el('tbody', {}, S.devices.map((d) => el('tr', { 'data-device': d.deviceId },
         el('td', {}, el('div', { text: d.label + (d.deviceId === a.deviceId ? ' (máy này)' : '') }), el('div', { class: 'muted small', text: `${d.revokedAt ? 'đã thu hồi' : 'hoạt động'} · gần nhất ${fmtAgo(d.lastSeenAt && Date.parse(d.lastSeenAt))}` })),
         el('td', {}, d.revokedAt ? null : el('button', { class: 'btn small', text: 'Thu hồi', onclick: async () => {
           if (!confirm(`Thu hồi thiết bị "${d.label}"? Thiết bị đó sẽ dừng đồng bộ; dữ liệu đã có trên máy chủ giữ nguyên.`)) return;
@@ -384,7 +471,7 @@
       )))));
     }
     const exp = c.exportJob;
-    parts.push(el('details', { class: 'privacy' }, el('summary', { text: 'Thiết bị, xuất & xoá dữ liệu trên máy chủ' }),
+    parts.push(el('details', { class: 'privacy', id: 'cloud-privacy', ...keepOpen('cloud') }, el('summary', { text: 'Thiết bị, xuất & xoá dữ liệu trên máy chủ' }),
       el('div', { class: 'row' }, el('button', { class: 'btn small', text: 'Xem thiết bị', onclick: async () => {
         const r = await send({ type: M.CLOUD_DEVICES });
         if (!r.ok) return toast(r.message || 'Không tải được', 4000);
@@ -453,7 +540,8 @@
               el('button', { class: 'btn small', text: 'Dùng bản máy chủ', onclick: () => act(c.id, 'server') }),
               ['note', 'review_item', 'knowledge'].includes(c.type) && c.local && c.server
                 ? el('button', { class: 'btn small', text: 'Gộp cả hai', onclick: () => {
-                    const merged = mergeSuggestion(c.type, c.local, c.server);
+                    const cur = S.conflicts.find((x) => x.id === c.id) || c;
+                    const merged = mergeSuggestion(cur.type, cur.local, cur.server);
                     if (!confirm('Gộp thành:\n\n' + entityText(c.type, merged) + '\n\nDùng bản gộp này?')) return;
                     act(c.id, 'merge', merged);
                   } })
@@ -523,7 +611,7 @@
       ),
       el(
         'details',
-        {},
+        keepOpen('time:' + (title || '')),
         el('summary', { text: 'Chi tiết thời gian' }),
         el('h4', { class: 'kv-head', text: 'Đo trực tiếp' }),
         el(
@@ -712,13 +800,14 @@
     const s = tv.session;
     const r = tv.result;
     const f = {};
+    const dk = `${s.sessionId}|${r ? r.resultId : s.resultId || ''}`;
     const field = (k, label) => {
-      f[k] = el('input', { type: 'number', min: '0', step: '1', inputmode: 'numeric' });
+      f[k] = el('input', { type: 'number', min: '0', step: '1', inputmode: 'numeric', value: (S.manualDrafts[dk] || {})[k] || '', oninput: (e) => (S.manualDrafts[dk] = { ...(S.manualDrafts[dk] || {}), [k]: e.target.value }) });
       return el('label', { class: 'field' }, label, f[k]);
     };
     return el(
       'details',
-      {},
+      keepOpen('manual:' + dk),
       el('summary', { text: 'Tự nhập kết quả của bạn' }),
       el('div', { class: 'grid2', style: 'margin-top:6px' }, field('totalQuestions', 'Tổng số câu'), field('correctCount', 'Số câu đúng'), field('wrongCount', 'Số câu sai'), field('skippedCount', 'Bỏ trống'), field('completionDurationSec', 'Thời gian (giây)')),
       el('button', {
@@ -735,6 +824,10 @@
             invalid_result_id: 'Không lưu được: mã kết quả không hợp lệ',
             missing_test_id: 'Không lưu được: phiên này chưa xác định được đề (testId)',
           };
+          if (res.ok) {
+            delete S.manualDrafts[dk];
+            delete S.ui.open['manual:' + dk];
+          }
           toast(res.ok ? 'Đã lưu kết quả tự nhập' : why[res.error] || 'Không lưu được');
           load();
         },
@@ -762,14 +855,19 @@
     );
   }
 
-  function reviewItemView(tv, item) {
+  function reviewItemView(tv, stored) {
     const s = tv.session;
     const r = tv.result;
+    // Phần đang sửa chưa lưu xong đè lên bản đã lưu; xoá khi lưu xong VÀ S.tabView đã được đọc lại sau lần lưu đó.
+    const dk = `${s.sessionId}|${stored.qid || ''}|${stored.questionNumber}`;
+    const item = { ...stored, ...(S.reviewDrafts[dk] || {}) };
+    const edit = (patch) => (S.reviewDrafts[dk] = { ...(S.reviewDrafts[dk] || {}), ...patch });
     const srcLabel = { marked: 'đã đánh dấu', wrong: 'sai', unanswered: 'bỏ trống', manual: 'tự thêm', saved: 'đã lưu' };
     const cat = el('select', { 'aria-label': 'Phân loại lỗi' }, el('option', { value: '', text: '— Phân loại lỗi —' }), C.ErrorCategory.map((c) => el('option', { value: c.id, text: c.label, selected: item.errorCategory === c.id })));
     const note = el('textarea', { placeholder: 'Vì sao mình sai / cần nhớ gì?', value: item.note || '', style: 'min-height:52px' });
     const done = el('input', { type: 'checkbox', checked: item.status === 'done' });
     const save = async (silent) => {
+      const sent = S.reviewDrafts[dk];
       const res = await send({
         type: M.SAVE_REVIEW_ITEM,
         tabId: S.tabId,
@@ -787,12 +885,16 @@
         },
       });
       if (!silent) toast(res.ok ? 'Đã lưu' : 'Không lưu được');
-      if (res.ok) item.reviewItemId = res.reviewItemId;
+      if (!res.ok) return;
+      item.reviewItemId = res.reviewItemId;
+      const fresh = await send({ type: M.GET_TAB_VIEW, tabId: S.tabId });
+      if (fresh.ok) S.tabView = fresh.view;
+      if (fresh.ok && S.reviewDrafts[dk] === sent) delete S.reviewDrafts[dk];
     };
     const saveDeb = U.debounce(() => save(true), 900);
-    cat.addEventListener('change', () => save());
-    done.addEventListener('change', () => save());
-    note.addEventListener('input', saveDeb);
+    cat.addEventListener('change', () => (edit({ errorCategory: cat.value || null }), save()));
+    done.addEventListener('change', () => (edit({ status: done.checked ? 'done' : 'todo' }), save()));
+    note.addEventListener('input', () => (edit({ note: note.value }), saveDeb()));
     return el(
       'div',
       { class: 'qitem' + (item.status === 'done' ? ' done' : '') },
@@ -849,7 +951,7 @@
     const collected = r && (r.summaryStatus === 'collected' || r.summaryStatus === 'manual');
     const isTD = s.testData || (r && r.testData);
     const list = tv.reviewList || [];
-    const addInput = el('input', { type: 'number', min: '1', placeholder: 'Số câu', style: 'width:90px' });
+    const addInput = el('input', { type: 'number', min: '1', placeholder: 'Số câu', 'aria-label': 'Số câu cần ôn', style: 'width:90px', value: S.addDraft && S.addDraft.sid === s.sessionId ? S.addDraft.v : '', oninput: (e) => (S.addDraft = { sid: s.sessionId, v: e.target.value }) });
     const f = S.settings.features;
     return [
       el(
@@ -893,6 +995,7 @@
               const n = U.parseIntSafe(addInput.value);
               if (n == null) return toast('Nhập số thứ tự câu');
               const res = await send({ type: M.SAVE_REVIEW_ITEM, tabId: S.tabId, item: { sessionId: s.sessionId, resultId: r ? r.resultId : s.resultId, questionNumber: n, sources: ['manual'] } });
+              if (res.ok) S.addDraft = null;
               toast(res.ok ? `Đã thêm câu ${n}` : 'Không thêm được');
               load();
             },
@@ -972,7 +1075,7 @@
       off.length
         ? el(
             'details',
-            {},
+            keepOpen('compat'),
             el('summary', { text: `${off.length} chức năng đang tắt trên trang này` }),
             el('ul', { class: 'small caps-off' }, off.map(([k, v]) => el('li', {}, el('b', { text: ((Cp.CAPABILITIES[k] || {}).label || k) + ': ' }), v.reason || '')))
           )
@@ -1098,6 +1201,19 @@
     S.kDetail = null;
     S.qc = null;
     document.querySelector('.tab[data-view="knowledge"]').click();
+  }
+
+  /**
+   * Form Kho giữ nội dung trong chính các ô nhập → dùng lại CÙNG nút DOM cho cùng một lần soạn (khoá = đối tượng trạng thái), thay vì
+   * dựng form trống ở mỗi lần vẽ. `variant` đổi (vd. phiên học khác, kho vừa đổi) → dựng lại từ trạng thái trong S.
+   */
+  const formNodes = new WeakMap();
+  function sticky(state, build, variant = '') {
+    const hit = formNodes.get(state);
+    if (hit && hit.variant === variant) return hit.node;
+    const node = build();
+    if (node) formNodes.set(state, { variant, node });
+    return node;
   }
 
   function knowledgeForm() {
@@ -1622,15 +1738,17 @@
           el('p', { text: S.knowledge.length ? 'Không có mục nào khớp bộ lọc / từ khoá.' : 'Kho còn trống. Bấm "＋ Lưu nhanh" để ghi một từ trong vài giây, hoặc "+ Thêm" để điền form đầy đủ — từ vựng, ngữ pháp, phrasal verb, idiom, lỗi sai cần ôn, ghi chú cá nhân… Từ Review Mode, bấm "Lưu vào kho kiến thức" ở câu bạn muốn ghi nhớ.' }),
           S.knowledge.length && filtered ? el('button', { type: 'button', class: 'btn small', text: 'Xoá bộ lọc và từ khoá', onclick: () => ((S.kQuery = ''), setKf({ ...KS.EMPTY, sort: f.sort })) }) : null
         );
-    // Vẽ lại (vd. khi kho vừa tải xong) không được cướp con trỏ: ghi nhớ ô đang gõ trong tab Kho rồi trả lại sau khi vẽ.
-    const act = document.activeElement;
-    const keepFocus = act && act.id && root.contains(act) ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
-    root.replaceChildren(
-      ...[
-        S.qc ? quickCaptureCard() : null,
-        S.kEditing ? knowledgeForm() : null,
-        S.kMerge ? mergeCard() : null,
-        S.kDetail ? knowledgeDetail() : null,
+    const sess = captureSession();
+    const detail = S.kDetail ? knowledgeDetail() : null;
+    if (detail) detail.setAttribute('data-rev', String(S.kRev));
+    // paint(): thẻ không đổi giữ nguyên; ô đang gõ không mất con trỏ khi kho vừa tải xong.
+    paint(
+      root,
+      [
+        S.qc ? sticky(S.qc, quickCaptureCard, `${sess ? sess.sessionId + '|' + (sess.testTitle || '') : ''}|${hideAi()}`) : null,
+        S.kEditing ? sticky(S.kEditing, knowledgeForm) : null,
+        S.kMerge ? sticky(S.kMerge, mergeCard, String(S.kRev)) : null,
+        detail,
         el(
           'div',
           { class: 'card' },
@@ -1642,7 +1760,7 @@
         items.length
           ? el(
               'div',
-              { class: 'qlist', id: 'k-list' },
+              { class: 'qlist', id: 'k-list', 'data-rev': String(S.kRev) },
               items.slice(0, 200).map((k) => {
                 const st = kStatus(k);
                 return el(
@@ -1678,17 +1796,6 @@
           : empty,
       ].filter(Boolean)
     );
-    if (keepFocus) {
-      const again = document.getElementById(keepFocus.id);
-      if (again && document.activeElement !== again) {
-        again.focus();
-        try {
-          if (keepFocus.s != null) again.setSelectionRange(keepFocus.s, keepFocus.e);
-        } catch (_) {
-          /* ô không hỗ trợ chọn chữ */
-        }
-      }
-    }
   }
 
   // ------------------------------------------------------------------ DATA view
@@ -1696,8 +1803,9 @@
     const root = document.getElementById('view-data');
     const o = S.overview || { recent: [], queueStats: {} };
     const q = o.queueStats || {};
-    const incTD = el('input', { type: 'checkbox', checked: true });
-    const pre = el('pre', { class: 'json', hidden: true });
+    // CX-FS-01: phạm vi xuất nằm ở S.ui.includeTestData; hai nút xuất (JSON, CSV — khác thẻ) đọc giá trị này LÚC BẤM.
+    const incTD = el('input', { type: 'checkbox', id: 'export-test-data', checked: S.ui.includeTestData, onchange: (e) => (S.ui.includeTestData = e.target.checked) });
+    const pre = el('pre', { class: 'json', hidden: S.ui.json == null, text: S.ui.json || '' });
     const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true });
     file.addEventListener('change', async () => {
       const f = file.files && file.files[0];
@@ -1721,6 +1829,7 @@
         } else {
           // Gửi NGUYÊN VĂN nội dung file; service worker tự giới hạn dung lượng, parse và kiểm tra theo DATA_SCHEMA.
           const r = await send({ type: M.IMPORT, text: await f.text() });
+          if (r.ok) S.ui.json = null;
           if (r.ok) toast(`Đã nhập: ${r.counts.sessions} phiên, ${r.counts.events} sự kiện (bỏ qua ${r.counts.skipped} mục đã có)`, 4000);
           else {
             const first = (r.details || [])[0];
@@ -1749,12 +1858,12 @@
       const from = el('input', { type: 'date', id: 'kdel-from', 'aria-label': 'Tạo từ ngày', value: F.from, onchange: (e) => (F.from = e.target.value) });
       const to = el('input', { type: 'date', id: 'kdel-to', 'aria-label': 'Tạo đến hết ngày', value: F.to, onchange: (e) => (F.to = e.target.value) });
       const canServer = !!(S.cloud && S.cloud.configured && S.cloud.signedIn);
-      const knowledgeSync = !!(cloudActive() && S.cloud.account && S.cloud.account.consent && S.cloud.account.consent.knowledge);
+      const knowledgeSync = () => !!(cloudActive() && S.cloud.account && S.cloud.account.consent && S.cloud.account.consent.knowledge); // tính lúc bấm
       const scope = el('select', { id: 'kdel-scope', 'aria-label': 'Phạm vi xoá', onchange: (e) => (F.scope = e.target.value) },
         el('option', { value: 'device', text: 'Máy này', selected: F.scope !== 'server' }),
         canServer ? el('option', { value: 'server', text: 'Chỉ trên máy chủ ENGLISH OS', selected: F.scope === 'server' }) : null);
       const out = el('p', { class: 'small', id: 'kdel-preview', role: 'status', text: F.out });
-      const say = (t) => (out.textContent = F.out = t);
+      const say = (t) => ((F.out = t), out.isConnected ? (out.textContent = t) : render());
       const dayStart = (v) => (v ? new Date(v + 'T00:00:00').getTime() : null); // nửa đêm giờ máy
       const filter = () => ({
         types: typeBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value),
@@ -1788,20 +1897,20 @@
         const pv = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: f, dryRun: true });
         if (!pv.ok) return toast(KERR[pv.error] || pv.message || 'Không xoá được', 4500);
         if (!pv.preview.count) return toast('Không có mục nào khớp');
-        const where = knowledgeSync
+        const where = knowledgeSync()
           ? 'Đồng bộ kiến thức đang BẬT: các mục này cũng sẽ bị xoá trên máy chủ ở lần đồng bộ tới, và thiết bị khác đang bật đồng bộ kiến thức sẽ tự xoá bản của chúng.'
           : 'Chỉ xoá trên máy này; dữ liệu trên máy chủ (nếu có) không bị ảnh hưởng.';
         if (!confirm(`Xoá ${pv.preview.count} mục kiến thức (kèm ${pv.preview.reviews} lượt ôn) trên máy này — ${describe(f)}.\n${where}\nKhông hoàn tác được (trừ khi bạn có bản xuất JSON).`)) return toast('Đã huỷ');
         const r = await send({ type: M.PRIVACY_DELETE_KNOWLEDGE, filter: f });
         toast(r.ok ? `Đã xoá ${r.deleted} mục kiến thức` : KERR[r.error] || r.message || 'Không xoá được', 4000);
-        if (r.ok) Object.assign(F, { types: [], from: '', to: '', out: '' }); // xoá xong → bỏ chọn bộ lọc (tránh bấm nhầm lần hai)
+        if (r.ok) Object.assign(F, { types: [], from: '', to: '', out: '' }), (S.ui.json = null); // xoá xong → bỏ chọn bộ lọc (tránh bấm nhầm lần hai)
         load();
       } });
       return el('div', { class: 'card', id: 'knowledge-data-card' },
         el('h3', { text: 'Kho kiến thức: xuất CSV & xoá theo nhóm' }),
         el('p', { class: 'muted small', text: 'CSV mở được bằng Excel/Google Sheets: một dòng mỗi mục đã xác nhận (không gồm bản nháp hay mục đã từ chối).' }),
         el('button', { class: 'btn small', id: 'export-csv', text: 'Xuất CSV kho kiến thức', onclick: async () => {
-          const r = await send({ type: M.EXPORT_CSV, includeTestData: incTD.checked });
+          const r = await send({ type: M.EXPORT_CSV, includeTestData: S.ui.includeTestData });
           if (!r.ok) return toast('Không xuất được');
           const d = new Date();
           const name = `lac-knowledge-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.csv`;
@@ -1823,8 +1932,9 @@
           out)
       );
     }
-    root.replaceChildren(
-      ...[
+    paint(
+      root,
+      [
       el(
         'div',
         { class: 'card' },
@@ -1846,7 +1956,7 @@
             class: 'btn primary',
             text: 'Xuất JSON',
             onclick: async () => {
-              const r = await send({ type: M.EXPORT, includeTestData: incTD.checked });
+              const r = await send({ type: M.EXPORT, includeTestData: S.ui.includeTestData });
               if (!r.ok) return toast('Không xuất được');
               const d = new Date();
               const name = `lac-export-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1858,10 +1968,11 @@
             class: 'btn',
             text: 'Xem dữ liệu',
             onclick: async () => {
-              if (!pre.hidden) return (pre.hidden = true);
+              if (S.ui.json != null) return (S.ui.json = null), render();
+              const ui = S.ui;
               const r = await send({ type: M.EXPORT, includeTestData: true });
-              pre.textContent = r.ok ? JSON.stringify(r.bundle, null, 2) : 'Không đọc được';
-              pre.hidden = false;
+              ui.json = r.ok ? JSON.stringify(r.bundle, null, 2) : 'Không đọc được';
+              render();
             },
           }),
           el('button', { class: 'btn', text: 'Nhập JSON', onclick: () => file.click() }),
@@ -1885,7 +1996,7 @@
                 o.recent.map((s) =>
                   el(
                     'tr',
-                    {},
+                    { 'data-session-id': s.sessionId },
                     el('td', {}, el('div', { text: s.testTitle || `Đề #${s.testId}` }), el('div', { class: 'muted small', text: `${s.kind} · ${s.status} · ${fmtDateTime(s.startedAt)}` })),
                     el('td', {}, el('label', { class: 'switch small', title: 'Đánh dấu là dữ liệu thử nghiệm (không tính vào phân tích)' }, el('input', {
                       type: 'checkbox',
@@ -1913,6 +2024,7 @@
             const ans = prompt('Gõ XOA để xác nhận xoá toàn bộ dữ liệu LAC trên máy này:');
             if (ans !== 'XOA') return toast('Đã huỷ');
             const r = await send({ type: M.CLEAR_ALL, keepSettings: true });
+            S.ui.json = null;
             toast(r.ok ? 'Đã xoá dữ liệu cục bộ' : 'Không xoá được');
             load();
           },
@@ -1937,7 +2049,8 @@
           out.textContent = 'Đang kiểm tra…';
           const r = await send({ type: M.VALIDATE_DATA });
           S.lastValidation = r.ok ? r : null;
-          out.textContent = r.ok ? validationText(r) : 'Không kiểm tra được.';
+          if (!r.ok && out.isConnected) out.textContent = 'Không kiểm tra được.';
+          else render();
         },
       }),
       out
@@ -1958,19 +2071,19 @@
     const sw = (checked, label, desc, onchange, disabled) =>
       el('label', { class: 'switch' }, el('input', { type: 'checkbox', checked, disabled, onchange }), el('span', {}, el('div', { text: label }), desc ? el('div', { class: 'muted small', text: desc }) : null));
     const sel = (value, options, onchange, aria) => el('select', { onchange, 'aria-label': aria }, options.map(([v, l]) => el('option', { value: v, text: l, selected: String(value) === String(v) })));
-    const ack = el('input', { type: 'checkbox' });
+    const ack = el('input', { type: 'checkbox', id: 'exp-ack', checked: S.ui.ack, onchange: (e) => (S.ui.ack = e.target.checked) });
     const experimental = (key, label, desc) =>
       sw(!!f[key], label, desc, async (e) => {
-        if (e.target.checked && !ack.checked) {
+        if (e.target.checked && !S.ui.ack) {
           e.target.checked = false;
           return toast('Hãy tick xác nhận phía trên trước khi bật', 3000);
         }
         await updateSettings({ features: { [key]: e.target.checked } });
         render();
       });
-    const diagPre = el('pre', { class: 'json', hidden: true });
-    const healthBox = el('div');
-    root.replaceChildren(
+    const diagPre = el('pre', { class: 'json', hidden: S.ui.diag == null, text: S.ui.diag || '' });
+    const healthBox = el('div', {}, S.ui.health && S.ui.health.tabId === S.tabId ? healthView(S.ui.health.r) : null);
+    paint(root, [
       el(
         'div',
         { class: 'card' },
@@ -1982,7 +2095,7 @@
         s.consentGiven ? el('button', { class: 'btn small', text: 'Rút lại đồng ý', onclick: async () => (await updateSettings({ consentGiven: false }), render()) }) : null,
         el(
           'details',
-          { class: 'privacy' },
+          { class: 'privacy', ...keepOpen('what') },
           el('summary', { text: 'LAC thu thập gì?' }),
           el(
             'ul',
@@ -2070,37 +2183,41 @@
       ),
       el(
         'details',
-        { class: 'card diag', id: 'diag-section' },
+        { class: 'card diag', id: 'diag-section', ...keepOpen('diag') },
         el('summary', { text: 'Chẩn đoán kỹ thuật (dành cho báo lỗi)' }),
         el('p', { class: 'muted small', text: 'Báo cáo chỉ chứa thông tin kỹ thuật (loại trang, selector, số đếm, lỗi) — không chứa nội dung trang hay dữ liệu tài khoản.' }),
         el('div', { class: 'row' }, el('button', {
           class: 'btn small',
           text: 'Kiểm tra selector trang hiện tại',
           onclick: async () => {
-            const r = await send({ type: M.RUN_HEALTH_CHECK, tabId: S.tabId });
-            if (!r.ok) return healthBox.replaceChildren(el('p', { class: 'muted small', text: 'Không kết nối được trang (không phải STUDY4 /tests/ hoặc cần tải lại trang).' }));
-            const h = r.health;
-            healthBox.replaceChildren(
-              el('p', { class: 'small', text: `Loại trang: ${r.detection.pageType} (độ tin cậy ${r.detection.confidence}) · selector ${h.selectorVersion} · ${h.healthy ? 'đủ selector bắt buộc' : 'THIẾU: ' + h.missingRequired.join(', ')}` }),
-              r.detection.compat
-                ? el('p', { class: 'small', id: 'health-compat', text: `Trạng thái: ${r.detection.compat.pageState} · ${r.detection.compat.examFamily} · ${r.detection.compat.layoutFamily} · hỗ trợ ${r.detection.compat.supportLevel} · xác minh ${r.detection.compat.verificationStatus}` })
-                : null,
-              el('table', { class: 't' }, el('tbody', {}, Object.entries(h.keys).map(([k, v]) => el('tr', {}, el('td', { class: 'small', text: k }), el('td', { class: 'small', text: v.status }), el('td', { class: 'n small', text: v.found ? `✓ ${v.count}${v.usedFallback ? ' (dự phòng)' : ''}` : v.status === 'UNVERIFIED' ? '— chưa xác minh' : '✗' })))))
-            );
+            const tabId = S.tabId;
+            S.ui.health = { tabId, r: await send({ type: M.RUN_HEALTH_CHECK, tabId }) };
+            render();
           },
         }), el('button', {
           class: 'btn small',
           text: 'Báo cáo chẩn đoán',
           onclick: async () => {
             const r = await send({ type: M.GET_DIAGNOSTICS, tabId: S.tabId });
-            diagPre.textContent = JSON.stringify(r.ok ? r.report : r, null, 2);
-            diagPre.hidden = false;
+            S.ui.diag = JSON.stringify(r.ok ? r.report : r, null, 2);
+            render();
           },
         })),
         healthBox,
         diagPre
       )
-    );
+    ]);
+  }
+  function healthView(r) {
+    if (!r.ok) return el('p', { class: 'muted small', text: 'Không kết nối được trang (không phải STUDY4 /tests/ hoặc cần tải lại trang).' });
+    const h = r.health;
+    return [
+      el('p', { class: 'small', text: `Loại trang: ${r.detection.pageType} (độ tin cậy ${r.detection.confidence}) · selector ${h.selectorVersion} · ${h.healthy ? 'đủ selector bắt buộc' : 'THIẾU: ' + h.missingRequired.join(', ')}` }),
+      r.detection.compat
+        ? el('p', { class: 'small', id: 'health-compat', text: `Trạng thái: ${r.detection.compat.pageState} · ${r.detection.compat.examFamily} · ${r.detection.compat.layoutFamily} · hỗ trợ ${r.detection.compat.supportLevel} · xác minh ${r.detection.compat.verificationStatus}` })
+        : null,
+      el('table', { class: 't' }, el('tbody', {}, Object.entries(h.keys).map(([k, v]) => el('tr', {}, el('td', { class: 'small', text: k }), el('td', { class: 'small', text: v.status }), el('td', { class: 'n small', text: v.found ? `✓ ${v.count}${v.usedFallback ? ' (dự phòng)' : ''}` : v.status === 'UNVERIFIED' ? '— chưa xác minh' : '✗' })))))
+    ];
   }
 
   /** WP6.2: chấm nhỏ trên tab "Hiện tại" khi có tổng kết phiên mới (không âm thanh, không animation, không tự mở). */
@@ -2183,6 +2300,14 @@
       S.tabId = await resolveTabId();
       const tv = await send({ type: M.GET_TAB_VIEW, tabId: S.tabId });
       if (tv.ok) S.tabView = tv.view;
+      // Đang gõ thì không vẽ lại — trừ khi tài khoản vừa đổi: bản nháp của tài khoản trước phải biến mất ngay, không đợi rời ô.
+      const cs = await send({ type: M.CLOUD_STATUS });
+      if (cs && cs.ok) {
+        const prev = S.account;
+        S.cloud = cs.status;
+        syncAccount(S.cloud);
+        if (prev !== undefined && S.account !== prev) render();
+      }
       return;
     }
     return origReload();

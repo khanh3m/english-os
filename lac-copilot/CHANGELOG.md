@@ -1,5 +1,16 @@
 # Changelog
 
+## Chưa phát hành · Phase 6C Final Remediation (2026-12-22) — vẫn 0.4.0, chưa phát hành
+
+- **CX-FS-01**: "Kèm dữ liệu thử nghiệm" tự bật lại sau mỗi lần làm mới nền → file JSON/CSV có dữ liệu thử dù đã bỏ chọn. Lựa chọn nay
+  nằm trong trạng thái panel, hai nút xuất đọc lúc bấm; đổi tài khoản/đăng xuất thì về mặc định.
+- **CX-FS-02**: nội dung chưa lưu ở "Đồng bộ đám mây" (địa chỉ, khoá, email, mã, tên thiết bị) giữ qua làm mới nền, blur, chuyển tab. Bản nháp
+  chỉ ở bộ nhớ của panel. Thêm nút **Huỷ**; lưu lỗi giữ địa chỉ nhưng xoá khoá bị từ chối; đổi tài khoản thì bỏ bản nháp.
+- **Cùng nguyên nhân, tìm thấy khi rà các view còn lại**: form "Thêm/Sửa kiến thức", cảnh báo trùng của "Lưu nhanh", hộp gộp, ô xác nhận điều
+  khoản, chẩn đoán, "Xem dữ liệu", các khung thu gọn, kết quả tự nhập, ghi chú/phân loại câu cần ôn, ô "Số câu" — đều mất khi làm mới nền.
+- Dữ liệu / Cài đặt / Kho dùng `paint()` (`patchChildren`): nút không đổi giữ nguyên đối tượng DOM và tiêu điểm.
+- Test: `tests/e2e/viewDraft.e2e.test.js` VD-1…VD-8 (trước khi sửa 0/8 đạt).
+
 ## Chưa phát hành · Phase 6C Final Stabilization (2026-12-22) — vẫn 0.4.0, chưa phát hành
 
 - **WP6-F04 / INT-G1-R06 (nguyên nhân gốc)**: `renderNow` không còn `replaceChildren` toàn bộ `#view-now` sau mỗi `load()` nền
