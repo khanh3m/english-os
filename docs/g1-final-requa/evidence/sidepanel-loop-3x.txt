@@ -1,0 +1,591 @@
+=== SIDEPANEL STABILITY LOOP RUN 1/3 ===
+TAP version 13
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+ok 1 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 8208.935951
+  type: 'test'
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 2 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 7544.505783
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 3 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 5363.00454
+  type: 'test'
+  ...
+# Subtest: WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+ok 4 - WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+  ---
+  duration_ms: 4012.461874
+  type: 'test'
+  ...
+# Subtest: WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+ok 5 - WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+  ---
+  duration_ms: 513.565071
+  type: 'test'
+  ...
+# Subtest: WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+ok 6 - WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+  ---
+  duration_ms: 3467.028808
+  type: 'test'
+  ...
+# Subtest: WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+ok 7 - WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+  ---
+  duration_ms: 3292.361686
+  type: 'test'
+  ...
+# Subtest: WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+ok 8 - WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+  ---
+  duration_ms: 1696.872594
+  type: 'test'
+  ...
+# Subtest: WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+ok 9 - WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+  ---
+  duration_ms: 1510.56901
+  type: 'test'
+  ...
+# Subtest: WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+ok 10 - WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+  ---
+  duration_ms: 1114.324462
+  type: 'test'
+  ...
+# Subtest: WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+ok 11 - WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+  ---
+  duration_ms: 1769.025131
+  type: 'test'
+  ...
+# Subtest: WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+ok 12 - WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+  ---
+  duration_ms: 1537.913888
+  type: 'test'
+  ...
+# Subtest: WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+ok 13 - WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+  ---
+  duration_ms: 8581.361291
+  type: 'test'
+  ...
+# Subtest: WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+ok 14 - WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+  ---
+  duration_ms: 5710.019682
+  type: 'test'
+  ...
+# Subtest: WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+ok 15 - WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+  ---
+  duration_ms: 378.404414
+  type: 'test'
+  ...
+# Subtest: WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+ok 16 - WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+  ---
+  duration_ms: 319.9846
+  type: 'test'
+  ...
+# Subtest: WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+ok 17 - WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+  ---
+  duration_ms: 1649.076729
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 18 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 2228.70422
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 19 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 3248.118859
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 20 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 652.50344
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 21 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 1031.193112
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 22 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 804.549127
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 23 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 1690.709958
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 24 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 887.60879
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 25 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1405.177361
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 26 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 2870.608251
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 27 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 605.598195
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 28 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 4755.665035
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+ok 29 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 954.140494
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 30 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 3506.608426
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 31 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 507.375355
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 36766.654154
+=== SIDEPANEL STABILITY LOOP RUN 2/3 ===
+TAP version 13
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+ok 1 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 8115.935719
+  type: 'test'
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 2 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 7595.050816
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 3 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 5710.711754
+  type: 'test'
+  ...
+# Subtest: WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+ok 4 - WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+  ---
+  duration_ms: 3986.130353
+  type: 'test'
+  ...
+# Subtest: WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+ok 5 - WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+  ---
+  duration_ms: 569.584925
+  type: 'test'
+  ...
+# Subtest: WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+ok 6 - WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+  ---
+  duration_ms: 3462.505189
+  type: 'test'
+  ...
+# Subtest: WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+ok 7 - WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+  ---
+  duration_ms: 3480.155294
+  type: 'test'
+  ...
+# Subtest: WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+ok 8 - WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+  ---
+  duration_ms: 1720.113932
+  type: 'test'
+  ...
+# Subtest: WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+ok 9 - WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+  ---
+  duration_ms: 1736.132228
+  type: 'test'
+  ...
+# Subtest: WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+ok 10 - WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+  ---
+  duration_ms: 1469.903621
+  type: 'test'
+  ...
+# Subtest: WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+ok 11 - WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+  ---
+  duration_ms: 2002.004482
+  type: 'test'
+  ...
+# Subtest: WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+ok 12 - WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+  ---
+  duration_ms: 1584.439318
+  type: 'test'
+  ...
+# Subtest: WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+ok 13 - WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+  ---
+  duration_ms: 8671.453884
+  type: 'test'
+  ...
+# Subtest: WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+ok 14 - WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+  ---
+  duration_ms: 7243.417715
+  type: 'test'
+  ...
+# Subtest: WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+ok 15 - WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+  ---
+  duration_ms: 433.823493
+  type: 'test'
+  ...
+# Subtest: WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+ok 16 - WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+  ---
+  duration_ms: 346.253618
+  type: 'test'
+  ...
+# Subtest: WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+ok 17 - WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+  ---
+  duration_ms: 1649.581415
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 18 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 2260.022861
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 19 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 3182.886611
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 20 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 462.882836
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 21 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 1111.967848
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 22 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 844.382767
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 23 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 1676.858895
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 24 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 619.189715
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 25 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1571.763949
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 26 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 3436.759724
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 27 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 817.884461
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 28 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 5295.343927
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+ok 29 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 1123.570214
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 30 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 3552.111631
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 31 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 431.051135
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39769.104643
+=== SIDEPANEL STABILITY LOOP RUN 3/3 ===
+TAP version 13
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+ok 1 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 7889.567296
+  type: 'test'
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 2 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 7473.09675
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 3 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 5315.014198
+  type: 'test'
+  ...
+# Subtest: WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+ok 4 - WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+  ---
+  duration_ms: 4083.156509
+  type: 'test'
+  ...
+# Subtest: WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+ok 5 - WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+  ---
+  duration_ms: 466.563004
+  type: 'test'
+  ...
+# Subtest: WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+ok 6 - WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+  ---
+  duration_ms: 3312.631526
+  type: 'test'
+  ...
+# Subtest: WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+ok 7 - WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+  ---
+  duration_ms: 3347.082513
+  type: 'test'
+  ...
+# Subtest: WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+ok 8 - WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+  ---
+  duration_ms: 1564.433221
+  type: 'test'
+  ...
+# Subtest: WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+ok 9 - WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+  ---
+  duration_ms: 1432.470166
+  type: 'test'
+  ...
+# Subtest: WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+ok 10 - WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+  ---
+  duration_ms: 886.103967
+  type: 'test'
+  ...
+# Subtest: WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+ok 11 - WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+  ---
+  duration_ms: 1276.236698
+  type: 'test'
+  ...
+# Subtest: WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+ok 12 - WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+  ---
+  duration_ms: 1457.161286
+  type: 'test'
+  ...
+# Subtest: WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+ok 13 - WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+  ---
+  duration_ms: 9465.630686
+  type: 'test'
+  ...
+# Subtest: WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+ok 14 - WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+  ---
+  duration_ms: 6126.347813
+  type: 'test'
+  ...
+# Subtest: WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+ok 15 - WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+  ---
+  duration_ms: 443.925964
+  type: 'test'
+  ...
+# Subtest: WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+ok 16 - WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+  ---
+  duration_ms: 357.628984
+  type: 'test'
+  ...
+# Subtest: WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+ok 17 - WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+  ---
+  duration_ms: 1642.621842
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 18 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 2293.750202
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 19 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 3397.250244
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 20 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 561.968736
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 21 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 858.594642
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 22 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 718.9102
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 23 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 1324.910662
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 24 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 553.314563
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 25 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1494.027487
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 26 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 2655.729957
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 27 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 442.951707
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 28 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 4366.437034
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+ok 29 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 1147.224227
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 30 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 3975.769596
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 31 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 598.83404
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37096.765278
