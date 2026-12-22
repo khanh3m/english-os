@@ -1,0 +1,693 @@
+
+> english-os-central-db@0.3.5 test
+> node scripts/db.mjs test-all
+
+Database test eos_test đã được tạo lại (dữ liệu tổng hợp, dùng-một-lần).
+  ✔ 20261216000100_eos_foundation.sql
+  ✔ 20261216000200_identity_devices_consent.sql
+  ✔ 20261216000300_learning_store.sql
+  ✔ 20261216000400_results_knowledge.sql
+  ✔ 20261216000500_sync_privacy.sql
+  ✔ 20261216000600_rls_grants.sql
+  ✔ 20261216000700_ingestion.sql
+  ✔ 20261216000800_deletion_export.sql
+  ✔ 20261216000900_analytics_views.sql
+  ✔ 20261217000100_phase5_backend_support.sql
+  ✔ 20261218000100_knowledge_bank_v2.sql
+  ✔ 20261219000100_wp1_2_stabilization.sql
+  ✔ 20261221000100_knowledge_sync_v2.sql
+  ✔ 20261221000200_srs_v2_early_review.sql
+  ✔ 20261222000100_g1_stabilization.sql
+  ✔ 20261222000200_final_stabilization.sql
+Đã áp dụng 16 migration mới (tổng 16).
+✔ 010_schema.test.sql: 30/30 ok
+✔ 020_rls_ownership.test.sql: 42/42 ok
+✔ 030_learning_data.test.sql: 32/32 ok
+✔ 040_time_analytics.test.sql: 26/26 ok
+✔ 050_privacy_deletion.test.sql: 30/30 ok
+✔ 060_phase5_support.test.sql: 48/48 ok
+✔ 070_knowledge_v2.test.sql: 64/64 ok
+✔ 080_wp1_1_remediation.test.sql: 50/50 ok
+✔ 090_wp1_2.test.sql: 35/35 ok
+✔ 100_wp4_knowledge_sync.test.sql: 34/34 ok
+✔ 110_srs_v2.test.sql: 14/14 ok
+✔ 120_final_stabilization.test.sql: 22/22 ok
+pgTAP: 427 pass, 0 fail, 0 skip / 427 planned trong 12 file.
+TAP version 13
+# Subtest: I: bản xuất schema 1.0.0 (v0.1.0 legacy) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 1 - I: bản xuất schema 1.0.0 (v0.1.0 legacy) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+  ---
+  duration_ms: 167.620901
+  type: 'test'
+  ...
+# Subtest: I: bản xuất schema 1.1.0 (v0.1.1) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 2 - I: bản xuất schema 1.1.0 (v0.1.1) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+  ---
+  duration_ms: 110.683484
+  type: 'test'
+  ...
+# Subtest: I: bản xuất schema 1.2.0 (v0.2.0, sinh bằng mã extension) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+ok 3 - I: bản xuất schema 1.2.0 (v0.2.0, sinh bằng mã extension) — mọi bản ghi được nhận, không mục nào bị từ chối, số lượng khớp
+  ---
+  duration_ms: 160.968009
+  type: 'test'
+  ...
+# Subtest: I: dữ liệu khảo sát 39997781 giữ cờ testData; HEARTBEAT không có trong taxonomy được lưu
+ok 4 - I: dữ liệu khảo sát 39997781 giữ cờ testData; HEARTBEAT không có trong taxonomy được lưu
+  ---
+  duration_ms: 216.101193
+  type: 'test'
+  ...
+# Subtest: I: trường loại trừ có chủ đích (tabIds, lastTabId, tabId/navType của instance, nextSequence, eventCount, resultSummary) không được lưu
+ok 5 - I: trường loại trừ có chủ đích (tabIds, lastTabId, tabId/navType của instance, nextSequence, eventCount, resultSummary) không được lưu
+  ---
+  duration_ms: 159.846556
+  type: 'test'
+  ...
+# Subtest: I: 1.x tương lai (1.4.0; 1.3.0 đã là known từ 0011) — trường lạ an toàn bị bỏ qua và báo tên; trường lạ nhạy cảm bị từ chối
+ok 6 - I: 1.x tương lai (1.4.0; 1.3.0 đã là known từ 0011) — trường lạ an toàn bị bỏ qua và báo tên; trường lạ nhạy cảm bị từ chối
+  ---
+  duration_ms: 66.06319
+  type: 'test'
+  ...
+# Subtest: I: schema đã biết (1.2.0) có trường lạ → unknown_field (không nới lỏng kiểm tra)
+ok 7 - I: schema đã biết (1.2.0) có trường lạ → unknown_field (không nới lỏng kiểm tra)
+  ---
+  duration_ms: 54.492446
+  type: 'test'
+  ...
+# Subtest: I: major không tương thích (2.0.0) và phiên bản sai định dạng bị từ chối
+ok 8 - I: major không tương thích (2.0.0) và phiên bản sai định dạng bị từ chối
+  ---
+  duration_ms: 91.20439
+  type: 'test'
+  ...
+# Subtest: I: bản ghi sai định dạng — từng lỗi có mã lý do riêng
+ok 9 - I: bản ghi sai định dạng — từng lỗi có mã lý do riêng
+  ---
+  duration_ms: 75.199335
+  type: 'test'
+  ...
+# Subtest: I: khoá nhạy cảm lồng sâu trong payload và payload quá sâu/quá lớn bị từ chối
+ok 10 - I: khoá nhạy cảm lồng sâu trong payload và payload quá sâu/quá lớn bị từ chối
+  ---
+  duration_ms: 80.801084
+  type: 'test'
+  ...
+# Subtest: I: thực thể — trường lạ lồng nhau, điểm quy đổi, nguồn kiến thức không phải người dùng bị từ chối
+ok 11 - I: thực thể — trường lạ lồng nhau, điểm quy đổi, nguồn kiến thức không phải người dùng bị từ chối
+  ---
+  duration_ms: 93.967285
+  type: 'test'
+  ...
+# Subtest: FS-0: 0016 áp đúng — db 0.3.5, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+ok 12 - FS-0: 0016 áp đúng — db 0.3.5, srs_algorithm_version 2; hàm xoá/nạp giữ chữ ký, SECURITY DEFINER, search_path rỗng, quyền cũ
+  ---
+  duration_ms: 32.39304
+  type: 'test'
+  ...
+# Subtest: FS-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+ok 13 - FS-1 (G1-F-01, kịch bản B): xoá theo bộ lọc chưa commit → lô sửa mục CHỜ → xoá commit → deleted_on_server; 12 vòng, 0 split-brain
+  ---
+  duration_ms: 1273.568386
+  type: 'test'
+  ...
+# Subtest: FS-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+ok 14 - FS-2 (G1-F-01, thứ tự ngược): lô chèn mục mới chưa commit → xoá theo bộ lọc CHỜ → lô commit → xoá luôn mục mới + bia mộ; 12 vòng
+  ---
+  duration_ms: 1312.020004
+  type: 'test'
+  ...
+# Subtest: FS-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+ok 15 - FS-3 (G1-F-01, kịch bản D): delete_my_records (kiến thức, ghi chú, phiên + event muộn) — cả hai thứ tự, 0 split-brain
+  ---
+  duration_ms: 1728.530847
+  type: 'test'
+  ...
+# Subtest: FS-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+ok 16 - FS-4: xoá toàn bộ vs lô đang chạy — cả hai thứ tự; không tái tạo dữ liệu vừa xoá
+  ---
+  duration_ms: 376.18939
+  type: 'test'
+  ...
+# Subtest: FS-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+ok 17 - FS-5: nhật ký ôn vs xoá mục — cả hai thứ tự; deleted_on_server (không constraint:…); không lượt ôn mồ côi
+  ---
+  duration_ms: 263.047924
+  type: 'test'
+  ...
+# Subtest: FS-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+ok 18 - FS-6: bão đồng thời — 6 thiết bị nạp + 2 luồng xoá × 10 vòng: 0 split-brain, 0 deadlock, ngoài phạm vi nguyên vẹn
+  ---
+  duration_ms: 2507.601582
+  type: 'test'
+  ...
+# Subtest: FS-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+ok 19 - FS-7 (kịch bản C): hai lệnh xoá theo bộ lọc đồng thời → cả hai hoàn tất; mỗi mục đúng một bia mộ
+  ---
+  duration_ms: 195.403798
+  type: 'test'
+  ...
+# Subtest: FS-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+ok 20 - FS-8: cách ly người dùng; lock_timeout → 55P03 không ghi dở, thử lại thành công
+  ---
+  duration_ms: 584.471645
+  type: 'test'
+  ...
+# Subtest: FS-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+ok 21 - FS-9: REPEATABLE READ / SERIALIZABLE → eos:isolation_unsupported (0A000) cho nạp và xoá; READ COMMITTED chạy bình thường
+  ---
+  duration_ms: 271.314734
+  type: 'test'
+  ...
+# Subtest: FS-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+ok 22 - FS-10 (G1-F-02): người dùng hợp lệ chưa có hồ sơ — ba hàm xoá thành công, thử lại an toàn; FK/RLS không đổi
+  ---
+  duration_ms: 213.033801
+  type: 'test'
+  ...
+# Subtest: FS-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+ok 23 - FS-11 (G1-F-03): srs_replay khử trùng = JS; effectiveAt hội tụ; xung đột → eos:review_conflict; 40 hoán vị × bản trùng
+  ---
+  duration_ms: 61.291126
+  type: 'test'
+  ...
+# Subtest: FS-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+ok 24 - FS-13 (G1-F-01, lệch đồng hồ): thiết bị ngoại tuyến có đồng hồ chạy nhanh 1 năm (updatedAt tương lai) KHÔNG thắng bia mộ — tuần tự và đồng thời
+  ---
+  duration_ms: 263.373302
+  type: 'test'
+  ...
+# Subtest: FS-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+ok 25 - FS-12 (BL-14): package.json = package-lock = CHANGELOG mới nhất = db_version của DB đã áp mọi migration = trạng thái cao nhất của remote.mjs
+  ---
+  duration_ms: 7.967319
+  type: 'test'
+  ...
+# Subtest: FS-14 (INT-G1-R01): xoá phiên ↔ event đến muộn — 10 vòng mỗi thứ tự, 2 thiết bị; 0 event mồ côi, 0 split-brain
+ok 26 - FS-14 (INT-G1-R01): xoá phiên ↔ event đến muộn — 10 vòng mỗi thứ tự, 2 thiết bị; 0 event mồ côi, 0 split-brain
+  ---
+  duration_ms: 2082.38257
+  type: 'test'
+  ...
+# Subtest: FS-15: xoá một event ↔ gửi lại chính event đó — cả hai thứ tự; bia mộ thắng
+ok 27 - FS-15: xoá một event ↔ gửi lại chính event đó — cả hai thứ tự; bia mộ thắng
+  ---
+  duration_ms: 1056.340848
+  type: 'test'
+  ...
+# Subtest: FS-16: xoá toàn bộ ↔ lô event — cả hai thứ tự; không event nào sống sót sau xoá toàn bộ
+ok 28 - FS-16: xoá toàn bộ ↔ lô event — cả hai thứ tự; không event nào sống sót sau xoá toàn bộ
+  ---
+  duration_ms: 390.858084
+  type: 'test'
+  ...
+# Subtest: FS-17: xoá tài khoản ↔ lô nạp — cả hai thứ tự; không còn dòng nào của người dùng
+ok 29 - FS-17: xoá tài khoản ↔ lô nạp — cả hai thứ tự; không còn dòng nào của người dùng
+  ---
+  duration_ms: 249.624242
+  type: 'test'
+  ...
+# Subtest: FS-18: bão đồng thời đủ loại — event + kiến thức + ghi chú + nhật ký ôn trên 5 thiết bị, xoá phiên/kiến thức/ghi chú/bộ lọc × 12 vòng: 0 deadlock, 0 split-brain, 0 mồ côi
+ok 30 - FS-18: bão đồng thời đủ loại — event + kiến thức + ghi chú + nhật ký ôn trên 5 thiết bị, xoá phiên/kiến thức/ghi chú/bộ lọc × 12 vòng: 0 deadlock, 0 split-brain, 0 mồ côi
+  ---
+  duration_ms: 2154.010613
+  type: 'test'
+  ...
+# Subtest: G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt
+ok 31 - G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt
+  ---
+  duration_ms: 1506.125338
+  type: 'test'
+  ...
+# Subtest: G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm)
+ok 32 - G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm)
+  ---
+  duration_ms: 639.603311
+  type: 'test'
+  ...
+# Subtest: G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp
+ok 33 - G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp
+  ---
+  duration_ms: 548.19617
+  type: 'test'
+  ...
+# Subtest: C1: gửi lại cùng lô (cùng batchId, cùng nội dung) → phát lại biên nhận đã lưu, không ghi thêm
+ok 34 - C1: gửi lại cùng lô (cùng batchId, cùng nội dung) → phát lại biên nhận đã lưu, không ghi thêm
+  ---
+  duration_ms: 151.18958
+  type: 'test'
+  ...
+# Subtest: C2: cùng batchId nhưng khác nội dung → eos:batch_id_conflict, không xử lý
+ok 35 - C2: cùng batchId nhưng khác nội dung → eos:batch_id_conflict, không xử lý
+  ---
+  duration_ms: 81.092847
+  type: 'test'
+  ...
+# Subtest: C3: event trùng ở lô khác → duplicate (được ack), không tạo dòng mới
+ok 36 - C3: event trùng ở lô khác → duplicate (được ack), không tạo dòng mới
+  ---
+  duration_ms: 69.007059
+  type: 'test'
+  ...
+# Subtest: C4: cùng eventId nhưng nội dung khác → event_conflict (không retry), bản đã lưu giữ nguyên, không lộ nội dung
+ok 37 - C4: cùng eventId nhưng nội dung khác → event_conflict (không retry), bản đã lưu giữ nguyên, không lộ nội dung
+  ---
+  duration_ms: 71.527934
+  type: 'test'
+  ...
+# Subtest: C5: hai kết nối đẩy CÙNG event đồng thời → đúng một dòng, cả hai đều ack
+ok 38 - C5: hai kết nối đẩy CÙNG event đồng thời → đúng một dòng, cả hai đều ack
+  ---
+  duration_ms: 357.507294
+  type: 'test'
+  ...
+# Subtest: C6: cùng batchId gửi đồng thời từ 3 kết nối → một lần xử lý, hai lần phát lại
+ok 39 - C6: cùng batchId gửi đồng thời từ 3 kết nối → một lần xử lý, hai lần phát lại
+  ---
+  duration_ms: 105.648701
+  type: 'test'
+  ...
+# Subtest: C7: ack chỉ có sau COMMIT — giao dịch bị rollback không để lại event hay biên nhận; gửi lại được nhận như mới
+ok 40 - C7: ack chỉ có sau COMMIT — giao dịch bị rollback không để lại event hay biên nhận; gửi lại được nhận như mới
+  ---
+  duration_ms: 97.091269
+  type: 'test'
+  ...
+# Subtest: C8: lô có mục hỏng → kết quả từng phần (mục tốt được nhận, mục hỏng bị từ chối có lý do)
+ok 41 - C8: lô có mục hỏng → kết quả từng phần (mục tốt được nhận, mục hỏng bị từ chối có lý do)
+  ---
+  duration_ms: 82.436518
+  type: 'test'
+  ...
+# Subtest: C9: gắn cờ testData chỉ một chiều qua bản gửi lại (false → true), không bao giờ bỏ cờ
+ok 42 - C9: gắn cờ testData chỉ một chiều qua bản gửi lại (false → true), không bao giờ bỏ cờ
+  ---
+  duration_ms: 97.298846
+  type: 'test'
+  ...
+# Subtest: D1: event lệch thứ tự, đến muộn (ts cũ), trước cả ảnh chụp phiên → đều được nhận, thứ tự tái dựng theo sequence
+ok 43 - D1: event lệch thứ tự, đến muộn (ts cũ), trước cả ảnh chụp phiên → đều được nhận, thứ tự tái dựng theo sequence
+  ---
+  duration_ms: 90.514637
+  type: 'test'
+  ...
+# Subtest: D2: nhiều thiết bị cùng người dùng — globalSeq trùng nhau giữa thiết bị không gây xung đột; server lưu received_at
+ok 44 - D2: nhiều thiết bị cùng người dùng — globalSeq trùng nhau giữa thiết bị không gây xung đột; server lưu received_at
+  ---
+  duration_ms: 108.680577
+  type: 'test'
+  ...
+# Subtest: D3: lô vượt giới hạn (51 event hoặc > 1 MiB) → từ chối cả lô, không ghi gì
+ok 45 - D3: lô vượt giới hạn (51 event hoặc > 1 MiB) → từ chối cả lô, không ghi gì
+  ---
+  duration_ms: 94.506284
+  type: 'test'
+  ...
+# Subtest: M1: nâng cấp DB có dữ liệu 0.2 → 0.3.5 (0011 + 0012 + 0013 + 0014 + 0015 + 0016) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới
+ok 46 - M1: nâng cấp DB có dữ liệu 0.2 → 0.3.5 (0011 + 0012 + 0013 + 0014 + 0015 + 0016) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới
+  ---
+  duration_ms: 1173.250759
+  type: 'test'
+  ...
+# Subtest: M2: vector dùng chung JS ↔ SQL — chuẩn hoá N1–N4, senseKey, "Chờ bổ sung", SRS (100% khớp)
+ok 47 - M2: vector dùng chung JS ↔ SQL — chuẩn hoá N1–N4, senseKey, "Chờ bổ sung", SRS (100% khớp)
+  ---
+  duration_ms: 55.418839
+  type: 'test'
+  ...
+# Subtest: M3: client 1.3 × DB 0.2 — trường 1.3 bị bỏ qua (không lưu) và sync_status không có capabilities → client phải giữ lại
+ok 48 - M3: client 1.3 × DB 0.2 — trường 1.3 bị bỏ qua (không lưu) và sync_status không có capabilities → client phải giữ lại
+  ---
+  duration_ms: 311.547502
+  type: 'test'
+  ...
+# Subtest: M4: client 1.2 × DB 0.3 — kéo phép chiếu 1.2 rồi gửi lại nguyên vẹn → unchanged; trường 1.3 không mất
+ok 49 - M4: client 1.2 × DB 0.3 — kéo phép chiếu 1.2 rồi gửi lại nguyên vẹn → unchanged; trường 1.3 không mất
+  ---
+  duration_ms: 109.882748
+  type: 'test'
+  ...
+# Subtest: M5: hai kết nối đẩy CÙNG lượt ôn đồng thời → đúng một dòng; một accepted + một duplicate
+ok 50 - M5: hai kết nối đẩy CÙNG lượt ôn đồng thời → đúng một dòng; một accepted + một duplicate
+  ---
+  duration_ms: 110.206433
+  type: 'test'
+  ...
+# Subtest: M6: giới hạn — 10 000 lượt / mục (review_log_full); 20 000 mục / người dùng (knowledge_limit_reached)
+ok 51 - M6: giới hạn — 10 000 lượt / mục (review_log_full); 20 000 mục / người dùng (knowledge_limit_reached)
+  ---
+  duration_ms: 9202.189759
+  type: 'test'
+  ...
+# Subtest: M7: nhật ký 2 thiết bị, 60 lượt (giả ngẫu nhiên, có timestamp trùng, có status_set) — SQL qua ingest = mô phỏng tham chiếu
+ok 52 - M7: nhật ký 2 thiết bị, 60 lượt (giả ngẫu nhiên, có timestamp trùng, có status_set) — SQL qua ingest = mô phỏng tham chiếu
+  ---
+  duration_ms: 255.302762
+  type: 'test'
+  ...
+# Subtest: H1: áp mới trên database trống → đủ 9 migration, ghi lịch sử kèm checksum
+ok 53 - H1: áp mới trên database trống → đủ 9 migration, ghi lịch sử kèm checksum
+  ---
+  duration_ms: 346.675906
+  type: 'test'
+  ...
+# Subtest: H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không thay đổi
+ok 54 - H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không thay đổi
+  ---
+  duration_ms: 28.711002
+  type: 'test'
+  ...
+# Subtest: H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ
+ok 55 - H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ
+  ---
+  duration_ms: 358.365951
+  type: 'test'
+  ...
+# Subtest: H4: migration lỗi giữa chừng → rollback toàn bộ migration đó, không ghi lịch sử, dữ liệu cũ nguyên vẹn; sửa bằng migration tiến
+ok 56 - H4: migration lỗi giữa chừng → rollback toàn bộ migration đó, không ghi lịch sử, dữ liệu cũ nguyên vẹn; sửa bằng migration tiến
+  ---
+  duration_ms: 432.309214
+  type: 'test'
+  ...
+# Subtest: H5: migration ĐÃ áp dụng bị sửa nội dung → runner từ chối (không bao giờ sửa migration đã áp dụng)
+ok 57 - H5: migration ĐÃ áp dụng bị sửa nội dung → runner từ chối (không bao giờ sửa migration đã áp dụng)
+  ---
+  duration_ms: 16.751729
+  type: 'test'
+  ...
+# Subtest: H6: sao lưu logic → khôi phục vào database MỚI → số dòng, checksum, RLS, policy, quyền hàm khớp; DB khôi phục hoạt động
+ok 58 - H6: sao lưu logic → khôi phục vào database MỚI → số dòng, checksum, RLS, policy, quyền hàm khớp; DB khôi phục hoạt động
+  ---
+  duration_ms: 1585.832933
+  type: 'test'
+  ...
+# Subtest: H7: rào chắn khôi phục — từ chối khôi phục đè lên database đã tồn tại hoặc tên không phải eos_*
+ok 59 - H7: rào chắn khôi phục — từ chối khôi phục đè lên database đã tồn tại hoặc tên không phải eos_*
+  ---
+  duration_ms: 16.023014
+  type: 'test'
+  ...
+# Subtest: Q2-1: checksum đã ghim của 0011/0012/0013/0014 = file trong repo (không sửa); repo có đúng 16 migration, 6 migration sau migration thứ 10
+ok 60 - Q2-1: checksum đã ghim của 0011/0012/0013/0014 = file trong repo (không sửa); repo có đúng 16 migration, 6 migration sau migration thứ 10
+  ---
+  duration_ms: 542.861903
+  type: 'test'
+  ...
+# Subtest: Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13
+ok 61 - Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13
+  ---
+  duration_ms: 535.670551
+  type: 'test'
+  ...
+# Subtest: Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối
+ok 62 - Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối
+  ---
+  duration_ms: 10.510475
+  type: 'test'
+  ...
+# Subtest: Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn
+ok 63 - Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn
+  ---
+  duration_ms: 68.758679
+  type: 'test'
+  ...
+# Subtest: R1: một request nhiều câu lệnh là một giao dịch — lỗi ở câu sau rollback cả câu trước
+ok 64 - R1: một request nhiều câu lệnh là một giao dịch — lỗi ở câu sau rollback cả câu trước
+  ---
+  duration_ms: 87.175383
+  type: 'test'
+  ...
+# Subtest: R2: áp đủ migration bằng request từ xa → lịch sử + checksum + statements khớp file
+ok 65 - R2: áp đủ migration bằng request từ xa → lịch sử + checksum + statements khớp file
+  ---
+  duration_ms: 204.38514
+  type: 'test'
+  ...
+# Subtest: R3: kết quả giống thiết kế — db_version 0.3.5, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT
+ok 66 - R3: kết quả giống thiết kế — db_version 0.3.5, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT
+  ---
+  duration_ms: 4.145859
+  type: 'test'
+  ...
+# Subtest: R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì
+ok 67 - R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì
+  ---
+  duration_ms: 7.207815
+  type: 'test'
+  ...
+# Subtest: R5: migration lỗi giữa chừng → không còn bảng nào của nó, không có dòng lịch sử
+ok 68 - R5: migration lỗi giữa chừng → không còn bảng nào của nó, không có dòng lịch sử
+  ---
+  duration_ms: 3.164966
+  type: 'test'
+  ...
+# Subtest: R6: thẻ dollar-quote của statements không trùng nội dung SQL (kể cả khi SQL chứa $eosmig_)
+ok 69 - R6: thẻ dollar-quote của statements không trùng nội dung SQL (kể cả khi SQL chứa $eosmig_)
+  ---
+  duration_ms: 0.435691
+  type: 'test'
+  ...
+# Subtest: V1: 9 vector ADR-0007 — eos.srs_replay = cột v2 (= ReviewLog JS); db_meta srs_algorithm_version = JS = vector
+ok 70 - V1: 9 vector ADR-0007 — eos.srs_replay = cột v2 (= ReviewLog JS); db_meta srs_algorithm_version = JS = vector
+  ---
+  duration_ms: 52.439955
+  type: 'test'
+  ...
+# Subtest: V2: parity ngẫu nhiên JS ↔ SQL — 400 nhật ký đa thiết bị, khoảng cách quanh ngưỡng 24 giờ, đảo thứ tự nhận → kết quả không đổi
+ok 71 - V2: parity ngẫu nhiên JS ↔ SQL — 400 nhật ký đa thiết bị, khoảng cách quanh ngưỡng 24 giờ, đảo thứ tự nhận → kết quả không đổi
+  ---
+  duration_ms: 1140.752013
+  type: 'test'
+  ...
+# Subtest: V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguyên từng byte; SRS chuyển sang v2 = JS trên nhật ký đã lưu; quyền & checksum 0011–0013 không đổi; API backend 0.1/0.2 chạy
+ok 72 - V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguyên từng byte; SRS chuyển sang v2 = JS trên nhật ký đã lưu; quyền & checksum 0011–0013 không đổi; API backend 0.1/0.2 chạy
+  ---
+  duration_ms: 816.334635
+  type: 'test'
+  ...
+# Subtest: V4: lệch đồng hồ — reviewedAt ở tương lai bị kẹp effectiveAt (clockSkew) → "sớm" xét theo effectiveAt, SQL = JS
+ok 73 - V4: lệch đồng hồ — reviewedAt ở tương lai bị kẹp effectiveAt (clockSkew) → "sớm" xét theo effectiveAt, SQL = JS
+  ---
+  duration_ms: 113.363595
+  type: 'test'
+  ...
+# Subtest: G1-F03: replay trực tiếp khử trùng reviewId trước khi đếm applied và tính lịch
+ok 74 - G1-F03: replay trực tiếp khử trùng reviewId trước khi đếm applied và tính lịch
+  ---
+  duration_ms: 7.991288
+  type: 'test'
+  ...
+# Subtest: W1 (F-06): 12 giao dịch đồng thời × (2 mục mới + 1 sửa) ở mốc 19 995 → đúng 20 000, không vượt, không deadlock
+ok 75 - W1 (F-06): 12 giao dịch đồng thời × (2 mục mới + 1 sửa) ở mốc 19 995 → đúng 20 000, không vượt, không deadlock
+  ---
+  duration_ms: 6469.784866
+  type: 'test'
+  ...
+# Subtest: W1b (F-06): 3 vòng lặp lại, mỗi vòng 8 giao dịch × 3 mục mới ở mốc 19 990 → không vòng nào vượt 20 000
+ok 76 - W1b (F-06): 3 vòng lặp lại, mỗi vòng 8 giao dịch × 3 mục mới ở mốc 19 990 → không vòng nào vượt 20 000
+  ---
+  duration_ms: 20064.193347
+  type: 'test'
+  ...
+# Subtest: W2 (F-06): lô kiến thức + lô nhật ký ôn của cùng người dùng xen kẽ đồng thời → không deadlock, số liệu nhất quán
+ok 77 - W2 (F-06): lô kiến thức + lô nhật ký ôn của cùng người dùng xen kẽ đồng thời → không deadlock, số liệu nhất quán
+  ---
+  duration_ms: 541.374611
+  type: 'test'
+  ...
+# Subtest: W3 (F-06): khoá giới hạn là THEO NGƯỜI DÙNG — giao dịch của A đang giữ khoá không chặn B
+ok 78 - W3 (F-06): khoá giới hạn là THEO NGƯỜI DÙNG — giao dịch của A đang giữ khoá không chặn B
+  ---
+  duration_ms: 551.228535
+  type: 'test'
+  ...
+# Subtest: W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp; srsOnTime đúng hạn) — kẹp 3650, không tràn số, SRS v2
+ok 79 - W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp; srsOnTime đúng hạn) — kẹp 3650, không tràn số, SRS v2
+  ---
+  duration_ms: 883.185803
+  type: 'test'
+  ...
+# Subtest: PROBE-A: nâng cấp DB có dữ liệu 10 → 16 migration (0011 + 0012 + 0013 + 0014 + 0015 + 0016) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0
+ok 80 - PROBE-A: nâng cấp DB có dữ liệu 10 → 16 migration (0011 + 0012 + 0013 + 0014 + 0015 + 0016) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0
+  ---
+  duration_ms: 558.969652
+  type: 'test'
+  ...
+# Subtest: PROBE-B1: eos.delete_my_account_data khi người dùng có nhật ký ôn → THÀNH CÔNG, nhật ký bị xoá
+ok 81 - PROBE-B1: eos.delete_my_account_data khi người dùng có nhật ký ôn → THÀNH CÔNG, nhật ký bị xoá
+  ---
+  duration_ms: 117.057126
+  type: 'test'
+  ...
+# Subtest: PROBE-B2: DELETE FROM auth.users (Admin/Dashboard) khi có nhật ký ôn → THÀNH CÔNG, cascade sạch
+ok 82 - PROBE-B2: DELETE FROM auth.users (Admin/Dashboard) khi có nhật ký ôn → THÀNH CÔNG, cascade sạch
+  ---
+  duration_ms: 72.885567
+  type: 'test'
+  ...
+# Subtest: PROBE-B3: DELETE FROM eos.devices khi thiết bị là nguồn của nhật ký ôn → THÀNH CÔNG; nhật ký giữ nguyên nội dung, chỉ mất liên kết thiết bị
+ok 83 - PROBE-B3: DELETE FROM eos.devices khi thiết bị là nguồn của nhật ký ôn → THÀNH CÔNG; nhật ký giữ nguyên nội dung, chỉ mất liên kết thiết bị
+  ---
+  duration_ms: 116.792096
+  type: 'test'
+  ...
+# Subtest: PROBE-C1: 20 lượt good liên tiếp (cách 1 ngày) — ingest 20/20; knowledge_srs_replay KHÔNG tràn số, khớp JS (vector srsLong, SRS v2)
+ok 84 - PROBE-C1: 20 lượt good liên tiếp (cách 1 ngày) — ingest 20/20; knowledge_srs_replay KHÔNG tràn số, khớp JS (vector srsLong, SRS v2)
+  ---
+  duration_ms: 98.963553
+  type: 'test'
+  ...
+# Subtest: PROBE-C2: biên 19 lượt good — nhật ký đã ingest khớp JS (v2: lượt cách 1 ngày phần lớn là ôn sớm); chuỗi đúng hạn chạm kẹp 3650 (không còn 18 673 833), dueAt ≤ năm 2100 + 10 năm
+ok 85 - PROBE-C2: biên 19 lượt good — nhật ký đã ingest khớp JS (v2: lượt cách 1 ngày phần lớn là ôn sớm); chuỗi đúng hạn chạm kẹp 3650 (không còn 18 673 833), dueAt ≤ năm 2100 + 10 năm
+  ---
+  duration_ms: 122.518251
+  type: 'test'
+  ...
+# Subtest: PROBE-D: RLS / cách ly A–B / anon / security_invoker / hàm nội bộ bị revoke / export_page không lộ user_id
+ok 86 - PROBE-D: RLS / cách ly A–B / anon / security_invoker / hàm nội bộ bị revoke / export_page không lộ user_id
+  ---
+  duration_ms: 164.524642
+  type: 'test'
+  ...
+# Subtest: PROBE-E: provenance_immutable — đổi generatorVersion bị chặn; ruleId:null (≡ không gửi) KHÔNG bị chặn nhầm; đổi type ở 1.3 được nhận
+ok 87 - PROBE-E: provenance_immutable — đổi generatorVersion bị chặn; ruleId:null (≡ không gửi) KHÔNG bị chặn nhầm; đổi type ở 1.3 được nhận
+  ---
+  duration_ms: 131.041403
+  type: 'test'
+  ...
+# Subtest: PROBE-F: parity chuẩn hoá khoá JS ↔ SQL trên Unicode (NFC/NFD tiếng Việt, "to the address", "ĐỊA CHỈ", emoji); T6 độ dài emoji
+ok 88 - PROBE-F: parity chuẩn hoá khoá JS ↔ SQL trên Unicode (NFC/NFD tiếng Việt, "to the address", "ĐỊA CHỈ", emoji); T6 độ dài emoji
+  ---
+  duration_ms: 13.772504
+  type: 'test'
+  ...
+# Subtest: PROBE-G: lệch đồng hồ (biên 5 phút), chống giả mạo effectiveAt/clockSkew, testData là nội dung, bản nháp/ngữ cảnh
+ok 89 - PROBE-G: lệch đồng hồ (biên 5 phút), chống giả mạo effectiveAt/clockSkew, testData là nội dung, bản nháp/ngữ cảnh
+  ---
+  duration_ms: 229.687429
+  type: 'test'
+  ...
+# Subtest: PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) ĐẠT; vẫn chặn INHERIT/SUPERUSER/BYPASSRLS/CREATEROLE/CREATEDB/quyền DB
+ok 90 - PROBE-H: remote.mjs verify — trạng thái sau Phase 5B (eos_api LOGIN) ĐẠT; vẫn chặn INHERIT/SUPERUSER/BYPASSRLS/CREATEROLE/CREATEDB/quyền DB
+  ---
+  duration_ms: 32.515705
+  type: 'test'
+  ...
+# Subtest: PROBE-I: bia mộ — xoá chọn lọc cascade nhật ký; đẩy muộn 1.2/1.3/nhật ký → deleted_on_server; UUID mới được nhận; xoá toàn bộ → EOS10
+ok 91 - PROBE-I: bia mộ — xoá chọn lọc cascade nhật ký; đẩy muộn 1.2/1.3/nhật ký → deleted_on_server; UUID mới được nhận; xoá toàn bộ → EOS10
+  ---
+  duration_ms: 202.489199
+  type: 'test'
+  ...
+# Subtest: PROBE-J: hai thiết bị 0.3.1 (1.2) và 0.4.0 (1.3) — phép chiếu 1.2, cột 1.3 được giữ; upgradeRecommended KHÔNG bật trước khi có bản phát hành
+ok 92 - PROBE-J: hai thiết bị 0.3.1 (1.2) và 0.4.0 (1.3) — phép chiếu 1.2, cột 1.3 được giữ; upgradeRecommended KHÔNG bật trước khi có bản phát hành
+  ---
+  duration_ms: 142.584606
+  type: 'test'
+  ...
+# Subtest: MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+ok 93 - MD1 (IDA-04-001): 2 thiết bị × 8 vòng đồng thời gửi cùng bản ghi MỚI → không constraint/pkey, 1 dòng, không mục nào bị khoá vĩnh viễn
+  ---
+  duration_ms: 584.389423
+  type: 'test'
+  ...
+# Subtest: MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+ok 94 - MD2: 2 thiết bị đồng thời sửa cùng mục (baseRevision 1) → 1 thắng, 1 revision_conflict (retryable); thử lại với revision mới được nhận; thẻ không mất
+  ---
+  duration_ms: 152.70707
+  type: 'test'
+  ...
+# Subtest: MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+ok 95 - MD3: mất phản hồi sau commit — gửi lại cùng batchId phát lại biên nhận; gửi lại 5 lần với batchId mới → unchanged; không trùng
+  ---
+  duration_ms: 162.782529
+  type: 'test'
+  ...
+# Subtest: MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+ok 96 - MD4 (IDA-04-002): chỉ đổi thẻ / chỉ đổi khoảng thời gian → được nhận và lưu; ảnh chụp cũ hơn → stale_snapshot; gửi lại → unchanged
+  ---
+  duration_ms: 132.691201
+  type: 'test'
+  ...
+# Subtest: MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+ok 97 - MD5: sửa cột vô hướng giữ nguyên thẻ và instance; bản ghi không có khoá con (client cũ) không bị coi là đổi
+  ---
+  duration_ms: 114.136353
+  type: 'test'
+  ...
+# Subtest: MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+ok 98 - MD6: client cũ (1.2) và client mới (1.3) cùng sửa một mục → cột 1.3 (senseKey, context, learningStatus) không bị client cũ xoá
+  ---
+  duration_ms: 123.047874
+  type: 'test'
+  ...
+# Subtest: MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+ok 99 - MD7: cùng khoá bản ghi ở hai người dùng → hai dòng riêng; RLS không cho đọc chéo
+  ---
+  duration_ms: 184.668351
+  type: 'test'
+  ...
+# Subtest: MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+ok 100 - MD8 (IDA-04-003): 19 thiết bị + 8 lần register_device đồng thời → đúng 20 thiết bị hoạt động, 7 lần bị từ chối too_many_devices
+  ---
+  duration_ms: 579.401953
+  type: 'test'
+  ...
+# Subtest: MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+ok 101 - MD9: 2 thiết bị đồng thời gửi cùng event (cùng eventId) → 1 accepted + 1 duplicate, không bị từ chối
+  ---
+  duration_ms: 194.442751
+  type: 'test'
+  ...
+# Subtest: G1-F01: insert giữ khoá, xoá đợi commit rồi tạo tombstone, replay không hồi sinh
+ok 102 - G1-F01: insert giữ khoá, xoá đợi commit rồi tạo tombstone, replay không hồi sinh
+  ---
+  duration_ms: 159.464691
+  type: 'test'
+  ...
+# Subtest: G1-F02: fresh auth user without profile can exercise each privacy RPC
+ok 103 - G1-F02: fresh auth user without profile can exercise each privacy RPC
+  ---
+  duration_ms: 92.769559
+  type: 'test'
+  ...
+# Subtest: PE1: không chỉ định container (PostgreSQL trên máy chủ) → image null, unknown; không gọi docker
+ok 104 - PE1: không chỉ định container (PostgreSQL trên máy chủ) → image null, unknown; không gọi docker
+  ---
+  duration_ms: 4.170424
+  type: 'test'
+  ...
+# Subtest: PE2: container có system_identifier khác cụm đang đo → image null, unverified
+ok 105 - PE2: container có system_identifier khác cụm đang đo → image null, unverified
+  ---
+  duration_ms: 0.313804
+  type: 'test'
+  ...
+# Subtest: PE3: docker không có / lỗi → image null, unverified
+ok 106 - PE3: docker không có / lỗi → image null, unverified
+  ---
+  duration_ms: 1.137737
+  type: 'test'
+  ...
+# Subtest: PE4: cùng system_identifier → ghi image thật của container, docker_verified
+ok 107 - PE4: cùng system_identifier → ghi image thật của container, docker_verified
+  ---
+  duration_ms: 0.255287
+  type: 'test'
+  ...
+# Subtest: PE5: perf.mjs không còn literal tên image
+ok 108 - PE5: perf.mjs không còn literal tên image
+  ---
+  duration_ms: 0.377778
+  type: 'test'
+  ...
+1..108
+# tests 108
+# suites 0
+# pass 108
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73068.290221

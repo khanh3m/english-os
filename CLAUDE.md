@@ -1,12 +1,14 @@
 # CLAUDE.md — ENGLISH OS – Learn with LAC
 
-## Trạng thái hiện tại · tích hợp WP8 + G1 0015 · G1 NO-GO
+## Trạng thái hiện tại · Phase 6C Final Stabilization · G1 NO-GO
 
-Nhánh tích hợp `feature/phase6c-integration-wp8-g1` (từ `codex/integration-g1-0015-wp8` @ `914e748`): WP8 `c1c7654` + **0015 bản Codex**
-(PO chọn 2026-12-21; `20261222000100_g1_stabilization.sql`, SHA `40a4b734…4a2`, DB local 0.3.4). Báo cáo `docs/phase6/PHASE6C_INTEGRATION_WP8_G1_REPORT.md`;
-bàn giao Codex `docs/phase6/PHASE06_07_ACCEPTANCE_HANDOFF_CODEX.md`; tái nghiệm thu 0015 cho Antigravity `docs/phase6/G1_REQA_HANDOFF.md` +
-`docs/phase6/G1_0015_REQA_ADDENDUM_INTEGRATION.md`. Ứng viên 0015 của Claude (`feature/g1-stabilization-0015`) chỉ còn là tham chiếu.
-Không sửa migration 0001–0015 đã ghim. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
+Nhánh `feature/phase6c-final-stabilization` (từ `b433212`, mã nền Codex `914e748`; Claude Code = Main Developer, Codex = Independent QA,
+Antigravity = Independent Deep Audit). Giữ **0015 bản Codex**; thêm migration tiến **0016** `20261222000200_final_stabilization.sql`
+(SHA `051ad6e8…dcc`, DB local **0.3.5**): khoá xoá ↔ nạp theo người dùng (INT-G1-R01), R02–R05, WP12-F01/F02. Side panel: `patchChildren`
+cho "Hiện tại" và "Ôn tập" (WP6-F04 gốc), ghi chú bền theo phiên (CX-G1-01). V3.8: WP8-QA-F01…F05, WP8-F01. Trạng thái **FIXED_LOCAL —
+Independent QA Pending**. Báo cáo `docs/phase6/PHASE6C_FINAL_STABILIZATION_REPORT.md`; ma trận `PHASE6C_FINAL_FINDING_CLOSURE_MATRIX.md`;
+bàn giao Antigravity `G1_FINAL_REQA_HANDOFF.md`, Codex `PHASE06_07_FINAL_QA_HANDOFF.md`. Gói G1 đề xuất = 0011…0016
+(`WP1_G1_MIGRATION_PLAN.md` §R). Không sửa 0001–0016. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
 
@@ -66,6 +68,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **G1 Stabilization / 0015** (brief PO sau audit Antigravity `c8b4787`): PO chọn **bản Codex** làm nền; tích hợp với WP8 trên
   `feature/phase6c-integration-wp8-g1`. Rủi ro còn lại do Claude tự phát hiện (INT-G1-R01 xoá phiên ↔ event muộn split-brain, R02…R07) ghi ở
   phụ lục tái nghiệm thu — chờ Antigravity và PO. Gói G1 = 0011 + 0012 + 0013 + 0014 + 0015.
+- **Phase 6C Final Stabilization** (PO giao 2026-12-22, nhánh `feature/phase6c-final-stabilization`): PO không chấp nhận G1 GO, yêu cầu sửa
+  finding đã tái hiện trước tái nghiệm thu. 0016 (DB 0.3.5) sửa INT-G1-R01…R05, WP12-F01/F02; side panel WP6-F04/R06, CX-G1-01; V3.8
+  WP8-QA-F01…F05, WP8-F01. Regression local 1115/1115. Gói G1 đề xuất = 0011…0016. Không bắt đầu WP8c, WP9, WP10, Phase 08.
 - Không bao giờ nói/viết rằng đồng bộ từ xa đã hoạt động.
 
 ## Kiến trúc database (tóm tắt — chi tiết `central-db/docs/DATABASE_ARCHITECTURE.md`)
@@ -97,9 +102,9 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 - **Không tự merge** PR nào vào `main` hoặc nhánh khác; không force push. Merge PR xếp chồng bằng merge commit (squash PR #1 gây xung đột).
 
 ## Kiểm thử
-- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh tích hợp WP8 + G1 và nhánh WP6 sau SRS v2: 464 = 358 unit + 29 DOM + 77 E2E Playwright; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
-- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
+- Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh final-stabilization: 472 = 358 unit + 32 DOM + 82 E2E Playwright; nhánh tích hợp WP8 + G1: 464 = 358 + 29 + 77; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh final-stabilization, 16 migration: 427 pgTAP + 108 Node — cần cluster sạch và `eos_api` NOLOGIN; nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
+- Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh final-stabilization: 101; nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Trang V3.8: sửa `frontend/src/v38*.{js,css}` rồi `node frontend/build-v38.mjs && node frontend/build-v38.mjs --demo`; FE8-1 kiểm V3.8 + demo khớp bản dựng, đảo ngược đúng từng byte V3.6, V3.7 không đổi. FE8 sinh lại ảnh `docs/phase6/wp8/`.
 - Không xoá test có ý nghĩa; không đếm test bị skip là pass; runner phải thất bại khi có test thất bại.

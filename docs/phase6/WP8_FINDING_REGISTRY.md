@@ -18,7 +18,7 @@
 
 | ID | Mức | Mô tả | Xử lý | Trạng thái |
 |---|---|---|---|---|
-| **WP8-F01** | LOW (kế thừa) | V3.6 gán đè `window.performance` bằng hàm (`performance=function(){…}`) → thư viện dùng `performance.now()` hỏng | Không sửa V3.6. Test axe lưu `performance` gốc bằng init script. **PO 2026-12-21:** ghi nhận để QA kiểm tra thực tế trên trang (thư viện/công cụ gọi `performance.now()`, đo hiệu năng, a11y), không chỉ dựa vào workaround trong test axe | OPEN — QA kiểm thực tế |
+| **WP8-F01** | LOW (kế thừa) | V3.6 gán đè `window.performance` bằng hàm (`performance=function(){…}`) → thư viện dùng `performance.now()` hỏng | **Phase 6C Final Stabilization (`33c5efc`):** kiểm thực tế trên trang (FE8-8): V3.6 khai báo `function performance(){…}` toàn cục → `typeof performance === 'function'`, `performance.now/mark` hỏng. Bản dựng V3.8 đổi tên hàm trang thành `v36PerfPage` (3 chỗ, `build-v38.mjs`); V3.8 + demo: `window.performance` gốc, `now/mark/PerformanceObserver` chạy, axe chạy thẳng không cần hoán đổi. V3.6/V3.7 không đổi (V3.7 vẫn còn lỗi kế thừa) | **FIXED_LOCAL (V3.8)** — chờ QA độc lập |
 | **WP8-F02** | MEDIUM (kế thừa) | axe trên V3.6/V3.7: ô nhập không nhãn (trang Trò chuyện), tương phản `.warn`, `.eosc-live`, chữ nhỏ trong nút chính, nút trang luyện đề | Sửa trong lớp V3.8 (`v38.css`, nhãn ARIA khi render). V3.7 không đổi | FIXED_LOCAL (V3.8) |
 | **WP8-F03** | MEDIUM | V3.7: làm mới phiên thất bại (`auth_400/401/403`) hiện lỗi chung, không hướng dẫn đăng nhập lại | V3.8: trạng thái "Phiên đăng nhập đã hết hạn" + nút "Đăng nhập lại", giữ thông báo sau khi phiên bị xoá; đăng xuất chủ động không bị coi là hết phiên | FIXED_LOCAL (V3.8); V3.7 không đổi |
 | **WP8-F04** | LOW | `/v1/knowledge/due` và `/progress` phát lại toàn bộ kho mỗi lần gọi (~1,2 s ở 5 000 mục) | **PO 2026-12-21:** chấp nhận hiệu năng hiện tại cho phạm vi sử dụng cá nhân; **không** thêm migration tối ưu. Chuyển backlog **Phase 10**; bắt buộc đo hiệu năng với dữ liệu lớn trước phát hành | ACCEPTED (PO) — backlog Phase 10 |
@@ -34,18 +34,18 @@ PO chấp nhận WP8 ở trạng thái **Development Complete (Local) — Indepe
 3. **WP8-F01** — QA kiểm tra `window.performance` thực tế.
 4. Chưa bắt đầu WP8c, WP9, WP10. Ưu tiên G1 Stabilization / 0015 (PO chọn bản 0015 của Codex làm nền tích hợp).
 
-## 4. Finding của QA độc lập Antigravity — chỉ ghi nhận, chưa xử lý
+## 4. Finding của QA độc lập Antigravity — đã sửa ở Phase 6C Final Stabilization (PO giao 2026-12-22)
 Nguồn (chỉ đọc): nhánh `antigravity/qa-wp8-dashboard-v38` @ `9750a12`, `docs/wp8-qa/WP8_FINDING_REGISTRY.md` — kết luận **CONDITIONAL PASS**
 trên `c1c7654`. Tác giả WP8 **không** sửa các finding này trong nhánh tích hợp (PO chưa giao; Antigravity khuyến nghị định tuyến Codex) và
 **không** đổi trạng thái do QA ghi.
 
 | ID | Mức (theo QA) | Tóm tắt | Trạng thái |
 |---|---|---|---|
-| WP8-QA-F01 | MEDIUM | Đăng xuất rồi đăng nhập tài khoản khác trong cùng tab không reset `V38.displayName/bank/proto` → lộ tên và từ khoá tìm kiếm của tài khoản trước | OPEN — chờ PO định tuyến |
-| WP8-QA-F02 | MEDIUM | Chỉ có phiên ở tuần/tháng cũ → "Tuần này/Tháng này" lấy nhầm dòng cũ thay vì "—" (V3.7 cùng mẫu) | OPEN — chờ PO định tuyến |
-| WP8-QA-F03 | MEDIUM | `v38Day/v38When/v38ReviewLoad` không dùng múi giờ hồ sơ → lịch 7 ngày lệch 1 ngày khi múi giờ trình duyệt khác hồ sơ | OPEN — chờ PO định tuyến |
-| WP8-QA-F04 | LOW | `clock_anomaly` không bao giờ kích hoạt sau `ingest_review_log` (đã kẹp `effective_at`); test chỉ kiểm 0 = 0 | OPEN — chờ PO định tuyến |
-| WP8-QA-F05 | LOW | `v38Bars`/`v38ProgressLoad` nội suy giá trị API vào `aria-label`/`style`/`title` không qua `esc()`/`Number()` (chưa khai thác được) | OPEN — chờ PO định tuyến |
+| WP8-QA-F01 | MEDIUM | Đăng xuất rồi đăng nhập tài khoản khác trong cùng tab không reset `V38.displayName/bank/proto` → lộ tên và từ khoá tìm kiếm của tài khoản trước | **FIXED_LOCAL** (Phase 6C Final Stabilization `33c5efc`): `v38AcctSync` + vé yêu cầu; FE8-9 — chờ QA độc lập |
+| WP8-QA-F02 | MEDIUM | Chỉ có phiên ở tuần/tháng cũ → "Tuần này/Tháng này" lấy nhầm dòng cũ thay vì "—" (V3.7 cùng mẫu) | **FIXED_LOCAL** (V3.8, `33c5efc`; FE8-10). V3.7 giữ nguyên (không được sửa) |
+| WP8-QA-F03 | MEDIUM | `v38Day/v38When/v38ReviewLoad` không dùng múi giờ hồ sơ → lịch 7 ngày lệch 1 ngày khi múi giờ trình duyệt khác hồ sơ | **FIXED_LOCAL** (`33c5efc`; FE8-10, trình duyệt Los Angeles × hồ sơ Kiritimati) |
+| WP8-QA-F04 | LOW | `clock_anomaly` không bao giờ kích hoạt sau `ingest_review_log` (đã kẹp `effective_at`); test chỉ kiểm 0 = 0 | **FIXED_LOCAL** (`33c5efc`): `clockAnomaly` = mục có lượt ôn `clock_skew`; wp8 P3 so với oracle nhật ký (fail trên mã cũ) |
+| WP8-QA-F05 | LOW | `v38Bars`/`v38ProgressLoad` nội suy giá trị API vào `aria-label`/`style`/`title` không qua `esc()`/`Number()` (chưa khai thác được) | **FIXED_LOCAL** (`33c5efc`; FE8-10 bơm chuỗi độc vào số liệu) |
 
 QA cũng xác nhận lại: WP8-F02/F03/F05/F06/F08 VERIFIED_CLOSED; WP8-F01, WP8-F04 CONFIRMED_OPEN (đo 1 000 mục + 6 000 lượt ôn: `/progress`
 937–955 ms); IDA-07-001/002/003/004 CLOSED_IN_V38 (003: HISTORICAL_IN_PROTO6); WP6-F04 còn mở trên `c1c7654` (ngoài phạm vi WP8).

@@ -1,0 +1,1 @@
+6fc59ba95433f40ddebae32f83d6d1e519a93af783eeff3e837c6134e75fac13  lac-copilot-v0.4.0-final-stabilization-preview-install.zip
