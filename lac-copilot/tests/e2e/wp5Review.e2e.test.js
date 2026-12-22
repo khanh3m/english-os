@@ -489,3 +489,53 @@ test('WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ
   assert.equal((await logAll()).length, before);
   await panel.close();
 });
+
+test('WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới', async () => {
+  await b.reset();
+  await b.consent();
+  const panel = await b.openPanel(tabId, { width: 400, height: 1000 });
+  await seedAll(panel);
+  await openReview(panel);
+  if (await panel.locator('#rv-discard').count()) await panel.click('#rv-discard');
+  await panel.click('#rv-start-flash');
+  await panel.waitForSelector('#rv-card');
+  await panel.click('#rv-card');
+  await panel.waitForSelector('#rv-card.flipped');
+  await panel.evaluate(() => {
+    const root = document.getElementById('view-review');
+    const T = (globalThis.__rv = { keep: {}, sent: [], pending: 0, removed: 0 });
+    for (const id of ['rv-card', 'rv-g-again', 'rv-g-hard', 'rv-g-good']) T.keep[id] = document.getElementById(id);
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => {
+      T.sent.push(m && m.type);
+      T.pending++;
+      const p = orig(m, ...r);
+      Promise.resolve(p).finally(() => T.pending--);
+      return p;
+    };
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.removedNodes) if (n.id === 'rv-g-good' || (n.querySelector && n.querySelector('#rv-g-good'))) T.removed++;
+    }).observe(root, { childList: true, subtree: true });
+  });
+  // Hai lần STATE_CHANGED (như trang STUDY4 gửi dữ liệu trong lúc đang ôn) → reload() → load() → render() → rvTab.draw().
+  for (let i = 0; i < 2; i++) {
+    await b.swEval((t) => chrome.runtime.sendMessage({ type: t, tabId: null }).catch(() => {}), 'LAC_STATE_CHANGED');
+    await panel.waitForFunction((n) => globalThis.__rv.sent.filter((x) => x === 'LAC_GET_OVERVIEW').length >= n && globalThis.__rv.pending === 0, i + 1, { timeout: 5000 });
+  }
+  await panel.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
+  const r = await panel.evaluate(() => {
+    const T = globalThis.__rv;
+    return { same: Object.fromEntries(Object.entries(T.keep).map(([id, n]) => [id, !!n && n.isConnected && document.getElementById(id) === n])), removed: T.removed,
+      flipped: document.getElementById('rv-card').classList.contains('flipped') };
+  });
+  assert.deepEqual(r.same, { 'rv-card': true, 'rv-g-again': true, 'rv-g-hard': true, 'rv-g-good': true }, 'thẻ và nút chấm giữ nguyên đối tượng DOM sau load() nền');
+  assert.equal(r.removed, 0, 'nút chấm không bị gỡ khỏi trang');
+  assert.equal(r.flipped, true, 'thẻ vẫn ở mặt sau');
+  // Nội dung đổi thì vẫn vẽ lại: chấm → sang thẻ kế tiếp (mặt trước).
+  const before = (await logAll()).length;
+  const front = await panel.textContent('#rv-card');
+  await panel.click('#rv-g-good');
+  await panel.waitForFunction((f) => { const c = document.getElementById('rv-card'); return c && !c.classList.contains('flipped') && c.textContent !== f; }, front, { timeout: 5000 });
+  assert.equal((await logAll()).length, before + 1, 'đúng một lượt ôn được ghi');
+  await panel.close();
+});

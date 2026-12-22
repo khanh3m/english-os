@@ -40,13 +40,16 @@ test('OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối
   assert.deepEqual(connectionConfig('postgresql://u:p@127.0.0.1:54322/postgres'), { connectionString: 'postgresql://u:p@127.0.0.1:54322/postgres' }, 'stack cục bộ giữ nguyên');
 });
 
-test('OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2); trạng thái lạ bị chặn; khớp bảng của remote.mjs', () => {
+test('OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2), 15/0.3.4, 16/0.3.5; trạng thái lạ bị chặn; khớp bảng của remote.mjs', () => {
   assert.equal(dbStateOk({ n: 10, v: '0.2.0' }), true);
   assert.equal(dbStateOk({ n: 11, v: '0.3.0' }), true, 'trước: chặn deploy ngay sau G1');
   assert.equal(dbStateOk({ n: 12, v: '0.3.1' }), true);
   assert.equal(dbStateOk({ n: 13, v: '0.3.2' }), true);
   assert.equal(dbStateOk({ n: 14, v: '0.3.3' }), true, 'ADR-0007: G1 = 0011–0014');
-  for (const r of [{ n: 12, v: '0.3.0' }, { n: 11, v: '0.3.1' }, { n: 13, v: '0.3.1' }, { n: 14, v: '0.3.2' }, { n: 16, v: '0.3.5' }, { n: 9, v: '0.1.0' }, null]) assert.equal(dbStateOk(r), false, JSON.stringify(r));
+  assert.equal(dbStateOk({ n: 15, v: '0.3.4' }), true, 'G1 0015 (bản Codex)');
+  assert.equal(dbStateOk({ n: 16, v: '0.3.5' }), true, 'Phase 6C Final Stabilization: gói G1 = 0011–0016');
+  // Trạng thái lạ: cặp lệch và trạng thái chưa tồn tại (trước đây 16/0.3.5 là "chưa tồn tại"; nay là trạng thái cuối của gói G1).
+  for (const r of [{ n: 12, v: '0.3.0' }, { n: 11, v: '0.3.1' }, { n: 13, v: '0.3.1' }, { n: 14, v: '0.3.2' }, { n: 16, v: '0.3.4' }, { n: 15, v: '0.3.5' }, { n: 17, v: '0.3.6' }, { n: 9, v: '0.1.0' }, null]) assert.equal(dbStateOk(r), false, JSON.stringify(r));
   assert.deepEqual(DB_STATES, Object.fromEntries(Object.entries(EXPECTED_BY_MIGRATIONS).map(([n, e]) => [n, e.dbVersion])));
 });
 

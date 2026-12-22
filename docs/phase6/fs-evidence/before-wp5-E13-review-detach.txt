@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+not ok 1 - WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+  ---
+  duration_ms: 3237.551329
+  type: 'test'
+  location: '/home/user/english-os-wt/fs/lac-copilot/tests/e2e/wp5Review.e2e.test.js:493:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    thẻ và nút chấm giữ nguyên đối tượng DOM sau load() nền
+    + actual - expected
+    
+      {
+    +   'rv-card': false,
+    +   'rv-g-again': false,
+    +   'rv-g-good': false,
+    +   'rv-g-hard': false
+    -   'rv-card': true,
+    -   'rv-g-again': true,
+    -   'rv-g-good': true,
+    -   'rv-g-hard': true
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    rv-card: true
+    rv-g-again: true
+    rv-g-hard: true
+    rv-g-good: true
+  actual:
+    rv-card: false
+    rv-g-again: false
+    rv-g-hard: false
+    rv-g-good: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/fs/lac-copilot/tests/e2e/wp5Review.e2e.test.js:531:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3843.713125

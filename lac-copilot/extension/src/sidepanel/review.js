@@ -15,7 +15,7 @@
   const LAC = (root.LAC = root.LAC || {});
   const C = LAC.Constants;
   const RE = LAC.ReviewEngine;
-  const { el, toast, send } = LAC.UI;
+  const { el, toast, send, patchChildren } = LAC.UI;
   const M = C.Msg;
 
   const STORE_KEY = 'lac.reviewSession';
@@ -406,9 +406,13 @@
     function draw({ focus } = {}) {
       if (!root || ctx.view() !== 'review') return;
       const keep = focus || (document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null);
-      root.replaceChildren(...view().filter(Boolean));
+      // WP6-F04 cùng lớp (Phase 6C Final Stabilization, WP5-E13): load() nền (STATE_CHANGED, chu kỳ 15 giây) gọi draw() giữa phiên ôn.
+      // replaceChildren thay TOÀN BỘ cây → thẻ/nút chấm người dùng đang bấm bị tách khỏi trang dù nội dung y hệt (cú bấm rơi vào nút
+      // đã gỡ). patchChildren giữ nút giống hệt, chỉ thay phần đổi. Mọi handler ở đây chỉ dùng trạng thái R hoặc giá trị đã có trong
+      // id/nội dung nút, nên giữ lại nút giống hệt không làm lệch hành vi.
+      patchChildren(root, view());
       root.setAttribute('aria-busy', R.loading ? 'true' : 'false');
-      if (keep) {
+      if (keep && (!document.activeElement || document.activeElement.id !== keep)) {
         const t = root.querySelector('#' + CSS.escape(keep));
         if (t) t.focus({ preventScroll: false });
       }

@@ -10,7 +10,12 @@
   trạng thái tab còn cũ → quay lại "Hiện tại" thấy ô rỗng; gõ tiếp sinh ghi chú **thứ hai** (noteId mất). Nay: nội dung đang
   soạn/đang lưu không bị trạng thái cũ ghi đè, noteId giữ qua các lần vẽ, lưu tuần tự (không hai lệnh tạo song song).
   Tái hiện tất định: `tests/e2e/noteDraft.e2e.test.js` FS-B1 (trước: ô `''`, 2 ghi chú; sau: đạt).
-- Test mới: DOM `patchChildren` (3), E2E `noteDraft` (3), WP6-E10b (1).
+- **WP6-F04 cùng lớp — tab "Ôn tập"** (phát hiện trong regression đầy đủ: WP5-E9 chập chờn, `#rv-g-again` không đo được): `review.js`
+  `draw()` cũng `replaceChildren` toàn bộ `#view-review` mỗi lần `load()` nền giữa phiên ôn → thẻ và nút chấm bị gỡ đúng lúc người dùng
+  bấm. Nay dùng `patchChildren`. E2E mới WP5-E13 (STATE_CHANGED ×2 giữa phiên flashcard đã lật): trước 4/4 nút bị gỡ; sau giữ nguyên,
+  thẻ vẫn lật, chấm vẫn sang thẻ mới, đúng một lượt ôn. Ba view Kho / Dữ liệu / Cài đặt cùng mẫu vẽ lại nhưng chưa có ca tái hiện — ghi
+  rủi ro còn lại, chưa đổi.
+- Test mới: DOM `patchChildren` (3), E2E `noteDraft` (3), WP6-E10b (1), WP5-E13 (1).
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 
