@@ -1,0 +1,31 @@
+== vòng 1 17:15:23Z
+exit 0
+# tests 90
+# pass 90
+# fail 0
+# skipped 0
+== vòng 2 17:21:09Z
+exit 0
+# tests 90
+# pass 90
+# fail 0
+# skipped 0
+== vòng 3 17:26:58Z
+exit 0
+# tests 90
+# pass 90
+# fail 0
+# skipped 0
+== vòng 4 17:32:47Z
+exit 0
+# tests 90
+# pass 90
+# fail 0
+# skipped 0
+== vòng 5 17:38:38Z
+exit 0
+# tests 90
+# pass 90
+# fail 0
+# skipped 0
+LOOP_DONE

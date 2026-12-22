@@ -1,0 +1,2 @@
+a03307099ce53daf43130837da1c23b3eac460550b3a02dca60158e188540dcb  lac-copilot-v0.4.0-final-remediation-preview-install.zip
+a81f15ef86572d79659f5181912d3dc60663e02c32bb7040e0f0fa50b0f4cb2a  side-panel-cloud-cancel.png

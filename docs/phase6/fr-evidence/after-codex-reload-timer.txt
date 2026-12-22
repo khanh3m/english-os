@@ -1,0 +1,6 @@
+{"i":0,"v":"settings","reloaded":false,"replaced":false,"focused":false,"value":"https://draft.invalid","selection":[1,3],"ok":true}
+{"i":0,"v":"knowledge","reloaded":false,"replaced":false,"focused":false,"value":"filter0","selection":[1,3],"ok":true}
+{"i":0,"v":"data","reloaded":false,"replaced":false,"focused":false,"value":false,"selection":[null,null],"flaggedSessionIncluded":false,"ok":true}
+{"i":1,"v":"settings","reloaded":true,"replaced":false,"focused":false,"value":"https://draft.invalid","selection":[1,3],"ok":true}
+{"i":1,"v":"knowledge","reloaded":true,"replaced":false,"focused":false,"value":"filter1","selection":[1,3],"ok":true}
+{"i":1,"v":"data","reloaded":true,"replaced":false,"focused":false,"value":false,"selection":[null,null],"flaggedSessionIncluded":false,"ok":true}

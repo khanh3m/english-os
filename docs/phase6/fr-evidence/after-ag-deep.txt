@@ -1,0 +1,62 @@
+NOTICE:  database "eos_g1_deep_16" does not exist, skipping
+NOTICE:  role "eos_api" has already been granted membership in role "authenticated" by role "postgres"
+[PASS] DEEP-01: Checksums 0001-0017, DB 0.3.6 metadata, 21 tables RLS, SECURITY DEFINER search_path & ACLs (26 ms) {"migrations":17,"dbVersion":"0.3.6","srsVersion":"2","tables":21,"badDefiner":0,"aclCount":9}
+NOTICE:  database "eos_g1_deep_15" does not exist, skipping
+NOTICE:  role "eos_api" has already been granted membership in role "authenticated" by role "postgres"
+[PASS] DEEP-02: Empirical INT-G1-R04: prove LIVE REPEATABLE READ split-brain on 0015 (orphan event under tombstone), then verify 0016 blocks all 7 paths with 0A000 (2091 ms) {"rrSplitBrainProvenOn0015":true,"blockedOn0016Count":14}
+[PASS] DEEP-03: Deterministic 2-connection lock-barrier concurrency proofs (6 delete↔ingest pairs, 0 orphans/resurrections) (855 ms) {"pair1_sessionDelete_vs_lateEvent":{"blocked":true,"reason":"deleted_on_server","orphans":0},"pair2_knowledgeDelete_vs_reviewLog":{"blocked":true,"reason":"deleted_on_server","orphans":0},"pair3_filterDelete_vs_knowledgeIngest":{"blocked":true,"oldCount":0,"rejectedReasons":["deleted_on_server"]},"pair4_deleteAll_vs_eventIngest":{"blocked":true,"err":"EOS10","orphans":0},"pair5_deleteAccount_vs_eventIngest":{"blocked":true,"msg":"eos:device_not_registered","profiles":0,"events":0},"pair6_eventIngest_then_sessionDelete":{"blocked":true,"eventsDeleted":1,"orphans":0}}
+[PASS] DEEP-04: Multi-device eos.ingest_review_log unsorted advisory-lock deadlock probe ([K1..Kn] vs [Kn..K1]) (1192 ms) {"rounds":30,"batchSize":20,"deadlocks40P01":0}
+[PASS] DEEP-05: Backend toApiError SQLSTATE mapping (55P03 lock_not_available, 40P01 deadlock, 0A000 isolation_unsupported) (0 ms) {"sql55P03_lockTimeoutMsg":{"status":503,"code":"service_unavailable","retry":"backoff"},"sql55P03_nonTimeoutMsg":{"status":503,"code":"service_unavailable","retry":"backoff"},"sql40P01_deadlock":{"status":503,"code":"service_unavailable","retry":"backoff"},"sql0A000_isolation":{"status":500,"code":"internal_error","retry":"backoff"}}
+[PASS] DEEP-06: G1-F-02 profile-less user calls all 4 delete RPCs without 23503 FK error + idempotent retry (94 ms) {"deleteRecords":"OK","deleteFilter":"OK","deleteAllGen":2,"deleteAccountIdempotent":true}
+[PASS] DEEP-07: INT-G1-R03 srs_replay conflict detection (all 8 fields), 40 permutations, legacy null reviewId & JS parity (31 ms) {"conflictFieldsVerified":8,"permutationsVerified":40,"jsParityExact":true,"legacyNullPreserved":2}
+[PASS] DEEP-08: WP12-F01 attemptedCount > totalQuestions rejection & WP12-F02 Unicode dollar-quote scanner (9 ms) {"wp12F01Rejected":"summary_counts_exceed_total","wp12F02UnicodeTagSupport":true}
+[PASS] DEEP-09: Cross-tenant lock isolation: User A exclusive delete_all lock does not block User B (lock_timeout 500ms) (240 ms) {"userBElapsedMs":16,"userBAccepted":1,"tenantIsolated":true}
+NOTICE:  database "eos_g1_reh_src" does not exist, skipping
+NOTICE:  role "eos_api" has already been granted membership in role "authenticated" by role "postgres"
+NOTICE:  database "eos_g1_reh_rst" does not exist, skipping
+NOTICE:  role "eos_api" has already been granted membership in role "authenticated" by role "postgres"
+NOTICE:  truncate cascades to table "knowledge_entry_tags"
+NOTICE:  truncate cascades to table "sync_receipts"
+NOTICE:  truncate cascades to table "devices"
+NOTICE:  truncate cascades to table "consent_records"
+NOTICE:  truncate cascades to table "learning_sessions"
+NOTICE:  truncate cascades to table "learning_events"
+NOTICE:  truncate cascades to table "exam_results"
+NOTICE:  truncate cascades to table "learning_notes"
+NOTICE:  truncate cascades to table "review_items"
+NOTICE:  truncate cascades to table "knowledge_entries"
+NOTICE:  truncate cascades to table "knowledge_tags"
+NOTICE:  truncate cascades to table "sync_batches"
+NOTICE:  truncate cascades to table "data_tombstones"
+NOTICE:  truncate cascades to table "privacy_requests"
+NOTICE:  truncate cascades to table "change_counters"
+NOTICE:  truncate cascades to table "learning_session_instances"
+NOTICE:  truncate cascades to table "knowledge_entry_tags"
+NOTICE:  truncate cascades to table "sync_receipts"
+NOTICE:  truncate cascades to table "learning_time_intervals"
+NOTICE:  truncate cascades to table "consent_records"
+NOTICE:  truncate cascades to table "learning_sessions"
+NOTICE:  truncate cascades to table "learning_events"
+NOTICE:  truncate cascades to table "exam_results"
+NOTICE:  truncate cascades to table "learning_notes"
+NOTICE:  truncate cascades to table "review_items"
+NOTICE:  truncate cascades to table "knowledge_entries"
+NOTICE:  truncate cascades to table "sync_batches"
+NOTICE:  truncate cascades to table "learning_session_instances"
+NOTICE:  truncate cascades to table "knowledge_entry_tags"
+NOTICE:  truncate cascades to table "sync_receipts"
+NOTICE:  truncate cascades to table "learning_time_intervals"
+NOTICE:  truncate cascades to table "learning_session_instances"
+NOTICE:  truncate cascades to table "learning_time_intervals"
+NOTICE:  truncate cascades to table "learning_time_intervals"
+NOTICE:  truncate cascades to table "knowledge_entry_tags"
+ERROR:  simulated_mid_flight_failure_step_15
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+ERROR:  simulated_mid_flight_failure_step_16
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+ERROR:  simulated_mid_flight_failure_step_17
+CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+[PASS] DEEP-10: 10→17 upgrade rehearsal with synthetic data, pg_dump/restore parity, and mid-flight fault injection at 0015, 0016 & 0017 (6060 ms) {"backupRestoreExact":true,"faultRollbackAt15To17":true,"hops":["11:0.3.0","12:0.3.1","13:0.3.2","14:0.3.3","15:0.3.4","16:0.3.5","17:0.3.6"],"snapshotPreservedThrough17":true}
+
+=== G1 FINAL DEEP-AUDIT SUMMARY ===
+PASS: 10/10, FAIL: 0

@@ -1,0 +1,36 @@
+--- a/scripts/g1-final-requa/g1-final-deep-probes.mjs
++++ b/scripts/g1-final-requa/g1-final-deep-probes.mjs
+@@ -42,0 +43 @@
++  '20261222000300_final_remediation.sql': '11a557e21d8d2e3fc7ceead8b64d20c1ce1b9df143578d4bb402734e848a0c6d',
+@@ -155 +156 @@
+-await createDb(DB16, 16);
++await createDb(DB16, 17);
+@@ -159,2 +160,2 @@
+-  await probe('DEEP-01', 'Checksums 0001-0016, DB 0.3.5 metadata, 21 tables RLS, SECURITY DEFINER search_path & ACLs', async () => {
+-    assert.equal(MIG_FILES.length, 16);
++  await probe('DEEP-01', 'Checksums 0001-0017, DB 0.3.6 metadata, 21 tables RLS, SECURITY DEFINER search_path & ACLs', async () => {
++    assert.equal(MIG_FILES.length, 17);
+@@ -171 +172 @@
+-      assert.equal(meta.db_version, '0.3.5');
++      assert.equal(meta.db_version, '0.3.6');
+@@ -207 +208 @@
+-      return { migrations: 16, dbVersion: meta.db_version, srsVersion: meta.srs_algorithm_version, tables: 21, badDefiner: 0, aclCount: aclCheck.length };
++      return { migrations: 17, dbVersion: meta.db_version, srsVersion: meta.srs_algorithm_version, tables: 21, badDefiner: 0, aclCount: aclCheck.length };
+@@ -670 +671 @@
+-  await probe('DEEP-10', '10→16 upgrade rehearsal with synthetic data, pg_dump/restore parity, and mid-flight fault injection at 0015 & 0016', async () => {
++  await probe('DEEP-10', '10→17 upgrade rehearsal with synthetic data, pg_dump/restore parity, and mid-flight fault injection at 0015, 0016 & 0017', async () => {
+@@ -721 +722 @@
+-      const expectedVers = { 11: '0.3.0', 12: '0.3.1', 13: '0.3.2', 14: '0.3.3', 15: '0.3.4', 16: '0.3.5' };
++      const expectedVers = { 11: '0.3.0', 12: '0.3.1', 13: '0.3.2', 14: '0.3.3', 15: '0.3.4', 16: '0.3.5', 17: '0.3.6' };
+@@ -723 +724 @@
+-      for (let step = 11; step <= 16; step++) {
++      for (let step = 11; step <= 17; step++) {
+@@ -725 +726 @@
+-        if (step === 15 || step === 16) {
++        if (step >= 15) {
+@@ -747 +748 @@
+-      return { backupRestoreExact: true, faultRollbackAt15And16: true, hops, snapshotPreservedThrough16: true };
++      return { backupRestoreExact: true, faultRollbackAt15To17: true, hops, snapshotPreservedThrough17: true };
+@@ -758 +759 @@
+-  checkpoint: 'ac005a5',
++  checkpoint: 'd8e0f29',
