@@ -427,3 +427,196 @@ test('FE8-7 máy chủ tĩnh: /v3.8 và /v3.8-demo có CSP; "/" vẫn là V3.7',
     assert.match(await r.text(), re, p);
   }
 });
+
+/* ================================================================================================================================
+ * Phase 6C Final Stabilization — WP8-F01 (kiểm thực tế), WP8-QA-F01…F05 (Antigravity 9750a12). Dữ liệu tổng hợp, stack cục bộ.
+ * ================================================================================================================================ */
+test('FE8-8 WP8-F01 thực tế: window.performance gốc còn nguyên trên V3.8 (không workaround); V3.7 vẫn bị che (kế thừa, không sửa); trang Tiến độ mẫu vẫn chạy', async () => {
+  const probe = () => ({
+    type: typeof performance, native: typeof performance === 'object' && performance === window.__perf,
+    now: typeof performance.now === 'function' ? Number.isFinite(performance.now()) : false,
+    mark: (() => { try { performance.mark('eos-f01'); return performance.getEntriesByName('eos-f01').length === 1; } catch (_) { return false; } })(),
+    observer: (() => { try { const o = new PerformanceObserver(() => {}); o.observe({ type: 'mark', buffered: true }); o.disconnect(); return true; } catch (_) { return false; } })(),
+  });
+  // V3.7 (không được sửa) — bằng chứng lỗi gốc: biến toàn cục performance là hàm trang của V3.6.
+  {
+    const { ctx, pg } = await newPage();
+    await pg.goto(web.url + '/');
+    const r = await pg.evaluate(probe);
+    assert.equal(r.type, 'function', 'V3.7: performance bị hàm trang V3.6 che (WP8-F01 kế thừa, V3.7 giữ nguyên)');
+    assert.equal(r.now, false);
+    await ctx.close();
+  }
+  for (const route of ['/v3.8', '/v3.8-demo']) {
+    const { ctx, pg, errors } = await newPage();
+    await pg.goto(web.url + route);
+    const r = await pg.evaluate(probe);
+    assert.deepEqual(r, { type: 'object', native: true, now: true, mark: true, observer: true }, `${route}: window.performance phải là đối tượng gốc`);
+    // Trang Tiến độ bản mẫu V3.6 (hàm đã đổi tên v36PerfPage) vẫn vẽ đúng, có nhãn minh hoạ.
+    if (route === '/v3.8-demo') { await go(pg, 'skills', '[data-v38-metric]'); await pg.click('text=Xem bảng mẫu V3.6'); }
+    else await go(pg, 'skills');
+    await pg.waitForSelector('[data-v38-state="demo"]');
+    assert.ok((await pg.textContent('#main')).length > 200);
+    await go(pg, 'home');
+    // axe chạy thẳng, KHÔNG hoán đổi window.performance như axeRun.
+    await pg.evaluate((s) => (0, eval)(s), AXE);
+    const res = await pg.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map((v) => v.id));
+    assert.deepEqual(res, [], `${route}: axe chạy được trực tiếp và không có vi phạm`);
+    assert.deepEqual(errors, [], `${route}: không lỗi console`);
+    await ctx.close();
+  }
+});
+
+async function webSignOut(pg) {
+  await go(pg, 'account', '#eosc-name');
+  await pg.click('#main button:has-text("Đăng xuất")');
+  await pg.waitForSelector('#eosc-email');
+}
+async function seedOne(token, title, displayName) {
+  const deviceId = (await api(g.url, token, 'POST', '/v1/devices', { label: 'Máy FE8 ' + title, extensionVersion: '0.4.0', schemaVersion: '1.3.0' })).body.deviceId;
+  for (const type of ['remote_sync_activity', 'remote_sync_knowledge']) {
+    const c = await api(g.url, token, 'POST', '/v1/consent', { type, granted: true, policyVersion: '2026-12-20' });
+    assert.ok(c.status < 300, c.text);
+  }
+  const k = k13('vocabulary', title, Date.now() - DAY);
+  const r = await api(g.url, token, 'POST', '/v1/sync/entities/knowledge', { deviceId, batchId: uuid(), records: [{ record: k }] });
+  assert.equal(r.body.counts.rejected, 0, r.text);
+  const p = await api(g.url, token, 'PATCH', '/v1/me', { displayName, timezone: 'Asia/Ho_Chi_Minh' });
+  assert.equal(p.status, 200, p.text);
+  return k;
+}
+
+test('FE8-9 WP8-QA-F01: đổi tài khoản A → B cùng tab — xoá tên, tìm kiếm, bộ lọc, bản mẫu, bộ nhớ đệm; yêu cầu muộn của A không ghi vào B', async () => {
+  const emailA = `fe8-a-${uuid()}@example.test`;
+  const emailB = `fe8-b-${uuid()}@example.test`;
+  const { ctx, pg, errors } = await newPage();
+  await pg.goto(web.url + '/v3.8');
+  await webSignIn(pg, emailA);
+  const tokA = await pg.evaluate(() => EOSC.st.session.accessToken);
+  await seedOne(tokA, 'alpha-chi-cua-A', 'Nguoi Dung A');
+  await pg.evaluate(() => { EOSC.st.cache = {}; });
+  // A: tên hiển thị, tìm kiếm + bộ lọc ở Kho, mở bản mẫu Tiến độ
+  await go(pg, 'home', '[data-v38-metric="ov-due"]');
+  await pg.waitForFunction(() => /Nguoi Dung A/.test(document.querySelector('.welcome h1').textContent));
+  await go(pg, 'vocab', '.v38-card');
+  await pg.fill('#v38-q', 'alpha');
+  await pg.selectOption('.v38-sel:has-text("Sắp xếp") select', 'az');
+  await pg.waitForFunction(() => document.querySelectorAll('.v38-card').length === 1);
+  await go(pg, 'skills', '#v38-progress');
+  await pg.click('text=Xem bảng mẫu V3.6');
+  await pg.waitForSelector('[data-v38-state="demo"]');
+
+  // A đăng xuất, B đăng nhập trên CÙNG tab
+  await webSignOut(pg);
+  assert.deepEqual(await pg.evaluate(() => ({ name: V38.displayName, q: V38.bank.q, sort: V38.bank.sort, proto: Object.keys(V38.proto).length, v38: Object.keys(EOSC.st.cache.v38 || {}).length })),
+    { name: null, q: '', sort: 'new', proto: 0, v38: 0 }, 'đăng xuất → không còn trạng thái của A');
+  await webSignIn(pg, emailB);
+  const tokB = await pg.evaluate(() => EOSC.st.session.accessToken);
+  await seedOne(tokB, 'beta-chi-cua-B', 'Nguoi Dung B');
+  await pg.evaluate(() => { EOSC.st.cache = {}; });
+  await go(pg, 'home', '[data-v38-metric="ov-due"]');
+  await pg.waitForFunction(() => /Nguoi Dung B/.test(document.querySelector('.welcome h1').textContent));
+  assert.ok(!(await pg.textContent('#main')).includes('Nguoi Dung A'));
+  await go(pg, 'vocab', '.v38-card');
+  assert.equal(await pg.inputValue('#v38-q'), '', 'ô tìm kiếm của B trống');
+  assert.deepEqual(await pg.$$eval('.v38-card .t', (n) => n.map((x) => x.textContent)), ['beta-chi-cua-B']);
+  await go(pg, 'skills', '#v38-progress [data-v38-metric="knowledge"]');
+  assert.equal(await pg.locator('[data-v38-state="demo"]').count(), 0, 'B không kế thừa lựa chọn "xem bản mẫu" của A');
+
+  // Yêu cầu muộn: A gửi /v1/knowledge + /v1/me, trả về SAU khi B đã đăng nhập → bị bỏ.
+  await webSignOut(pg);
+  await webSignIn(pg, emailA);
+  const tokA2 = await pg.evaluate(() => EOSC.st.session.accessToken);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const held = [];
+  await pg.route('**/v1/**', async (r) => {
+    const auth = r.request().headers().authorization || '';
+    if (auth === 'Bearer ' + tokA2 && /\/v1\/(knowledge|me)$/.test(new URL(r.request().url()).pathname)) {
+      held.push(r.request().url());
+      await gate;
+    }
+    await r.continue();
+  });
+  await pg.evaluate(() => { EOSC.st.cache = {}; });
+  await go(pg, 'vocab', '#v38-bank');
+  for (let i = 0; i < 50 && held.length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(held.length >= 2, 'yêu cầu của A đang bị giữ: ' + held.join(', '));
+  // Đăng xuất bằng đúng hàm của nút "Đăng xuất" (trang Tài khoản cũng gọi /v1/me của A — đang bị giữ — nên không mở trang đó).
+  await pg.evaluate(() => eoscSignOut());
+  await pg.waitForFunction(() => !EOSC.signedIn());
+  await webSignIn(pg, emailB);
+  await go(pg, 'vocab', '.v38-card');
+  release();
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.deepEqual(await pg.$$eval('.v38-card .t', (n) => n.map((x) => x.textContent)), ['beta-chi-cua-B'], 'trang của B không bị dữ liệu A ghi đè');
+  const cache = await pg.evaluate(() => { const c = EOSC.st.cache.v38 || {}; return { titles: c.bank ? [...c.bank.records.values()].map((k) => k.title) : null, name: V38.displayName, me: c.me ? c.me.data.profile.displayName : null }; });
+  assert.deepEqual(cache.titles, ['beta-chi-cua-B'], 'bộ nhớ đệm của B không chứa mục của A');
+  assert.notEqual(cache.name, 'Nguoi Dung A');
+  assert.notEqual(cache.me, 'Nguoi Dung A');
+  await go(pg, 'home', '[data-v38-metric="ov-due"]');
+  await pg.waitForFunction(() => /Nguoi Dung B/.test(document.querySelector('.welcome h1').textContent));
+  await pg.unroute('**/v1/**');
+  await shot(pg, 'v38-account-switch.png', false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('FE8-10 WP8-QA-F02/F03/F05: tuần/tháng đúng kỳ hiện tại ("—" khi chỉ có kỳ cũ); ngày theo múi giờ hồ sơ; số liệu lạ không chèn được vào thuộc tính', async () => {
+  const email = `fe8-tz-${uuid()}@example.test`;
+  // Trình duyệt ở Los Angeles, hồ sơ ở Kiritimati (UTC+14): lệch ≥ 1 ngày lịch.
+  const { ctx, pg, errors } = await newPage({ timezoneId: 'America/Los_Angeles' });
+  await pg.goto(web.url + '/v3.8');
+  await webSignIn(pg, email);
+  const TZ = 'Pacific/Kiritimati';
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const d = (off) => { const x = new Date(today + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + off); return x.toISOString().slice(0, 10); };
+  const monday = (() => { const x = new Date(today + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); })();
+  const oldWeek = (() => { const x = new Date(monday + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - 14); return x.toISOString().slice(0, 10); })();
+  const oldMonth = (() => { const x = new Date(today.slice(0, 7) + '-01T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() - 2); return x.toISOString().slice(0, 10); })();
+  const row = (k, v, ms) => ({ [k]: v, visible_union_ms: ms, approximate: false });
+  const json = (o) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+  const base = { timezone: TZ, from: d(-29), to: today };
+  // Kiritimati 00:00 ngày mai = 10:00 UTC hôm nay — ở Los Angeles vẫn là "hôm nay" (hoặc hôm qua): sai nếu dùng giờ trình duyệt.
+  const tomorrowAt = Date.parse(d(1) + 'T00:00:00+14:00');
+  const prog = { counts: { due: 0, overdue: 0, dueToday: 0, new: 0, consolidate: 0, mastered: 0 }, totals: { knowledge: 0, eligible: 0, testData: 0 },
+    excluded: { incomplete: 0, archived: 0, note: 0 }, status: { new: '3" onmouseover="window.__xss=1', learning: 2, reviewing: 0, mastered: 0, incomplete: 0, archived: 0, note: 0 },
+    byGroup: [{ id: 'vocabulary', label: 'Từ vựng', total: '7"><img src=x onerror="window.__xss=2">', due: 0, new: 0, consolidate: 0, mastered: 0 },
+      { id: 'grammar', label: 'Ngữ pháp', total: 3, due: '1"><b>', new: 0, consolidate: 0, mastered: 0 }],
+    upcoming: Array.from({ length: 7 }, (_, i) => ({ from: new Date(tomorrowAt + (i - 1) * DAY).toISOString(), count: i === 1 ? 2 : 0 })),
+    weeks: [{ label: 'x', weeksAgo: 0, reviews: '1"><svg onload="window.__xss=3">', from: new Date().toISOString() }],
+    trendReady: false, activeWeeks: 0, totalReviews: 0, reviewsToday: 0, itemsToday: 0, timezone: TZ, generatedAt: new Date().toISOString(), srsAlgorithmVersion: 2 };
+  await pg.route('**/v1/knowledge/progress', (r) => r.fulfill(json(prog)));
+  await pg.route('**/v1/knowledge/due?**', (r) => r.fulfill(json({ items: [], total: 0, hasMore: false })));
+  await pg.route('**/v1/analytics/daily**', (r) => r.fulfill(json({ ...base, items: [] })));
+  await pg.route('**/v1/analytics/weekly**', (r) => r.fulfill(json({ ...base, items: [row('week_start', oldWeek, 3600000)] })));
+  await pg.route('**/v1/analytics/monthly**', (r) => r.fulfill(json({ ...base, items: [row('month_start', oldMonth, 7200000)] })));
+  await pg.evaluate(() => { EOSC.st.cache = {}; });
+  // F02 — Lịch sử: chỉ có tuần cũ / tháng cũ → "Tuần này"/"Tháng này" là "—" (trước đây lấy dòng kỳ cũ: 1 giờ / 2 giờ)
+  await go(pg, 'history', '#v38-history .home-stats');
+  const stats = await pg.$$eval('#v38-history .home-stat strong', (n) => n.map((x) => x.textContent));
+  assert.deepEqual(stats, ['—', '—', '—'], 'không lấy dòng của kỳ cũ');
+  // ... và có dòng đúng tuần/tháng hiện tại thì hiện đúng dòng đó
+  await pg.unroute('**/v1/analytics/weekly**'); await pg.unroute('**/v1/analytics/monthly**');
+  await pg.route('**/v1/analytics/weekly**', (r) => r.fulfill(json({ ...base, items: [row('week_start', oldWeek, 3600000), row('week_start', monday, 1800000)] })));
+  await pg.route('**/v1/analytics/monthly**', (r) => r.fulfill(json({ ...base, items: [row('month_start', oldMonth, 7200000), row('month_start', today.slice(0, 7) + '-01', 5400000)] })));
+  await pg.evaluate(() => { EOSC.st.cache = {}; });
+  await go(pg, 'home'); await go(pg, 'history', '#v38-history .home-stats');
+  const stats2 = await pg.$$eval('#v38-history .home-stat strong', (n) => n.map((x) => x.textContent));
+  const dur = (ms) => pg.evaluate((m) => eoscDur(m), ms);
+  assert.deepEqual(stats2, ['—', await dur(1800000), await dur(5400000)]);
+  // F03 — Ôn tập: lịch 7 ngày theo múi giờ hồ sơ
+  await go(pg, 'review', '#v38-review .v38-bars');
+  const labels = await pg.$$eval('#v38-review .v38-table', (t) => [...t[0].querySelectorAll('tbody tr td:first-child')].map((x) => x.textContent));
+  const fmt = (ms) => new Date(ms).toLocaleDateString('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+  assert.equal(labels[1], fmt(tomorrowAt), 'ngày theo múi giờ hồ sơ');
+  assert.notEqual(labels[1], new Date(tomorrowAt).toLocaleDateString('vi-VN', { timeZone: 'America/Los_Angeles', day: '2-digit', month: '2-digit', year: 'numeric' }), 'không theo giờ trình duyệt');
+  assert.equal(await pg.evaluate(() => V38.tz), TZ);
+  // F05 — giá trị không phải số không thoát ra khỏi thuộc tính / không tạo phần tử
+  await go(pg, 'skills', '#v38-progress .v38-legend');
+  assert.equal(await pg.evaluate(() => window.__xss), undefined);
+  assert.equal(await pg.locator('#main img, #main svg [onload], #main [onmouseover]').count(), 0);
+  assert.ok(await pg.$$eval('#main .v38-stackbar span, #main .v38-hbar i', (n) => n.every((x) => !/[<>"]/.test(x.getAttribute('style') || ''))));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -43,6 +43,12 @@ export function replacements(css, js, { demo = false } = {}) {
     // làm từ khoá tìm video. V3.8 dùng đúng chỉ số.
     ["q=disState.custom||a[4],qv=disState.custom||b[4],readingURL=disState.custom?'https://www.google.com/search?q='+encodeURIComponent(q+' English article'):a[3]",
       "q=disState.custom||a[5],qv=disState.custom||b[5],readingURL=disState.custom?'https://www.google.com/search?q='+encodeURIComponent(q+' English article'):a[4]"],
+    // WP8-F01 (Phase 6C Final Stabilization): V3.6 khai báo hàm trang "Tiến độ" là `function performance(){…}` ở phạm vi toàn cục →
+    // che mất window.performance của trình duyệt (performance.now(), PerformanceObserver, mark/measure… hỏng với mọi script trong trang:
+    // axe, công cụ đo hiệu năng). V3.8 đổi tên hàm trang thành v36PerfPage (3 chỗ); V3.6 và V3.7 không đổi.
+    ['function performance(){return skills()', 'function v36PerfPage(){return skills()'],
+    ['skills:performance,coach', 'skills:v36PerfPage,coach'],
+    ['const oldPerformance=performance;performance=function(){', 'const oldPerformance=v36PerfPage;v36PerfPage=function(){'],
     ['</style></head>', `\n${MARK_CSS}\n${css}</style></head>`],
     ['\nrender();</script></body></html>', `\n${MARK_JS}\n${js}\nrender();</script></body></html>`],
   ];

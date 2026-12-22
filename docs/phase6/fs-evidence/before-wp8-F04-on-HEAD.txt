@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: P1: auth bắt buộc — thiếu/sai token → 401; chỉ GET (POST → 405)
+ok 1 - P1: auth bắt buộc — thiếu/sai token → 401; chỉ GET (POST → 405)
+  ---
+  duration_ms: 229.790843
+  type: 'test'
+  ...
+# Subtest: P2: kho trống — số 0 thật (không null giả, không dữ liệu mẫu), SRS v2, múi giờ hồ sơ, lịch 6 tuần + 7 ngày
+ok 2 - P2: kho trống — số 0 thật (không null giả, không dữ liệu mẫu), SRS v2, múi giờ hồ sơ, lịch 6 tuần + 7 ngày
+  ---
+  duration_ms: 584.799855
+  type: 'test'
+  ...
+# Subtest: P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo về): nhóm từng mục, đếm, loại trừ, lượt ôn, lịch 7 ngày, theo nhóm
+not ok 3 - P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo về): nhóm từng mục, đếm, loại trừ, lượt ôn, lịch 7 ngày, theo nhóm
+  ---
+  duration_ms: 684.989267
+  type: 'test'
+  location: '/home/user/english-os-wt/fs/backend/tests/wp8.test.js:186:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    đồng hồ warehouse
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/english-os-wt/fs/backend/tests/wp8.test.js:242:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: P4: cách ly tài khoản — B không thấy gì của A; chỉ số của A không đổi khi B có dữ liệu; con trỏ của A dùng cho B không lộ gì
+ok 4 - P4: cách ly tài khoản — B không thấy gì của A; chỉ số của A không đổi khi B có dữ liệu; con trỏ của A dùng cho B không lộ gì
+  ---
+  duration_ms: 959.259076
+  type: 'test'
+  ...
+# Subtest: P5: tham số sai → 400 có lý do; DB < 0.3.3 → 503 db_version_unsupported (UI báo, không vỡ)
+ok 5 - P5: tham số sai → 400 có lý do; DB < 0.3.3 → 503 db_version_unsupported (UI báo, không vỡ)
+  ---
+  duration_ms: 551.360733
+  type: 'test'
+  ...
+# \# P6 đo thật (stack cục bộ): progress 267 ms; due all 3 trang 590 ms
+# Subtest: P6: dữ liệu lớn — 600 mục + 1 200 lượt ôn: phân trang keyset 200/trang không trùng/sót, thứ tự ổn định; thời gian phản hồi đo thật
+ok 6 - P6: dữ liệu lớn — 600 mục + 1 200 lượt ôn: phân trang keyset 200/trang không trùng/sót, thứ tự ổn định; thời gian phản hồi đo thật
+  ---
+  duration_ms: 5815.719632
+  type: 'test'
+  ...
+# Subtest: P7: mục xoá biến mất (bia mộ), không đọc dữ liệu bằng service-role — truy vấn chạy dưới vai trò authenticated
+ok 7 - P7: mục xoá biến mất (bia mộ), không đọc dữ liệu bằng service-role — truy vấn chạy dưới vai trò authenticated
+  ---
+  duration_ms: 689.223578
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9639.647115

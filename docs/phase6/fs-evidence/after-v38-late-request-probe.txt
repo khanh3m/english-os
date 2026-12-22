@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: PROBE-LATE WP8-QA-F01 (chỉ phần yêu cầu muộn): đổi tài khoản A → B cùng tab — xoá tên, tìm kiếm, bộ lọc, bản mẫu, bộ nhớ đệm; yêu cầu muộn của A không ghi vào B
+ok 1 - PROBE-LATE WP8-QA-F01 (chỉ phần yêu cầu muộn): đổi tài khoản A → B cùng tab — xoá tên, tìm kiếm, bộ lọc, bản mẫu, bộ nhớ đệm; yêu cầu muộn của A không ghi vào B
+  ---
+  duration_ms: 6542.343521
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6952.263585

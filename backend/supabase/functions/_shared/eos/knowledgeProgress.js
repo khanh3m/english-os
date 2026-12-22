@@ -10,7 +10,11 @@
 //     "không ôn" (not_reviewable), "Chờ bổ sung" (incomplete). Máy chủ không có bản nháp AI (ingest từ chối draft_not_syncable)
 //     và mục đã xoá không còn dòng (bia mộ) — nên không bao giờ xuất hiện.
 //   • Lượt ôn test_data không bao giờ tính vào SRS của mục thật (= knowledge_srs_replay / ReviewLog.replay parentTestData).
-//   • Đồng hồ thiết bị từng chạy nhanh (lượt ôn gần nhất > now + 5 phút) → hạn tính lại từ bây giờ (chỉ hiển thị).
+//   • Đồng hồ thiết bị từng chạy nhanh: WP8-QA-F04 (Phase 6C Final Stabilization) — máy chủ đã kẹp effective_at về thời điểm nhận
+//     và đánh dấu clock_skew khi nạp (0011), nên SRS phát lại không bao giờ có lượt ôn "ở tương lai"; điều kiện cũ
+//     "lastReviewedAt > now + 5 phút" không bao giờ đúng (nhánh chết). clockAnomaly = mục có ÍT NHẤT một lượt ôn thật bị kẹp
+//     (clock_skew = true); hạn ôn KHÔNG tính lại (đã đúng theo giờ máy chủ). Khác ReviewEngine của extension (phát lại cục bộ theo
+//     reviewedAt của máy, nơi lượt ôn tương lai có thể xảy ra) — có chủ đích, kiểm bằng oracle riêng trong tests/wp8.test.js.
 
 export const PROGRESS_LIMITS = Object.freeze({ historyWeeks: 6, upcomingDays: 7, trendMinWeeks: 3, trendMinReviews: 20, skewMs: 5 * 60000 });
 export const DUE_GROUPS = Object.freeze(['due', 'overdue', 'dueToday', 'new', 'consolidate', 'mastered', 'upcoming', 'incomplete', 'note', 'archived', 'all']);
@@ -58,9 +62,9 @@ const STATE_CTE = `
   ),
   st as (
     select s.*,
-           (s.last_at is not null and s.last_at > c.now_ms + ${PROGRESS_LIMITS.skewMs}) as clock_anomaly,
-           case when s.last_at is not null and s.last_at > c.now_ms + ${PROGRESS_LIMITS.skewMs} then c.now_ms + s.iv::bigint * ${DAY_MS}
-                else s.raw_due end as due,
+           exists (select 1 from eos.knowledge_review_log r
+                   where r.user_id = (select auth.uid()) and r.knowledge_id = s.knowledge_id and r.clock_skew and not r.test_data) as clock_anomaly,
+           s.raw_due as due,
            case when (case when s.has_log then s.status_set = 'archived' else s.stored_ls = 'archived' end) then 'archived'
                 when s.readiness = 'not_reviewable' then 'note'
                 when s.readiness = 'incomplete' then 'incomplete'

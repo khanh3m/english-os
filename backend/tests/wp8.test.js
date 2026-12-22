@@ -199,6 +199,7 @@ test('P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo 
     assert.equal(knowledge.length, Object.keys(K).length);
     const plan = RE.buildPlan({ knowledge, reviewLog, now, offsetMinutes: TZ_OFFSET_VN });
     const prog = RE.progress(plan, reviewLog);
+    const skewed = new Set(reviewLog.filter((e) => e.clockSkew && !e.testData).map((e) => e.knowledgeId));
 
     // Đếm theo nhóm
     for (const k of ['overdue', 'dueToday', 'new', 'consolidate', 'mastered', 'upcoming', 'due']) {
@@ -236,7 +237,9 @@ test('P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo 
       assert.ok(s, `thiếu ${r.k.title}`);
       assert.equal(s.group, r.group, `nhóm ${r.k.title}`);
       assert.equal(s.dueAt, r.st.dueAt, `hạn ${r.k.title}`);
-      assert.equal(s.clockAnomaly, r.st.clockAnomaly, `đồng hồ ${r.k.title}`);
+      // WP8-QA-F04: oracle độc lập = nhật ký kéo về có lượt ôn thật bị máy chủ kẹp (clockSkew). (ReviewEngine phát lại theo effectiveAt
+      // nên luôn false ở đây — so với nó chỉ kiểm 0 === 0, đó là lỗi test cũ.)
+      assert.equal(s.clockAnomaly, skewed.has(id), `đồng hồ ${r.k.title}`);
       assert.equal(s.reviewCount ?? 0, r.st.reviewCount, `số lượt ${r.k.title}`);
       assert.equal(s.learningStatus, r.st.learningStatus, `trạng thái ${r.k.title}`);
     }
@@ -256,7 +259,10 @@ test('P3: so khớp ReviewEngine THẬT của extension (cùng dữ liệu kéo 
     // Mục chưa có lượt ôn thật nào vẫn là "mới"
     assert.equal(srv.get(K.fresh.knowledgeId).group, 'new');
     assert.equal(srv.get(K.fresh.knowledgeId).reviewCount, null);
-    assert.equal(p.body.clockAnomalies, plan.rows.filter((r) => r.st.clockAnomaly).length);
+    assert.equal(p.body.clockAnomalies, skewed.size);
+    assert.deepEqual([...skewed], [K.skew.knowledgeId], 'đúng một mục có lượt ôn bị kẹp đồng hồ (dữ liệu test có ý nghĩa, không phải 0 === 0)');
+    assert.equal(srv.get(K.skew.knowledgeId).clockAnomaly, true);
+    assert.ok(srv.get(K.skew.knowledgeId).lastReviewedAt <= Date.now() + 5 * 60000, 'lượt ôn bị kẹp không nằm ở tương lai');
 
     // Từng nhóm riêng = lọc của all; due = overdue ∪ dueToday
     for (const gname of DUE_GROUPS.filter((x) => x !== 'all')) {

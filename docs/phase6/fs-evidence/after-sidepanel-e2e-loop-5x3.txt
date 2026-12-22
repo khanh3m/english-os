@@ -1,0 +1,15 @@
+wp6Summary run 1 exit 0
+sidepanelTabs run 1 exit 0
+noteDraft run 1 exit 0
+wp6Summary run 2 exit 0
+sidepanelTabs run 2 exit 0
+noteDraft run 2 exit 0
+wp6Summary run 3 exit 0
+sidepanelTabs run 3 exit 0
+noteDraft run 3 exit 0
+wp6Summary run 4 exit 0
+sidepanelTabs run 4 exit 0
+noteDraft run 4 exit 0
+wp6Summary run 5 exit 0
+sidepanelTabs run 5 exit 0
+noteDraft run 5 exit 0

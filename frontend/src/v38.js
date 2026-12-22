@@ -14,6 +14,7 @@ const V38 = {
   proto: {},                   // trang nào người dùng chủ động mở bản mẫu V3.6 (có nhãn DỮ LIỆU MINH HOẠ)
   bank: { q: '', group: 'all', status: 'all', sort: 'new', show: 60 },
   modal: null, returnFocus: null, storageWarned: false, seq: 0,
+  acct: null, epoch: 0, tz: null, // WP8-QA-F01/F03: tài khoản đang hiển thị, thế hệ (tăng khi đổi tài khoản), múi giờ hồ sơ
   CAP: 2000,                   // số mục kho tải tự động mỗi lượt (có nút "Tải thêm")
 };
 const V38_GROUPS = [
@@ -34,14 +35,33 @@ const v38Live = () => !!(EOSC.cfg() && EOSC.signedIn());
 const v38Fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const v38Num = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('vi-VN'));
 const v38GroupOf = (type) => V38_GROUPS.find((g) => g[2].includes(type)) || ['other', type, [type], '#eef0f4'];
+/* WP8-QA-F03: ngày/giờ hiển thị theo MÚI GIỜ HỒ SƠ (giống "hôm nay" của máy chủ), không theo giờ trình duyệt. V38.tz lấy từ
+   /v1/knowledge/progress, /v1/analytics/* hoặc /v1/me; múi giờ không hợp lệ → bỏ qua (dùng giờ trình duyệt). */
+function v38SetTz(tz) {
+  if (typeof tz !== 'string' || !tz || tz === V38.tz) return;
+  try { new Intl.DateTimeFormat('vi-VN', { timeZone: tz }); V38.tz = tz; } catch (_) { /* múi giờ lạ → giữ nguyên */ }
+}
+const v38TzOpt = (o) => (V38.tz ? { ...o, timeZone: V38.tz } : o);
 function v38Day(ms) {
   if (ms == null || !Number.isFinite(Number(ms))) return '—';
-  return new Date(Number(ms)).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return new Date(Number(ms)).toLocaleDateString('vi-VN', v38TzOpt({ day: '2-digit', month: '2-digit', year: 'numeric' }));
 }
 function v38When(ms) {
   if (ms == null || !Number.isFinite(Number(ms))) return '—';
-  return new Date(Number(ms)).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return new Date(Number(ms)).toLocaleString('vi-VN', v38TzOpt({ day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
 }
+const v38Clock = (ms) => new Date(Number(ms)).toLocaleTimeString('vi-VN', v38TzOpt({ hour: '2-digit', minute: '2-digit' }));
+/* WP8-QA-F05: số từ máy chủ dùng trong thuộc tính / style / SVG luôn ép kiểu số (không nội suy chuỗi thô). */
+const v38N = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+/* WP8-QA-F02: dòng thống kê đúng KỲ HIỆN TẠI (tuần bắt đầu thứ Hai = date_trunc('week') của view; tháng = ngày 1), không lấy kỳ cũ. */
+function v38WeekStart(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return null;
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+const v38MonthStart = (day) => (/^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) ? String(day).slice(0, 7) + '-01' : null);
+const v38RowFor = (items, col, start) => (start ? (items || []).find((x) => String(x[col]).slice(0, 10) === start) || null : null);
 const v38Str = (v) => (typeof v === 'string' ? v.trim() : '');
 function v38First(f, keys) { for (const k of keys) if (v38Str(f[k])) return v38Str(f[k]); return ''; }
 function v38Title(k) { return v38Str(k.title) || v38First(k.fields || {}, ['term', 'phrase', 'original', 'point', 'category', 'text']) || '(chưa có tiêu đề)'; }
@@ -103,24 +123,56 @@ function v38NeedSignIn(title) {
       <button class="primary" onclick="goto('account')">${c ? 'Đăng nhập →' : 'Kết nối →'}</button> <button onclick="v38Proto(true)">Xem bản minh hoạ V3.6 (dữ liệu mẫu)</button></div>`;
 }
 
-/* ---------- tải dữ liệu (GET, có bộ nhớ đệm theo phiên đăng nhập) ---------- */
+/* ---------- WP8-QA-F01: cô lập trạng thái theo tài khoản ----------
+ * Đổi tài khoản / đăng xuất → xoá tên hiển thị, bộ lọc + từ khoá tìm kiếm của Kho, lựa chọn "xem bản mẫu", hộp thoại, múi giờ và bộ
+ * nhớ đệm V3.8. Mọi yêu cầu mang "vé" (tài khoản + thế hệ + bộ nhớ đệm lúc gửi): trả về sau khi tài khoản đã đổi thì bị BỎ (không ghi
+ * vào bộ nhớ đệm của tài khoản mới, không vẽ lên trang) — trước đây v38Cache() đọc lại SAU await nên dữ liệu của tài khoản cũ được
+ * ghi vào bộ nhớ đệm của tài khoản mới. */
+const v38Acct = () => (EOSC.st.session && EOSC.st.session.userId) || null;
+function v38AcctSync() {
+  const a = v38Acct();
+  if (V38.acct === a) return false;
+  V38.acct = a;
+  V38.epoch++;
+  V38.displayName = null;
+  V38.proto = {};
+  V38.bank = { q: '', group: 'all', status: 'all', sort: 'new', show: 60 };
+  V38.modal = null; V38.returnFocus = null; V38.tz = null;
+  if (EOSC.st.cache) EOSC.st.cache.v38 = {};
+  const host = document.getElementById('v38-modal-host'); if (host) host.innerHTML = '';
+  return true;
+}
+const v38StaleErr = () => Object.assign(new Error('Tài khoản đã thay đổi — bỏ kết quả của yêu cầu cũ.'), { code: 'stale_account' });
+function v38Ticket() { return { a: v38Acct(), ep: V38.epoch, cache: EOSC.st.cache }; }
+function v38Check(t) { if (v38Acct() !== t.a || V38.epoch !== t.ep || EOSC.st.cache !== t.cache) throw v38StaleErr(); }
+function v38CacheOf(t) { const c = t.cache; if (!c.v38) c.v38 = {}; return c.v38; }
 function v38Cache() { const c = EOSC.st.cache; if (!c.v38) c.v38 = {}; return c.v38; }
-async function v38Get(key, path, ttl = 60000) {
-  const C = v38Cache();
+async function v38Get(key, path, ttl = 60000, t = v38Ticket()) {
+  const C = v38CacheOf(t);
   const hit = C[key];
   if (hit && Date.now() - hit.at < ttl) return hit.data;
   const data = await EOSC.api('GET', path);
-  v38Cache()[key] = { at: Date.now(), data };
+  v38Check(t);
+  C[key] = { at: Date.now(), data };
+  if (data && (key === 'progress' || key === 'daily' || key === 'weekly' || key === 'monthly')) v38SetTz(data.timezone);
+  if (key === 'me' && data && data.profile) { v38SetTz(data.profile.timezone); V38.displayName = v38Str(data.profile.displayName) || null; }
   return data;
 }
+/** Lỗi khi tải: yêu cầu của tài khoản cũ → vẽ lại theo tài khoản hiện tại (nếu trang chưa được vẽ lại); còn lại → thông báo lỗi. */
+function v38Fail(box, e, seq, retry) {
+  if (e && e.code === 'stale_account') { if (seq === V38.seq) render(); return; }
+  if (seq !== V38.seq) return;
+  box.innerHTML = v38Error(e, retry);
+}
 function v38Refresh() { EOSC.st.cache.v38 = {}; render(); }
-async function v38Pages(path, { cap, cursorParam, startCursor, key }) {
+async function v38Pages(path, { cap, cursorParam, startCursor, key, t }) {
   const out = [];
   let cur = startCursor;
   let more = true;
   while (more && out.length < cap) {
     const sep = path.includes('?') ? '&' : '?';
     const r = await EOSC.api('GET', path + (cur != null ? `${sep}${cursorParam}=${encodeURIComponent(cur)}` : ''));
+    if (t) v38Check(t);
     out.push(...(r.items || []));
     more = !!r.hasMore && r.nextCursor != null && String(r.nextCursor) !== String(cur);
     cur = r.nextCursor;
@@ -129,23 +181,26 @@ async function v38Pages(path, { cap, cursorParam, startCursor, key }) {
   return { items: out, more, cursor: cur };
 }
 /** Kho đầy đủ (bản ghi + trạng thái SRS từ máy chủ), tối đa V38.CAP mục mỗi lượt. */
-async function v38Bank(more) {
-  const C = v38Cache();
+async function v38Bank(more, t = v38Ticket()) {
+  const C = v38CacheOf(t);
   if (C.bank && !more && Date.now() - C.bank.at < 60000) return C.bank;
-  const prev = more && C.bank ? C.bank : { records: new Map(), states: new Map(), kCursor: 0, sCursor: null, kMore: true, sMore: true };
+  // Tải thêm: làm trên BẢN SAO (không sửa bộ nhớ đệm đang hiển thị cho tới khi chắc chắn còn cùng tài khoản).
+  const prev = more && C.bank ? { ...C.bank, records: new Map(C.bank.records), states: new Map(C.bank.states) }
+    : { records: new Map(), states: new Map(), kCursor: 0, sCursor: null, kMore: true, sMore: true };
   const cap = (prev.records.size || 0) + V38.CAP;
   if (prev.kMore) {
-    const k = await v38Pages('/v1/knowledge?limit=200', { cap: cap - prev.records.size, cursorParam: 'after', startCursor: prev.kCursor });
+    const k = await v38Pages('/v1/knowledge?limit=200', { cap: cap - prev.records.size, cursorParam: 'after', startCursor: prev.kCursor, t });
     for (const it of k.items) if (it && it.record) prev.records.set(it.key || it.record.knowledgeId, { ...it.record, revision: it.revision });
     prev.kCursor = k.cursor; prev.kMore = k.more;
   }
   if (prev.sMore) {
-    const s = await v38Pages('/v1/knowledge/due?group=all&limit=200', { cap: cap - prev.states.size, cursorParam: 'after', startCursor: prev.sCursor });
+    const s = await v38Pages('/v1/knowledge/due?group=all&limit=200', { cap: cap - prev.states.size, cursorParam: 'after', startCursor: prev.sCursor, t });
     for (const it of s.items) prev.states.set(it.knowledgeId, it);
     prev.sCursor = s.cursor; prev.sMore = s.more;
   }
+  v38Check(t);
   prev.at = Date.now();
-  v38Cache().bank = prev;
+  C.bank = prev;
   return prev;
 }
 
@@ -251,13 +306,14 @@ async function v38BankLoad(more) {
   if (!box) return;
   const seq = V38.seq;
   if (more) box.insertAdjacentHTML('beforeend', v38Loading('thêm mục'));
+  const t = v38Ticket();
   try {
-    const B = await v38Bank(more);
+    const [B] = await Promise.all([v38Bank(more, t), v38Get('me', '/v1/me', 60000, t).catch((e) => { if (e && e.code === 'stale_account') throw e; return null; })]);
+    v38Check(t);
     if (seq !== V38.seq || current !== 'vocab') return;
     box.innerHTML = v38BankBody(B);
   } catch (e) {
-    if (seq !== V38.seq) return;
-    box.innerHTML = v38Error(e, 'v38BankLoad()');
+    v38Fail(box, e, seq, 'v38BankLoad()');
   }
 }
 function v38BankSet(k, v, keepFocus) {
@@ -328,9 +384,10 @@ function v38Metric(label, v, hint, id) {
 /** Biểu đồ cột một chuỗi: cột mảnh bo đầu, nhãn giá trị trực tiếp, tooltip, có bảng thay thế. */
 function v38Bars(rows, title, unit) {
   const W = 360, H = 140, n = rows.length, gap = 10, bw = Math.max(14, Math.min(34, (W - 24 - gap * (n - 1)) / n));
+  rows = rows.map((r) => ({ ...r, v: v38N(r.v) }));
   const max = Math.max(1, ...rows.map((r) => r.v));
   const x0 = (W - (n * bw + (n - 1) * gap)) / 2;
-  return `<figure class="v38-bars"><figcaption><b>${esc(title)}</b></figcaption><svg viewBox="0 0 ${W} ${H + 30}" role="img" aria-label="${esc(title)}: ${rows.map((r) => `${r.label} ${r.v} ${unit}`).join(', ')}">
+  return `<figure class="v38-bars"><figcaption><b>${esc(title)}</b></figcaption><svg viewBox="0 0 ${W} ${H + 30}" role="img" aria-label="${esc(`${title}: ${rows.map((r) => `${r.label} ${r.v} ${unit}`).join(', ')}`)}">
     <line x1="0" y1="${H}" x2="${W}" y2="${H}" class="v38-axis"/>
     ${rows.map((r, i) => { const h = Math.round((r.v / max) * (H - 20)); const x = x0 + i * (bw + gap); return `<g><title>${esc(r.label)}: ${r.v} ${esc(unit)}</title><rect class="v38-hit" x="${x - 4}" y="0" width="${bw + 8}" height="${H}"/>${h ? `<path class="v38-bar" d="M${x},${H}V${H - h + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${H}z"/>` : ''}<text x="${x + bw / 2}" y="${H - h - 5}" text-anchor="middle" class="v38-val">${r.v}</text><text x="${x + bw / 2}" y="${H + 16}" text-anchor="middle">${esc(r.short || r.label)}</text></g>`; }).join('')}
   </svg></figure>`;
@@ -357,15 +414,17 @@ async function v38ReviewLoad() {
   const box = document.getElementById('v38-review');
   if (!box) return;
   const seq = V38.seq;
+  const tk = v38Ticket();
   try {
     const [p, due, weak] = await Promise.all([
-      v38Get('progress', '/v1/knowledge/progress'),
-      v38Get('due', '/v1/knowledge/due?group=due&limit=50'),
-      v38Get('weak', '/v1/knowledge/due?group=consolidate&limit=20'),
+      v38Get('progress', '/v1/knowledge/progress', 60000, tk),
+      v38Get('due', '/v1/knowledge/due?group=due&limit=50', 60000, tk),
+      v38Get('weak', '/v1/knowledge/due?group=consolidate&limit=20', 60000, tk),
     ]);
+    v38Check(tk);
     if (seq !== V38.seq || current !== 'review') return;
     const c = p.counts;
-    const up = (p.upcoming || []).map((u) => ({ label: v38Day(Date.parse(u.from)), short: new Date(u.from).toLocaleDateString('vi-VN', { weekday: 'short' }).replace('Th ', 'T'), v: u.count }));
+    const up = (p.upcoming || []).map((u) => ({ label: v38Day(Date.parse(u.from)), short: new Date(u.from).toLocaleDateString('vi-VN', v38TzOpt({ weekday: 'short' })).replace('Th ', 'T'), v: u.count }));
     const wk = (p.weeks || []).map((w) => ({ label: w.label, short: w.weeksAgo === 0 ? 'Tuần này' : '-' + w.weeksAgo, v: w.reviews }));
     const upSum = up.reduce((s, r) => s + r.v, 0);
     const trend = p.trendReady
@@ -375,8 +434,8 @@ async function v38ReviewLoad() {
       <div class="grid v38-metrics">${v38Metric('Đến hạn hôm nay', c.dueToday, '', 'dueToday')}${v38Metric('Quá hạn', c.overdue, 'không bị phạt — chỉ là chưa ôn', 'overdue')}${v38Metric('Kiến thức mới', c.new, 'chưa ôn lần nào', 'new')}${v38Metric('Cần củng cố', c.consolidate, 'lần trước chưa nhớ / hơi nhớ', 'consolidate')}${v38Metric('Đã vững', c.mastered, '', 'mastered')}${v38Metric('Sắp tới 7 ngày', upSum, '', 'upcoming7')}</div>
       <div class="grid two">
         <section class="card"><div class="line"><h2>Đến hạn hôm nay & quá hạn (${v38Num(c.due)})</h2>${v38Src('live')}</div>
-          ${(due.items || []).length ? (due.items || []).map(v38DueRow).join('') + (due.hasMore ? `<p class="v38-small">Hiện ${due.items.length}/${due.total} mục đến hạn. Xem đủ trong LAC Copilot hoặc lọc "Đến hạn" ở Kho tri thức.</p>` : '') : `<p>Không có mục nào đến hạn. ${esc(V38_REST)}</p>`}
-          ${p.excluded.incomplete ? `<p class="v38-small">${p.excluded.incomplete} mục "Chờ bổ sung" chưa vào lịch ôn.</p>` : ''}</section>
+          ${(due.items || []).length ? (due.items || []).map(v38DueRow).join('') + (due.hasMore ? `<p class="v38-small">Hiện ${v38Num(due.items.length)}/${v38Num(due.total)} mục đến hạn. Xem đủ trong LAC Copilot hoặc lọc "Đến hạn" ở Kho tri thức.</p>` : '') : `<p>Không có mục nào đến hạn. ${esc(V38_REST)}</p>`}
+          ${v38N(p.excluded.incomplete) ? `<p class="v38-small">${v38Num(p.excluded.incomplete)} mục "Chờ bổ sung" chưa vào lịch ôn.</p>` : ''}</section>
         <section class="card"><div class="line"><h2>Lịch ôn 7 ngày tới</h2>${v38Src(upSum ? 'live' : 'nodata')}</div>${v38Bars(up, 'Số mục đến hạn mỗi ngày', 'mục')}
           <details><summary>Xem dạng bảng</summary>${v38Table(['Ngày', 'Số mục'], up.map((r) => [r.label, r.v]))}</details></section>
       </div>
@@ -391,8 +450,7 @@ async function v38ReviewLoad() {
       <p class="v38-small">Cập nhật ${esc(v38When(Date.parse(p.generatedAt)))} · múi giờ ${esc(p.timezone)} · SRS v${esc(v38Num(p.srsAlgorithmVersion))} · dữ liệu thử không được tính. <button class="v38-link" onclick="v38Refresh()">Làm mới</button></p>`;
     v38LacSay(p);
   } catch (e) {
-    if (seq !== V38.seq) return;
-    box.innerHTML = v38Error(e, 'v38Refresh()');
+    v38Fail(box, e, seq, 'v38Refresh()');
   }
 }
 
@@ -405,25 +463,28 @@ async function v38ProgressLoad() {
   const box = document.getElementById('v38-progress');
   if (!box) return;
   const seq = V38.seq;
+  const tk = v38Ticket();
   try {
-    const [p, daily, weekly] = await Promise.all([v38Get('progress', '/v1/knowledge/progress'), v38Get('daily', '/v1/analytics/daily'), v38Get('weekly', '/v1/analytics/weekly')]);
+    const [p, daily, weekly] = await Promise.all([v38Get('progress', '/v1/knowledge/progress', 60000, tk), v38Get('daily', '/v1/analytics/daily', 60000, tk), v38Get('weekly', '/v1/analytics/weekly', 60000, tk)]);
+    v38Check(tk);
     if (seq !== V38.seq || current !== 'skills') return;
-    const s = p.status;
-    const tracked = V38_STATUS.reduce((n, x) => n + (s[x[0]] || 0), 0);
+    const s = Object.fromEntries(V38_STATUS.map((x) => [x[0], v38N(p.status[x[0]])]).concat([['note', v38N(p.status.note)]]));
+    const tracked = V38_STATUS.reduce((n, x) => n + s[x[0]], 0);
     const today = (daily.items || []).find((x) => x.local_day === daily.to);
-    const wRow = (weekly.items || []).filter((x) => x.week_start <= weekly.to).pop();
-    const gmax = Math.max(1, ...p.byGroup.map((g) => g.total));
+    const wRow = v38RowFor(weekly.items, 'week_start', v38WeekStart(daily.to || weekly.to));
+    const byGroup = (p.byGroup || []).map((g) => ({ ...g, total: v38N(g.total), due: v38N(g.due), new: v38N(g.new), consolidate: v38N(g.consolidate), mastered: v38N(g.mastered) }));
+    const gmax = Math.max(1, ...byGroup.map((g) => g.total));
     box.innerHTML = `
       <div class="grid v38-metrics">${v38Metric('Mục trong kho', p.totals.knowledge, p.totals.testData ? `không tính ${p.totals.testData} mục dữ liệu thử` : '', 'knowledge')}${v38Metric('Đang trong lịch ôn', p.totals.eligible, '', 'eligible')}${v38Metric('Lượt ôn 6 tuần', p.totalReviews, '', 'reviews6w')}${v38Metric('Chờ bổ sung', p.excluded.incomplete, 'thiếu nghĩa/nội dung', 'incomplete')}</div>
       <section class="card section"><div class="line"><h2>Trạng thái học</h2>${v38Src(tracked ? 'live' : 'nodata')}</div>
-        ${tracked ? `<div class="v38-stackbar" role="img" aria-label="Phân bố trạng thái: ${V38_STATUS.map((x) => `${x[1]} ${s[x[0]] || 0}`).join(', ')}">${V38_STATUS.filter((x) => s[x[0]]).map((x) => `<span title="${esc(x[1])}: ${s[x[0]]}" style="flex:${s[x[0]]};background:${x[2]}"></span>`).join('')}</div>
-        <div class="v38-legend">${V38_STATUS.map((x) => `<span><i style="background:${x[2]}"></i>${esc(x[1])} <b>${s[x[0]] || 0}</b></span>`).join('')}</div>` : '<p class="muted">Chưa có mục nào được đồng bộ.</p>'}
+        ${tracked ? `<div class="v38-stackbar" role="img" aria-label="${esc('Phân bố trạng thái: ' + V38_STATUS.map((x) => `${x[1]} ${s[x[0]]}`).join(', '))}">${V38_STATUS.filter((x) => s[x[0]]).map((x) => `<span title="${esc(x[1])}: ${s[x[0]]}" style="flex:${s[x[0]]};background:${x[2]}"></span>`).join('')}</div>
+        <div class="v38-legend">${V38_STATUS.map((x) => `<span><i style="background:${x[2]}"></i>${esc(x[1])} <b>${s[x[0]]}</b></span>`).join('')}</div>` : '<p class="muted">Chưa có mục nào được đồng bộ.</p>'}
         ${s.note ? `<p class="v38-small">${s.note} mục ghi chú / nhận xét không tính vào ôn.</p>` : ''}
-        <details><summary>Xem dạng bảng</summary>${v38Table(['Trạng thái', 'Số mục'], V38_STATUS.map((x) => [x[1], s[x[0]] || 0]))}</details></section>
+        <details><summary>Xem dạng bảng</summary>${v38Table(['Trạng thái', 'Số mục'], V38_STATUS.map((x) => [x[1], s[x[0]]]))}</details></section>
       <div class="grid two section">
         <section class="card"><div class="line"><h2>Theo nhóm kiến thức</h2>${v38Src(p.totals.eligible ? 'live' : 'nodata')}</div>
-          ${p.byGroup.filter((g) => g.total).map((g) => `<div class="v38-hbar" title="${esc(g.label)}: ${g.total} mục, ${g.due} đến hạn"><span>${esc(g.label)}</span><span class="track"><i style="width:${(g.total / gmax) * 100}%"></i></span><b>${g.total}</b></div>`).join('') || '<p class="muted">Chưa có dữ liệu.</p>'}
-          <details><summary>Xem dạng bảng</summary>${v38Table(['Nhóm', 'Tổng', 'Đến hạn', 'Mới', 'Củng cố', 'Đã vững'], p.byGroup.map((g) => [g.label, g.total, g.due, g.new, g.consolidate, g.mastered]))}</details></section>
+          ${byGroup.filter((g) => g.total).map((g) => `<div class="v38-hbar" title="${esc(g.label)}: ${g.total} mục, ${g.due} đến hạn"><span>${esc(g.label)}</span><span class="track"><i style="width:${Math.round((g.total / gmax) * 1000) / 10}%"></i></span><b>${g.total}</b></div>`).join('') || '<p class="muted">Chưa có dữ liệu.</p>'}
+          <details><summary>Xem dạng bảng</summary>${v38Table(['Nhóm', 'Tổng', 'Đến hạn', 'Mới', 'Củng cố', 'Đã vững'], byGroup.map((g) => [g.label, g.total, g.due, g.new, g.consolidate, g.mastered]))}</details></section>
         <section class="card"><div class="line"><h2>Thời gian học</h2>${v38Src(today || wRow ? 'live' : 'nodata')}</div>
           <div class="grid home-stats v38-time"><div class="home-stat"><div class="stat-icon">◷</div><div><strong>${today ? eoscDur(today.visible_union_ms) : '—'}</strong><small>Hôm nay${today && today.approximate ? ' · gần đúng' : ''}</small></div></div>
           <div class="home-stat"><div class="stat-icon">◷</div><div><strong>${wRow ? eoscDur(wRow.visible_union_ms) : '—'}</strong><small>Tuần này${wRow && wRow.approximate ? ' · gần đúng' : ''}</small></div></div></div>
@@ -434,8 +495,7 @@ async function v38ProgressLoad() {
         <button onclick="v38Proto(true)">Xem bảng mẫu V3.6 (dữ liệu minh hoạ)</button></section>
       <p class="v38-small">Cập nhật ${esc(v38When(Date.parse(p.generatedAt)))} · múi giờ ${esc(p.timezone)}. <button class="v38-link" onclick="v38Refresh()">Làm mới</button></p>`;
   } catch (e) {
-    if (seq !== V38.seq) return;
-    box.innerHTML = v38Error(e, 'v38Refresh()');
+    v38Fail(box, e, seq, 'v38Refresh()');
   }
 }
 
@@ -451,8 +511,8 @@ function v38HistoryPage() {
 }
 function v38Span(s) {
   const st = Date.parse(s.startedAt), en = s.endedAt ? Date.parse(s.endedAt) : null;
-  const same = en && new Date(st).toDateString() === new Date(en).toDateString();
-  return `bắt đầu ${esc(v38When(st))} · kết thúc ${en ? esc(same ? new Date(en).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : v38When(en)) : '—'}`;
+  const same = en && v38Day(st) === v38Day(en);   // cùng ngày theo múi giờ hồ sơ (WP8-QA-F03)
+  return `bắt đầu ${esc(v38When(st))} · kết thúc ${en ? esc(same ? v38Clock(en) : v38When(en)) : '—'}`;
 }
 /** Kết quả phiên — cùng quy tắc với SessionSummary.resultOf của extension: chỉ số nguyên ≥ 0, đúng+sai+bỏ qua ≤ tổng; sai → không hiện. */
 function v38Result(r) {
@@ -473,18 +533,21 @@ async function v38HistoryLoad(more) {
   const box = document.getElementById('v38-history');
   if (!box) return;
   const seq = V38.seq;
+  const tk = v38Ticket();
   try {
-    const C = v38Cache();
+    const C = v38CacheOf(tk);
     if (!C.hist || !more) {
       const [daily, weekly, monthly, sessions, results, B] = await Promise.all([
-        v38Get('daily', '/v1/analytics/daily'), v38Get('weekly', '/v1/analytics/weekly'), v38Get('monthly', '/v1/analytics/monthly'),
+        v38Get('daily', '/v1/analytics/daily', 60000, tk), v38Get('weekly', '/v1/analytics/weekly', 60000, tk), v38Get('monthly', '/v1/analytics/monthly', 60000, tk),
         EOSC.api('GET', '/v1/sessions?limit=20'), EOSC.api('GET', '/v1/results?limit=100'),
         // Kho chỉ để gắn kiến thức vào phiên: lỗi ở đây (vd. máy chủ chưa có /due) không làm hỏng lịch sử.
-        v38Bank(false).catch((e) => ({ records: new Map(), error: e })),
+        v38Bank(false, tk).catch((e) => { if (e && e.code === 'stale_account') throw e; return { records: new Map(), error: e }; }),
       ]);
+      v38Check(tk);
       C.hist = { daily, weekly, monthly, sessions: sessions.items || [], next: sessions.nextCursor, results: results.items || [], B };
     } else if (more === 'sessions' && C.hist.next) {
       const r = await EOSC.api('GET', '/v1/sessions?limit=20&before=' + encodeURIComponent(C.hist.next));
+      v38Check(tk);
       C.hist.sessions = C.hist.sessions.concat(r.items || []); C.hist.next = r.nextCursor;
     }
     if (seq !== V38.seq || current !== 'history') return;
@@ -492,8 +555,8 @@ async function v38HistoryLoad(more) {
     C.sessionsById = Object.fromEntries(H.sessions.map((s) => [s.sessionId, s]));
     const today = H.daily.to;
     const dRow = (H.daily.items || []).find((x) => x.local_day === today);
-    const wRow = (H.weekly.items || []).filter((x) => x.week_start <= today).pop();
-    const mRow = (H.monthly.items || []).filter((x) => x.month_start <= today).pop();
+    const wRow = v38RowFor(H.weekly.items, 'week_start', v38WeekStart(today));     // WP8-QA-F02: đúng tuần hiện tại, không lấy tuần cũ
+    const mRow = v38RowFor(H.monthly.items, 'month_start', v38MonthStart(today));
     const tm = (label, row) => `<div class="home-stat"><div class="stat-icon">◷</div><div><strong>${row ? eoscDur(row.visible_union_ms) : '—'}</strong><small>${label}${row && row.approximate ? ' · gần đúng' : ''}</small></div></div>`;
     const bySession = new Map();
     for (const k of H.B.records.values()) {
@@ -524,8 +587,7 @@ async function v38HistoryLoad(more) {
       <section class="card"><h2>Khác với tổng kết trong LAC Copilot</h2><p class="v38-small">Tổng kết trong extension tính từ dữ liệu trên máy (gồm cả mục chưa đồng bộ, lỗi sai bạn tự ghi và thông báo đã xem). Trang này chỉ dùng dữ liệu đã đồng bộ: phiên và kiến thức chưa bật đồng bộ, hoặc dữ liệu thử, sẽ không xuất hiện; kết quả chỉ có khi bạn đã bật đồng bộ hoạt động.</p></section>
       <p class="v38-small"><button class="v38-link" onclick="v38Refresh()">Làm mới</button></p>`;
   } catch (e) {
-    if (seq !== V38.seq) return;
-    box.innerHTML = v38Error(e, 'v38Refresh()');
+    v38Fail(box, e, seq, 'v38Refresh()');
   }
 }
 
@@ -559,19 +621,20 @@ async function v38OverviewLoad() {
   const box = document.getElementById('v38-overview');
   if (!box) return;
   const seq = V38.seq;
+  const tk = v38Ticket();
   try {
-    const [p, daily, me] = await Promise.all([v38Get('progress', '/v1/knowledge/progress'), v38Get('daily', '/v1/analytics/daily'), v38Get('me', '/v1/me')]);
+    const [p, daily, me] = await Promise.all([v38Get('progress', '/v1/knowledge/progress', 60000, tk), v38Get('daily', '/v1/analytics/daily', 60000, tk), v38Get('me', '/v1/me', 60000, tk)]);
+    v38Check(tk);
     if (seq !== V38.seq || current !== 'home') return;
     const name = me && me.profile && v38Str(me.profile.displayName);
-    if (name && V38.displayName !== name) { V38.displayName = name; const h1 = document.querySelector('.welcome h1'); if (h1) h1.textContent = `Hello, ${name}!`; }
+    { const h1 = document.querySelector('.welcome h1'); if (h1) h1.textContent = `Hello, ${name || 'bạn'}!`; }
     const t = (daily.items || []).find((x) => x.local_day === daily.to);
     box.innerHTML = `${v38Metric('Cần ôn hôm nay', p.counts.due, p.counts.overdue ? `gồm ${p.counts.overdue} quá hạn` : '', 'ov-due')}${v38Metric('Kiến thức mới', p.counts.new, '', 'ov-new')}${v38Metric('Mục trong kho', p.totals.knowledge, '', 'ov-knowledge')}
       <div class="card v38-metric" data-v38-metric="ov-time"><div class="muted">Thời gian học hôm nay</div><div class="v38-big">${t ? esc(eoscDur(t.visible_union_ms)) : '—'}</div><small class="muted">${t ? '' : 'chưa có dữ liệu'}</small></div>
       <p class="v38-small v38-span">Ôn và lưu kiến thức trong LAC Copilot · <button class="v38-link" onclick="goto('review')">Xem lịch ôn →</button> <button class="v38-link" onclick="goto('vocab')">Kho tri thức →</button></p>`;
     v38LacSay(p);
   } catch (e) {
-    if (seq !== V38.seq) return;
-    box.innerHTML = v38Error(e, 'v38Refresh()');
+    v38Fail(box, e, seq, 'v38Refresh()');
   }
 }
 
@@ -602,7 +665,7 @@ self.__eosStoreFail = function () {
 };
 // Người dùng chủ động đăng xuất → không còn là "hết phiên".
 const v38SignOutPrev = EOSC.signOut;
-EOSC.signOut = async function () { V38.expired = false; return v38SignOutPrev(); };
+EOSC.signOut = async function () { V38.expired = false; const r = await v38SignOutPrev(); v38AcctSync(); return r; };
 const v38SetCfgPrev = EOSC.setCfg;
 EOSC.setCfg = function (url, key) {
   try { return v38SetCfgPrev(url, key); } catch (e) {
@@ -643,6 +706,7 @@ const V38_SAMPLE_PAGES = { vocab: 'demo', review: 'demo', skills: 'demo', coach:
 const v38RenderPrev = render;
 render = function () {
   V38.seq++;
+  v38AcctSync();                // WP8-QA-F01: đổi tài khoản → xoá trạng thái UI/bộ nhớ đệm của tài khoản trước TRƯỚC khi vẽ
   if (EOSC.signedIn()) V38.expired = false;
   if (V38.modal) { V38.modal = null; v38PaintModal(); }
   const main = document.getElementById('main');
