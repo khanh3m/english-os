@@ -8,7 +8,7 @@
   const LAC = globalThis.LAC;
   const C = LAC.Constants;
   const U = LAC.Util;
-  const { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download } = LAC.UI;
+  const { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download, patchChildren } = LAC.UI;
   const M = C.Msg;
   const MS = C.MascotState;
 
@@ -548,26 +548,78 @@
     );
   }
 
+  /*
+   * CX-G1-01 / WP6-F04 (Phase 6C Final Stabilization): ô ghi chú là thành phần BỀN theo phiên — cùng một nút DOM qua mọi lần vẽ lại.
+   * Trước đây mỗi lần render tạo ô mới từ S.tabView; lưu xong thì bản nháp bị xoá NGAY trong khi S.tabView chỉ được làm mới ở lần
+   * load() sau → quay lại "Hiện tại" trong khoảng đó thấy ô rỗng, và noteId (biến cục bộ của lần vẽ trước) mất nên gõ tiếp sinh
+   * ghi chú TRÙNG (tái hiện tất định: tests/e2e/noteDraft.e2e.test.js FS-B1). Quy tắc:
+   *  - đang soạn hoặc đang lưu → nội dung trong ô là nguồn sự thật, trạng thái nạp về không ghi đè;
+   *  - trạng thái nạp về chưa phản ánh lần lưu gần nhất của chính ô này (khác chữ và cũ hơn) → giữ nội dung đã lưu;
+   *  - còn lại (không soạn) → hiển thị theo trạng thái (vd. ghi chú được sửa từ nơi khác);
+   *  - lưu tuần tự: gõ thêm trong lúc đang lưu → lưu tiếp sau đó với CÙNG noteId (không có hai lệnh tạo song song).
+   */
+  const noteEds = new Map();
   function noteEditor(sessionId, existing, label) {
     const key = sessionId;
-    const status = el('span', { class: 'muted small', text: existing ? `Đã lưu lúc ${fmtTime(existing.updatedAt)}` : 'Chưa có ghi chú' });
-    const ta = el('textarea', { 'aria-label': label || 'Ghi chú cá nhân', placeholder: 'Ghi chú riêng của bạn (chỉ lưu trên máy)…', value: S.noteDrafts[key] != null ? S.noteDrafts[key] : existing ? existing.text : '' });
-    let noteId = existing ? existing.noteId : null;
-    const save = U.debounce(async () => {
-      status.textContent = 'Đang lưu…';
-      const r = await send({ type: M.SAVE_NOTE, tabId: S.tabId, note: { noteId, sessionId, scope: 'session', text: ta.value } });
-      if (r.ok) {
-        noteId = r.noteId;
-        delete S.noteDrafts[key];
-        status.textContent = `Đã lưu lúc ${fmtTime(Date.now())}`;
-      } else status.textContent = 'Chưa lưu được — sẽ thử lại khi bạn gõ tiếp';
-    }, 900);
-    ta.addEventListener('input', () => {
-      S.noteDrafts[key] = ta.value;
-      status.textContent = 'Đang soạn…';
-      save();
-    });
-    return el('div', { class: 'card' }, el('div', { class: 'card-head' }, el('h3', { text: label || 'Ghi chú cá nhân' }), status), ta);
+    const lab = label || 'Ghi chú cá nhân';
+    let ed = noteEds.get(key);
+    if (!ed) {
+      ed = { noteId: null, savedText: null, savedAt: 0, saving: false, again: false, dirty: false };
+      ed.status = el('span', { class: 'muted small' });
+      ed.h3 = el('h3', { text: lab });
+      ed.ta = el('textarea', { 'aria-label': lab, placeholder: 'Ghi chú riêng của bạn (chỉ lưu trên máy)…' });
+      ed.node = el('div', { class: 'card' }, el('div', { class: 'card-head' }, ed.h3, ed.status), ed.ta);
+      const flush = async () => {
+        if (ed.saving) {
+          ed.again = true;
+          return;
+        }
+        ed.saving = true;
+        const text = ed.ta.value;
+        ed.status.textContent = 'Đang lưu…';
+        const r = await send({ type: M.SAVE_NOTE, tabId: S.tabId, note: { noteId: ed.noteId, sessionId, scope: 'session', text } });
+        ed.saving = false;
+        if (r.ok) {
+          ed.noteId = r.noteId || ed.noteId;
+          ed.savedText = text;
+          ed.savedAt = Date.now();
+          if (ed.ta.value === text) {
+            ed.dirty = false;
+            delete S.noteDrafts[key];
+          }
+          ed.status.textContent = `Đã lưu lúc ${fmtTime(ed.savedAt)}`;
+        } else ed.status.textContent = 'Chưa lưu được — sẽ thử lại khi bạn gõ tiếp';
+        if (ed.again) {
+          ed.again = false;
+          flush();
+        }
+      };
+      const save = U.debounce(flush, 900);
+      ed.ta.addEventListener('input', () => {
+        ed.dirty = true;
+        S.noteDrafts[key] = ed.ta.value;
+        ed.status.textContent = 'Đang soạn…';
+        save();
+      });
+      if (S.noteDrafts[key] != null) {
+        ed.ta.value = S.noteDrafts[key];
+        ed.dirty = true;
+      }
+      noteEds.set(key, ed);
+      if (noteEds.size > 30) for (const [k, e] of noteEds) if (noteEds.size > 30 && k !== key && !e.dirty && !e.saving) noteEds.delete(k);
+    }
+    if (ed.h3.textContent !== lab) {
+      ed.h3.textContent = lab;
+      ed.ta.setAttribute('aria-label', lab);
+    }
+    if (existing && existing.noteId && !ed.noteId) ed.noteId = existing.noteId;
+    if (ed.dirty || ed.saving) return ed.node;
+    const behind = ed.savedAt > 0 && (!existing || (existing.text !== ed.savedText && (existing.updatedAt || 0) < ed.savedAt));
+    if (behind) return ed.node;
+    const text = existing ? existing.text || '' : '';
+    if (ed.ta.value !== text) ed.ta.value = text;
+    ed.status.textContent = existing ? `Đã lưu lúc ${fmtTime(existing.updatedAt)}` : 'Chưa có ghi chú';
+    return ed.node;
   }
 
   function saveStatusCard(tv) {
@@ -978,8 +1030,9 @@
     // "Phiên gần đây" (lịch sử) nằm ở tab Dữ liệu; tab Hiện tại chỉ giữ thông tin phiên hiện tại + "Hôm nay".
     parts.push(todayCard());
     parts.push(sum[3]); // WP6.4: tổng kết các phiên trước (thu gọn)
-    root.replaceChildren(...parts.filter(Boolean));
-    if (keep) {
+    // WP6-F04: chỉ thay thẻ thực sự đổi — load() nền không được gỡ nút người dùng đang bấm (ô ghi chú bền: noteEditor).
+    patchChildren(root, parts);
+    if (keep && document.activeElement && document.activeElement.id !== keep) {
       const t = root.querySelector('#' + CSS.escape(keep));
       if (t) t.focus({ preventScroll: false });
     }

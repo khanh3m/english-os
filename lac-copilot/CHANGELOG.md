@@ -1,8 +1,16 @@
 # Changelog
 
-## Chưa phát hành · WP6-F04
+## Chưa phát hành · Phase 6C Final Stabilization (2026-12-22) — vẫn 0.4.0, chưa phát hành
 
-WP6-E10 đo ba nút cùng khung hình sau khi tải font, giữ giới hạn tràn và sáu tổ hợp giao diện. Chờ chạy lại Chromium MV3.
+- **WP6-F04 / INT-G1-R06 (nguyên nhân gốc)**: `renderNow` không còn `replaceChildren` toàn bộ `#view-now` sau mỗi `load()` nền
+  (STATE_CHANGED, `tabs.onUpdated`, chu kỳ 15 giây). `LAC.UI.patchChildren`/`sameTree` (port chọn lọc từ nhánh tham chiếu G1) chỉ thay
+  thẻ đổi nội dung; nút đang hiển thị giữ nguyên đối tượng DOM, tiêu điểm và trình xử lý. E2E WP6-E10b: trên b433212 4/4 nút bị gỡ;
+  sau sửa giữ nguyên. Cách đo của Codex trong WP6-E10 (đo cùng khung hình sau khi tải font) giữ nguyên.
+- **CX-G1-01**: ô "Ghi chú cá nhân"/"Ghi chú ôn tập" là thành phần bền theo phiên. Trước: lưu xong xoá bản nháp ngay trong khi
+  trạng thái tab còn cũ → quay lại "Hiện tại" thấy ô rỗng; gõ tiếp sinh ghi chú **thứ hai** (noteId mất). Nay: nội dung đang
+  soạn/đang lưu không bị trạng thái cũ ghi đè, noteId giữ qua các lần vẽ, lưu tuần tự (không hai lệnh tạo song song).
+  Tái hiện tất định: `tests/e2e/noteDraft.e2e.test.js` FS-B1 (trước: ô `''`, 2 ghi chú; sau: đạt).
+- Test mới: DOM `patchChildren` (3), E2E `noteDraft` (3), WP6-E10b (1).
 
 ## [0.4.0] — 2026-12-19 · Phase 6B WP1 (Knowledge Data Model — CHƯA phát hành)
 

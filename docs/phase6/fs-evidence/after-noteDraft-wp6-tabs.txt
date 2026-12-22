@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+ok 1 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 6374.584525
+  type: 'test'
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 2 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 6546.160001
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 3 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 4460.419679
+  type: 'test'
+  ...
+# Subtest: chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+ok 4 - chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+  ---
+  duration_ms: 3006.493328
+  type: 'test'
+  ...
+# Subtest: Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 5 - Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3354.339203
+  type: 'test'
+  ...
+# Subtest: Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 6 - Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3401.76595
+  type: 'test'
+  ...
+# Subtest: Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 7 - Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3349.737829
+  type: 'test'
+  ...
+# Subtest: Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 8 - Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3314.405659
+  type: 'test'
+  ...
+# Subtest: Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 9 - Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3406.146116
+  type: 'test'
+  ...
+# Subtest: Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 10 - Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3326.233087
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 11 - Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3248.600561
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 12 - Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3297.554326
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 13 - Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3291.248631
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 14 - Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3414.070293
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 15 - Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3383.646912
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 16 - Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3362.462901
+  type: 'test'
+  ...
+# Subtest: làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+ok 17 - làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+  ---
+  duration_ms: 764.657691
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 18 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 970.812025
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 19 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 2481.78345
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 20 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 307.341767
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 21 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 539.462236
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 22 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 609.147311
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 23 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 705.138694
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 24 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 341.869865
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 25 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 996.925103
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 26 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 1908.691069
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 27 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 328.107562
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 28 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 2295.202948
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+ok 29 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 722.341571
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 30 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 2240.187082
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 31 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 363.802886
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78302.47685

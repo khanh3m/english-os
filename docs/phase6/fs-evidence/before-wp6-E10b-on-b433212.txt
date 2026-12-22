@@ -1,0 +1,128 @@
+TAP version 13
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 1 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 916.312963
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 2 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 2596.467429
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 3 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 315.642454
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 4 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 559.23964
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 5 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 631.731422
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 6 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 727.000622
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 7 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 367.089607
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 8 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1056.984524
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 9 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 1839.865268
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 10 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 288.824865
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 11 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 2191.779328
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+not ok 12 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 687.705286
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/lac-copilot/tests/e2e/zz_wp6.e2e.test.js:330:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    nút giữ nguyên đối tượng DOM sau load() nền
+    + actual - expected
+    
+      {
+    +   'sum-card': false,
+    +   'sum-close': false,
+    +   'sum-rest': false,
+    +   'sum-review-now': false
+    -   'sum-card': true,
+    -   'sum-close': true,
+    -   'sum-rest': true,
+    -   'sum-review-now': true
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    sum-card: true
+    sum-close: true
+    sum-rest: true
+    sum-review-now: true
+  actual:
+    sum-card: false
+    sum-close: false
+    sum-rest: false
+    sum-review-now: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/int2/lac-copilot/tests/e2e/zz_wp6.e2e.test.js:367:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 13 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 2133.086366
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 14 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 310.404377
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 13
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15242.690577

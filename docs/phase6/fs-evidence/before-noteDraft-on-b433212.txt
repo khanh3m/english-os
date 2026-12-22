@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+not ok 1 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 3230.224113
+  type: 'test'
+  location: '/home/user/english-os-wt/int2/lac-copilot/tests/e2e/zz_noteDraft.e2e.test.js:78:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    về "Hiện tại" trong lúc trạng thái còn cũ: ô KHÔNG rỗng
+    + actual - expected
+    
+    + ''
+    - 'BAN_NHAP_CHUA_LUU'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'BAN_NHAP_CHUA_LUU'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/user/english-os-wt/int2/lac-copilot/tests/e2e/zz_noteDraft.e2e.test.js:91:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 2 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 6590.593489
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 3 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 4475.857588
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14786.674549

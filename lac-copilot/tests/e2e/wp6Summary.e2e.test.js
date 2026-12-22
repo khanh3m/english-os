@@ -327,6 +327,55 @@ test('WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao 
   await b.consent({ theme: 'auto' });
 });
 
+test('WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại', async () => {
+  const panel = await openNow({ width: 280, height: 1100 });
+  await panel.click('#sum-history-toggle');
+  await panel.click('#sum-h-' + A.sid.slice(0, 8));
+  await panel.waitForSelector('#sum-saved');
+  // Ghi lại đối tượng DOM của các nút, đếm thông điệp gửi đi, theo dõi nút bị gỡ khỏi #view-now.
+  await panel.evaluate(() => {
+    const root = document.getElementById('view-now');
+    const T = (globalThis.__f04 = { keep: {}, sent: [], pending: 0, removedSum: 0 });
+    for (const id of ['sum-card', 'sum-close', 'sum-rest', 'sum-review-now']) T.keep[id] = document.getElementById(id);
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (m, ...r) => {
+      T.sent.push(m && m.type);
+      T.pending++;
+      const p = orig(m, ...r);
+      Promise.resolve(p).finally(() => T.pending--);
+      return p;
+    };
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.removedNodes) if (n.id === 'sum-card' || (n.querySelector && n.querySelector('#sum-card'))) T.removedSum++;
+    }).observe(root, { childList: true, subtree: true });
+    // Một thẻ KHÁC bị làm "cũ" trên DOM → lần vẽ sau phải thay thẻ này (chứng minh vẫn cập nhật khi nội dung khác).
+    const other = [...root.children].find((n) => n.id !== 'sum-card' && !n.querySelector('#sum-card'));
+    other.setAttribute('data-stale', '1');
+  });
+  // Service worker phát STATE_CHANGED (như khi trang STUDY4 gửi dữ liệu) → side panel reload() → load() → render().
+  await b.swEval((t) => chrome.runtime.sendMessage({ type: t, tabId: null }).catch(() => {}), 'LAC_STATE_CHANGED');
+  await panel.waitForFunction(() => {
+    const T = globalThis.__f04;
+    return T.sent.includes('LAC_GET_OVERVIEW') && T.sent.includes('LAC_SUMMARY_LIST') && T.pending === 0;
+  }, null, { timeout: 5000 });
+  await panel.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
+  const r = await panel.evaluate(() => {
+    const T = globalThis.__f04;
+    const same = Object.fromEntries(Object.entries(T.keep).map(([id, n]) => [id, !!n && n.isConnected && document.getElementById(id) === n]));
+    return { same, removedSum: T.removedSum, stale: document.querySelectorAll('#view-now [data-stale]').length };
+  });
+  assert.deepEqual(r.same, { 'sum-card': true, 'sum-close': true, 'sum-rest': true, 'sum-review-now': true }, 'nút giữ nguyên đối tượng DOM sau load() nền');
+  assert.equal(r.removedSum, 0, 'thẻ tổng kết không bị gỡ khỏi trang');
+  assert.equal(r.stale, 0, 'thẻ có nội dung khác vẫn được vẽ lại');
+  for (const id of ['#sum-close', '#sum-rest', '#sum-review-now']) {
+    const box = await panel.locator(id).boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 280.5, `${id} vẫn hiển thị trong khung 280 px`);
+  }
+  await panel.click('#sum-close');
+  await panel.waitForSelector('#sum-card', { state: 'detached' });
+  await panel.close();
+});
+
 test('WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối', async () => {
   let axePath = process.env.AXE_CORE ? path.join(process.env.AXE_CORE, 'axe.min.js') : null;
   if (!axePath) {

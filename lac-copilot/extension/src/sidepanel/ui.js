@@ -66,5 +66,40 @@
     }, 1000);
   }
 
-  LAC.UI = { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download };
+  // Hai cây giống hệt nhau? isEqualNode so thuộc tính + nội dung; giá trị ô nhập (value/checked/selected là thuộc tính
+  // JS, không phản chiếu ra thuộc tính HTML) được so thêm để không giữ lại một ô có giá trị cũ.
+  function sameTree(a, b) {
+    if (!a || !b || !a.isEqualNode(b)) return false;
+    if (a.nodeType !== 1) return true;
+    const sel = 'input, textarea, select, option';
+    const fa = [a, ...a.querySelectorAll(sel)].filter((n) => n.matches && n.matches(sel));
+    const fb = [b, ...b.querySelectorAll(sel)].filter((n) => n.matches && n.matches(sel));
+    return fa.length === fb.length && fa.every((x, i) => x.value === fb[i].value && x.checked === fb[i].checked && x.selected === fb[i].selected);
+  }
+
+  /**
+   * WP6-F04 (Phase 6C Final Stabilization, port chọn lọc từ nhánh tham chiếu G1): cập nhật con của `root` theo danh sách nút mới mà KHÔNG thay những nút không đổi.
+   * Trước đây mỗi lần load() nền (tabs.onUpdated, STATE_CHANGED, chu kỳ 15 giây) gọi replaceChildren toàn bộ, nên
+   * nút người dùng vừa định bấm (✕, "Nghỉ thôi", "Ôn ngay") bị tách khỏi trang dù nội dung y hệt — cú bấm rơi vào nút
+   * đã bị gỡ, tiêu điểm/vị trí trình đọc màn hình bị mất. Nút giống hệt được giữ nguyên (cùng đối tượng DOM, cùng
+   * tiêu điểm); nút khác thì thay đúng vị trí đó. Trả về số nút đã thay (0 = không đụng DOM).
+   */
+  function patchChildren(root, next) {
+    const nodes = next.filter(Boolean);
+    let changed = 0;
+    nodes.forEach((n, i) => {
+      const cur = root.children[i];
+      if (cur && sameTree(cur, n)) return;
+      changed++;
+      if (cur) root.replaceChild(n, cur);
+      else root.appendChild(n);
+    });
+    while (root.children.length > nodes.length) {
+      root.lastElementChild.remove();
+      changed++;
+    }
+    return changed;
+  }
+
+  LAC.UI = { el, fmtTime, fmtDateTime, fmtDur, fmtNum, fmtPct, toast, send, download, sameTree, patchChildren };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
