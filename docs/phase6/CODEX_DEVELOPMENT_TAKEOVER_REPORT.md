@@ -21,3 +21,11 @@ PO giao Codex phát triển G1 Stabilization. Antigravity nghiệm thu độc l�
 Đối chiếu 14 migration và V3.6 theo manifest audit, V3.7 theo release/phase5b/SHA256SUMS.txt. [Manifest kiểm lại](g1-0015-evidence/checksums.sha256). Không cập nhật báo cáo QA lịch sử, main, nhánh Claude hoặc Antigravity. Không đổi secret dự án, không dùng dữ liệu học tập thật. Các lần chạy DB và API dùng PostgreSQL loopback, GoTrue, hộp thư giả và fixture tổng hợp.
 
 Đọc tiếp [thay đổi](G1_STABILIZATION_REPORT.md), [test](G1_STABILIZATION_TEST_REPORT.md), [matrix](G1_FINDING_CLOSURE_MATRIX.md), [re-QA](G1_REQA_HANDOFF.md), [bàn giao Claude](CONTINUATION_HANDOFF_FOR_CLAUDE.md).
+
+## Tích hợp sau kiểm thử nội bộ
+
+Đã push checkpoint 914e748 trên codex/integration-g1-0015-wp8. Nhánh này ghép e91401b và c1c7654, không đưa vào main. Mã frontend, CSS, HTML V3.8, knowledgeProgress.js và launcher giống WP8. So với WP8, routes.js chỉ thêm capability SRS. So với e91401b, cây central-db và lac-copilot không đổi. Các thay đổi roadmap trong lịch sử WP8 là nội dung sẵn có từ nhánh nguồn. Không bắt đầu WP8c/Phase 08.
+
+## Kết thúc điều chuyển theo quyết định PO
+
+Codex đã ngừng phát triển, trở lại QA và chờ giao việc. Regression tích hợp đạt 1.062/1.062 theo runner nội bộ. Chưa nghiệm thu độc lập, giữ NO-GO cho G1. Đã đối chiếu 17 checksum, kiểm tra phạm vi diff và xác nhận không có thay đổi trên các đường dẫn QA lịch sử. Bản bàn giao mới nhất nằm ở [CONTINUATION_HANDOFF_FOR_CLAUDE.md](CONTINUATION_HANDOFF_FOR_CLAUDE.md).

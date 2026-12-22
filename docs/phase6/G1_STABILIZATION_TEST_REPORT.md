@@ -22,3 +22,21 @@
 ## Môi trường và giới hạn
 
 Node 24.22.3, npm ci --ignore-scripts, PostgreSQL 17.12 native loopback và pgTAP 1.3.3 với shim. GoTrue v2.199.0 Docker, SMTP giả. Docker VFS thiếu đĩa khi nạp thêm image. Adapter tạm dùng pg_dump/pg_restore/psql thật cùng phiên bản, bootstrap DB native, Edge Runtime từ image supabase/edge-runtime:v1.82.0 (index sha256:fbb04a1cd39e603ea1fd9da2277dd5ce45368ee069ded446a9e6601ee955ee22) với CA hệ thống. TLS tách cổng hai lượt Edge để tránh tranh chấp. Không đổi assertion. Lệnh extension npm run test:fast và node --test --test-force-exit --test-concurrency=1 --test-reporter=tap 'tests/e2e/*.test.js'. Không kiểm Docker chuẩn trọn bộ, Windows, Supabase thật hoặc tải sản xuất. Dữ liệu tổng hợp. Báo cáo của bên phát triển, chờ Antigravity.
+
+## Kết quả cuối trên nhánh tích hợp WP8
+
+Mã đã kiểm tra `914e7485ae862723417b92851eaf256a67eba537` trên `codex/integration-g1-0015-wp8`. **1.062/1.062 PASS local** trong vòng tích hợp. Đây là tổng từ các runner của bên phát triển. Không phải nghiệm thu độc lập. [Trích kết quả đã loại dữ liệu kết nối](g1-0015-evidence/integration-914e748.txt).
+
+|Bộ|PASS|FAIL|SKIP|
+|---|---:|---:|---:|
+|pgTAP|405|0|0|
+|DB Node|89|0|0|
+|Unit extension|358|0|0|
+|DOM|29|0|0|
+|E2E Chrome for Testing 159|77|0|0|
+|Backend gồm TLS, API và frontend WP8|97|0|0|
+|Edge smoke|7|0|0|
+
+Vòng này dùng các adapter local mô tả ở trên. Backend chạy tuần tự toàn bộ file test với bản sao TLS dùng hai cổng Edge riêng. E2E chạy concurrency 1. 14 ca WP8 nằm trong 97 backend. Ba ca G1-F01…03 mới nằm trong 89 DB Node. Không cộng lại 22 probe chuyển thể đã chạy trên nhánh phát triển trước tích hợp. Ca 37 và 75 đạt trong vòng tích hợp. Giữ cảnh báo CX-G1-01 và WP6-F04 vì có lịch sử chập chờn.
+
+124 ảnh sinh từ runner được lưu riêng trong ENGLISH_OS_914e748_screenshots.zip, SHA-256 `47ac587a0b58a258e9356ce27b4286a86197ecd8cc9fc96a9203c17055e8c729`. Ảnh chuẩn trong Git không bị thay thế.

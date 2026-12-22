@@ -1,5 +1,9 @@
 # CHANGELOG — Phase 5 (Backend, Authentication & Auto Sync)
 
+## Tích hợp G1 + WP8 · 914e748
+
+Bản thử độc lập trên nhánh Codex, không phát hành. Giữ Dashboard chỉ đọc, endpoint yêu cầu DB từ 0.3.3 và guard đầy đủ G1 ở 0.3.4.
+
 ## G1 local · 0015, chưa triển khai
 
 Backend công bố capabilities.srsAlgorithmVersion. Guard kiểm phiên bản và metadata khi DB có từ 14 migration. Không đổi API ghi hay quyền của Dashboard.

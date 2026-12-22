@@ -1,8 +1,10 @@
 # CLAUDE.md — ENGLISH OS – Learn with LAC
 
-## Tiếp quản tạm thời G1 · NO-GO
+## Đã kết thúc tiếp quản G1 · NO-GO
 
-Trên nhánh `codex/dev-g1-stabilization-0015`, đọc [bàn giao](docs/phase6/CONTINUATION_HANDOFF_FOR_CLAUDE.md) trước khi tiếp tục. DB local 0.3.4, migration 0015 sau 0014. Không sửa migration 0001–0014. WP8 ở nhánh riêng. Antigravity nghiệm thu độc lập. G1/G2/G3 chưa phê duyệt.
+PO đã đưa Codex về QA, trạng thái STANDBY. Antigravity phụ trách nghiệm thu độc lập mã do Codex phát triển. Không tiếp tục công việc production khi chưa có phân công mới của PO.
+
+Mã tích hợp local tại `914e748` trên `codex/integration-g1-0015-wp8`. Đọc [bàn giao](docs/phase6/CONTINUATION_HANDOFF_FOR_CLAUDE.md) và [kiểm thử](docs/phase6/G1_STABILIZATION_TEST_REPORT.md) trước khi tiếp tục. WP8 từ c1c7654, DB 0.3.4 từ ba88a75. Giữ nguyên 0001–0014. G1/G2/G3 chưa phê duyệt. Antigravity nghiệm thu độc lập.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
 

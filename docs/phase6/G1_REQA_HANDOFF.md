@@ -39,3 +39,7 @@ node scripts/g1-audit/g1-rehearsal-compat-probes.mjs
 - SRS-06 từ 13 phải áp 2 file thay vì 1. SRS-07 giữ nguyên tiêu chí applied và parity. Kiểm thêm ID trùng trong các thứ tự khác nhau, ưu tiên effectiveAt, xác nhận không hồi sinh khi review đến muộn.
 - REH thêm bước 15 và metadata SRS. REH-02 trước đó gọi privacy lần thứ sáu bằng cùng tài khoản và nhận 429 đúng hạn mức 5/giờ. Chỉ bước 15 dùng B cho thao tác xoá. Không sửa rate limiter. REH-03 tiếp tục 3 file từ 12. COMPAT-03 đòi full version 0.3.4. Một số nhãn cũ trong probe vẫn ghi 0013/0014, kiểm giá trị thực trong JSON.
 - Kiểm lại 3 RPC xoá trên tài khoản Auth chưa có profile, Q1, xoá đồng thời, RLS, parity, export và restore. Xác minh không tăng quyền hoặc thay đổi chính sách thu thập. Ghi riêng giới hạn tải và mọi ca không chạy được. Chuyển kết quả cho PO, không tự cho phép G1.
+
+## Vòng tích hợp WP8
+
+Dùng HEAD codex/integration-g1-0015-wp8, kiểm tra mốc mã 914e748. So sánh với c1c7654 và e91401b. Lặp regression, FE8-1…7, P1…7, FE3 file://, WP6-E10 và trọn file sidepanelTabs (ca cuối cần dữ liệu của ca đầu). Đối chiếu ngày theo múi giờ hồ sơ, so thứ tự ôn với ReviewEngine, thử tenant B, kiểm endpoint từ chối POST. Xác nhận dashboard/demo không phát sinh ghi dữ liệu. Ghi riêng thời gian kho lớn WP8-F04, không thêm migration tối ưu.
