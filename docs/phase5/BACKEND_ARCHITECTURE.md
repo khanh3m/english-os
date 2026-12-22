@@ -90,7 +90,7 @@ cùng hai thư viện `jose` và `pg`.
 | `eos:batch_too_large`, body quá lớn | 413 | `payload_too_large` | `split` |
 | 22023 (`eos:invalid_*`, `eos:empty_batch`) | 400 | `invalid_request` | `never` |
 | giới hạn tốc độ | 429 | `rate_limited` + `Retry-After` | `backoff` |
-| timeout câu lệnh (57014), serialization (40001), deadlock (40P01), mất kết nối | 503 | `service_unavailable` + `Retry-After` | `backoff` (cùng batchId) |
+| timeout câu lệnh (57014), serialization (40001), deadlock (40P01), hết thời gian chờ khoá (55P03), phiên/giao dịch bị đóng vì quá hạn (57P05, 25P03, 25P04), mất kết nối — ánh xạ theo SQLSTATE, không theo câu thông báo | 503 | `service_unavailable` + `Retry-After` | `backoff` (cùng batchId) |
 | khác | 500 | `internal_error` | `backoff` |
 
 Từ chối **theo mục** (`rejected[].reason`) không phải lỗi HTTP: lô vẫn trả 200 với biên nhận một phần, đúng hợp đồng `PHASE5_BACKEND_CONTRACT.md` §8.2.

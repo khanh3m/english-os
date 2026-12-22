@@ -50,7 +50,9 @@ const EOS_MAP = {
   'eos:batch_too_large': [413, 'payload_too_large', 'split'],
 };
 
-const TRANSIENT_SQLSTATE = new Set(['57014', '40001', '40P01', '57P01', '57P02', '57P03', '53300', '08000', '08003', '08006', '08001', '08004']);
+// Theo SQLSTATE, KHÔNG theo câu thông báo (phụ thuộc lc_messages của máy chủ). 55P03 = hết thời gian chờ khoá (CX-FS-03 / G1-FINAL-F02);
+// 57P05 / 25P03 / 25P04 = máy chủ đóng phiên/giao dịch vì quá hạn. Giao dịch đã rollback → gửi lại cùng batchId là an toàn.
+const TRANSIENT_SQLSTATE = new Set(['57014', '40001', '40P01', '55P03', '57P01', '57P02', '57P03', '57P05', '25P03', '25P04', '53300', '08000', '08003', '08006', '08001', '08004']);
 const TRANSIENT_NODE = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN']);
 
 // Chuyển lỗi bất kỳ (pg, mạng, ApiError) thành ApiError an toàn. Không giữ message gốc.
