@@ -54,7 +54,7 @@ PO đã chốt D24–D29 ngày 2026-12-26 (`docs/phase8/PHASE8_PRD.md` §10). P8
 | D31 | Email hỏi quyền Interaction Design Foundation | **Hoãn** theo PO; không chặn tiến độ |
 | D32 | Tên và phạm vi kho riêng | **Đã chốt**: `english-os-daily`, chỉ công cụ và danh sách công khai; PO đã tạo |
 | D33 | P8-WP1b: tạo kho và chạy thử trên GitHub | **Đã duyệt và xong** 2026-12-26 (`docs/phase8/PHASE8_WP1B_REPORT.md`) |
-| **D34** | Bật lịch hằng ngày, bắt đầu WP1c (chạy ngầm 14 ngày) | Nên duyệt; chưa hiện cho người dùng, tắt được bất cứ lúc nào |
+| D34 | Bật lịch hằng ngày, WP1c | **Đã duyệt** 2026-12-26; chạy ngầm đến 2027-01-09 |
 
 ## 6. Không cần quyết lại
 

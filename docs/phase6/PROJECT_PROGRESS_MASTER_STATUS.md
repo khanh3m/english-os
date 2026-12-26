@@ -50,7 +50,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
 | 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
-| Phase 08 | Daily Discovery Automation | P8-WP0, WP1a, WP1b xong; kho `english-os-daily` chạy tay được; lịch tắt, WP1c chờ PO | — |
+| Phase 08 | Daily Discovery Automation | P8-WP0, WP1a, WP1b xong; kho `english-os-daily` chạy tay được; lịch đã bật, WP1c chạy đến 2027-01-09 | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
 `PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).
@@ -473,7 +473,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### Phase 08 — Daily Discovery Automation
 
-**P8-WP0, WP1a, WP1b xong; chờ PO duyệt bật lịch (WP1c)**
+**P8-WP0, WP1a, WP1b xong; WP1c đang chạy ngầm 14 ngày**
 
 | | |
 |---|---|
@@ -486,7 +486,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | QA độc lập | — |
 | Finding còn mở | Tài chính và thiết kế thiếu nguồn tự động; bài mới phần lớn ở mức khó; bộ bền vững chưa có người đọc duyệt hết |
 | Phụ thuộc | Kho riêng (D32) cho WP1b; không phụ thuộc G1/G2/G3 |
-| Quyết định PO | D24–D30, D32 đã chốt; D31 hoãn; D33 đã duyệt; còn D34 |
+| Quyết định PO | D24–D30, D32 đã chốt; D31 hoãn; D33, D34 đã duyệt |
 | Còn lại | WP1c, rồi WP2 |
 
 ### Phase 09, 10 — Không có tài liệu

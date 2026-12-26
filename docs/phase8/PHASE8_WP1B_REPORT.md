@@ -4,7 +4,7 @@ Ngày 2026-12-26 · Kho [khanh3m/english-os-daily](https://github.com/khanh3m/en
 
 ## 1. Kết luận
 
-**WP1b hoàn thành. Lịch vẫn TẮT**, chờ PO duyệt để sang WP1c. Bộ lấy bài chạy được trên máy chủ GitHub và trình duyệt đọc được danh sách.
+**WP1b hoàn thành.** Cuối WP1b lịch còn tắt; PO duyệt D34 và lịch được **bật** cùng ngày (commit `6213bcb`). Bộ lấy bài chạy được trên máy chủ GitHub và trình duyệt đọc được danh sách.
 
 ## 2. Ba lượt chạy (đều bấm tay)
 
@@ -36,9 +36,11 @@ Khi NASA bị chặn, danh sách vẫn đủ; phần nghe thay bằng bài VOA n
 ## 5. Từ nay
 
 - **Bản gốc của mã là kho `english-os-daily`.** Thư mục `daily/` trong kho này là bản lưu của WP1a, không sửa tiếp.
-- Bật lịch = bỏ dấu `#` ở khối `schedule` trong `.github/workflows/daily.yml`.
+- Tắt lịch = thêm dấu `#` ở khối `schedule` trong `.github/workflows/daily.yml`.
 - Chưa kiểm được: lịch có chạy đúng giờ không, và chạy ổn định nhiều ngày.
 
-## 6. WP1c
+## 6. WP1c — đang chạy từ 2026-12-27
+
+Xem sổ theo dõi trong kho `english-os-daily`: `npm run ledger -- 2026-12-27 14`. Sổ chỉ tính lượt do lịch kích hoạt, không tính lượt bấm tay.
 
 Chạy ngầm 14 ngày, chưa hiện cho người dùng. Đạt khi ≥ 13/14 ngày có danh sách trước 21:30 giờ Việt Nam và link hỏng ≤ 2%. Trong thời gian đó PO xem vài danh sách và đọc duyệt bộ bền vững.
