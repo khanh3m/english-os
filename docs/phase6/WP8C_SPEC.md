@@ -1,6 +1,6 @@
 # WP8c — Đặc tả: gợi ý theo luật (E0)
 
-Ngày 2026-12-26. **SPEC COMPLETE — tạm giữ.** Codex đã xong QA bản nền (`c4f5fe3`, PASS local). Chưa viết mã cho tới khi PO duyệt phạm vi. Yêu cầu R9, R14; tiêu chí L8, K9, K13. Căn cứ: `PHASE6_KNOWLEDGE_ARCHITECTURE.md` §6–8, `PHASE6_UX_PROPOSAL.md` §2.5, prototype WP-UX V2 và mã `819adc6`.
+Ngày 2026-12-26. **PO đã duyệt (D7/D19); đã làm xong ở local**, xem [`WP8C_REPORT.md`](WP8C_REPORT.md). Nội dung dưới đây giữ nguyên như lúc duyệt. Yêu cầu R9, R14; tiêu chí L8, K9, K13. Căn cứ: `PHASE6_KNOWLEDGE_ARCHITECTURE.md` §6–8, `PHASE6_UX_PROPOSAL.md` §2.5, prototype WP-UX V2 và mã `819adc6`.
 
 ## 1. Mục tiêu
 

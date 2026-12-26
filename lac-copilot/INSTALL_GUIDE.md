@@ -1,5 +1,8 @@
 # Hướng dẫn cài đặt và nâng cấp LAC AI Copilot 0.4.0
 
+> **Đang ở bản xem trước 0.5.0?** Đừng làm theo phần "Nâng cấp" bên dưới. Giải nén vào **thư mục mới** rồi nạp bằng *Load unpacked*, tốt nhất trong một
+> profile Chrome riêng. Không chép đè bản đang dùng. Các bước dưới đây dành cho 0.4.0.
+
 Cần Google Chrome 116 trở lên trên máy tính. Dữ liệu nằm trong trình duyệt của bạn. Đồng bộ đám mây **mặc định tắt**.
 
 ## Nâng cấp từ 0.3.1 (giữ dữ liệu)

@@ -735,3 +735,38 @@ test('EXT5 chuyển tài khoản trên cùng extension: dữ liệu của A khô
   const pendingA = (await x.db.getAll('events')).filter((e) => e.syncStatus === 'pending' && e.eventType !== 'HEARTBEAT');
   assert.ok(pendingA.length > 0, 'dữ liệu của A vẫn giữ trên máy, chờ A');
 });
+
+test('W8C-13 (WP8c): mục gợi ý theo luật đã duyệt → máy chủ → máy thứ hai đủ provenance (JS và SQL cùng nhận); bản nháp và mục bị từ chối không rời máy', async () => {
+  const email = `ext-${uuid()}@example.test`;
+  const A = extension();
+  await signIn(A, email);
+  await sleep(5);
+  await A.cloud.setConsent('knowledge', true);
+  await sleep(5);
+  const r = await A.suggestions.run({ text: 'We put off the trip. She met the deadline. We discussed about the menu. I give up. They laid off two men.' });
+  const d = Object.fromEntries(r.drafts.map((x) => [x.title, x.draftId]));
+  await A.suggestions.edit({ draftId: d['put off'], title: 'put off', fields: { meaningVi: 'hoãn lại' } });
+  const acc = await A.suggestions.accept({ draftIds: [d['put off'], d['meet a deadline'], d['discuss about']] });
+  assert.equal(acc.saved, 3);
+  await A.suggestions.reject({ draftId: d['give up'] });
+  const ra = await A.cloud.run('a1');
+  assert.equal(ra.state, 'ok', JSON.stringify(ra.error));
+  assert.equal(ra.entities.knowledge.acked, 3);
+  const token = (await A.authStore.get('session')).accessToken;
+  const server = JSON.stringify((await api(g.url, token, 'GET', '/v1/sync/changes/knowledge?after=0')).body);
+  assert.ok(server.includes('discuss about'));
+  assert.ok(!/give up|lay off/.test(server), 'bản nháp / mục bị từ chối không lên máy chủ');
+
+  const B = extension();
+  await signIn(B, email);
+  await sleep(5);
+  await B.cloud.setConsent('knowledge', true);
+  const rb = await B.cloud.run('b1');
+  assert.equal(rb.state, 'ok', JSON.stringify(rb.error));
+  for (const { knowledgeId } of acc.results) {
+    const [a, c] = [await A.db.get('knowledge', knowledgeId), await B.db.get('knowledge', knowledgeId)];
+    for (const f of ['type', 'title', 'fields', 'origin', 'provenance', 'reviewState']) assert.deepEqual(c[f], a[f], f);
+  }
+  assert.equal((await B.db.getAll('rejectedSuggestions')).length + (await B.db.getAll('knowledgeDrafts')).length, 0);
+  assert.deepEqual(await B.cloud.conflicts(), []);
+});

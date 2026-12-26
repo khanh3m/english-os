@@ -6,7 +6,7 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 
 | # | Quyết định | Khuyến nghị và lý do | Nếu chưa quyết |
 |---|---|---|---|
-| **D20** | Duyệt **G1-A** | Duyệt sau khi Antigravity rà runbook mới. Không ghi gì vào dev và không cần PAT | Chưa có bản sao lưu đã thử; dự án có thể tiếp tục bị tạm dừng |
+| **D20** | Duyệt **G1-A** | Antigravity đã rà: **G1-A READY** (`f3d4939`), 4 finding OPS-F01…F04 developer đã sửa ở `feature/g1-readiness-preparation`. Nên chờ rà lại phần sửa. Không ghi gì vào dev, không cần PAT | Chưa có bản sao lưu đã thử; dự án có thể tiếp tục bị tạm dừng |
 | **D21** | Duyệt **G1-B** | Chưa duyệt lúc này. Đợi G1-A đạt. QA của Codex đã đạt | Dev giữ 0.2.0 |
 | **D4** | Master Roadmap Phase 00–10 | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án và không biết mục tiêu Phase 08 | Phase 08 không chuẩn bị được |
 
@@ -39,7 +39,8 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D14** | Phục hồi bản sửa bị xoá theo (BL-15) | PO đã chấp nhận hệ quả Q1; chỉ làm nếu muốn thay đổi |
 | **D15** | Đợt đo với người dùng: Lưu nhanh ≤ 10 giây, phím tắt | Cần khoảng 10 lần đo của PO hoặc người thử |
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
-| **D17** | Vị trí màn "Gợi ý" của WP8c | Tab riêng như bản đã duyệt, hoặc mục con trong Kho. Khuyến nghị mục con vì panel đã có 5 tab |
+| **D17** | Vị trí màn "Gợi ý" của WP8c | Đã làm theo khuyến nghị: mục con trong Kho. **Chờ PO xác nhận** sau khi xem bản 0.5.0; muốn tab riêng thì sửa giao diện |
+| **D23** | Người duyệt danh sách tiếng Anh của WP8c | 137 luật ở `WP8C_RULE_LIST.md`; nên duyệt 15 lỗi trước |
 | **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
 
 ## 5. Không cần quyết lại

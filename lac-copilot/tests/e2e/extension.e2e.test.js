@@ -30,7 +30,7 @@ test.after(async () => {
 test('cài đặt: service worker khởi động, manifest đúng, không có quyền thừa', async () => {
   const m = await b.swEval(() => chrome.runtime.getManifest());
   assert.equal(m.name, 'LAC AI Copilot');
-  assert.equal(m.version, '0.4.0');
+  assert.equal(m.version, '0.5.0');
   assert.deepEqual(m.permissions.sort(), ['alarms', 'sidePanel', 'storage']);
   assert.equal(m.host_permissions, undefined, 'không có quyền host bắt buộc');
   // Đồng bộ đám mây mặc định tắt: không có cấu hình, không có phiên, chưa được cấp quyền host tuỳ chọn.

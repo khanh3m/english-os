@@ -210,6 +210,7 @@
       }
       S.knowledgeLoaded = true;
     }
+    await sgView.load().catch(() => {});
   }
 
   // WP3: lệnh bàn phím "quick-capture" để lại cờ trong storage.session → mở "Lưu nhanh" (cờ cũ hơn 15 giây bị bỏ qua).
@@ -1749,10 +1750,11 @@
         S.kEditing ? sticky(S.kEditing, knowledgeForm) : null,
         S.kMerge ? sticky(S.kMerge, mergeCard, String(S.kRev)) : null,
         detail,
+        sgView.node(), // WP8c: gợi ý theo luật (null khi đóng hoặc khi bật "Ẩn mọi tính năng AI và gợi ý")
         el(
           'div',
           { class: 'card' },
-          el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('div', { class: 'row' }, el('button', { class: 'btn small soft', type: 'button', id: 'k-quick', text: '＋ Lưu nhanh', onclick: openQuickCapture }), el('button', { class: 'btn small soft', type: 'button', text: '+ Thêm', onclick: () => openKnowledgeForm({}) }))),
+          el('div', { class: 'card-head' }, el('h2', { text: `Kho kiến thức (${S.knowledge.length})` }), el('div', { class: 'row' }, el('button', { class: 'btn small soft', type: 'button', id: 'k-quick', text: '＋ Lưu nhanh', onclick: openQuickCapture }), el('button', { class: 'btn small soft', type: 'button', text: '+ Thêm', onclick: () => openKnowledgeForm({}) }), hideAi() ? null : el('button', { class: 'btn small soft', type: 'button', id: 'k-suggest', 'data-ai-feature': '', 'aria-expanded': String(sgView.isOpen()), text: '🔧 Gợi ý', onclick: () => (sgView.isOpen() ? sgView.close() : sgView.open()) }))),
           el('div', { class: 'kfilters one' }, search),
           ...knowledgeFilters(f, counts),
           filtered ? el('p', { class: 'muted small', id: 'k-count', role: 'status', text: `Hiển thị ${items.length}/${S.knowledge.length} mục` }) : null
@@ -2134,7 +2136,7 @@
         'div',
         { class: 'card', id: 'k-settings' },
         el('h2', { text: 'Kho kiến thức' }),
-        sw(!!s.hideAiFeatures, 'Ẩn mọi tính năng AI và gợi ý', 'Không đoán loại khi Lưu nhanh, không gợi ý mục "có thể liên quan". Nhãn 🔧 (mục tạo theo quy tắc) vẫn hiện để bạn biết nguồn gốc.', async (e) => {
+        sw(!!s.hideAiFeatures, 'Ẩn mọi tính năng AI và gợi ý', 'Không đoán loại khi Lưu nhanh, không gợi ý mục "có thể liên quan", ẩn màn "🔧 Gợi ý" trong Kho. Nhãn 🔧 (mục tạo theo quy tắc) vẫn hiện để bạn biết nguồn gốc.', async (e) => {
           await updateSettings({ hideAiFeatures: e.target.checked });
           render();
         }),
@@ -2257,6 +2259,26 @@
       loadKnowledge()
         .then(() => S.view === 'knowledge' && render())
         .catch(() => {});
+    },
+  });
+  // ------------------------------------------------------------------ Phase 6C WP8c: gợi ý theo luật (sidepanel/suggest.js)
+  const sgView = LAC.SuggestView.create({
+    hidden: hideAi,
+    rerender: ({ focus } = {}) => {
+      if (S.view !== 'knowledge') return;
+      render();
+      const x = focus && document.getElementById(focus);
+      if (x) x.focus();
+    },
+    saved: async () => {
+      anim.react(MS.CELEBRATE);
+      await loadKnowledge();
+    },
+    openItem: (id) => {
+      S.kDetail = id;
+      S.kEditing = null;
+      render();
+      window.scrollTo(0, 0);
     },
   });
   // ------------------------------------------------------------------ Phase 6C WP6: tổng kết phiên (sidepanel/summary.js)

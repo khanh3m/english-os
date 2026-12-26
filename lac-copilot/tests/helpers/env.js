@@ -8,8 +8,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const EXT = process.env.LAC_EXT_DIR ? path.resolve(process.env.LAC_EXT_DIR) : path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
-const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'sessionSummary', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
-const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync', 'reviewService', 'summaryService'];
+const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'sessionSummary', 'ruleData', 'ruleExtractor', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];
+const BACKGROUND = ['db', 'storageService', 'eventQueue', 'sessionTracker', 'migrations', 'syncPolicy', 'batchStore', 'syncEngine', 'jsonExport', 'diagnostics', 'views', 'authStore', 'authClient', 'apiClient', 'cloudSync', 'reviewService', 'summaryService', 'suggestionService'];
 
 function loadAll() {
   for (const m of SHARED) require(path.join(SRC, 'shared', m + '.js'));
@@ -35,7 +35,8 @@ function backend({ now = clock(), factory = new IDBFactory(), name, local, sessi
   const tracker = new LAC.SessionTracker({ db, queue, now, selectorVersion: LAC.SelectorConfig.selectorVersion });
   const storage = new LAC.StorageService({ db, local, session });
   const reviews = new LAC.ReviewService({ db, tracker, now, offsetMinutes: 420 });
-  return { LAC, db, queue, tracker, storage, reviews, now, factory, name: db.name };
+  const suggestions = new LAC.SuggestionService({ db, tracker, storage, now });
+  return { LAC, db, queue, tracker, storage, reviews, suggestions, now, factory, name: db.name };
 }
 
 /** Bộ sinh event thô giống PageMonitor. */

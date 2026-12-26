@@ -17,6 +17,8 @@ importScripts(
   '../shared/reviewLog.js',
   '../shared/reviewEngine.js',
   '../shared/sessionSummary.js',
+  '../shared/ruleData.js',
+  '../shared/ruleExtractor.js',
   '../shared/dataSchema.js',
   '../shared/schemaValidator.js',
   './db.js',
@@ -35,7 +37,8 @@ importScripts(
   './diagnostics.js',
   './views.js',
   './reviewService.js',
-  './summaryService.js'
+  './summaryService.js',
+  './suggestionService.js'
 );
 
 (function () {
@@ -52,6 +55,7 @@ importScripts(
   const tracker = new LAC.SessionTracker({ db, queue, selectorVersion });
   const reviews = new LAC.ReviewService({ db, tracker });
   const summaries = new LAC.SummaryService({ db, storage });
+  const suggestions = new LAC.SuggestionService({ db, tracker, storage });
   const batches = new LAC.BatchStore({ db });
   const sync = new LAC.SyncEngine({ queue, batches });
   // v0.3.0 — đồng bộ đám mây: token ở IndexedDB riêng "lac-auth" (không ở chrome.storage, nơi content script đọc được).
@@ -369,6 +373,22 @@ importScripts(
         scheduleSync();
         return { ok: true, ...res };
       }
+      // ── WP8c (E0): gợi ý theo luật. Bản nháp / mục bị từ chối chỉ nằm trên máy; chỉ mục được CHẤP NHẬN mới vào kho và được đồng bộ.
+      case M.SUGGEST_RUN:
+      case M.SUGGEST_LIST:
+      case M.SUGGEST_EDIT:
+      case M.SUGGEST_ACCEPT:
+      case M.SUGGEST_REJECT: {
+        if (!fromExt) return { ok: false, error: 'extension_only' };
+        await bootReady;
+        const op = { [M.SUGGEST_RUN]: 'run', [M.SUGGEST_LIST]: 'list', [M.SUGGEST_EDIT]: 'edit', [M.SUGGEST_ACCEPT]: 'accept', [M.SUGGEST_REJECT]: 'reject' }[msg.type];
+        const res = await exclusive(() => suggestions[op](msg.data || {}));
+        if (res.saved) {
+          broadcast(null);
+          scheduleSync();
+        }
+        return { ok: true, ...res };
+      }
       // ── WP3 (Track A): đặt trạng thái học thủ công — ghi một mục nhật ký status_set (không sửa trực tiếp bản ghi).
       case M.KNOWLEDGE_SET_STATUS: {
         if (!fromExt) return { ok: false, error: 'extension_only' };
@@ -599,5 +619,5 @@ importScripts(
   // Chạy ngay mỗi lần service worker khởi động (cài mới, mở trình duyệt, hoặc được đánh thức sau khi bị dừng).
   boot('sw_start');
   // Phục vụ kiểm thử E2E (không lộ dữ liệu ra ngoài extension).
-  self.__LAC_SW__ = { bootReady: () => bootReady, db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState, cloud, authStore, batches, runSync };
+  self.__LAC_SW__ = { bootReady: () => bootReady, db, storage, queue, tracker, sync, diag, drainOutboxes, exclusive, sweepState, cloud, authStore, batches, runSync, suggestions };
 })();

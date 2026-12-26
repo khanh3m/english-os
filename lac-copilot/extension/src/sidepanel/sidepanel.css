@@ -260,3 +260,17 @@ html[data-theme='dark'] #view-review .btn.primary { background: #2f5fc4; }
 .sum-history li { overflow-wrap: anywhere; font-size: 13px; }
 .rv-session-filter { margin: 6px 0; }
 html[data-theme='dark'] #view-now .btn.primary { background: #2f5fc4; }
+
+/* WP8c — Gợi ý theo luật (mục con trong Kho) */
+.sg-list { list-style: none; margin: 8px 0; padding: 0; }
+.sg-item .row { flex-wrap: wrap; }
+.sg-item b { overflow-wrap: anywhere; }
+.sg-item p { margin: 4px 0; }
+.sg-edit { display: grid; gap: 6px; margin: 6px 0; }
+.tag.sg-strong { background: var(--mint); color: var(--mintink); }
+.tag.sg-weak { background: var(--sun); color: var(--sunink); }
+.sg-scroll { overflow-x: auto; }
+.sg-table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.sg-table th, .sg-table td { text-align: left; font-weight: 400; padding: 2px 8px 2px 0; border-bottom: 1px solid var(--line); }
+#sg-note:empty { display: none; }
+html[data-theme='dark'] #sg-card .btn.primary { background: #2f5fc4; }

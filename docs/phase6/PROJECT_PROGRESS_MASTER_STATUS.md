@@ -437,21 +437,21 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6C · WP8c — Gợi ý theo luật E0
 
-**SPEC COMPLETE, tạm giữ**
+**DEVELOPMENT COMPLETE (LOCAL), chờ nghiệm thu độc lập**
 
 | | |
 |---|---|
 | Mục tiêu, phạm vi duyệt | R9. |
-| Đã triển khai | Kho bản nháp, kho gợi ý bị từ chối và kiểm provenance đã có từ WP1. |
-| Đang làm / chưa triển khai | Đặc tả xong (`WP8C_SPEC.md`). Chưa viết mã: bộ luật, hàng chờ, màn duyệt. |
-| Nhánh, commit | — |
-| Phiên bản | — |
-| Test tự động | — |
-| QA độc lập | — |
+| Đã triển khai | Bộ 137 luật, bộ trích, dịch vụ bản nháp, màn duyệt trong Kho (`WP8C_REPORT.md`). |
+| Đang làm / chưa triển khai | Khôi phục mục đã từ chối; tính từ chen giữa; câu bị động. |
+| Nhánh, commit | `feature/phase6c-wp8c-suggestions` |
+| Phiên bản | Extension 0.5.0 (bản xem trước; không thuộc gói 0.4.0) |
+| Test tự động | 1190/1190 local, 31 mới |
+| QA độc lập | Chưa có |
 | Finding còn mở | — |
 | Phụ thuộc | WP3, WP4 (đã có ở local) |
-| Quyết định PO | Chưa viết mã cho tới khi PO duyệt phạm vi (QA bản nền của Codex đã đạt) |
-| Còn lại | Viết mã, QA |
+| Quyết định PO | D7/D19 đã duyệt. Còn D17 (xác nhận vị trí), D23 (người duyệt tiếng Anh) |
+| Còn lại | QA độc lập, duyệt danh sách, thử trên Chrome thật |
 
 ### 6D · WP9, WP10 — Ghi từ web; AI mô hình
 

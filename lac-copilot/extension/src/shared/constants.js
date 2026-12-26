@@ -7,7 +7,7 @@
   'use strict';
   const LAC = (root.LAC = root.LAC || {});
 
-  const EXTENSION_VERSION = '0.4.0';
+  const EXTENSION_VERSION = '0.5.0';
   /** Phiên bản schema dữ liệu (event, session, export). Tăng MAJOR khi đổi không tương thích.
    *  1.3.0 (Phase 6B WP1): mở rộng Knowledge (10 loại, senseKey, context, origin, provenance, reviewState, learningStatus, srs)
    *  + nhật ký ôn chỉ-thêm (reviewLog). Đọc được mọi dữ liệu 1.0–1.2 (migration bổ sung mặc định, không xoá trường nào). */
@@ -213,6 +213,9 @@
     draftsPerRunMax: 20,
   });
 
+  /** WP8c: ô nhập của màn Gợi ý (ký tự). Số bản nháp tối đa mỗi lần tìm = KnowledgeLimits.draftsPerRunMax. */
+  const SUGGEST_TEXT_MAX = 4000;
+
   const MasteryLevel = Object.freeze([
     { level: 0, id: 'new', label: 'Mới gặp' },
     { level: 1, id: 'seen', label: 'Đã xem' },
@@ -290,6 +293,12 @@
     EXPORT_CSV: 'LAC_EXPORT_CSV',
     CLOUD_DELETE_SERVER_KNOWLEDGE: 'LAC_CLOUD_DELETE_SERVER_KNOWLEDGE',
     // ── WP5 (Phase 6C): Smart Review — chỉ trang extension (side panel). Ghi duy nhất qua REVIEW_RECORD (nhật ký chỉ-thêm, idempotent).
+    // WP8c (E0): gợi ý theo luật, chạy trên máy. Chỉ trang extension được gọi; bản nháp không rời máy.
+    SUGGEST_RUN: 'LAC_SUGGEST_RUN', // { text, replace } — text KHÔNG được lưu
+    SUGGEST_LIST: 'LAC_SUGGEST_LIST',
+    SUGGEST_EDIT: 'LAC_SUGGEST_EDIT', // { draftId, title, meaningVi, senseKey, … }
+    SUGGEST_ACCEPT: 'LAC_SUGGEST_ACCEPT', // { draftIds }
+    SUGGEST_REJECT: 'LAC_SUGGEST_REJECT', // { draftId }
     REVIEW_OVERVIEW: 'LAC_REVIEW_OVERVIEW',
     REVIEW_START: 'LAC_REVIEW_START',
     REVIEW_CARDS: 'LAC_REVIEW_CARDS',
@@ -328,7 +337,7 @@
       aiAssist: false, // chưa có trong v0.1, không thể bật
     },
     sync: { adapter: 'local-only' },
-    hideAiFeatures: false, // WP3 (contract C-08): ẩn đoán loại / gợi ý "có thể liên quan" trong kho
+    hideAiFeatures: false, // WP3 (contract C-08): ẩn đoán loại / gợi ý "có thể liên quan" trong kho; WP8c: ẩn và khoá màn Gợi ý
     sessionSummaryNotice: true, // WP6 (contract C-08, UX §2.9): chấm nhỏ trên tab "Bây giờ" khi có tổng kết phiên mới; không popup
   });
 
@@ -357,6 +366,7 @@
     ReviewGrade,
     ContextSourceKind,
     KnowledgeLimits,
+    SUGGEST_TEXT_MAX,
     MasteryLevel,
     MascotState,
     KNOWN_TEST_DATA_RESULT_IDS,

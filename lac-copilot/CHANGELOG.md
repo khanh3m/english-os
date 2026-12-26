@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · Phase 6C WP8c — gợi ý theo luật (2026-12-26) — BẢN XEM TRƯỚC, chưa phát hành, không thuộc gói 0.4.0
+
+- Kho kiến thức → **🔧 Gợi ý**: dán câu tự viết, LAC dò theo 137 luật có sẵn trên máy (60 cụm động từ, 62 kết hợp từ, 15 lỗi). Người dùng chấp
+  nhận, sửa hoặc từ chối. Không AI, không mạng, không đọc trang STUDY4, không lưu đoạn văn đã dán.
+- Mục đã duyệt có `origin: 'rules'` và nguồn gốc đầy đủ; `inputHash` trộn chuỗi ngẫu nhiên của máy. Bản nháp, mục bị từ chối, bộ đếm chỉ ở máy này.
+- "Ẩn mọi tính năng AI và gợi ý" tắt cả màn này. Schema 1.3.0, IndexedDB v3, quyền: không đổi.
+
 ## 0.4.0-rc1 · Gói ứng viên phát hành (2026-12-26) — CHƯA phát hành, chờ WP7 và R1
 
 - `tools/release.js`: dựng gói từ mã nguồn; mọi file extension giữ nguyên từng byte, trừ `manifest.json` (bỏ nhãn "chưa phát hành", bỏ quyền
