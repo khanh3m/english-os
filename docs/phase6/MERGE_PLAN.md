@@ -31,13 +31,13 @@ Từ Phase 5B trở đi chưa có PR. Mọi nhánh phát triển của Claude v�
 
 ## 3. Điều kiện
 
-1. Codex và Antigravity không còn finding chặn; PO chấp nhận.
+1. Codex và Antigravity không còn finding chặn (đạt ở local cho `819adc6`; runbook mới chờ rà); PO chấp nhận.
 2. G1-B đạt, có `WP1_G1_EXECUTION_LOG.md`.
 3. Regression đầy đủ chạy lại trên đúng commit sẽ merge.
 4. Quét secret đạt. Hôm nay: `819adc6` không có token thật; các chuỗi giống khoá đều nằm trong test hoặc tài liệu.
 5. PO trả lời rõ: "Duyệt merge `<nhánh>` @ `<sha>` vào main bằng merge commit".
 
-Nếu Codex có finding cần sửa mã: nhánh cuối sẽ là nhánh sửa mới, tách từ `feature/g1-readiness-preparation`.
+Nếu sau này có finding cần sửa mã: nhánh cuối sẽ là nhánh sửa mới, tách từ `feature/g1-readiness-preparation`.
 
 ## 4. Các bước khi được duyệt
 

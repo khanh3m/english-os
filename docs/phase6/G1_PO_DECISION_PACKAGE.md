@@ -1,6 +1,6 @@
 # G1 — Gói tài liệu quyết định cho PO
 
-Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. **G1 Remote: chưa duyệt thực thi.** Antigravity: CONDITIONAL GO. Codex: chưa có báo cáo. Tài liệu này giải thích và chuẩn bị; không thay runbook. Runbook duy nhất: [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md).
+Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. **G1 Remote: chưa duyệt thực thi.** Antigravity: CONDITIONAL GO. Codex (`c4f5fe3`): PASS local. Tài liệu này giải thích và chuẩn bị; không thay runbook. Runbook duy nhất: [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md).
 
 ## 1. G1 là gì
 
@@ -32,7 +32,7 @@ Extension 0.3.1 đang cài tiếp tục chạy sau G1: test tương thích ở l
 
 ## 3. Đề xuất
 
-**Có thể duyệt G1-A sau khi Antigravity rà runbook mới; giữ G1-B cho tới khi có báo cáo Codex và G1-A đạt.** Chia phê duyệt làm hai lần:
+**Có thể duyệt G1-A sau khi Antigravity rà runbook mới; giữ G1-B cho tới khi G1-A đạt.** Chia phê duyệt làm hai lần:
 
 | Lần | PO cho phép | Có ghi vào dev không |
 |---|---|---|

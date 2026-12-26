@@ -4,7 +4,7 @@
 > Không bước nào dưới đây đã chạy trên Supabase; không có PAT; không deploy.
 >
 > Nghiệm thu: Antigravity đã nghiệm thu độc lập **ở local** migration 0017 và cả gói 0011–0017 tại `819adc6` (báo cáo `5da0be1`, kết luận
-> **CONDITIONAL GO**). Codex chưa có báo cáo QA cho `819adc6`. Các sửa RB-01…RB-08 ở bản này **chưa** được rà độc lập.
+> **CONDITIONAL GO**). Codex đã nghiệm thu ứng dụng tại `819adc6`: **PASS local** (`c4f5fe3`). Các sửa RB-01…RB-08 ở bản này **chưa** được rà độc lập.
 >
 > Đây là runbook **duy nhất** đang hiệu lực. Bản trước: `819adc6`. Số liệu trong các báo cáo WP cũ là ảnh chụp tại thời điểm đó, không phải
 > hướng dẫn vận hành.
@@ -224,7 +224,7 @@ hoạch riêng. Nạp dump trở lại remote là thao tác ghi phá huỷ → *
 
 ## 2. Các bước G1-B — migration remote
 
-**Điều kiện bắt đầu:** G1-A đạt đủ; Codex đã có báo cáo QA cho nền `819adc6` và không còn finding chặn; PO nhắn đúng câu:
+**Điều kiện bắt đầu:** G1-A đạt đủ; QA của Codex cho nền `819adc6` không có finding chặn (đã đạt: `c4f5fe3`); PO nhắn đúng câu:
 "Duyệt G1-B: áp 0011–0017 lên english-os-dev, SHA-256 theo §0 của kế hoạch tại commit `<sha>`".
 
 **PAT — chỉ tạo sau câu duyệt trên:**

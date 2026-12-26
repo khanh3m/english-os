@@ -6,7 +6,7 @@ Ngày 2026-12-26. **Chuẩn bị, chờ PO duyệt. Chưa phát hành.** R1 là 
 
 | # | Điều kiện | Ai | Hiện tại |
 |---|---|---|---|
-| 1 | Codex không còn finding chặn trên `819adc6` | Codex | Chưa có báo cáo |
+| 1 | Codex không còn finding chặn trên `819adc6` | Codex | **Đạt ở local** (`c4f5fe3`). Commit đóng gói cần xác nhận lại |
 | 2 | G1 đạt (17/0.3.6), G2 đạt (`eos-api` 0.2.0) | PO, Claude | Chưa |
 | 3 | WP7 đạt trên đúng gói sẽ phát hành | PO, Codex | Chưa |
 | 4 | Kiểm trên Chrome thật (§5) đạt | PO hoặc Computer Use | Chưa |
@@ -16,7 +16,7 @@ Ngày 2026-12-26. **Chuẩn bị, chờ PO duyệt. Chưa phát hành.** R1 là 
 
 **Không dùng gói preview để phát hành.** `fr-demo/lac-copilot-v0.4.0-final-remediation-preview-install.zip` giống mã hiện tại (Đã kiểm) và dùng được cho WP7, nhưng tên hiển thị còn ghi "chưa phát hành".
 
-Cần một commit đóng gói nhỏ, trên nhánh mới, sau khi Codex xong:
+Cần một commit đóng gói nhỏ, trên nhánh mới, khi PO duyệt (D22):
 
 | Việc | Lý do |
 |---|---|

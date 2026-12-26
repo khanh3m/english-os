@@ -4,7 +4,7 @@ Ngày 2026-12-26 · mã nguồn `819adc6` · tài liệu trên `feature/g1-readi
 
 ## Dự án đang ở đâu
 
-Phần phát triển của Phase 6B và 6C gần xong ở máy local, còn WP7 (bạn đã hoãn) và WP8c (chưa làm). **Chưa phần nào chạy trên Supabase dev.** Antigravity đã nghiệm thu phần database ở local (CONDITIONAL GO); Codex chưa có báo cáo. G1 chưa được duyệt thực thi.
+Phần phát triển của Phase 6B và 6C gần xong ở máy local, còn WP7 (bạn đã hoãn) và WP8c (chưa làm). **Chưa phần nào chạy trên Supabase dev.** Antigravity đã nghiệm thu phần database ở local (CONDITIONAL GO); Codex đã nghiệm thu ứng dụng ở local (PASS, 1143/1143, ba finding đã đóng). G1 chưa được duyệt thực thi.
 
 | Đếm được | Kết quả |
 |---|---|
@@ -12,7 +12,7 @@ Phần phát triển của Phase 6B và 6C gần xong ở máy local, còn WP7 (
 | Work package bạn đã chấp nhận dứt điểm | 3/13 |
 | Yêu cầu sản phẩm có ở local | 13/14 (thiếu gợi ý theo luật) |
 | Tiêu chí nghiệm thu 6B, 6C đủ bằng chứng | 11/22 |
-| Test tự động, developer báo cáo | 1143/1143 |
+| Test tự động, developer báo cáo | 1143/1143, Codex chạy lại đạt |
 
 Không có phần trăm toàn dự án: Master Roadmap Phase 00–10 không có trong repo nên không có mẫu số.
 
@@ -23,9 +23,8 @@ Không có phần trăm toàn dự án: Master Roadmap Phase 00–10 không có 
 
 ## Đang bị chặn
 
-1. Codex chưa có báo cáo cho `819adc6`.
-2. Runbook mới cần Antigravity rà lại.
-3. G1 cần: dự án dev hoạt động, bản sao lưu đã thử khôi phục, hai lần duyệt của bạn, PAT mới.
+1. Runbook mới cần Antigravity rà lại.
+2. G1 cần: dự án dev hoạt động, bản sao lưu đã thử khôi phục, hai lần duyệt của bạn, PAT mới.
 
 ## Điều cần biết
 
@@ -39,7 +38,7 @@ Không có phần trăm toàn dự án: Master Roadmap Phase 00–10 không có 
 | # | Câu hỏi | Khuyến nghị |
 |---|---|---|
 | D20 | Duyệt G1-A (kiểm tra, sao lưu, diễn tập) | Có, sau khi Antigravity rà runbook mới |
-| D21 | Duyệt G1-B (áp migration) | Chưa: đợi G1-A đạt và báo cáo Codex |
+| D21 | Duyệt G1-B (áp migration) | Chưa: đợi G1-A đạt |
 | D4 | Master Roadmap | Gửi bản gốc |
 | D6 | Việc trong lúc chờ | Đã duyệt và xong 2026-12-26: kế hoạch WP7, hồ sơ G2, đặc tả WP8c, đo hiệu năng local |
 
@@ -47,7 +46,7 @@ Danh sách đủ: [`PO_DECISION_REQUIRED.md`](PO_DECISION_REQUIRED.md).
 
 ## Thứ tự đề xuất
 
-Antigravity rà runbook → G1-A → (Codex đạt) G1-B → G2 → G3 (WP7) → R1 (phát hành 0.4.0) → merge theo kế hoạch. WP8c giữ ở đặc tả. Phase 08 chờ roadmap.
+Antigravity rà runbook → G1-A → G1-B → G2 → G3 (WP7) → R1 (phát hành 0.4.0) → merge theo kế hoạch. WP8c giữ ở đặc tả. Phase 08 chờ roadmap.
 
 ## Tài liệu
 

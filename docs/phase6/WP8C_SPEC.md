@@ -1,6 +1,6 @@
 # WP8c — Đặc tả: gợi ý theo luật (E0)
 
-Ngày 2026-12-26. **SPEC COMPLETE — tạm giữ.** Chưa viết mã cho tới khi Codex xong QA bản nền và PO duyệt phạm vi. Yêu cầu R9, R14; tiêu chí L8, K9, K13. Căn cứ: `PHASE6_KNOWLEDGE_ARCHITECTURE.md` §6–8, `PHASE6_UX_PROPOSAL.md` §2.5, prototype WP-UX V2 và mã `819adc6`.
+Ngày 2026-12-26. **SPEC COMPLETE — tạm giữ.** Codex đã xong QA bản nền (`c4f5fe3`, PASS local). Chưa viết mã cho tới khi PO duyệt phạm vi. Yêu cầu R9, R14; tiêu chí L8, K9, K13. Căn cứ: `PHASE6_KNOWLEDGE_ARCHITECTURE.md` §6–8, `PHASE6_UX_PROPOSAL.md` §2.5, prototype WP-UX V2 và mã `819adc6`.
 
 ## 1. Mục tiêu
 
@@ -100,7 +100,7 @@ Khi bật "Ẩn mọi tính năng AI và gợi ý": màn này biến mất, khô
 | 3. Màn duyệt | `sidepanel/suggest.js` (mới), nối ở `sidepanel.js`, `sidepanel.html` | Có |
 | 4. E2E, axe, regression, bàn giao | `tests/`, `docs/phase6/` | Có |
 
-Bước 1 làm được ngay khi PO cho phép. Bước 2–4 nên chờ báo cáo Codex cho `819adc6`.
+Cả bốn bước làm được khi PO duyệt phạm vi, trên nhánh mới tách từ bản nền đã nghiệm thu.
 
 ## 8. Kiểm thử và điều kiện hoàn thành
 

@@ -95,6 +95,17 @@ Phải thấy: lượt ôn được nhận; ngày ôn tiếp A = B. Không đư�
 ### M11 — Dashboard
 Mở V3.8 cục bộ, đăng nhập tài khoản thử. Phải thấy: số mục, đến hạn, lượt ôn = panel A; không có nút ghi.
 
+### M12 — Thu hồi đồng ý khi còn hàng chờ
+A Offline, lưu 5 mục → tắt đồng ý kiến thức → nối mạng, đồng bộ hai lần. Phải thấy: máy chủ không tăng mục; A vẫn có 5 mục. Xong thì bật lại đồng ý.
+
+### M13 — Đổi tài khoản
+A Offline, lưu 2 mục → nối mạng nhưng **chưa** đồng bộ → đăng xuất → PO đăng nhập tài khoản thử thứ hai, tên "Máy A2" → đồng bộ → mở V3.8 bằng tài khoản thứ hai.
+Phải thấy: tài khoản thứ hai 0 dòng, Dashboard trống; danh sách ID tài khoản đầu không đổi. Đăng nhập lại tài khoản đầu, đồng bộ: 2 mục được gửi, không trùng.
+
+### M14 — Nâng cấp tại chỗ (chỉ thư mục của `LAC-OLD`)
+Sau M9: LAC-OLD xuất JSON → chép 0.4.0 vào thư mục **của LAC-OLD** → Reload → xuất JSON lại.
+Phải thấy: số mục và danh sách ID giống nhau; đồng bộ không tạo trùng. Đọc lại đường dẫn trước khi chép: không phải thư mục 0.3.1 đang dùng hằng ngày.
+
 | Mã | Lần | Giờ | A | B / khác | Máy chủ | Đạt? | Ảnh |
 |---|---|---|---|---|---|---|---|
 | M5 | 1 | | | | | | |
@@ -105,9 +116,12 @@ Mở V3.8 cục bộ, đăng nhập tài khoản thử. Phải thấy: số mụ
 | M9 | 1 | | | | | | |
 | M10 | 1 | | | | | | |
 | M11 | 1 | | | | | | |
+| M12 | 1 | | | | | | |
+| M13 | 1 | | | | | | |
+| M14 | 1 | | | | | | |
 | M8 | 1 | | | | | | |
 
-Thứ tự chạy: M1 → M7, M9, M10, M11, rồi M8. E1–E3 do script, không thuộc phiếu này.
+Thứ tự chạy: M1 → M7, M9, M14, M10, M11, M12, M13, rồi M8. E1–E3 do script, không thuộc phiếu này.
 
 ## 4. Kết thúc
 

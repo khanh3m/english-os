@@ -29,7 +29,7 @@ Ngày 2026-12-26. Bản dự thảo cho PO. Không bắt đầu WP8c hay Phase 0
 
 - **Song song được:** WP8c với QA độc lập và G1, nếu làm trên nhánh riêng và không đụng migration. Đặc tả Phase 08 cũng vậy.
 - **Tuần tự:** QA → G1 → G2 → WP7 → WP9. Extension 0.4.0 sau G2.
-- **Đụng nhau:** WP8c sửa `sidepanel.js` và `service-worker.js`, đúng vùng Codex đang kiểm. Nên chờ báo cáo Codex rồi mới viết mã; đặc tả thì viết trước được.
+- **Đụng nhau:** WP8c sửa `sidepanel.js` và `service-worker.js`, đúng vùng Codex vừa nghiệm thu (`c4f5fe3`). Khi viết mã phải dùng nhánh riêng; đặc tả thì viết trước được.
 
 ## 4. Dự thảo WP8c
 

@@ -53,11 +53,16 @@ Lưu ý: dữ liệu có cờ `testData` không được tính vào tiến độ
 | **M9** Client cũ và mới | L4 | Profile thứ ba dùng 0.3.1 ở **thư mục riêng** (ID khác, cần thêm origin); sửa tên một mục 1.2 mà A đã thêm ngữ cảnh | Trường mới của A không mất; loại chỉ có ở 1.3 không hiện ở profile 0.3.1 | EXT3b, MD6 |
 | **M10** Đồng hồ lệch | L1 | Hai profile chung đồng hồ nên làm tuần tự: đóng A, chỉnh giờ Windows nhanh 2 giờ, B ôn một mục và đồng bộ, trả giờ về, mở A và đồng bộ | Lượt ôn được nhận, có cờ lệch; lịch hai máy giống nhau | EXT13 |
 | **M11** Dashboard | L2 | Mở V3.8 cục bộ, so số mục, đến hạn, lượt ôn với panel A | Số bằng nhau; không có nút ghi | FE8, wp8 |
+| **M12** Thu hồi đồng ý | L5 | A tạo 5 mục khi ngắt mạng; thu hồi đồng ý kiến thức; nối mạng, đồng bộ hai lần | Số mục trên máy chủ **không tăng**; 5 mục vẫn còn ở A | SY1, cloudSync |
+| **M13** Đổi tài khoản | L5 | A còn hàng chờ thì đăng xuất, đăng nhập tài khoản thử **thứ hai** (đặt tên thiết bị "Máy A2"), đồng bộ; mở V3.8 bằng tài khoản thứ hai; rồi đăng nhập lại tài khoản đầu | Tài khoản thứ hai: 0 dòng và Dashboard trống; danh sách ID của tài khoản đầu không đổi; đăng nhập lại thì hàng chờ mới được gửi | cloudSync, VD-2, FE8-9 |
+| **M14** Nâng cấp tại chỗ | L4 | Sau M9: xuất JSON ở profile 0.3.1 thử, chép 0.4.0 vào thư mục của **profile thử đó**, Reload, xuất lại | Số mục và danh sách ID giống nhau, đồng bộ tiếp không tạo trùng. Bản 0.3.1 đang dùng thật giữ nguyên làm đối chứng | updateCompat, downgradeSafety |
 | **E1** Gửi lại cùng lô | L5, C6 | Script §5: gửi một lô event hai lần, cùng `batchId`, rồi khác `batchId` | Lần 2: phát lại biên nhận. Lần 3: `duplicate`. Số dòng không tăng | FR-5 |
 | **E2** Cùng id, khác nội dung | L5, C6 | Script gửi `eventId` cũ với nội dung khác | `event_conflict`; dòng cũ giữ nguyên | FR-5 |
 | **E3** Hai thiết bị cùng gửi | L4 | Script: 2 thiết bị, 20 lô × 50 event mỗi bên, song song | Đủ 2.000 dòng; 0 lỗi 500; ghi độ trễ p50, p95, so với [số local](TDR14_PERFORMANCE_REPORT.md) | FR-1…4, `perf-ingest-locks.mjs` |
 
-M2, M3, M4, M6 lặp **3 lần**. Các mã khác một lần.
+M2, M3, M4, M6 lặp **3 lần**. Các mã khác một lần. M12–M14 thêm ngày 2026-12-26 theo góp ý của Codex (`c4f5fe3`). M11 là bằng chứng **đọc sau đăng nhập** mà smoke của G2 không có.
+
+Với M5, M6, M7, M8, M12, M13: lưu danh sách `knowledge_id` trước và sau mỗi lượt (truy vấn ở §6) để truy được mục nào lệch, không chỉ số lượng.
 
 ## 5. Script cần viết khi được duyệt
 
@@ -87,17 +92,24 @@ select (select count(*) from eos.knowledge_entries where user_id = u.user_id) as
 from u;
 ```
 
+Danh sách ID, chỉ trả mã, không trả nội dung (đổi nhãn thành `Máy A2` cho tài khoản thứ hai ở M13; dùng lại nhãn đó trong truy vấn trên):
+
+```sql
+with u as (select user_id from eos.devices where label = 'Máy A' order by registered_at desc limit 1)
+select k.knowledge_id from eos.knowledge_entries k join u using (user_id) order by 1;
+```
+
 `song_lai` và `trung` phải luôn bằng 0. `luot_on`, `muc`, `event` phải bằng số tính tay trong phiếu ghi.
 
 ## 7. Dừng và dọn
 
 **Dừng ngay** nếu: `song_lai` > 0; mất mục; đọc được dữ liệu tài khoản khác; lỗi 500 lặp lại; dữ liệu E7 thay đổi số dòng. Giữ nguyên hiện trạng, xuất chẩn đoán, báo PO.
 
-**Dọn sau khi đạt:** xoá toàn bộ dữ liệu máy chủ của tài khoản thử; đếm lại bằng 0; đăng xuất hai profile; thu hồi PAT; bỏ origin thử khỏi secret nếu không dùng nữa; đếm lại dữ liệu E7 không đổi.
+**Dọn sau khi đạt:** xoá toàn bộ dữ liệu máy chủ của cả hai tài khoản thử; đếm lại bằng 0; đăng xuất hai profile; thu hồi PAT; bỏ origin thử khỏi secret nếu không dùng nữa; đếm lại dữ liệu E7 không đổi.
 
 ## 8. Đạt khi
 
-- M1–M11, E1–E3 đạt, các mã lặp đạt 3/3.
+- M1–M14, E1–E3 đạt, các mã lặp đạt 3/3.
 - Mất, trùng, sống lại = 0.
 - Có phiếu ghi: giờ, phiên bản, số đếm trước và sau, ảnh màn hình không lộ email.
 - Codex rà bằng chứng; PO chấp nhận.

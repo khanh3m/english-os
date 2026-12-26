@@ -19,7 +19,7 @@ Extension 0.3.1 và V3.7 dùng tiếp được: các route cũ giữ nguyên (th
 | # | Điều kiện | Bằng chứng cần có |
 |---|---|---|
 | 1 | G1 đạt, DB 17/0.3.6 | Nhật ký G1 |
-| 2 | Codex đạt phần backend trên đúng commit sẽ deploy | Báo cáo Codex |
+| 2 | Codex đạt phần backend trên đúng commit sẽ deploy | **Đạt ở local cho `819adc6`** (`c4f5fe3`: 105/105, edge smoke 7/7). Deploy commit khác thì cần xác nhận mã `backend/supabase` không đổi |
 | 3 | Regression backend và edge smoke chạy lại trên commit đó | Log |
 | 4 | **Đường quay lại đã chuẩn bị** (§5) | `rollback --dry-run` đạt trên máy sẽ deploy |
 | 5 | PO duyệt bằng câu: "Duyệt G2: deploy eos-api 0.2.0 lên english-os-dev tại commit `<sha>`" | Tin nhắn của PO |
@@ -67,6 +67,8 @@ Chạy trong `backend/` với `NODE_USE_ENV_PROXY=1`. Phase 5B dùng Supabase CL
 
 ## 5. Quay lại 0.1.0
 
+**Phương án đã chọn:** lệnh `rollback --to 0.1.0`. Codex rà bản `cd05f38`, trước khi có lệnh này, và yêu cầu chốt một phương án có bằng chứng diễn tập. Bằng chứng hiện có là local 8/8; Codex chưa xem lại.
+
 Công cụ deploy có lệnh `rollback` từ 2026-12-26 (PO duyệt D18). **Mới kiểm ở local với Management API và Supabase CLI giả; chưa chạy trên cloud.**
 
 **Thử trước, không gọi mạng.** Làm ở bước 0 của G2, trên chính máy sẽ deploy:
@@ -112,7 +114,7 @@ Quay lại 0.1.0 **không** đòi hạ database: 0.1.0 chạy được với 17/
 
 ## 6. Bốn route mới cần kiểm
 
-`GET /v1/sync/changes/review-log`, `GET /v1/knowledge/progress`, `GET /v1/knowledge/due`, `POST /v1/privacy/delete-knowledge` (không token thì không xoá gì). Kiểm có token để ở WP7, trên tài khoản thử.
+`GET /v1/sync/changes/review-log`, `GET /v1/knowledge/progress`, `GET /v1/knowledge/due`, `POST /v1/privacy/delete-knowledge` (không token thì không xoá gì). Kiểm có token để ở WP7, trên tài khoản thử. Vì vậy smoke và 401 ở G2 **không** chứng minh đường đọc sau đăng nhập; M11 và M13 mới chứng minh.
 
 ## 7. Quan sát địa chỉ IP (TD-04)
 

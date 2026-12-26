@@ -1,8 +1,8 @@
 # G1 — Checklist sẵn sàng
 
-Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–0017, DB 0.3.6, bàn giao `819adc6`.
+Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1` và Codex `c4f5fe3`. Gói 0011–0017, DB 0.3.6, bàn giao `819adc6`.
 
-**Kết luận: database đạt nghiệm thu độc lập ở local. G1 Remote chưa được duyệt thực thi** (Antigravity: CONDITIONAL GO). Còn thiếu báo cáo Codex, rà lại runbook, và toàn bộ việc trên máy PO.
+**Kết luận: database và ứng dụng đều đạt nghiệm thu độc lập ở local. G1 Remote chưa được duyệt thực thi.** Còn thiếu lần rà lại runbook và toàn bộ việc trên máy PO.
 
 **Cách chấm**
 
@@ -11,13 +11,13 @@ Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–
 - **BLOCKED:** chưa thể làm vì thiếu phê duyệt, PAT hoặc điều kiện trước.
 - **NOT VERIFIED:** chưa có bằng chứng.
 
-**PASS** dưới đây dựa trên bằng chứng của Antigravity ở local với dữ liệu tổng hợp. Tôi đọc báo cáo và log của họ, không chạy lại script của họ. PASS không có nghĩa là đã đúng trên Supabase thật.
+**PASS** dưới đây dựa trên bằng chứng của Antigravity và Codex ở local với dữ liệu tổng hợp. Tôi đọc báo cáo và log của họ, không chạy lại script của họ. PASS không có nghĩa là đã đúng trên Supabase thật.
 
 ## 1. Nguồn và gói
 
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
-| Source checkpoint | **PASS** | Antigravity `5da0be1` nghiệm thu đúng `819adc6`. Phần giao diện, backend chờ Codex |
+| Source checkpoint | **PASS** | Antigravity `5da0be1` và Codex `c4f5fe3` cùng nghiệm thu đúng `819adc6` |
 | Migration manifest | **PASS** | 17 file; Antigravity `5da0be1`, 22/22 checksum |
 | SHA-256 của 0001–0016 | **PASS** | Đã kiểm hôm nay; trùng giá trị Antigravity xác nhận trên `ac005a5` |
 | SHA-256 của 0017 | **PASS** | Antigravity `5da0be1`; công cụ `g1-verify-package.mjs` 7/7 |
@@ -31,9 +31,9 @@ Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–
 | Database version trên dev | NOT VERIFIED | Lần kiểm cuối 2026-12-17: 10 migration, 0.2.0. Không truy cập lại |
 | Database capabilities sau G1 | **PASS** | Antigravity `5da0be1`: G1M-02, REH-02 (local) |
 | Backend 0.1.0 với DB mới | **PASS** | Antigravity `5da0be1`: COMPAT-01 (local). Thêm: đúng mã đã deploy 53/53 (developer) |
-| Backend 0.2.0 với DB mới | PENDING | Developer 113/113. Chờ Codex. Không thuộc G1 |
+| Backend 0.2.0 với DB mới | **PASS** | Codex `c4f5fe3`: 105/105, edge smoke 7/7 (local). Không thuộc G1 |
 | Extension 0.3.1 với DB mới | **PASS** | Antigravity `5da0be1`: COMPAT-02 (local) |
-| Extension 0.4.0 với DB mới | PENDING | E2E local. Chờ Codex; phát hành ở R1 |
+| Extension 0.4.0 với DB mới | **PASS** | Codex `c4f5fe3`: E2E 90/90, cả 5 vòng (local). Phát hành là cổng R1 |
 | Authentication | PENDING | G1 không đổi Auth. Trạng thái Auth trên dev chưa kiểm lại |
 
 ## 3. An toàn dữ liệu
@@ -47,7 +47,7 @@ Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–
 | Tombstone, không hồi sinh | **PASS** | Antigravity `5da0be1`: DEEP-03, 30 vòng xoá ↔ nạp: 0 sống lại |
 | Concurrent synchronization | **PASS** | Antigravity `5da0be1`: deadlock 35/35, 32/35, 35/35 trên 0016 → 0/35 cả ba trên 0017 |
 | Lock contention | **PASS** (local) | Antigravity `5da0be1`: event 8 thiết bị giảm khoảng 70% thông lượng, chậm nhất 290 ms, 0 timeout; đánh giá chấp nhận được. Chưa đo trên cloud |
-| Retry (40P01, 55P03 → 503) | PENDING | Antigravity ghi nhận DEEP-05 đạt; Codex là bên đóng chính thức |
+| Retry (40P01, 55P03 → 503) | **PASS** | Codex `c4f5fe3` đóng CX-FS-03 bằng 55P03 thật qua HTTP; Antigravity DEEP-05 đạt |
 
 ## 4. Sao lưu và phục hồi
 
@@ -76,9 +76,9 @@ Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–
 
 | PASS | PENDING | BLOCKED | NOT VERIFIED | FAIL |
 |---|---|---|---|---|
-| 16 | 11 | 4 | 3 | 0 |
+| 19 | 8 | 4 | 3 | 0 |
 
-Tổng 34 mục. Không có FAIL đã biết ở gói hiện tại. Ba FAIL của Codex trên `ac005a5` đã sửa trong mã nhưng chỉ Codex mới đóng được.
+Tổng 34 mục. Không có FAIL đã biết ở gói hiện tại. Ba finding của Codex trên `ac005a5` đã được Codex đóng trên `819adc6`.
 
 ## 7. Điều kiện còn lại
 
@@ -87,5 +87,5 @@ Tổng 34 mục. Không có FAIL đã biết ở gói hiện tại. Ba FAIL củ
 **Để chạy G1-B:**
 
 1. G1-A đạt đủ: dự án hoạt động, dump thật, diễn tập khôi phục mã thoát 0.
-2. Codex có báo cáo cho `819adc6` và không còn finding chặn. Đây là điều kiện 1 của Antigravity.
+2. ~~Codex có báo cáo, không còn finding chặn~~ — **đã đạt** (`c4f5fe3`).
 3. PO nhắn câu duyệt G1-B kèm SHA; sau đó mới cấp PAT.

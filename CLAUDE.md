@@ -8,12 +8,12 @@ Deep Audit). Sửa 5 finding tái nghiệm thu: migration tiến **0017** `20261
 lưu (CX-FS-01/02); runbook G1 thống nhất (F03). Trạng thái **Developer Verified — Independent QA Pending**. Tài liệu:
 `docs/phase6/FINAL_REMEDIATION_{REPORT,TEST_REPORT,CLOSURE_MATRIX,ACCEPTANCE_HANDOFF}.md`.
 **Gói G1 hiện hành = 0011 … 0017 / 0.3.6** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`); mọi chỗ khác trong file này ghi gói G1 nhỏ hơn là lịch sử.
-Antigravity đã nghiệm thu 0017 và gói 0011–0017 ở local tại `819adc6` (`5da0be1`, CONDITIONAL GO); Codex chưa có báo cáo. Không sửa 0001–0017.
+Antigravity đã nghiệm thu 0017 và gói 0011–0017 ở local tại `819adc6` (`5da0be1`, CONDITIONAL GO); Codex nghiệm thu ứng dụng ở local (`c4f5fe3`, PASS, đóng CX-FS-01/02/03). Không sửa 0001–0017.
 Cổng: G1 (tách G1-A chuẩn bị / G1-B ghi) · G2 deploy backend · **G3 = dữ liệu tổng hợp WP7** · **R1 = phát hành extension 0.4.0**. Chưa cổng nào được duyệt thực thi. Dừng chờ PO.
 
 **Gói chuẩn bị vận hành (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`; tài liệu, công cụ vận hành và test, không đổi mã sản phẩm):** bắt đầu từ
 `docs/phase6/G1_OPERATIONAL_READINESS_REPORT.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; `G2_DEPLOY_PLAN.md`, `WP7_TEST_PLAN.md`, `RELEASE_0_4_0_PLAN.md`, `MERGE_PLAN.md` chưa duyệt chạy;
-`WP8C_SPEC.md` = SPEC COMPLETE, **không viết mã** cho tới khi Codex xong QA bản nền và PO duyệt phạm vi. Runbook G1 đã sửa RB-01…RB-08, chờ Antigravity rà lại. Master Roadmap Phase 00–10 không có trong repo:
+`WP8C_SPEC.md` = SPEC COMPLETE, **không viết mã** cho tới khi PO duyệt phạm vi (QA bản nền của Codex đã đạt). Runbook G1 đã sửa RB-01…RB-08, chờ Antigravity rà lại. Master Roadmap Phase 00–10 không có trong repo:
 không suy đoán mục tiêu Phase 08–10.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.

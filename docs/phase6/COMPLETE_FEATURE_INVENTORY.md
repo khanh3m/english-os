@@ -23,7 +23,7 @@ Ngày 2026-12-26, mã nguồn `819adc6`. Phân loại dựa trên đọc mã, t�
 | **LAC Copilot Extension** | Theo dõi phiên, thời gian, kết quả trên STUDY4 | Dev (0.3.1) | — | STUDY4 thật mới có một bài (E7) |
 | | Bản 0.4.0 | Local | G1, G2 rồi phát hành | Chưa cài cho người dùng thật |
 | | Phím tắt Lưu nhanh | Local | — | Chưa gán sẵn; chờ thử trên máy thật (K14) |
-| **Side Panel** | 5 tab: Hiện tại, Kho kiến thức, Ôn tập, Dữ liệu, Cài đặt | Local | Phát hành 0.4.0 | Giữ nội dung chưa lưu khi làm mới nền (CX-FS-01/02, chờ Codex) |
+| **Side Panel** | 5 tab: Hiện tại, Kho kiến thức, Ôn tập, Dữ liệu, Cài đặt | Local | Phát hành 0.4.0 | Giữ nội dung chưa lưu khi làm mới nền (CX-FS-01/02, Codex đã đóng) |
 | **Knowledge Bank** | 10 loại mục, Lưu nhanh, chi tiết, thẻ, chặn trùng, gộp, tìm bỏ dấu, lọc | Local | G1, G2 để đồng bộ trường mới | Dùng được không cần mạng |
 | **Smart Review** | Lật thẻ, điền từ, sửa lỗi, ghép từ, ôn 5 phút; hàng đợi; tiến độ | Local | — | |
 | | Nghe và đoán từ | Concept | Quyết định PO | Nút vô hiệu, không giọng đọc |

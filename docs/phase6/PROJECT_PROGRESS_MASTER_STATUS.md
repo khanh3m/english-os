@@ -13,13 +13,13 @@ Ngày 2026-12-26. Nguồn chính: `feature/phase6c-final-remediation` @ `819adc6
 
 SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi con số test là **Báo cáo**.
 
-**Trạng thái dùng trong bảng.** *Developer Verified*: người viết mã tự kiểm đạt. *Independent QA Pending*: Developer Verified nhưng QA độc lập chưa kiểm bản hiện tại. *Accepted*: có quyết định PO được ghi lại. *Developer Verified không phải là Accepted.*
+**Trạng thái dùng trong bảng.** *Developer Verified*: người viết mã tự kiểm đạt. *Independent QA Pending*: Developer Verified nhưng QA độc lập chưa kiểm bản hiện tại. *QA đạt ở local, chờ PO*: QA độc lập đã kiểm bản `819adc6` ở local và đạt; chưa chạy trên cloud, PO chưa chấp nhận. *Accepted*: có quyết định PO được ghi lại. *Developer Verified không phải là Accepted.*
 
 ## 1. Bức tranh chung
 
 - Phần phát triển 6B và 6C (trừ WP7, WP8c) đã xong ở máy local. Chưa phần nào của 6B/6C chạy trên Supabase dev.
 - Dev vẫn ở DB 0.2.0, `eos-api` 0.1.0, extension 0.3.1 (Báo cáo, lần kiểm cuối 2026-12-17; hôm nay không truy cập remote).
-- Bản `819adc6`: Antigravity nghiệm thu phần database và gói 0011–0017 ở local, **CONDITIONAL GO** (`5da0be1`). Codex **chưa** có báo cáo cho giao diện và backend.
+- Bản `819adc6`: Antigravity nghiệm thu phần database và gói 0011–0017 ở local, **CONDITIONAL GO** (`5da0be1`). Codex nghiệm thu ứng dụng ở local, **PASS** (`c4f5fe3`, 1143/1143). PO chưa chấp nhận dứt điểm.
 - `main` chỉ có baseline và tài liệu Phase 1. Bốn PR xếp chồng (#1–#4) đang mở, chưa merge; từ 5B trở đi chưa có PR.
 - **Master Roadmap "Phase 00–10" không có trong repo.** Tôi đã tìm ở mọi nhánh và lịch sử thêm file. Chỉ có câu nhắc tên trong `PHASE6B_PARALLEL_PLAN.md`. Phase 07 được PO nói gồm WP5; Phase 08 chỉ có tên. Kế hoạch chi tiết hiện hành là `PHASE6_IMPLEMENTATION_PLAN.md`.
 
@@ -37,15 +37,15 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Phase 6A + WP0 | Khảo sát, PRD, kiến trúc kho kiến thức; đóng 5B | ACCEPTED | `ca38004` |
 | WP-UX V2 | Prototype tương tác | ACCEPTED | `14653aa` |
 | 6B · WP1, 1.1, 1.2 | Mô hình Knowledge 1.3, nhật ký ôn | ACCEPTED | `43ef851` |
-| 6B · WP2, WP3 | Chặn trùng, Lưu nhanh, chi tiết, tìm kiếm | INDEPENDENT QA PENDING | `c598cb0` |
-| 6B · WP4 | Đồng bộ kiến thức, quyền riêng tư | INDEPENDENT QA PENDING | `59794ef` |
-| 6C · WP5 | Ôn tập thông minh (Phase 07) | INDEPENDENT QA PENDING | `490d0b6` |
-| 6C · WP6 + SRS v2 | Tổng kết phiên; ôn sớm không giãn | INDEPENDENT QA PENDING | `944fec8` |
+| 6B · WP2, WP3 | Chặn trùng, Lưu nhanh, chi tiết, tìm kiếm | QA ĐẠT Ở LOCAL, CHỜ PO | `c598cb0` |
+| 6B · WP4 | Đồng bộ kiến thức, quyền riêng tư | QA ĐẠT Ở LOCAL, CHỜ PO | `59794ef` |
+| 6C · WP5 | Ôn tập thông minh (Phase 07) | QA ĐẠT Ở LOCAL, CHỜ PO | `490d0b6` |
+| 6C · WP6 + SRS v2 | Tổng kết phiên; ôn sớm không giãn | QA ĐẠT Ở LOCAL, CHỜ PO | `944fec8` |
 | 6C · WP7 | Nghiệm thu đa thiết bị trên cloud | DEFERRED | — |
-| 6C · WP8 | Dashboard V3.8 | INDEPENDENT QA PENDING | `c1c7654` |
+| 6C · WP8 | Dashboard V3.8 | QA ĐẠT Ở LOCAL, CHỜ PO | `c1c7654` |
 | G1 Stabilization + tích hợp WP8 | Migration 0015 bản Codex | DEVELOPER VERIFIED | `b433212` |
 | Phase 6C Final Stabilization | Migration 0016, sửa UI | DEVELOPER VERIFIED | `ac005a5` |
-| Phase 6C Final Remediation | Migration 0017, sửa 5 finding | DB: QA đạt local · UI, backend: INDEPENDENT QA PENDING | `819adc6` |
+| Phase 6C Final Remediation | Migration 0017, sửa 5 finding | QA ĐẠT Ở LOCAL, CHỜ PO | `819adc6` |
 | G1 | Áp 0011–0017 lên dev | BLOCKED | — |
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
 | 6C · WP8c | Gợi ý theo luật E0 | SPEC COMPLETE, tạm giữ | — |
@@ -239,7 +239,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6B · WP2, WP3 — Chặn trùng, Lưu nhanh, chi tiết, tìm kiếm
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -249,7 +249,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Nhánh, commit | `feature/phase6b-wp2-wp3` @ `0a97405` → `feature/phase6b-integration` @ `c598cb0` |
 | Phiên bản | ext 0.4.0 |
 | Test tự động | 948/948 (sau tích hợp 6B) |
-| QA độc lập | Codex kiểm mẫu Kho PASS trên `ac005a5`; `819adc6` chưa |
+| QA độc lập | Codex kiểm mẫu Kho PASS trên `ac005a5` và `819adc6` (local) |
 | Finding còn mở | BL-01…BL-04 |
 | Phụ thuộc | WP1 |
 | Quyết định PO | Chấp nhận ở trạng thái Development Complete |
@@ -257,7 +257,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6B · WP4 — Đồng bộ kiến thức, quyền riêng tư
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -275,7 +275,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6C · WP5 — Ôn tập thông minh (Phase 07)
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -285,7 +285,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Nhánh, commit | `feature/phase6c-wp5-smart-review` @ `490d0b6` |
 | Phiên bản | ext 0.4.0 |
 | Test tự động | 990/990 |
-| QA độc lập | Codex PASS WP5-E9/E13 trên `ac005a5`; `819adc6` chưa |
+| QA độc lập | Codex PASS WP5-E9/E13 trên `ac005a5` và `819adc6` (local) |
 | Finding còn mở | WP5-F03, F08, F10, F13, F14 trì hoãn |
 | Phụ thuộc | WP1, WP4 |
 | Quyết định PO | Chấp nhận ở trạng thái Development Complete (Local) |
@@ -293,7 +293,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6C · WP6 + SRS v2 — Tổng kết phiên; ôn sớm không giãn
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -329,7 +329,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### 6C · WP8 — Dashboard V3.8
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -383,7 +383,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### Phase 6C Final Remediation — Migration 0017, sửa 5 finding
 
-**INDEPENDENT QA PENDING**
+**QA ĐẠT Ở LOCAL, CHỜ PO**
 
 | | |
 |---|---|
@@ -393,11 +393,11 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Nhánh, commit | `feature/phase6c-final-remediation` @ `819adc6` (mã `d8e0f29`) |
 | Phiên bản | DB 0.3.6, backend 0.2.0, ext 0.4.0 |
 | Test tự động | 1143/1143; E2E 450/450 |
-| QA độc lập | **Antigravity: 0017 PASS, gói 0011–0017 PASS local** (`5da0be1`; 551/551 DB). **Codex: chưa có báo cáo** |
-| Finding còn mở | G1-FINAL-F01, F03 đã được Antigravity đóng. CX-FS-01, 02, 03 (= G1-FINAL-F02) chờ Codex |
+| QA độc lập | **Antigravity: 0017 PASS, gói 0011–0017 PASS local** (`5da0be1`; 551/551 DB). **Codex: PASS local** (`c4f5fe3`; 1143/1143) |
+| Finding còn mở | Không còn. Antigravity đóng G1-FINAL-F01, F03; Codex đóng CX-FS-01, 02, 03 (= G1-FINAL-F02) |
 | Phụ thuộc | Final Stabilization |
 | Quyết định PO | Đã nhận bàn giao; chưa nghiệm thu |
-| Còn lại | QA của Codex |
+| Còn lại | PO chấp nhận |
 
 ### G1 — Áp 0011–0017 lên dev
 
@@ -413,7 +413,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Test tự động | Diễn tập local đạt |
 | QA độc lập | Migration: Antigravity PASS local. Runbook mới: chưa rà |
 | Finding còn mở | Xem `G1_READINESS_CHECKLIST.md` |
-| Phụ thuộc | Codex, Antigravity rà runbook, PO, sao lưu, PAT |
+| Phụ thuộc | Antigravity rà runbook, PO, sao lưu, PAT |
 | Quyết định PO | Cho chuẩn bị; **chưa duyệt thực thi** |
 | Còn lại | Xem `G1_OPERATIONAL_READINESS_REPORT.md` |
 
@@ -450,7 +450,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | QA độc lập | — |
 | Finding còn mở | — |
 | Phụ thuộc | WP3, WP4 (đã có ở local) |
-| Quyết định PO | Chưa viết mã cho tới khi Codex xong QA bản nền và PO duyệt phạm vi |
+| Quyết định PO | Chưa viết mã cho tới khi PO duyệt phạm vi (QA bản nền của Codex đã đạt) |
 | Còn lại | Viết mã, QA |
 
 ### 6D · WP9, WP10 — Ghi từ web; AI mô hình
@@ -518,7 +518,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | WP5 → WP6 → SRS v2 | 990 → 1023 → 1045 |
 | WP8 → tích hợp 0015 | 1059 → 1062 |
 | Final Stabilization | 1115 (Codex và Antigravity cùng chạy lại đạt) |
-| Final Remediation | 1143 (Antigravity chạy lại phần database: 551/551; phần còn lại chưa ai chạy lại) |
+| Final Remediation | 1143 (Codex chạy lại đủ 1143; Antigravity chạy lại database 551) |
 
 ## 5. Quyết định PO đang có hiệu lực
 
