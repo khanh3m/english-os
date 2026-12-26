@@ -1,0 +1,14 @@
+{
+  "name": "english-os-daily",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bộ lấy bài hằng ngày cho Daily Discovery (P8-WP1a, chỉ chạy local). Không phụ thuộc gói ngoài.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node src/cli.js check",
+    "build": "node src/cli.js build",
+    "links": "node src/cli.js links"
+  }
+}

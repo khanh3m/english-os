@@ -1,6 +1,6 @@
 # P8-WP1 — Kế hoạch bộ lấy bài hằng ngày
 
-Ngày 2026-12-26 · **Chờ PO duyệt.** Chưa viết mã, chưa tạo kho.
+Ngày 2026-12-26 · **WP1a đã xong** ở mức local ([báo cáo](PHASE8_WP1A_REPORT.md)). WP1b chờ PO duyệt ([kế hoạch](PHASE8_WP1B_PLAN.md)). Chưa tạo kho.
 
 ## 1. Mục tiêu
 

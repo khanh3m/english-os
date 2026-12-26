@@ -46,14 +46,14 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 
 ## 5. Phase 08
 
-PO đã chốt D24–D29 ngày 2026-12-26 (`docs/phase8/PHASE8_PRD.md` §10). P8-WP0 đã xong. Còn chờ:
+PO đã chốt D24–D29 ngày 2026-12-26 (`docs/phase8/PHASE8_PRD.md` §10). P8-WP0 và WP1a (local) đã xong. Trạng thái:
 
 | # | Quyết định | Khuyến nghị |
 |---|---|---|
-| **D30** | Duyệt Source Registry | Duyệt nhóm A và B (`PHASE8_SOURCE_REGISTRY.md`) |
-| **D31** | Gửi email hỏi quyền Interaction Design Foundation | Nên gửi; mẫu ở Registry §7 |
-| **D32** | Tên và phạm vi kho riêng | `english-os-daily`, phạm vi ở `PHASE8_WP1_PLAN.md` §3 |
-| — | Bắt đầu WP1a | Duyệt được ngay; không tạo gì bên ngoài |
+| D30 | Duyệt Source Registry | **Đã duyệt** 2026-12-26: nhóm A, B; chưa dùng C; loại D |
+| D31 | Email hỏi quyền Interaction Design Foundation | **Hoãn** theo PO; không chặn tiến độ |
+| D32 | Tên và phạm vi kho riêng | **Đã chốt**: `english-os-daily`, chỉ công cụ và danh sách công khai; chưa tạo |
+| **D33** | Bắt đầu P8-WP1b: tạo kho và chạy thử trên GitHub | Nên duyệt sau khi xem danh sách mẫu (`docs/phase8/PHASE8_WP1B_PLAN.md`) |
 
 ## 6. Không cần quyết lại
 

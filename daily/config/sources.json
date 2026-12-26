@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "topics": ["economy", "technology", "marketing", "science", "finance", "design"],
+  "sources": [
+    {
+      "id": "the-conversation", "name": "The Conversation", "group": "A", "enabled": true,
+      "domains": ["theconversation.com"], "minDelaySec": 3,
+      "license": "CC BY-ND", "termsUrl": "https://theconversation.com/us/republishing-guidelines", "termsReadAt": "2026-12-26",
+      "commercialNote": "Chỉ tiêu đề và link. Đăng lại ngoài báo chí cho mục đích thương mại có thể mất phí, phải hỏi trước.",
+      "feeds": [
+        { "url": "https://theconversation.com/topics/marketing-13/articles.atom", "topic": "marketing" },
+        { "url": "https://theconversation.com/topics/advertising-738/articles.atom", "topic": "marketing" },
+        { "url": "https://theconversation.com/topics/consumers-632/articles.atom", "topic": "marketing" },
+        { "url": "https://theconversation.com/topics/finance-433/articles.atom", "topic": "finance" },
+        { "url": "https://theconversation.com/topics/stock-markets-13552/articles.atom", "topic": "finance" },
+        { "url": "https://theconversation.com/topics/financial-markets-621/articles.atom", "topic": "finance" },
+        { "url": "https://theconversation.com/topics/fonts-7579/articles.atom", "topic": "design" },
+        { "url": "https://theconversation.com/us/business/articles.atom", "topic": "economy", "route": true },
+        { "url": "https://theconversation.com/uk/business/articles.atom", "topic": "economy", "route": true },
+        { "url": "https://theconversation.com/au/business/articles.atom", "topic": "economy", "route": true },
+        { "url": "https://theconversation.com/us/technology/articles.atom", "topic": "science", "route": true },
+        { "url": "https://theconversation.com/uk/technology/articles.atom", "topic": "science", "route": true }
+      ]
+    },
+    {
+      "id": "global-voices", "name": "Global Voices", "group": "A", "enabled": true,
+      "domains": ["globalvoices.org"], "minDelaySec": 10,
+      "license": "CC BY 3.0", "termsUrl": "https://globalvoices.org/about/global-voices-attribution-policy/", "termsReadAt": "2026-12-26",
+      "commercialNote": "Được dùng thương mại nếu ghi nguồn; ảnh và video của bên khác phải xin riêng.",
+      "feeds": [
+        { "url": "https://globalvoices.org/-/topics/economics-business/feed/", "topic": "economy" },
+        { "url": "https://globalvoices.org/-/topics/technology/feed/", "topic": "technology" }
+      ]
+    },
+    {
+      "id": "our-world-in-data", "name": "Our World in Data", "group": "A", "enabled": true,
+      "domains": ["ourworldindata.org"], "minDelaySec": 3,
+      "license": "CC BY 4.0", "termsUrl": "https://ourworldindata.org/faqs", "termsReadAt": "2026-12-26",
+      "commercialNote": "Ghi nguồn, không sửa bài; dữ liệu bên thứ ba theo giấy phép riêng.",
+      "feeds": [
+        { "url": "https://ourworldindata.org/atom.xml", "topic": "economy", "route": true, "defaultLanguage": "en" },
+        { "url": "https://ourworldindata.org/atom-data-insights.xml", "topic": "economy", "route": true, "defaultLanguage": "en" }
+      ]
+    },
+    {
+      "id": "mit-news", "name": "MIT News", "group": "A", "enabled": true,
+      "domains": ["news.mit.edu"], "minDelaySec": 3,
+      "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu", "termsUrl": "https://news.mit.edu/terms-of-use", "termsReadAt": "2026-12-26",
+      "commercialNote": "Chỉ tiêu đề và link; chưa kết luận về đăng lại thương mại. Không dùng ảnh.",
+      "feeds": [
+        { "url": "https://news.mit.edu/rss/topic/economics", "topic": "economy" },
+        { "url": "https://news.mit.edu/rss/research", "topic": "science", "route": true }
+      ]
+    },
+    {
+      "id": "nasa", "name": "NASA", "group": "A", "enabled": true,
+      "domains": ["www.nasa.gov"], "minDelaySec": 3,
+      "license": "Nhìn chung không có bản quyền tại Mỹ", "termsUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/", "termsReadAt": "2026-12-26",
+      "commercialNote": "Ghi nguồn; không ngụ ý NASA bảo trợ; phần của bên thứ ba bị loại trừ.",
+      "feeds": [{ "url": "https://www.nasa.gov/technology/feed/", "topic": "technology" }]
+    },
+    {
+      "id": "nist", "name": "NIST", "group": "A", "enabled": true,
+      "domains": ["www.nist.gov"], "minDelaySec": 3,
+      "license": "Thông tin công cộng", "termsUrl": "https://www.nist.gov/copyrights-disclaimers", "termsReadAt": "2026-12-26",
+      "commercialNote": "Trừ phần có ghi bản quyền.",
+      "feeds": [{ "url": "https://www.nist.gov/blogs/taking-measure/rss.xml", "topic": "technology" }]
+    },
+    {
+      "id": "voa-learning-english", "name": "VOA Learning English", "group": "B", "enabled": true,
+      "domains": ["learningenglish.voanews.com"], "mediaDomains": ["voa-audio.voanews.eu"], "minDelaySec": 3,
+      "license": "Phạm vi công cộng (phần do VOA tự làm)", "termsUrl": "https://learningenglish.voanews.com/p/6861.html", "termsReadAt": "2026-12-26",
+      "commercialNote": "Không dùng ảnh hoặc bài của AP, Reuters, AFP.", "feeds": []
+    },
+    {
+      "id": "cfpb", "name": "CFPB", "group": "B", "enabled": true,
+      "domains": ["www.consumerfinance.gov"], "minDelaySec": 3,
+      "license": "Phạm vi công cộng", "termsUrl": "https://www.consumerfinance.gov/privacy/website-privacy-policy/", "termsReadAt": "2026-12-26",
+      "commercialNote": "Nên ghi nguồn.", "feeds": []
+    },
+    {
+      "id": "federal-reserve", "name": "Federal Reserve", "group": "B", "enabled": true,
+      "domains": ["www.federalreserve.gov"], "minDelaySec": 3,
+      "license": "Phạm vi công cộng", "termsUrl": "https://www.federalreserve.gov/disclaimer.htm", "termsReadAt": "2026-12-26",
+      "commercialNote": "Cho phép link, cấm đặt trong khung.", "feeds": []
+    },
+    {
+      "id": "sba", "name": "U.S. Small Business Administration", "group": "B", "enabled": true,
+      "domains": ["www.sba.gov"], "minDelaySec": 3,
+      "license": "Phạm vi công cộng", "termsUrl": "https://www.sba.gov/about-sba/open-government/about-the-sba-gov-website/", "termsReadAt": "2026-12-26",
+      "commercialNote": "Nên ghi nguồn; không dùng logo.", "feeds": []
+    },
+    {
+      "id": "digital-gov", "name": "Digital.gov", "group": "B", "enabled": true,
+      "domains": ["digital.gov"], "minDelaySec": 10,
+      "license": "Phần lớn không có bản quyền", "termsUrl": "https://digital.gov/policies", "termsReadAt": "2026-12-26",
+      "commercialNote": "Kiểm ghi chú ảnh riêng.", "feeds": []
+    }
+  ]
+}

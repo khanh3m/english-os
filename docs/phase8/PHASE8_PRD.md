@@ -116,4 +116,4 @@ Phase 08 không phụ thuộc G1/G2/G3 vì không dùng Supabase. WP2 nên đợ
 | **D28** | Ưu tiên nguồn hợp với khả năng thương mại hoá sau này |
 | **D29** | Ưu tiên video chọn lọc; không tích hợp API trả phí |
 
-Còn chờ PO: D30 (Source Registry), D31 (email hỏi quyền), D32 (tên và phạm vi kho) — xem [Báo cáo WP0 §8](PHASE8_WP0_REPORT.md) và [Kế hoạch WP1](PHASE8_WP1_PLAN.md).
+PO đã duyệt D30 (nhóm A, B), hoãn D31, chốt D32 (`english-os-daily`, chỉ công cụ và danh sách công khai). Còn chờ PO: D33 (bắt đầu WP1b) — xem [Kế hoạch WP1b](PHASE8_WP1B_PLAN.md).

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "termsMaxAgeDays": 120,
+  "language": "en",
+  "maxAgeDays": { "economy": 7, "technology": 7, "science": 7, "marketing": 21, "finance": 30, "design": 60 },
+  "maxFutureHours": 12,
+  "perTopicMax": 5,
+  "perTopicMin": 2,
+  "perSourceMax": 3,
+  "listeningPerDay": 3,
+  "quickPerDay": 2,
+  "keepDays": 30,
+  "expireDays": 30,
+  "reading": { "wordsPerMinute": 150, "note": "Giả định thiết kế cho người học, người dùng chỉnh được ở WP2; không phải số đo." },
+  "modes": [5, 10, 20],
+  "block": [
+    "suicid\\w*", "self-harm", "rap(?:e|ed|ist|ists)", "sexual(?:ly)?", "sexuali[sz]\\w*", "porn\\w*", "abus(?:e|ed|er|ive)", "murder\\w*", "massacre\\w*",
+    "genocide", "slave(?:s|ry)?", "abortion\\w*", "terroris\\w*", "tortur\\w*", "domestic violence", "family violence", "coercive control", "child labou?r", "overdose\\w*"
+  ],
+  "exclude": [
+    "obituar(?:y|ies)", "faculty (?:receive|promotions)", "named (?:head|dean|director|associate)", "step(?:s)? down as", "save the date", "webinar", "podcast", "essential reads"
+  ],
+  "route": [
+    { "topic": "design", "any": ["typefaces?", "fonts?", "typograph\\w*", "logos?", "graphic design\\w*", "user experience", "UX", "interface design", "packaging design", "architects?"] },
+    { "topic": "finance", "any": ["stocks", "stock markets?", "share prices?", "investors?", "investing", "(?:government|corporate|treasury) bonds?", "bond markets?", "mortgages?", "credit (?:cards?|scores?|files?|reports?|ratings?)", "household debts?", "debts", "personal debt", "savings accounts?", "retirement savings", "savers", "(?:central|commercial|big|digital) banks?", "banking", "interest rates?", "pensions?", "insurance", "(?:student|car|home|payday|personal) loans?", "borrowers?", "borrowing", "IPO", "buy now, pay later", "personal finance", "stablecoins?", "cryptocurrenc(?:y|ies)"] },
+    { "topic": "marketing", "any": ["marketing", "marketers?", "advertis\\w*", "ads?", "brands?", "branding", "shoppers?", "shopping", "retailers?", "influencers?", "consumers?", "customers?", "loyalty programs?"] },
+    { "topic": "technology", "any": ["AI", "artificial intelligence", "chatbots?", "software", "internet", "hackers?", "cyber\\w*", "robots?", "robotics?", "apps?", "computers?", "computing", "chips?", "semiconductors?", "smartphones?", "algorithms?", "data cent(?:er|re)s?", "satellites?", "digital", "online", "tech", "technology", "technologies", "batteries", "battery", "machine learning"] }
+  ]
+}

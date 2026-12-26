@@ -1,0 +1,888 @@
+{
+ "schemaVersion": 1,
+ "date": "2026-12-26",
+ "generatedAt": "2026-12-26T15:22:20.473Z",
+ "items": [
+  {
+   "id": "b9a7f800003c3abf",
+   "kind": "article",
+   "topic": "economy",
+   "title": "Wage inequality among members hinders unions",
+   "url": "https://news.mit.edu/2026/wage-inequality-among-members-hinders-unions-1224",
+   "source": "mit-news",
+   "sourceName": "MIT News",
+   "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu",
+   "publishedAt": "2026-12-24T05:00:00.000Z",
+   "language": "en",
+   "words": 1107,
+   "grade": 14.3,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1107
+    },
+    "20": {
+     "fit": "full",
+     "words": 1107
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "40fccd76f60417d7",
+   "kind": "article",
+   "topic": "economy",
+   "title": "Shared island, complex history: How Haiti and the Dominican Republic coexist",
+   "url": "https://globalvoices.org/2026/12/24/shared-island-complex-history-how-haiti-and-the-dominican-republic-coexist/",
+   "source": "global-voices",
+   "sourceName": "Global Voices",
+   "license": "CC BY 3.0",
+   "publishedAt": "2026-12-24T00:00:00.000Z",
+   "language": "en",
+   "words": 2262,
+   "grade": 15.9,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "part",
+     "words": 1200
+    },
+    "20": {
+     "fit": "full",
+     "words": 2262
+    }
+   },
+   "bestMode": 20,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "fd1b85f341a08a9a",
+   "kind": "article",
+   "topic": "economy",
+   "title": "Problem gaming: some video games make it harder to take a day off",
+   "url": "https://theconversation.com/problem-gaming-some-video-games-make-it-harder-to-take-a-day-off-299323",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-23T12:28:57.000Z",
+   "language": "en",
+   "words": 1014,
+   "grade": 9.5,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1014
+    },
+    "20": {
+     "fit": "full",
+     "words": 1014
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "e5c00f488a67f48d",
+   "kind": "article",
+   "topic": "economy",
+   "title": "Christmas magic is difficult to create. No wonder grottos and markets often fail to deliver",
+   "url": "https://theconversation.com/christmas-magic-is-difficult-to-create-no-wonder-grottos-and-markets-often-fail-to-deliver-298295",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-22T11:05:18.000Z",
+   "language": "en",
+   "words": 753,
+   "grade": 12.1,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 753
+    },
+    "20": {
+     "fit": "full",
+     "words": 753
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "c31e29cbaa004ebb",
+   "kind": "article",
+   "topic": "economy",
+   "title": "A human resource specialist in China admits men are prioritized in hiring decisions",
+   "url": "https://globalvoices.org/2026/12/22/a-human-resource-specialist-in-china-admits-men-prioritized-in-hiring-decisions/",
+   "source": "global-voices",
+   "sourceName": "Global Voices",
+   "license": "CC BY 3.0",
+   "publishedAt": "2026-12-22T08:19:18.000Z",
+   "language": "en",
+   "words": 888,
+   "grade": 13,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 888
+    },
+    "20": {
+     "fit": "full",
+     "words": 888
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "2113dcb99860cdbb",
+   "kind": "article",
+   "topic": "technology",
+   "title": "The internet depends on unpaid work and it’s a gift to hackers – how to solve the problem",
+   "url": "https://theconversation.com/the-internet-depends-on-unpaid-work-and-its-a-gift-to-hackers-how-to-solve-the-problem-298536",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-23T12:28:28.000Z",
+   "language": "en",
+   "words": 1149,
+   "grade": 9.3,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1149
+    },
+    "20": {
+     "fit": "full",
+     "words": 1149
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "d3a3cae2dd78ca99",
+   "kind": "article",
+   "topic": "technology",
+   "title": "From Lagos to Abuja, Wikipedia volunteers are making Nigeria visible online",
+   "url": "https://globalvoices.org/2026/12/23/from-lagos-to-abuja-wikipedia-volunteers-are-making-nigeria-visible-online/",
+   "source": "global-voices",
+   "sourceName": "Global Voices",
+   "license": "CC BY 3.0",
+   "publishedAt": "2026-12-23T08:06:07.000Z",
+   "language": "en",
+   "words": 1300,
+   "grade": 10.3,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "part",
+     "words": 1200
+    },
+    "20": {
+     "fit": "full",
+     "words": 1300
+    }
+   },
+   "bestMode": 20,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "69ea7d3cb627b6e2",
+   "kind": "article",
+   "topic": "technology",
+   "title": "A NIST Carol",
+   "url": "https://www.nist.gov/blogs/taking-measure/nist-carol",
+   "source": "nist",
+   "sourceName": "NIST",
+   "license": "Thông tin công cộng",
+   "publishedAt": "2026-12-22T12:00:00.000Z",
+   "language": "en",
+   "words": null,
+   "grade": null,
+   "level": null,
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "unknown"
+    },
+    "10": {
+     "fit": "unknown"
+    },
+    "20": {
+     "fit": "unknown"
+    }
+   },
+   "bestMode": null,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "253530a76ce893de",
+   "kind": "article",
+   "topic": "technology",
+   "title": "MIT engineers use AI to reduce wear and tear in green hydrogen production",
+   "url": "https://news.mit.edu/2026/mit-engineers-use-ai-reduce-wear-and-tear-green-hydrogen-production-1222",
+   "source": "mit-news",
+   "sourceName": "MIT News",
+   "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu",
+   "publishedAt": "2026-12-22T10:00:00.000Z",
+   "language": "en",
+   "words": 1288,
+   "grade": 14.8,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "part",
+     "words": 1200
+    },
+    "20": {
+     "fit": "full",
+     "words": 1288
+    }
+   },
+   "bestMode": 20,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "92e3cf60ee40de89",
+   "kind": "article",
+   "topic": "marketing",
+   "title": "The Pop Mart movement: How China went from making the world’s toys to creating its own",
+   "url": "https://theconversation.com/the-pop-mart-movement-how-china-went-from-making-the-worlds-toys-to-creating-its-own-298333",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-23T14:11:07.000Z",
+   "language": "en",
+   "words": 1198,
+   "grade": 9.4,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1198
+    },
+    "20": {
+     "fit": "full",
+     "words": 1198
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "ee48723845a084ee",
+   "kind": "article",
+   "topic": "marketing",
+   "title": "Body-positive advertising works for women. But how do men respond?",
+   "url": "https://theconversation.com/body-positive-advertising-works-for-women-but-how-do-men-respond-298331",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-20T16:32:05.000Z",
+   "language": "en",
+   "words": 898,
+   "grade": 15.8,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 898
+    },
+    "20": {
+     "fit": "full",
+     "words": 898
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "11d34375dd7a085f",
+   "kind": "article",
+   "topic": "marketing",
+   "title": "Free returns let online shoppers delay their final purchase decisions, changing how people make choices",
+   "url": "https://theconversation.com/free-returns-let-online-shoppers-delay-their-final-purchase-decisions-changing-how-people-make-choices-297366",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-16T19:37:40.000Z",
+   "language": "en",
+   "words": 995,
+   "grade": 10.2,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 995
+    },
+    "20": {
+     "fit": "full",
+     "words": 995
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "dc82b79dca9f9bc7",
+   "kind": "article",
+   "topic": "science",
+   "title": "Surfacing the hidden architecture of synapses",
+   "url": "https://news.mit.edu/2026/surfacing-hidden-architecture-synapses-1224",
+   "source": "mit-news",
+   "sourceName": "MIT News",
+   "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu",
+   "publishedAt": "2026-12-24T15:50:00.000Z",
+   "language": "en",
+   "words": 1083,
+   "grade": 13.8,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1083
+    },
+    "20": {
+     "fit": "full",
+     "words": 1083
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "5fcb042aa77f3d49",
+   "kind": "article",
+   "topic": "science",
+   "title": "MIT engineers turn plastic waste into food ingredients",
+   "url": "https://news.mit.edu/2026/mit-engineers-turn-plastic-waste-into-food-ingredients-1224",
+   "source": "mit-news",
+   "sourceName": "MIT News",
+   "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu",
+   "publishedAt": "2026-12-24T10:00:00.000Z",
+   "language": "en",
+   "words": 947,
+   "grade": 14.1,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 947
+    },
+    "20": {
+     "fit": "full",
+     "words": 947
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "69a10536a2b6ea78",
+   "kind": "article",
+   "topic": "science",
+   "title": "Physicists use light to “see” an atom, without actually illuminating it",
+   "url": "https://news.mit.edu/2026/physicists-use-light-to-see-atom-without-illuminating-it-1223",
+   "source": "mit-news",
+   "sourceName": "MIT News",
+   "license": "MIT News — RSS để phân phối; đăng lại phải ghi nguồn theo mẫu",
+   "publishedAt": "2026-12-23T17:30:00.000Z",
+   "language": "en",
+   "words": 1084,
+   "grade": 12.6,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1084
+    },
+    "20": {
+     "fit": "full",
+     "words": 1084
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "bc1d141cc4b130fe",
+   "kind": "article",
+   "topic": "science",
+   "title": "Dinosaurs: the best of 2026 research",
+   "url": "https://theconversation.com/dinosaurs-the-best-of-2026-research-299109",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-23T12:25:47.000Z",
+   "language": "en",
+   "words": 921,
+   "grade": 13.2,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 921
+    },
+    "20": {
+     "fit": "full",
+     "words": 921
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "41ed4ac2a0bc23bc",
+   "kind": "article",
+   "topic": "science",
+   "title": "Did the giant shark Megalodon swim as far north as the Arctic? A fossil tooth from over 100 years ago may hold the key",
+   "url": "https://theconversation.com/did-the-giant-shark-megalodon-swim-as-far-north-as-the-arctic-a-fossil-tooth-from-over-100-years-ago-may-hold-the-key-295994",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-21T15:12:16.000Z",
+   "language": "en",
+   "words": 1110,
+   "grade": 11.7,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1110
+    },
+    "20": {
+     "fit": "full",
+     "words": 1110
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "637cf0b61852349a",
+   "kind": "article",
+   "topic": "finance",
+   "title": "Vet bills can take a bite out of your budget – but is pet insurance worth it?",
+   "url": "https://theconversation.com/vet-bills-can-take-a-bite-out-of-your-budget-but-is-pet-insurance-worth-it-290817",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-23T19:11:26.000Z",
+   "language": "en",
+   "words": 854,
+   "grade": 8.2,
+   "level": "medium",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 854
+    },
+    "20": {
+     "fit": "full",
+     "words": 854
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "2e03bd1fa5134214",
+   "kind": "article",
+   "topic": "finance",
+   "title": "Americans can freeze credit files indefinitely to ward off hackers. Why can’t Australians?",
+   "url": "https://theconversation.com/americans-can-freeze-credit-files-indefinitely-to-ward-off-hackers-why-cant-australians-299190",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-22T05:28:52.000Z",
+   "language": "en",
+   "words": 1092,
+   "grade": 11.7,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 1092
+    },
+    "20": {
+     "fit": "full",
+     "words": 1092
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "a49bd02f4400406c",
+   "kind": "article",
+   "topic": "finance",
+   "title": "Climate management practices – why financial markets practically never reward them",
+   "url": "https://theconversation.com/climate-management-practices-why-financial-markets-practically-never-reward-them-298612",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-08T15:01:01.000Z",
+   "language": "en",
+   "words": 1348,
+   "grade": 13.6,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "part",
+     "words": 1200
+    },
+    "20": {
+     "fit": "full",
+     "words": 1348
+    }
+   },
+   "bestMode": 20,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "b9c461b97fc4e416",
+   "kind": "article",
+   "topic": "design",
+   "title": "A new machine-resistant font confounds AI crawlers to help protect creative work",
+   "url": "https://theconversation.com/a-new-machine-resistant-font-confounds-ai-crawlers-to-help-protect-creative-work-298481",
+   "source": "the-conversation",
+   "sourceName": "The Conversation",
+   "license": "CC BY-ND",
+   "publishedAt": "2026-12-15T00:35:38.000Z",
+   "language": "en",
+   "words": 875,
+   "grade": 12.8,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "words": 600
+    },
+    "10": {
+     "fit": "full",
+     "words": 875
+    },
+    "20": {
+     "fit": "full",
+     "words": 875
+    }
+   },
+   "bestMode": 10,
+   "evergreen": false,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "02133eb1a0cec54e",
+   "kind": "article",
+   "topic": "design",
+   "title": "An introduction to typography",
+   "url": "https://digital.gov/resources/an-introduction-to-typography",
+   "source": "digital-gov",
+   "sourceName": "Digital.gov",
+   "license": "Phần lớn không có bản quyền",
+   "publishedAt": null,
+   "language": "en",
+   "words": 515,
+   "grade": 11.2,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "full",
+     "words": 515
+    },
+    "10": {
+     "fit": "full",
+     "words": 515
+    },
+    "20": {
+     "fit": "full",
+     "words": 515
+    }
+   },
+   "bestMode": 5,
+   "evergreen": true,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "03d9f0f88a08a350",
+   "kind": "audio",
+   "topic": null,
+   "title": "What Is Your 'North Star'?",
+   "url": "https://learningenglish.voanews.com/a/what-is-your-north-star-/7782072.html",
+   "source": "voa-learning-english",
+   "sourceName": "VOA Learning English",
+   "license": "Phạm vi công cộng (phần do VOA tự làm)",
+   "publishedAt": null,
+   "language": "en",
+   "words": 725,
+   "grade": 6,
+   "level": "easy",
+   "durationSec": 303,
+   "hasTranscript": true,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "seconds": 240
+    },
+    "10": {
+     "fit": "full",
+     "seconds": 303
+    },
+    "20": {
+     "fit": "full",
+     "seconds": 303
+    }
+   },
+   "bestMode": 10,
+   "evergreen": true,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "1e99b503da99248c",
+   "kind": "audio",
+   "topic": null,
+   "title": "What Does ‘Like Gangbusters’ Mean?",
+   "url": "https://learningenglish.voanews.com/a/what-does-like-gangbusters-mean-/7878059.html",
+   "source": "voa-learning-english",
+   "sourceName": "VOA Learning English",
+   "license": "Phạm vi công cộng (phần do VOA tự làm)",
+   "publishedAt": null,
+   "language": "en",
+   "words": 599,
+   "grade": 7,
+   "level": "medium",
+   "durationSec": 306,
+   "hasTranscript": true,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "seconds": 240
+    },
+    "10": {
+     "fit": "full",
+     "seconds": 306
+    },
+    "20": {
+     "fit": "full",
+     "seconds": 306
+    }
+   },
+   "bestMode": 10,
+   "evergreen": true,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "0c385fb4a02c419c",
+   "kind": "audio",
+   "topic": null,
+   "title": "Episode 186: Supercomputing",
+   "url": "https://www.nasa.gov/podcasts/small-steps-giant-leaps/episode-186-supercomputing/",
+   "source": "nasa",
+   "sourceName": "NASA",
+   "license": "Nhìn chung không có bản quyền tại Mỹ",
+   "publishedAt": null,
+   "language": "en",
+   "words": 2824,
+   "grade": 10.7,
+   "level": "hard",
+   "durationSec": 1031,
+   "hasTranscript": true,
+   "modes": {
+    "5": {
+     "fit": "part",
+     "seconds": 240
+    },
+    "10": {
+     "fit": "part",
+     "seconds": 480
+    },
+    "20": {
+     "fit": "part",
+     "seconds": 960
+    }
+   },
+   "bestMode": null,
+   "evergreen": true,
+   "expiresAt": "2027-01-25"
+  },
+  {
+   "id": "08d89c1838d2a0c1",
+   "kind": "article",
+   "topic": "finance",
+   "title": "What is the prime rate, and does the Federal Reserve set the prime rate?",
+   "url": "https://www.federalreserve.gov/faqs/credit_12846.htm",
+   "source": "federal-reserve",
+   "sourceName": "Federal Reserve",
+   "license": "Phạm vi công cộng",
+   "publishedAt": null,
+   "language": "en",
+   "words": 130,
+   "grade": 11.2,
+   "level": "hard",
+   "durationSec": null,
+   "hasTranscript": null,
+   "modes": {
+    "5": {
+     "fit": "full",
+     "words": 130
+    },
+    "10": {
+     "fit": "full",
+     "words": 130
+    },
+    "20": {
+     "fit": "full",
+     "words": 130
+    }
+   },
+   "bestMode": 5,
+   "evergreen": true,
+   "expiresAt": "2027-01-25"
+  }
+ ]
+}
