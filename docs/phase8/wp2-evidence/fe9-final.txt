@@ -1,0 +1,23 @@
+ok 1 - FE9-1 bản dựng: khớp nguồn; đảo ngược ra đúng V3.8 rồi V3.6 từng byte; nguồn thật TẮT; V3.6 và V3.7 không đổi
+ok 2 - FE9-2 lần đầu: LAC hỏi chủ đề; chọn yêu thích; thẻ có nguồn, ngày đăng, link gốc; không gọi mạng; không áp lực; không "AI chọn"
+ok 3 - FE9-3 đã đọc, lưu, đổi bài, ẩn: giữ sau khi tải lại; LAC phản ứng; hết bài thì nói rõ; xem lại từ đầu
+ok 4 - FE9-4 ngày mới: bài khác, không lặp bài đã đọc; mở trước 21:30 vẫn là danh sách tối hôm trước; quá 7 ngày → bài bền lâu, không gọi là "hôm nay"
+# tests 4
+# pass 4
+# fail 0
+# skipped 0
+ok 1 - FE9-5 sở thích: phút, độ khó, chủ đề chưa có nguồn, tắt tải, xoá dữ liệu có hỏi lại; bàn phím giữ đúng chỗ
+ok 2 - FE9-6 bản demo (file://): đủ trạng thái đang tải, chưa có bài mới, mất mạng, lỗi, bền lâu, sang ngày mới; không gọi mạng
+ok 3 - FE9-8 Hôm nay hiện đúng bài của Daily; các trang V3.8 khác vẫn mở được; bộ nhớ đầy không vỡ
+ok 4 - FE9-9 bộ nối nguồn thật (bản dựng riêng cho test, mạng giả lập): tải một lần mỗi ngày, không gửi sở thích, lọc mục độc; tắt thì không còn yêu cầu nào
+ok 5 - FE9-10 bộ nối nguồn thật khi hỏng: mất mạng, HTTP 500, JSON hỏng → vẫn có bài, thử lại được; có mạng lại thì tự tải
+ok 6 - FE9-11 máy chủ tĩnh: /v3.9 và /v3.9-demo; CSP chưa cho phép nguồn Daily; "/" vẫn là V3.7
+# tests 6
+# pass 6
+# fail 0
+# skipped 0
+ok 1 - FE9-7 responsive 280–1280 sáng/tối: không tràn ngang; giảm chuyển động; axe WCAG AA ở Daily và Hôm nay
+# tests 1
+# pass 1
+# fail 0
+# skipped 0

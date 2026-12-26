@@ -1,0 +1,64 @@
+/* V3.9 — Daily Discovery (P8-WP2). Chỉ thêm lớp d39-*, dùng lại biến màu, card, nút, bìa của V3.6–V3.8. */
+#d39-body>*+*{margin-top:18px}
+.d39-hero h2{font-size:28px;line-height:1.25;margin:10px 0 6px;color:#203453}
+html[data-theme=dark] .d39-hero h2{color:var(--ink)}
+.d39-listline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;color:var(--sub);font-size:14px}
+.d39-listline .v38-src{margin:0}
+.d39-cards{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+.d39-card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.d39-card>*{margin:0}
+.d39-card>.pill{align-self:flex-start}
+.d39-cover b{font-size:14px;letter-spacing:.3px}
+.d39-cover:not(.listen){background:linear-gradient(120deg,var(--topic),#f8fbff)}
+.d39-tags,.d39-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.d39-title{font-size:20px;line-height:1.35;overflow-wrap:anywhere;color:var(--ink)}
+.d39-title:focus{outline:none}
+.d39-title:focus-visible{outline:3px solid #a38bd6;outline-offset:4px;border-radius:6px}
+.d39-why{color:var(--accent);font-size:14px}
+.d39-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.d39-facts dt{font-size:12.5px;color:var(--sub)}
+.d39-facts dd{margin:0;font-size:14.5px;color:var(--ink);overflow-wrap:anywhere}
+.d39-fit{background:var(--soft);color:var(--ink);border-radius:12px;padding:9px 13px;font-size:14px}
+.d39-main{margin-top:auto}
+.d39-open{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;background:#2164d8;color:#fff;font-weight:600;text-decoration:none}
+.d39-open:hover{background:#1b55ba}
+.d39-row button{min-height:44px}
+.d39-host{font-size:12.5px;color:var(--sub);margin-top:-6px;overflow-wrap:anywhere}
+.d39-check{display:inline-flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;color:var(--ink)}
+.d39-check input{width:20px;height:20px;accent-color:#2164d8;flex:none}
+.d39-marks{justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+.d39-rate button{padding:8px 11px;font-size:13.5px;background:none;border:1px solid var(--line)}
+.d39-row button.on{background:var(--lav);color:var(--lavink);border-color:var(--lavink)}
+.d39-empty{text-align:center;padding:24px 8px;margin:auto 0}
+.d39-empty>span{font-size:40px}
+.d39-empty .d39-row{justify-content:center}
+.d39-note{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:linear-gradient(110deg,var(--sun),var(--panel))!important}
+.d39-note>div{flex:1 1 260px}
+.d39-note p{margin:4px 0 0;color:var(--ink)}
+.d39-ask .dis-topic small,.d39-fold .dis-topic small{color:#43566f}
+.d39-capture{display:flex;gap:16px;align-items:center}
+.d39-capture>span{font-size:34px}
+.d39-capture h2,.d39-capture p{margin:0}
+.d39-fold{padding:16px 24px}
+.d39-demo{margin-bottom:18px;padding:12px 24px;border-style:dashed}
+.d39-demo summary{margin:0}
+.d39-fold>summary{margin:0;font-size:16px;font-weight:600;min-height:32px;padding:4px 0}
+.d39-fold[open]>summary{margin-bottom:12px}
+.d39-fold ol{padding-left:20px;margin:6px 0}
+.d39-fold li{margin:4px 0}
+.d39-settings{margin-top:14px}
+.d39-hr{border:0;border-top:1px solid var(--line);margin:14px 0 6px}
+.d39-list{list-style:none;padding:0;margin:0}
+.d39-list li{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.d39-list li:first-child{border-top:0}
+.d39-list li>div{min-width:0;overflow-wrap:anywhere}
+.d39-list small{display:block;color:var(--sub);font-size:13px}
+.d39-list button{flex:none}
+.d39-skel i{display:block;height:18px;border-radius:9px;background:var(--soft);animation:d39pulse 1.8s ease-in-out infinite}
+.d39-skel i.d39-sk-cover{height:88px;border-radius:14px}
+.d39-skel i.s{width:55%}
+@keyframes d39pulse{50%{opacity:.45}}
+@media(max-width:900px){.d39-cards{grid-template-columns:1fr}}
+@media(max-width:640px){.d39-fold,.d39-demo{padding:12px 17px}.d39-rate button{padding:8px 9px;font-size:13px}.d39-rate{gap:6px}.d39-hero{grid-template-columns:minmax(0,1fr) 96px;padding:20px}.d39-hero h2{font-size:21px}.d39-hero .lac-art{max-height:110px}.d39-list li{align-items:flex-start;flex-direction:column}.d39-open,.d39-main button{flex:1 1 auto;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.d39-skel i{animation:none}}
+html[data-lac-motion=off] .d39-skel i{animation:none}

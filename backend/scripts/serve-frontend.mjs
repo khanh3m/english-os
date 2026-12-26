@@ -18,6 +18,10 @@ const FILES = {
   '/v3.8': 'english-os-v3.8-connected-lac.html',
   '/english-os-v3.8-connected-lac.html': 'english-os-v3.8-connected-lac.html',
   '/v3.8-demo': 'docs/phase6/wp8-demo/english-os-v3.8-demo-lac.html',
+  // P8-WP2: V3.9 Daily Discovery. CSP giữ nguyên: connect-src KHÔNG có nguồn Daily thật cho tới khi PO duyệt kích hoạt.
+  '/v3.9': 'english-os-v3.9-connected-lac.html',
+  '/english-os-v3.9-connected-lac.html': 'english-os-v3.9-connected-lac.html',
+  '/v3.9-demo': 'docs/phase8/wp2-demo/english-os-v3.9-demo-lac.html',
 };
 // Trang dùng script/style nội tuyến (giữ nguyên cấu trúc V3.6) → 'unsafe-inline'; kết nối mạng chỉ tới Supabase / stack cục bộ.
 export const CSP = [
@@ -61,5 +65,5 @@ export function isMain(selfPath = SELF, argv1 = process.argv[1], platform = proc
 
 if (isMain()) {
   const s = await startFrontend();
-  console.log(`ENGLISH OS V3.7: ${s.url}  · V3.8 Connected: ${s.url}/v3.8  · V3.8 demo: ${s.url}/v3.8-demo  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
+  console.log(`ENGLISH OS V3.7: ${s.url}  · V3.8 Connected: ${s.url}/v3.8  · V3.8 demo: ${s.url}/v3.8-demo  · V3.9 Daily: ${s.url}/v3.9  · V3.9 demo: ${s.url}/v3.9-demo  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
 }
