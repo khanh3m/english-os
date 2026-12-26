@@ -2,6 +2,8 @@
 
 Ngày 2026-12-26.
 
+> **Phần nguồn trong tài liệu này đã được thay bằng [Source Registry](PHASE8_SOURCE_REGISTRY.md)** sau khi P8-WP0 đọc điều khoản tận trang gốc. Giữ lại để biết quá trình; khi hai bên khác nhau, theo Registry.
+
 ## 1. Mức tin cậy của phần nghiên cứu
 
 - **Mức A — đã mở trang gốc:** tài liệu GitHub và Supabase (bản mã nguồn trên GitHub), header của `raw.githubusercontent.com`, mã của repo này.

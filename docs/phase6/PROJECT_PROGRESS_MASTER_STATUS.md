@@ -50,7 +50,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
 | 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
-| Phase 08 | Daily Discovery Automation | DISCOVERY & PRD, chờ PO duyệt; chưa có mã | — |
+| Phase 08 | Daily Discovery Automation | PO duyệt đặc tả; P8-WP0 xong, chờ duyệt WP1; chưa có mã | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
 `PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).
@@ -473,21 +473,21 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### Phase 08 — Daily Discovery Automation
 
-**DISCOVERY & PRD, chờ PO duyệt**
+**P8-WP0 xong (tài liệu), chờ PO duyệt WP1**
 
 | | |
 |---|---|
-| Mục tiêu, phạm vi duyệt | Brief của PO ngày 2026-12-26. Đặc tả đề xuất: `docs/phase8/PHASE8_PRD.md`; chưa duyệt. |
+| Mục tiêu, phạm vi duyệt | Brief của PO ngày 2026-12-26. Đặc tả `docs/phase8/PHASE8_PRD.md`, PO duyệt D24. |
 | Đã triển khai | Trang mẫu V3.6. Không có mã chức năng mới. |
-| Đang làm / chưa triển khai | Toàn bộ P8-WP0…WP4. |
+| Đang làm / chưa triển khai | P8-WP1…WP4. |
 | Nhánh, commit | `feature/phase08-daily-discovery-prd` (chỉ tài liệu) |
 | Phiên bản | — |
 | Test tự động | — |
 | QA độc lập | — |
-| Finding còn mở | Điều khoản và feed của các nguồn chưa đọc tận trang gốc (P8-WP0) |
-| Phụ thuộc | PO duyệt đặc tả; không phụ thuộc G1/G2/G3 |
-| Quyết định PO | D24–D29 |
-| Còn lại | Duyệt, rồi P8-WP0 |
+| Finding còn mở | Tài chính và thiết kế thiếu nguồn tự động; Interaction Design Foundation chờ hỏi quyền |
+| Phụ thuộc | Kho riêng (D32) cho WP1b; không phụ thuộc G1/G2/G3 |
+| Quyết định PO | D24–D29 đã chốt; còn D30–D32 |
+| Còn lại | WP1a, rồi WP1b, WP1c |
 
 ### Phase 09, 10 — Không có tài liệu
 

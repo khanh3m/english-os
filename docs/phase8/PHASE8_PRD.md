@@ -1,8 +1,8 @@
 # Phase 08 — Daily Discovery Automation: PRD
 
-Ngày 2026-12-26 · Trạng thái: **bản đề xuất, chờ PO duyệt** · Chưa có mã chức năng nào.
+Ngày 2026-12-26 · Trạng thái: **PO đã duyệt D24 (2026-12-26)**; P8-WP0 đã làm · Chưa có mã chức năng nào.
 
-Tài liệu đi kèm: [Discovery và nguồn](PHASE8_DISCOVERY_REPORT.md) · [Kiến trúc và chi phí](PHASE8_ARCHITECTURE_AND_COST.md) · [Trải nghiệm](PHASE8_UX_SPEC.md)
+Tài liệu đi kèm: [Discovery và nguồn](PHASE8_DISCOVERY_REPORT.md) · [Kiến trúc và chi phí](PHASE8_ARCHITECTURE_AND_COST.md) · [Trải nghiệm](PHASE8_UX_SPEC.md) · [Báo cáo WP0](PHASE8_WP0_REPORT.md) · [Source Registry](PHASE8_SOURCE_REGISTRY.md) · [Kế hoạch WP1](PHASE8_WP1_PLAN.md)
 
 ## 1. Tóm tắt đề xuất
 
@@ -74,7 +74,7 @@ Ngưỡng là **đề xuất**, chưa có số đo nền.
 |---|---|---|---|
 | 1 | Ngày có danh sách đúng hạn | ≥ 28/30 | Nhật ký lịch chạy |
 | 2 | Link hỏng | ≤ 2% | Kiểm link tự động, cộng PO báo |
-| 3 | Đủ 6 chủ đề có bài đọc trong 7 ngày | ≥ 95% số ngày | Đếm trong file danh sách |
+| 3 | Đủ 6 chủ đề có bài đọc để gợi ý, gồm cả bộ bền vững | ≥ 95% số ngày | Đếm trong file danh sách |
 | 4 | Bài bị đổi vì không hợp | ≤ 30% | Trên máy, PO tự xem |
 | 5 | Từ PO tự lưu từ Daily | ≥ 5 mỗi tuần | **PO tự ghi nhận** trong 2 tuần; MVP chưa gắn được nguồn tự động |
 | 6 | Chi phí | 0 đồng | Hoá đơn |
@@ -105,15 +105,15 @@ Phase 08 không phụ thuộc G1/G2/G3 vì không dùng Supabase. WP2 nên đợ
 | Tin nặng nề hoặc không phù hợp | Vừa | Chỉ lấy chuyên mục đã chọn, có danh sách từ chặn, nút ẩn bài |
 | App chuyển sang thương mại | Vừa | Xem lại TED, ảnh MIT, YouTube, The Conversation, Guardian (D28) |
 
-## 10. Quyết định cần PO
+## 10. Quyết định của PO (2026-12-26)
 
-| # | Quyết định | Khuyến nghị |
-|---|---|---|
-| **D24** | Duyệt đặc tả và nơi hiển thị | **Trang Daily trên web.** Đã có trong thiết kế, không đụng extension |
-| **D25** | Nơi chạy lịch và chứa danh sách | **Một kho GitHub công khai riêng**, chỉ chứa công cụ lấy bài và danh sách. Lịch GitHub chỉ chạy trên nhánh mặc định, nên đặt trong repo này sẽ phải đụng `main` |
-| **D26** | Danh sách nguồn | Duyệt **sau WP0**. Bây giờ chỉ cần duyệt nguyên tắc "mặc định chỉ link" |
-| **D27** | 8 chủ đề hiện có hay 6 chủ đề trong brief | **6 chủ đề tự động**; Logistics và Lifestyle giữ link như cũ, ghi "chưa tự động" |
-| **D28** | App có định thương mại hoá không | **Chọn nguồn theo hướng có thể thương mại**; nguồn phi thương mại chỉ để link |
-| **D29** | Nguồn video | **Danh sách video chọn sẵn trước.** API YouTube chỉ thêm khi cần, vì phải có khoá và làm mới dữ liệu trong 30 ngày |
+| # | PO chốt |
+|---|---|
+| **D24** | Duyệt đặc tả. Daily Discovery hiển thị trên web, không thêm tab extension. Đổi "AI chọn cho tôi" thành "LAC gợi ý" khi chưa dùng AI |
+| **D25** | Đồng ý phương án kho công khai riêng. **Chưa tạo** cho tới khi PO duyệt tên và phạm vi (D32) |
+| **D26** | Mặc định chỉ hiện thông tin được phép dùng và dẫn link gốc |
+| **D27** | 6 chủ đề tự động; Logistics và Lifestyle giữ trong giao diện |
+| **D28** | Ưu tiên nguồn hợp với khả năng thương mại hoá sau này |
+| **D29** | Ưu tiên video chọn lọc; không tích hợp API trả phí |
 
-Việc cần làm trước nhất là D24, vì các quyết định khác chỉ có ý nghĩa khi đã chốt nơi hiển thị.
+Còn chờ PO: D30 (Source Registry), D31 (email hỏi quyền), D32 (tên và phạm vi kho) — xem [Báo cáo WP0 §8](PHASE8_WP0_REPORT.md) và [Kế hoạch WP1](PHASE8_WP1_PLAN.md).

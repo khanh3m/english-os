@@ -44,9 +44,16 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D23** | Người duyệt danh sách tiếng Anh của WP8c | 137 luật ở `WP8C_RULE_LIST.md`; nên duyệt 15 lỗi trước |
 | **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
 
-## 5. Phase 08 — chờ duyệt đặc tả
+## 5. Phase 08
 
-D24–D29, chi tiết và khuyến nghị ở `docs/phase8/PHASE8_PRD.md` §10. Cần sớm nhất: **D24** (duyệt đặc tả và nơi hiển thị). Chưa viết mã chức năng trước khi PO duyệt.
+PO đã chốt D24–D29 ngày 2026-12-26 (`docs/phase8/PHASE8_PRD.md` §10). P8-WP0 đã xong. Còn chờ:
+
+| # | Quyết định | Khuyến nghị |
+|---|---|---|
+| **D30** | Duyệt Source Registry | Duyệt nhóm A và B (`PHASE8_SOURCE_REGISTRY.md`) |
+| **D31** | Gửi email hỏi quyền Interaction Design Foundation | Nên gửi; mẫu ở Registry §7 |
+| **D32** | Tên và phạm vi kho riêng | `english-os-daily`, phạm vi ở `PHASE8_WP1_PLAN.md` §3 |
+| — | Bắt đầu WP1a | Duyệt được ngay; không tạo gì bên ngoài |
 
 ## 6. Không cần quyết lại
 
