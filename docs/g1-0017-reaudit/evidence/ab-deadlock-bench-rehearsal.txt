@@ -1,0 +1,11 @@
+=== Preparing isolated DB16 (0001..0016 untouched) and DB17 (0001..0017) ===
+=== Part A: A/B Deadlock Comparison (35 rounds/cycle on DB16 vs DB17) ===
+DB16 A/B done: {"review_vs_review":{"deadlocks":35,"retriesOk":35,"postTx":{"expectedRows":1400,"actualRows":1400,"uniqueReviews":1400,"orphanReviews":0,"intact":true}},"review_vs_knowledge":{"deadlocks":32,"retriesOk":32,"postTx":{"expectedReviews":700,"actualReviews":700,"expectedKnowledge":20,"actualKnowledge":20,"latestNoteCount":20,"sampleNotes":["rev-34"],"intact":true}},"event_vs_event":{"deadlocks":35,"retriesOk":35,"postTx":{"expectedEvents":700,"actualEvents":700,"uniqueEvents":700,"intact":true}}}
+DB17 A/B done: {"review_vs_review":{"deadlocks":0,"retriesOk":0,"postTx":{"expectedRows":1400,"actualRows":1400,"uniqueReviews":1400,"orphanReviews":0,"intact":true}},"review_vs_knowledge":{"deadlocks":0,"retriesOk":0,"postTx":{"expectedReviews":700,"actualReviews":700,"expectedKnowledge":20,"actualKnowledge":20,"latestNoteCount":20,"sampleNotes":["rev-34"],"intact":true}},"event_vs_event":{"deadlocks":0,"retriesOk":0,"postTx":{"expectedEvents":700,"actualEvents":700,"uniqueEvents":700,"intact":true}}}
+=== Part A Extra: 0017 Cross-Type 4-Way & Delete-vs-Ingest 3-Way ===
+Extra 0017 done: {"cross_type_4way":{"rounds":30,"wallMs":2300.4,"deadlocks40P01":0,"lockTimeouts55P03":0,"otherErrors":0,"postTx":{"rev_n":450,"ev_n":300,"sess_n":30},"intact":true},"delete_vs_ingest_3way":{"rounds":30,"wallMs":6330.1,"deadlocks40P01":0,"lockTimeouts55P03":0,"otherErrors":0,"lateResurrected":0,"integrity":{"split_k":0,"orphan_rev":0,"orphan_ev":0,"kept_rev":180},"intact":true}}
+=== Part B: Contention & Throughput/Latency Benchmark (DB16 vs DB17) ===
+Benchmarks done.
+=== Part C: Security, Runbook Query A/B & Upgrade/Fault/Restore Rehearsals ===
+Part C done.
+Saved full evidence to: /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-0017-reaudit/docs/g1-0017-reaudit/evidence/ab-deadlock-bench-rehearsal.json

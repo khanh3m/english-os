@@ -1,0 +1,54 @@
+--- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/orig/g1-rehearsal-compat-probes.mjs	2026-12-26 10:52:49.455434347 +0000
++++ /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/patched/g1-rehearsal-compat-probes.mjs	2026-12-26 10:53:42.711715826 +0000
+@@ -389,6 +389,9 @@
+     { step: 12, version: '20261219000100', dbVer: '0.3.1', tables: 21, expectCore: 200, expect0013: 503, expectRevLogSync: false },
+     { step: 13, version: '20261221000100', dbVer: '0.3.2', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
+     { step: 14, version: '20261221000200', dbVer: '0.3.3', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
++    { step: 15, version: '20261222000100', dbVer: '0.3.4', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
++    { step: 16, version: '20261222000200', dbVer: '0.3.5', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
++    { step: 17, version: '20261222000300', dbVer: '0.3.6', tables: 21, expectCore: 200, expect0013: 200, expectRevLogSync: true },
+   ];
+ 
+   const hopReport = [];
+@@ -412,7 +415,7 @@
+     const vFailed = remoteMod.verifyChecks(vRow, { stage: 'post-5b' }).filter((x) => !x.ok);
+ 
+     // Check remote-deploy.mjs dbStateOk & dbStateOkForBackend
+-    const depState = { n: hop.step, v: vRow.db_version };
++    const depState = { n: hop.step, algo: vRow.srs_algorithm_version, v: vRow.db_version };
+     const depOk = deployMod.dbStateOk(depState);
+     const depForBe02 = deployMod.dbStateOkForBackend(depState);
+ 
+@@ -432,7 +435,7 @@
+       const rKnow = await callJson(app02, 'GET', '/v1/knowledge', { token: seed.uidA });
+       const rPullRev = await callJson(app02, 'GET', '/v1/sync/changes/review-log', { token: seed.uidA });
+       const rDelKnow = await callJson(app02, 'POST', '/v1/privacy/delete-knowledge', {
+-        token: seed.uidA,
++        token: hop.step >= 15 ? seed.uidB : seed.uidA,
+         body: { confirm: 'DELETE_KNOWLEDGE_SELECTION', types: ['idiom'] },
+       });
+       httpChecks = {
+@@ -543,8 +546,8 @@
+       ghostFn === 0 &&
+       histAfterFault === 12 &&
+       JSON.stringify(snapAfterFault) === JSON.stringify(snap12) &&
+-      resumedCount === 2 &&
+-      verAfterResume === '0.3.3' &&
++      resumedCount === 5 &&
++      verAfterResume === '0.3.6' &&
+       algoAfterResume === '2' &&
+       JSON.stringify(snapAfterResume) === JSON.stringify(snap12) &&
+       idempCount === 0;
+@@ -904,10 +907,10 @@
+       record(
+         'COMPAT-03',
+         'Operational guardrails for 0014 (SRS v2): remote-deploy FULL_DB_VERSION, VERIFY_SQL, /v1/sync/status capabilities',
+-        deployFullVer === '0.3.3' && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
++        deployFullVer === '0.3.6' && hasSrsAlgoInCap && verifySqlChecksSrsAlgo ? 'PASS' : 'FINDING',
+         {
+           remoteDeployFullDbVersion: deployFullVer,
+-          expectedForSrsV2: '0.3.3',
++          expectedForSrsV2: '0.3.6',
+           syncStatusCapabilities: st04.json?.capabilities,
+           hasSrsAlgorithmVersionInCapabilities: hasSrsAlgoInCap,
+           verifySqlChecksSrsAlgorithmVersion: verifySqlChecksSrsAlgo,

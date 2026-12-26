@@ -1,0 +1,21 @@
+--- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/orig/g1-migration-probes.mjs	2026-12-26 10:52:49.451434122 +0000
++++ /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/patched/g1-migration-probes.mjs	2026-12-26 10:53:42.711715826 +0000
+@@ -146,7 +146,7 @@
+   record(
+     'G1M-01',
+     'Checksums 0001–0014 & Baseline V3.6 integrity',
+-    v36Ok && migs.length === 14 && mismatches.length === 0 ? 'PASS' : 'FAIL',
++    v36Ok && migs.length === 17 && mismatches.length === 0 ? 'PASS' : 'FAIL',
+     { totalMigrations: migs.length, v36Ok, mismatches }
+   );
+ }
+@@ -487,7 +487,8 @@
+       const hasBug =
+         splitBrainResurrection ||
+         splitBrainDeleteMyRecords ||
+-        raceFindings.scenarioA_newInsertDuringFilterDelete.kNewSurvivedDelete ||
++        !raceFindings.scenarioA_newInsertDuringFilterDelete.blockedOnAdvisoryLock ||
++        !r1b.rejected?.some(r => r.reason === 'deleted_on_server') ||
+         dc1.status !== 'fulfilled' ||
+         dc2.status !== 'fulfilled';
+ 

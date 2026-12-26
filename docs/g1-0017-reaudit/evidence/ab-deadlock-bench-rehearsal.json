@@ -1,0 +1,714 @@
+{
+  "generatedAt": "2026-12-26T11:05:55.043Z",
+  "checkpoint": "819adc618377b14611c02032de1e130215ec4ac3",
+  "environment": {
+    "node": "v22.23.5",
+    "cpus": 4,
+    "cpuModel": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "memGiB": 16,
+    "platform": "linux 6.18.65",
+    "postgres": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+    "db17Version": "0.3.6"
+  },
+  "partA_abDeadlocks": {
+    "db0016": {
+      "version": "0016 (0.3.5)",
+      "dbName": "eos_ab_0016",
+      "rounds": 35,
+      "itemsPerBatch": 20,
+      "cycles": {
+        "review_vs_review": {
+          "rounds": 35,
+          "wallMs": 103889.2,
+          "deadlocks40P01": 35,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 35,
+          "retriesSucceeded": 35,
+          "sampleDeadlock": {
+            "code": "40P01",
+            "message": "deadlock detected",
+            "detail": "Process 5028 waits for ShareLock on transaction 77591; blocked by process 5027.\nProcess 5027 waits for ExclusiveLock on advisory lock [44422,743649567,1581208573,1]; blocked by process 5028.",
+            "where": "while locking tuple (0,20) in relation \"change_counters\"\nSQL function \"next_change_seq\" statement 1\nPL/pgSQL function eos.trg_change_seq() line 3 at assignment\nSQL statement \"insert into eos.knowledge_review_log (user_id, review_id, knowledge_id, kind, grade, status, reviewed_at, effective_at, clock_skew,\n          install_id, client_seq, content_hash, test_data, schema_version, source_device_id, received_at)\n        values (uid, rid, kid, kind, grade, status, rat, eff, skew, (e ->> 'installId')::uuid, seq, h,\n          td, sv, p_device_id, recv)\n        on conflict (user_id, review_id) do nothing\"\nPL/pgSQL function eos.ingest_review_log(uuid,uuid,jsonb) line 61 at SQL statement"
+          },
+          "latencyMs": {
+            "n": 70,
+            "min": 36.46,
+            "p50": 1014.49,
+            "p95": 4456.3,
+            "p99": 34415.27,
+            "max": 34415.27,
+            "mean": 1484
+          },
+          "postTx": {
+            "expectedRows": 1400,
+            "actualRows": 1400,
+            "uniqueReviews": 1400,
+            "orphanReviews": 0,
+            "intact": true
+          }
+        },
+        "review_vs_knowledge": {
+          "rounds": 35,
+          "wallMs": 35759.2,
+          "deadlocks40P01": 32,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 32,
+          "retriesSucceeded": 32,
+          "sampleDeadlock": {
+            "code": "40P01",
+            "message": "deadlock detected",
+            "detail": "Process 5028 waits for ShareLock on transaction 79144; blocked by process 5027.\nProcess 5027 waits for ShareLock on transaction 79154; blocked by process 5028.",
+            "where": "while inserting index tuple (0,60) in relation \"change_counters\"\nSQL function \"next_change_seq\" statement 1\nPL/pgSQL function eos.trg_change_seq() line 3 at assignment\nSQL statement \"update eos.knowledge_entries x set (note, type, title, fields, origin, context, sense_key, test_data, provenance, source_qid, knowledge_id, mastery_label, mastery_level, error_category, schema_version, source_test_id, learning_status, source_result_id, test_data_reason, client_created_at, client_updated_at, source_part_label, source_session_id, mastery_review_count, source_question_number, mastery_last_reviewed_at, source_device_id, revision, server_updated_at) = (select note, type, title, fields, origin, context, sense_key, test_data, provenance, source_qid, knowledge_id, mastery_label, mastery_level, error_category, schema_version, source_test_id, learning_status, source_result_id, test_data_reason, client_created_at, client_updated_at, source_part_label, source_session_id, mastery_review_count, source_question_number, mastery_last_reviewed_at, $3, x.revision + 1, now() from jsonb_populate_record(null::eos.knowledge_entries, $4)) where user_id = $1 and knowledge_id::text = $2\"\nPL/pgSQL function eos.apply_snapshot(uuid,uuid,text,jsonb,integer) line 69 at EXECUTE\nSQL statement \"select *          from eos.apply_snapshot(uid, p_device_id, p_entity_type, row, base)\"\nPL/pgSQL function eos.ingest_entity_snapshots(uuid,uuid,text,jsonb) line 42 at SQL statement"
+          },
+          "latencyMs": {
+            "n": 70,
+            "min": 74.86,
+            "p50": 115.61,
+            "p95": 1019.22,
+            "p99": 1126.99,
+            "max": 1126.99,
+            "mean": 514.24
+          },
+          "lastSnapCounts": {
+            "accepted": 20,
+            "rejected": 0,
+            "duplicate": 0
+          },
+          "lastSnapRejectedSample": [],
+          "postTx": {
+            "expectedReviews": 700,
+            "actualReviews": 700,
+            "expectedKnowledge": 20,
+            "actualKnowledge": 20,
+            "latestNoteCount": 20,
+            "sampleNotes": [
+              "rev-34"
+            ],
+            "intact": true
+          }
+        },
+        "event_vs_event": {
+          "rounds": 35,
+          "wallMs": 38669.6,
+          "deadlocks40P01": 35,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 35,
+          "retriesSucceeded": 35,
+          "sampleDeadlock": {
+            "code": "40P01",
+            "message": "deadlock detected",
+            "detail": "Process 5027 waits for ShareLock on transaction 80682; blocked by process 5028.\nProcess 5028 waits for ShareLock on transaction 80681; blocked by process 5027.",
+            "where": "while inserting index tuple (0,20) in relation \"learning_events\"\nSQL statement \"insert into eos.learning_events (user_id, event_id, idempotency_key, session_id, sequence, global_seq, imported_global_seq,\n        local_seq, schema_version, selector_version, event_type, client_ts, client_created_at, test_id, result_id, page_type,\n        instance_id, source, payload, content_hash, test_data, test_data_reason, device_id, batch_id)\n      select uid, r.event_id, r.idempotency_key, r.session_id, r.sequence, r.global_seq, r.imported_global_seq, r.local_seq,\n        r.schema_version, r.selector_version, r.event_type, r.client_ts, r.client_created_at, r.test_id, r.result_id, r.page_type,\n        r.instance_id, r.source, r.payload, r.content_hash, r.test_data, r.test_data_reason, p_device_id, p_batch_id\n      from jsonb_populate_record(null::eos.learning_events, row - '_ignored') r\n      on conflict (user_id, event_id) do nothing\n      returning event_id\"\nPL/pgSQL function eos.ingest_event_batch(uuid,uuid,jsonb) line 22 at SQL statement"
+          },
+          "latencyMs": {
+            "n": 70,
+            "min": 45.17,
+            "p50": 1046,
+            "p95": 1060.61,
+            "p99": 1076.32,
+            "max": 1076.32,
+            "mean": 552.27
+          },
+          "postTx": {
+            "expectedEvents": 700,
+            "actualEvents": 700,
+            "uniqueEvents": 700,
+            "intact": true
+          }
+        }
+      }
+    },
+    "db0017": {
+      "version": "0017 (0.3.6)",
+      "dbName": "eos_ab_0017",
+      "rounds": 35,
+      "itemsPerBatch": 20,
+      "cycles": {
+        "review_vs_review": {
+          "rounds": 35,
+          "wallMs": 3182.9,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 0,
+          "retriesSucceeded": 0,
+          "sampleDeadlock": null,
+          "latencyMs": {
+            "n": 70,
+            "min": 37.45,
+            "p50": 74.78,
+            "p95": 107.32,
+            "p99": 170.29,
+            "max": 170.29,
+            "mean": 68.96
+          },
+          "postTx": {
+            "expectedRows": 1400,
+            "actualRows": 1400,
+            "uniqueReviews": 1400,
+            "orphanReviews": 0,
+            "intact": true
+          }
+        },
+        "review_vs_knowledge": {
+          "rounds": 35,
+          "wallMs": 4305.4,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 0,
+          "retriesSucceeded": 0,
+          "sampleDeadlock": null,
+          "latencyMs": {
+            "n": 70,
+            "min": 36.45,
+            "p50": 111.47,
+            "p95": 132.45,
+            "p99": 162.52,
+            "max": 162.52,
+            "mean": 87.97
+          },
+          "lastSnapCounts": {
+            "accepted": 20,
+            "rejected": 0,
+            "duplicate": 0
+          },
+          "lastSnapRejectedSample": [],
+          "postTx": {
+            "expectedReviews": 700,
+            "actualReviews": 700,
+            "expectedKnowledge": 20,
+            "actualKnowledge": 20,
+            "latestNoteCount": 20,
+            "sampleNotes": [
+              "rev-34"
+            ],
+            "intact": true
+          }
+        },
+        "event_vs_event": {
+          "rounds": 35,
+          "wallMs": 3239.1,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "retriesAttempted": 0,
+          "retriesSucceeded": 0,
+          "sampleDeadlock": null,
+          "latencyMs": {
+            "n": 70,
+            "min": 43.05,
+            "p50": 84.99,
+            "p95": 100.31,
+            "p99": 128.78,
+            "max": 128.78,
+            "mean": 69.67
+          },
+          "postTx": {
+            "expectedEvents": 700,
+            "actualEvents": 700,
+            "uniqueEvents": 700,
+            "intact": true
+          }
+        }
+      }
+    }
+  },
+  "partA_extra0017LockGraph": {
+    "cross_type_4way": {
+      "rounds": 30,
+      "wallMs": 2300.4,
+      "deadlocks40P01": 0,
+      "lockTimeouts55P03": 0,
+      "otherErrors": 0,
+      "postTx": {
+        "rev_n": 450,
+        "ev_n": 300,
+        "sess_n": 30
+      },
+      "intact": true
+    },
+    "delete_vs_ingest_3way": {
+      "rounds": 30,
+      "wallMs": 6330.1,
+      "deadlocks40P01": 0,
+      "lockTimeouts55P03": 0,
+      "otherErrors": 0,
+      "lateResurrected": 0,
+      "integrity": {
+        "split_k": 0,
+        "orphan_rev": 0,
+        "orphan_ev": 0,
+        "kept_rev": 180
+      },
+      "intact": true
+    }
+  },
+  "partB_benchmarks": {
+    "db0016": {
+      "version": "0016 (0.3.5)",
+      "dbName": "eos_ab_0016",
+      "sameAccountMultiDevice": {
+        "review_2dev": {
+          "devices": 2,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 40,
+          "succeededBatches": 40,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 830.3,
+          "batchesPerSec": 48.2,
+          "itemsPerSec": 481.8,
+          "latencyMs": {
+            "n": 40,
+            "min": 33.89,
+            "p50": 39.85,
+            "p95": 54.7,
+            "p99": 82.75,
+            "max": 82.75,
+            "mean": 41.01
+          }
+        },
+        "event_2dev": {
+          "devices": 2,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 40,
+          "succeededBatches": 40,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 590,
+          "batchesPerSec": 67.8,
+          "itemsPerSec": 678,
+          "latencyMs": {
+            "n": 40,
+            "min": 24.78,
+            "p50": 27.67,
+            "p95": 37.34,
+            "p99": 48.66,
+            "max": 48.66,
+            "mean": 28.9
+          }
+        },
+        "review_4dev": {
+          "devices": 4,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 80,
+          "succeededBatches": 80,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1891.4,
+          "batchesPerSec": 42.3,
+          "itemsPerSec": 423,
+          "latencyMs": {
+            "n": 80,
+            "min": 26.82,
+            "p50": 68.14,
+            "p95": 222.85,
+            "p99": 431.43,
+            "max": 431.43,
+            "mean": 84.47
+          }
+        },
+        "event_4dev": {
+          "devices": 4,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 80,
+          "succeededBatches": 80,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 628.7,
+          "batchesPerSec": 127.2,
+          "itemsPerSec": 1272.5,
+          "latencyMs": {
+            "n": 80,
+            "min": 24.29,
+            "p50": 28.66,
+            "p95": 40.11,
+            "p99": 44.18,
+            "max": 44.18,
+            "mean": 29.96
+          }
+        },
+        "review_8dev": {
+          "devices": 8,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 6142,
+          "batchesPerSec": 26.1,
+          "itemsPerSec": 260.5,
+          "latencyMs": {
+            "n": 160,
+            "min": 37.72,
+            "p50": 202.47,
+            "p95": 681.36,
+            "p99": 1004.45,
+            "max": 1281.09,
+            "mean": 253.62
+          }
+        },
+        "event_8dev": {
+          "devices": 8,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1273.2,
+          "batchesPerSec": 125.7,
+          "itemsPerSec": 1256.7,
+          "latencyMs": {
+            "n": 160,
+            "min": 23.35,
+            "p50": 56.54,
+            "p95": 144.87,
+            "p99": 169.01,
+            "max": 169.65,
+            "mean": 60.06
+          }
+        }
+      },
+      "multiTenantIndependent": {
+        "users8_mixed": {
+          "users": 8,
+          "batchesPerUser": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1173,
+          "batchesPerSec": 136.4,
+          "itemsPerSec": 1364,
+          "latencyMs": {
+            "n": 160,
+            "min": 22.65,
+            "p50": 51.8,
+            "p95": 103.76,
+            "p99": 149,
+            "max": 149.1,
+            "mean": 56.09
+          }
+        }
+      }
+    },
+    "db0017": {
+      "version": "0017 (0.3.6)",
+      "dbName": "eos_ab_0017",
+      "sameAccountMultiDevice": {
+        "review_2dev": {
+          "devices": 2,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 40,
+          "succeededBatches": 40,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 927.5,
+          "batchesPerSec": 43.1,
+          "itemsPerSec": 431.3,
+          "latencyMs": {
+            "n": 40,
+            "min": 40.45,
+            "p50": 43.64,
+            "p95": 64.85,
+            "p99": 85.78,
+            "max": 85.78,
+            "mean": 45.82
+          }
+        },
+        "event_2dev": {
+          "devices": 2,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 40,
+          "succeededBatches": 40,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1001.4,
+          "batchesPerSec": 39.9,
+          "itemsPerSec": 399.4,
+          "latencyMs": {
+            "n": 40,
+            "min": 37.17,
+            "p50": 47.47,
+            "p95": 74.84,
+            "p99": 76.86,
+            "max": 76.86,
+            "mean": 49.37
+          }
+        },
+        "review_4dev": {
+          "devices": 4,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 80,
+          "succeededBatches": 80,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1913.1,
+          "batchesPerSec": 41.8,
+          "itemsPerSec": 418.2,
+          "latencyMs": {
+            "n": 80,
+            "min": 45.76,
+            "p50": 91.54,
+            "p95": 127.94,
+            "p99": 171.32,
+            "max": 171.32,
+            "mean": 93.9
+          }
+        },
+        "event_4dev": {
+          "devices": 4,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 80,
+          "succeededBatches": 80,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 2144.8,
+          "batchesPerSec": 37.3,
+          "itemsPerSec": 373,
+          "latencyMs": {
+            "n": 80,
+            "min": 36.51,
+            "p50": 103.52,
+            "p95": 129.05,
+            "p99": 140.27,
+            "max": 140.27,
+            "mean": 105.26
+          }
+        },
+        "review_8dev": {
+          "devices": 8,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 4117.9,
+          "batchesPerSec": 38.9,
+          "itemsPerSec": 388.5,
+          "latencyMs": {
+            "n": 160,
+            "min": 61.88,
+            "p50": 198.5,
+            "p95": 256.97,
+            "p99": 355.94,
+            "max": 389.17,
+            "mean": 201.56
+          }
+        },
+        "event_8dev": {
+          "devices": 8,
+          "batchesPerDevice": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 4259.9,
+          "batchesPerSec": 37.6,
+          "itemsPerSec": 375.6,
+          "latencyMs": {
+            "n": 160,
+            "min": 37.28,
+            "p50": 207.66,
+            "p95": 229.3,
+            "p99": 277.94,
+            "max": 290.22,
+            "mean": 207.93
+          }
+        }
+      },
+      "multiTenantIndependent": {
+        "users8_mixed": {
+          "users": 8,
+          "batchesPerUser": 20,
+          "itemsPerBatch": 10,
+          "sampleBatches": 160,
+          "succeededBatches": 160,
+          "deadlocks40P01": 0,
+          "lockTimeouts55P03": 0,
+          "wallMs": 1204.8,
+          "batchesPerSec": 132.8,
+          "itemsPerSec": 1328,
+          "latencyMs": {
+            "n": 160,
+            "min": 21.43,
+            "p50": 51.68,
+            "p95": 109.88,
+            "p99": 167.7,
+            "max": 187.98,
+            "mean": 57.12
+          }
+        }
+      }
+    }
+  },
+  "partC_securityAndRehearsals": {
+    "runbookQueries": {
+      "queryA": [
+        {
+          "proname": "delete_all_my_learning_data",
+          "anon": false,
+          "auth": true,
+          "definer": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "delete_my_records",
+          "anon": false,
+          "auth": true,
+          "definer": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "ingest_entity_snapshots",
+          "anon": false,
+          "auth": true,
+          "definer": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "ingest_event_batch",
+          "anon": false,
+          "auth": true,
+          "definer": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        },
+        {
+          "proname": "ingest_review_log",
+          "anon": false,
+          "auth": true,
+          "definer": true,
+          "proconfig": [
+            "search_path=\"\""
+          ]
+        }
+      ],
+      "queryAOk": true,
+      "queryB": {
+        "rev_has_lock": true,
+        "ev_has_lock": true
+      },
+      "queryBOk": true
+    },
+    "isolationGuards": {
+      "REPEATABLE READ_review": {
+        "code": "0A000",
+        "msg": "eos:isolation_unsupported",
+        "pass": true
+      },
+      "REPEATABLE READ_event": {
+        "code": "0A000",
+        "msg": "eos:isolation_unsupported",
+        "pass": true
+      },
+      "SERIALIZABLE_review": {
+        "code": "0A000",
+        "msg": "eos:isolation_unsupported",
+        "pass": true
+      },
+      "SERIALIZABLE_event": {
+        "code": "0A000",
+        "msg": "eos:isolation_unsupported",
+        "pass": true
+      }
+    },
+    "freshInstall_0001_to_0017": {
+      "pass": true,
+      "migCount": 17,
+      "dbVersion": "0.3.6",
+      "srsAlgo": "2"
+    },
+    "upgrade_0010_to_0017": {
+      "pass": true,
+      "vBefore": "0.2.0",
+      "vAfter": "0.3.6",
+      "snapshotParity": true,
+      "beforeSnap": {
+        "tables": {
+          "consent_records": 4,
+          "data_tombstones": 2,
+          "devices": 2,
+          "exam_results": 0,
+          "knowledge_entries": 18,
+          "knowledge_entry_tags": 18,
+          "learning_events": 24,
+          "learning_notes": 0,
+          "learning_sessions": 0,
+          "profiles": 2,
+          "review_items": 0
+        },
+        "knowledge_v12_md5": "5ef8e20e3bcff169940500aeb57e0cf0",
+        "events_md5": "63d9516af293f9c737160ee0a6a5cc76",
+        "consent_md5": "eb114cf531d311af8575abb25c9b01fd"
+      },
+      "afterSnap": {
+        "tables": {
+          "consent_records": 4,
+          "data_tombstones": 2,
+          "devices": 2,
+          "exam_results": 0,
+          "knowledge_entries": 18,
+          "knowledge_entry_tags": 18,
+          "learning_events": 24,
+          "learning_notes": 0,
+          "learning_sessions": 0,
+          "profiles": 2,
+          "review_items": 0
+        },
+        "knowledge_v12_md5": "5ef8e20e3bcff169940500aeb57e0cf0",
+        "events_md5": "63d9516af293f9c737160ee0a6a5cc76",
+        "consent_md5": "eb114cf531d311af8575abb25c9b01fd"
+      }
+    },
+    "upgrade_0016_to_0017_fault_restore": {
+      "pass": true,
+      "faultError": "22012: division by zero",
+      "faultRollbackOk": true,
+      "upgradeParity": true,
+      "restoreParity": true,
+      "pre16Summary": {
+        "db_version": "0.3.5",
+        "mig_count": 16,
+        "review_log_count": 36,
+        "review_log_md5": "63277494eda4fd30b6a3fd81049944c1",
+        "knowledge_md5": "97ed77517b32aaa572aaddd6e2d59644",
+        "events_md5": "388628069ee74c0e4eb1a047e926855a"
+      },
+      "post17Summary": {
+        "db_version": "0.3.6",
+        "mig_count": 17,
+        "review_log_count": 36,
+        "review_log_md5": "63277494eda4fd30b6a3fd81049944c1",
+        "knowledge_md5": "97ed77517b32aaa572aaddd6e2d59644",
+        "events_md5": "388628069ee74c0e4eb1a047e926855a"
+      },
+      "restoredSummary": {
+        "db_version": "0.3.6",
+        "mig_count": 17,
+        "review_log_count": 36,
+        "review_log_md5": "63277494eda4fd30b6a3fd81049944c1",
+        "knowledge_md5": "97ed77517b32aaa572aaddd6e2d59644",
+        "events_md5": "388628069ee74c0e4eb1a047e926855a"
+      }
+    }
+  }
+}

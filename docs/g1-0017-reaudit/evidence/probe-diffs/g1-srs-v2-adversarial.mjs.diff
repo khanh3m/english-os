@@ -1,0 +1,20 @@
+--- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/orig/g1-srs-v2-adversarial.mjs	2026-12-26 10:52:49.463434797 +0000
++++ /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/tmp-probes-0017/patched/g1-srs-v2-adversarial.mjs	2026-12-26 10:53:42.711715826 +0000
+@@ -496,7 +496,7 @@
+       const skewJs = jsReplay(skewRecs, kidSkew);
+ 
+       const ok =
+-        applied === 1 &&
++        applied === 4 &&
+         md5Before === md5After &&
+         v1Replay.srs.intervalDays === 8 &&
+         v2Replay.srs.intervalDays === 3 &&
+@@ -506,7 +506,7 @@
+         skewSql.srs.reviewCount === 4 &&
+         JSON.stringify(normReplay(skewSql)) === JSON.stringify(skewJs);
+ 
+-      record('SRS-06', 'Legacy 13→14 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension', ok ? 'PASS' : 'FAIL', {
++      record('SRS-06', 'Legacy 13→17 replay (md5 intact) & clock-skew effectiveAt clamping prevents fake on-time extension', ok ? 'PASS' : 'FAIL', {
+         applied,
+         md5Unchanged: md5Before === md5After,
+         v1Iv: v1Replay.srs.intervalDays,
