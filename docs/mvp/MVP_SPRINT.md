@@ -39,5 +39,5 @@ Trễ G1-A một ngày thì đồng bộ cloud trễ một ngày. **Phương án
 
 | # | Quyết định | Khuyến nghị |
 |---|---|---|
-| D20 | Duyệt G1-A: kiểm tra, sao lưu, diễn tập khôi phục | **Duyệt ngay.** Chỉ đọc, chưa cần PAT, Antigravity đã READY |
+| D20 | G1-A | **Đã duyệt 2026-12-26**, tại commit `66c2f82`. PO chạy theo `G1A_PHIEU.md` |
 | D35 | Bật nguồn Daily thật trước khi WP1c đủ 14 ngày | Quyết ngày 30/12, khi có 3 đêm chạy (27–29/12). WP1c vẫn đếm đủ 14 ngày. Chưa duyệt thì Daily dùng danh sách mẫu và bài bền lâu |
