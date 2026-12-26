@@ -28,6 +28,15 @@ Ngày 2026-12-26. Runbook: [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md
 
 **Tìm thêm khi sửa:** ảnh chụp bổ sung băm cả cách in ngày giờ. Nếu SQL Editor không ở UTC, phép so mới sẽ báo lệch dù dữ liệu đúng. Đã thêm một dòng kiểm ở A3 và cố định UTC trong công cụ.
 
+**Kiểm lại đợt 2 (local, dữ liệu tổng hợp):**
+
+| Bộ | Kết quả |
+|---|---|
+| Database | pgTAP 433/433, Node 127/127 (5 test mới) |
+| Backend | 114/114 (1 test mới), qua hai lần chạy: lần chạy trọn bộ đạt 110, 4 test TLS lỗi vì cổng 54398 trên máy đang bị chiếm; chạy lại file TLS đạt 4/4 |
+| Edge smoke cục bộ | Đạt |
+| PowerShell | 20 khối, cú pháp 5.1: 0 lỗi. Chạy trọn A1–A5 bằng PowerShell 7 trên Linux từ commit `d890067`: mã thoát 0, `comparedWithRemote: true`. `icacls`, `Get-Clipboard` và kết nối pooler là bản giả lập |
+
 **Chưa sửa:** `central-db/scripts/remote.mjs` (dòng 397) có cùng kiểu so đường dẫn với OPS-F02. Giữ nguyên vì A2 yêu cầu file này giống từng byte bản đã nghiệm thu; sửa thì phải nghiệm thu lại. Theo runbook, chỉ Claude chạy file này, trên Linux. Khi chạy, đầu ra trống phải được coi là **không đạt**.
 
 ## Điều mới tìm thấy khi sửa
