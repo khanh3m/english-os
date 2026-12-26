@@ -1,0 +1,6 @@
+[PASS] OPS-01: g1-integrity-supplement.sql table coverage (all 20/21 eos tables), mutation sensitivity on all 16 tables, and mastery>=4 change_counters check (1493 ms)
+[FINDING] OPS-02: Adversarial restore rehearsal: corrupted dump on supplement-only table / content-only table vs remote snapshot (9101 ms)
+[FINDING] OPS-03: Adversarial g1-verify-package.mjs (0001-0010 LF tamper, CRLF, symlink silent exit-0 on 3 CLI scripts) (335 ms)
+[FINDING] OPS-04: Windows PowerShell 5.1 command static audit + readSnapshot() BOM/UTF-16/format probes (2 ms)
+[PASS] OPS-05: Backend rollback 0.1.0 tree parity (fa3f4a4 vs f145047) & prepareRollback isolation (92 ms)
+Saved operational probes to: /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/ab8f7185-5e3d-476e-a1ff-cc3026749bdc/scratch/g1-ops-audit/docs/g1-ops-audit/evidence/ops-adversarial-probes.json

@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: PK-1: repo đúng gói; SHA ghim trong công cụ = bảng §0 của runbook
+ok 1 - PK-1: repo đúng gói; SHA ghim trong công cụ = bảng §0 của runbook
+  ---
+  duration_ms: 35.597071
+  type: 'test'
+  ...
+# Subtest: PK-2: CRLF, sửa một byte, thiếu file, thừa file → đều bị phát hiện
+ok 2 - PK-2: CRLF, sửa một byte, thiếu file, thừa file → đều bị phát hiện
+  ---
+  duration_ms: 50.640357
+  type: 'test'
+  ...
+# Subtest: PK-3: clone kiểu Windows (core.autocrlf=true) — .gitattributes giữ LF; bản không có .gitattributes thì công cụ báo CRLF
+ok 3 - PK-3: clone kiểu Windows (core.autocrlf=true) — .gitattributes giữ LF; bản không có .gitattributes thì công cụ báo CRLF
+  ---
+  duration_ms: 351.282148
+  type: 'test'
+  ...
+# Subtest: PK-4: ảnh chụp lưu trên Windows — BOM và dạng xuất của SQL Editor đọc được; file sai dạng bị từ chối
+ok 4 - PK-4: ảnh chụp lưu trên Windows — BOM và dạng xuất của SQL Editor đọc được; file sai dạng bị từ chối
+  ---
+  duration_ms: 42.515995
+  type: 'test'
+  ...
+# Subtest: G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt
+ok 5 - G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt
+  ---
+  duration_ms: 7594.15069
+  type: 'test'
+  ...
+# Subtest: G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm)
+ok 6 - G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm)
+  ---
+  duration_ms: 1769.175369
+  type: 'test'
+  ...
+# Subtest: G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp
+ok 7 - G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp
+  ---
+  duration_ms: 1276.27766
+  type: 'test'
+  ...
+# Subtest: Q2-1: checksum đã ghim của 0011 … 0016 = file trong repo (không sửa); repo có đúng 17 migration, 7 migration sau migration thứ 10
+ok 8 - Q2-1: checksum đã ghim của 0011 … 0016 = file trong repo (không sửa); repo có đúng 17 migration, 7 migration sau migration thứ 10
+  ---
+  duration_ms: 1381.111394
+  type: 'test'
+  ...
+# Subtest: Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13
+ok 9 - Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13
+  ---
+  duration_ms: 1840.590969
+  type: 'test'
+  ...
+# Subtest: Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối
+ok 10 - Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối
+  ---
+  duration_ms: 13.321011
+  type: 'test'
+  ...
+# Subtest: Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn
+ok 11 - Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn
+  ---
+  duration_ms: 157.535257
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10979.856639

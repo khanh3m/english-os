@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: RB1: dry-run dựng đúng mã đã deploy, không gọi mạng, không gọi CLI, không để lại file tạm
+ok 1 - RB1: dry-run dựng đúng mã đã deploy, không gọi mạng, không gọi CLI, không để lại file tạm
+  ---
+  duration_ms: 259.540212
+  type: 'test'
+  ...
+# Subtest: RB2: thiếu/sai --confirm, thiếu/sai --to → từ chối trước mọi lời gọi mạng
+ok 2 - RB2: thiếu/sai --confirm, thiếu/sai --to → từ chối trước mọi lời gọi mạng
+  ---
+  duration_ms: 801.944277
+  type: 'test'
+  ...
+# Subtest: RB3: luồng đầy đủ — CLI nhận đúng từng byte mã 0.1.0, đúng dự án, verify_jwt tắt; chờ hết bản cũ rồi smoke đúng 0.1.0
+ok 3 - RB3: luồng đầy đủ — CLI nhận đúng từng byte mã 0.1.0, đúng dự án, verify_jwt tắt; chờ hết bản cũ rồi smoke đúng 0.1.0
+  ---
+  duration_ms: 382.916336
+  type: 'test'
+  ...
+# Subtest: RB4: DB lạ, dự án tạm dừng, chưa có function → chặn, CLI không chạy
+ok 4 - RB4: DB lạ, dự án tạm dừng, chưa có function → chặn, CLI không chạy
+  ---
+  duration_ms: 1061.946017
+  type: 'test'
+  ...
+# Subtest: RB5: sự cố thật — /health đang lỗi 500, Auth không đọc được hoặc cấu hình OTP sai → vẫn quay lại được
+ok 5 - RB5: sự cố thật — /health đang lỗi 500, Auth không đọc được hoặc cấu hình OTP sai → vẫn quay lại được
+  ---
+  duration_ms: 942.719702
+  type: 'test'
+  ...
+# Subtest: RB6: đang chạy 0.1.0 → dừng; CLI lỗi, verify_jwt bật, DB không nối được, hoặc bản cũ không lên → báo thất bại, dọn thư mục tạm
+ok 6 - RB6: đang chạy 0.1.0 → dừng; CLI lỗi, verify_jwt bật, DB không nối được, hoặc bản cũ không lên → báo thất bại, dọn thư mục tạm
+  ---
+  duration_ms: 1636.530193
+  type: 'test'
+  ...
+# Subtest: RB7: mã băm không khớp (nhãn 0.1.0 nhưng commit khác) hoặc thiếu commit → từ chối
+ok 7 - RB7: mã băm không khớp (nhãn 0.1.0 nhưng commit khác) hoặc thiếu commit → từ chối
+  ---
+  duration_ms: 12.313908
+  type: 'test'
+  ...
+# Subtest: RB8: deploy thường không đổi điều kiện — vẫn chặn khi Auth sai hoặc DB thiếu; thành công chỉ khi đúng bản mới chạy
+ok 8 - RB8: deploy thường không đổi điều kiện — vẫn chặn khi Auth sai hoặc DB thiếu; thành công chỉ khi đúng bản mới chạy
+  ---
+  duration_ms: 1093.389957
+  type: 'test'
+  ...
+# Subtest: OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+ok 9 - OPS1 (IDA-06-001): không CA — sslmode trùng / khác hoa thường / kèm ssl, uselibpqcompat → từ chối (trước: verify-full&disable được nhận)
+  ---
+  duration_ms: 2.694288
+  type: 'test'
+  ...
+# Subtest: OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+ok 10 - OPS2: cấu hình được chấp nhận thì pg THẬT SỰ bật TLS (đối chiếu bằng chính pg-connection-string)
+  ---
+  duration_ms: 1.274922
+  type: 'test'
+  ...
+# Subtest: OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+ok 11 - OPS3 (mới, WP1.2): ?host= / hostaddr / port trong query bị từ chối — trước: URL 127.0.0.1?host=máy-từ-xa qua kiểm tra loopback, kết nối KHÔNG TLS
+  ---
+  duration_ms: 1.580775
+  type: 'test'
+  ...
+# Subtest: OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2), 15/0.3.4, 16/0.3.5, 17/0.3.6; trạng thái lạ bị chặn; khớp bảng của remote.mjs
+ok 12 - OPS4 (IDA-06-002): remote-deploy chấp nhận 10/0.2.0, 11/0.3.0, 12/0.3.1, 13/0.3.2 (WP4), 14/0.3.3 (SRS v2), 15/0.3.4, 16/0.3.5, 17/0.3.6; trạng thái lạ bị chặn; khớp bảng của remote.mjs
+  ---
+  duration_ms: 0.426312
+  type: 'test'
+  ...
+# Subtest: OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+ok 13 - OPS5 (IDA-06-003): BEGIN/COMMIT/ROLLBACK/END/START TRANSACTION top-level bị phát hiện; begin/end trong $$ / chú thích / chuỗi thì không
+  ---
+  duration_ms: 44.831048
+  type: 'test'
+  ...
+# Subtest: OPS5b (WP12-F02): thẻ đô-la Unicode ($việt$, $ñ$) và thẻ chứa chữ số không bị coi là BEGIN/END top-level; lệnh thật bên ngoài vẫn bị bắt
+ok 14 - OPS5b (WP12-F02): thẻ đô-la Unicode ($việt$, $ñ$) và thẻ chứa chữ số không bị coi là BEGIN/END top-level; lệnh thật bên ngoài vẫn bị bắt
+  ---
+  duration_ms: 3.074372
+  type: 'test'
+  ...
+# Subtest: OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+ok 15 - OPS6 (CODEX-QA-05): máy chủ V3.7 trả /favicon.ico 204 (không console error), đường dẫn ngoài danh sách vẫn 404
+  ---
+  duration_ms: 88.205987
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6369.641524

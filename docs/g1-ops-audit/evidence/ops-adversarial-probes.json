@@ -1,0 +1,117 @@
+{
+  "generatedAt": "2026-12-26T12:50:19.426Z",
+  "checkpoint": "25218294595e3f32f211eb1062f22a3e3138d645",
+  "results": [
+    {
+      "id": "OPS-01",
+      "title": "g1-integrity-supplement.sql table coverage (all 20/21 eos tables), mutation sensitivity on all 16 tables, and mastery>=4 change_counters check",
+      "status": "PASS",
+      "ms": 1493,
+      "detail": {
+        "tables10Count": 20,
+        "tables17Count": 21,
+        "supplementTables": 16,
+        "documentedExcluded10": [
+          "api_rate_counters",
+          "change_counters",
+          "db_meta",
+          "knowledge_entries"
+        ],
+        "newTables17": [
+          "knowledge_review_log"
+        ],
+        "uncovered10": [],
+        "zeroTablesInSeed": [],
+        "all16MutationsCaught": true,
+        "snapUnchangedAfter10to17": true,
+        "supplementUnchangedAfter10to17": true,
+        "changeCountersBumpedBy0011": {
+          "before": 17,
+          "after": 18
+        }
+      }
+    },
+    {
+      "id": "OPS-02",
+      "title": "Adversarial restore rehearsal: corrupted dump on supplement-only table / content-only table vs remote snapshot",
+      "status": "FINDING",
+      "ms": 9101,
+      "detail": {
+        "finding": true,
+        "pgDump17HasRestrictMetaCommand": true,
+        "attackA_corruptedNoteAndDroppedSyncReceipts": {
+          "rehearseReportedOk": true,
+          "suppDiffersFromRemote": true,
+          "remoteNotesMd5": "f821c14db84a663599d5dd915025d875",
+          "restoredNotesMd5": "1ddfade19301299dabf127de405d1ac3",
+          "remoteSyncReceiptsCount": 35,
+          "restoredSyncReceiptsCount": 0
+        },
+        "attackB_crlfDumpFile": {
+          "rehearseReportedOk": true,
+          "failedChecks": []
+        }
+      }
+    },
+    {
+      "id": "OPS-03",
+      "title": "Adversarial g1-verify-package.mjs (0001-0010 LF tamper, CRLF, symlink silent exit-0 on 3 CLI scripts)",
+      "status": "FINDING",
+      "ms": 335,
+      "detail": {
+        "finding": true,
+        "tamper0001LfDetectedByVerifyPackage": false,
+        "crlf0001DetectedByVerifyPackage": true,
+        "symlinkOrAliasSilentExit0": {
+          "g1-verify-package.mjs": {
+            "exitCode": 0,
+            "stdoutLen": 0,
+            "stderrLen": 0,
+            "silentExit0": true
+          },
+          "g1-restore-rehearsal.mjs": {
+            "exitCode": 0,
+            "stdoutLen": 0,
+            "stderrLen": 0,
+            "silentExit0": true
+          },
+          "remote-deploy.mjs": {
+            "exitCode": 0,
+            "stdoutLen": 0,
+            "stderrLen": 0,
+            "silentExit0": true
+          }
+        }
+      }
+    },
+    {
+      "id": "OPS-04",
+      "title": "Windows PowerShell 5.1 command static audit + readSnapshot() BOM/UTF-16/format probes",
+      "status": "FINDING",
+      "ms": 2,
+      "detail": {
+        "finding": true,
+        "ps51BlockCount": 20,
+        "ps51SyntaxHazards": [],
+        "bomCrlfHandled": true,
+        "utf16leHandled": false,
+        "icaclsUsesDomainQualifier": false,
+        "step9CdBackendFromCentralDbMismatch": true
+      }
+    },
+    {
+      "id": "OPS-05",
+      "title": "Backend rollback 0.1.0 tree parity (fa3f4a4 vs f145047) & prepareRollback isolation",
+      "status": "PASS",
+      "ms": 92,
+      "detail": {
+        "pinnedCommit": "fa3f4a4077d9a0d0e5a1c1fafb4a43dcdd42294a",
+        "pinnedTree": "94b3198bff4207facc7dc6ba57f40dfdcad7feb5",
+        "fa3f4a4TreeMatches": true,
+        "f145047TreeMatches": true,
+        "extractedFileCount": 11,
+        "tempDirCleaned": true
+      }
+    }
+  ]
+}
