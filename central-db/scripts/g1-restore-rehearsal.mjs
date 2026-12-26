@@ -3,10 +3,12 @@
  * G1 — DIỄN TẬP KHÔI PHỤC bản sao lưu dữ liệu schema eos (WP1.1, F-03). Chạy trên máy CỦA PO (container cục bộ
  * supabase/postgres:17 ở 127.0.0.1:54322), KHÔNG chạy trong phiên Claude: bản sao lưu dev chứa 1 bài luyện E7 thật.
  *
- *   node scripts/g1-restore-rehearsal.mjs --dump <eos_data.sql> [--snapshot <truoc_g1.json>] [--db eos_restore_rehearsal] [--keep]
+ *   node scripts/g1-restore-rehearsal.mjs --dump <eos_data.sql> --snapshot <truoc_g1.json> --supplement <bo_sung.json>
+ *        [--db eos_restore_rehearsal] [--keep]
  *
  * Đầu vào: bản dump DỮ LIỆU (plain SQL) của schema eos lấy từ english-os-dev TRƯỚC G1 — xem WP1_G1_MIGRATION_PLAN.md §1.4
- * (pg_dump 17 hoặc `supabase db dump --data-only --schema eos`). Tuỳ chọn: JSON ảnh chụp toàn vẹn của remote (bước 3 của G1).
+ * (pg_dump 17 hoặc `supabase db dump --data-only --schema eos`). Hai JSON ảnh chụp của remote (A4). Thiếu một trong hai → CLI từ chối:
+ * không so được với remote thì không được báo đạt (OPS-F01). Chỉ thử dump nạp được: thêm --dump-only, kết quả ghi rõ là CHƯA so.
  *
  * Các bước (mọi thứ trên database MỚI, dùng-một-lần, tên eos_*; từ chối nếu database đã tồn tại):
  *   1. Tạo DB, áp ĐÚNG 10 migration đã phát hành (trạng thái của dev trước G1).
@@ -21,10 +23,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import * as db from './db.mjs';
-import { verifyG1Package } from './g1-verify-package.mjs';
+import { verifyG1Package, isMain } from './g1-verify-package.mjs';
 
 const require = createRequire(import.meta.url);
 const { Client } = require('pg');
@@ -46,7 +48,8 @@ function urlFor(name) {
 async function q(name, sql) {
   const c = new Client({ connectionString: urlFor(name) });
   await c.connect();
-  try { return (await c.query(sql)).rows; } finally { await c.end(); }
+  // Ảnh chụp bổ sung băm x::text: cách in ngày giờ phải giống SQL Editor (UTC, ISO), không theo cấu hình máy.
+  try { await c.query(`set timezone = 'UTC'; set datestyle = 'ISO, MDY'`); return (await c.query(sql)).rows; } finally { await c.end(); }
 }
 /** So sâu hai giá trị JSON; trả danh sách đường dẫn lệch. */
 function diff(a, b, p = '') {
@@ -58,17 +61,35 @@ function diff(a, b, p = '') {
   return [p || '(gốc)'];
 }
 
-/** Đọc ảnh chụp PO lưu từ SQL Editor: chấp nhận BOM (Windows) và dạng xuất [{ "g1_snapshot": {…} }]; sai dạng → báo rõ. */
+/** JSON PO lưu từ SQL Editor: UTF-8 có/không BOM, UTF-16LE (PowerShell 5.1 khi dùng ">"), dạng xuất [{ "<cột>": {…} }]. */
+function readEditorJson(file, column) {
+  const buf = fs.readFileSync(file);
+  const text = buf[0] === 0xff && buf[1] === 0xfe ? buf.toString('utf16le') : buf.toString('utf8');
+  let v;
+  try {
+    v = JSON.parse(text.replace(/^\uFEFF/, ''));
+    if (Array.isArray(v) && v.length === 1) [v] = v;
+    if (v && v[column]) v = v[column];
+    if (typeof v === 'string') v = JSON.parse(v);
+  } catch { throw new Error(`${path.basename(file)} không phải JSON của ô ${column} (sao chép lại ô kết quả trong SQL Editor).`); }
+  return v;
+}
 export function readSnapshot(file) {
-  let v = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-  if (Array.isArray(v) && v.length === 1) [v] = v;
-  if (v && v.g1_snapshot) v = v.g1_snapshot;
-  if (typeof v === 'string') v = JSON.parse(v);
+  const v = readEditorJson(file, 'g1_snapshot');
   if (!v || typeof v !== 'object' || !v.tables || !v.events_md5) throw new Error('File ảnh chụp không đúng dạng g1_snapshot (thiếu tables / events_md5).');
   return v;
 }
 
-export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehearsal', keep = false, log = console.log } = {}) {
+const SUPP_TABLES = [...SUPP_SQL.matchAll(/^\s*select '([a-z_]+)'/gm)].map((m) => m[1]);
+/** OPS-F01: ảnh chụp bổ sung phải có đủ đúng 16 bảng — thiếu bảng nghĩa là bảng đó không được kiểm. */
+export function readSupplement(file) {
+  const v = readEditorJson(file, 'g1_supplement');
+  const bad = SUPP_TABLES.filter((t) => !v || !v[t] || !Number.isInteger(v[t].n) || !/^[0-9a-f]{32}$/.test(v[t].md5));
+  if (bad.length || Object.keys(v).length !== SUPP_TABLES.length) throw new Error(`File ảnh chụp bổ sung không đúng dạng g1_supplement (cần đủ ${SUPP_TABLES.length} bảng, thiếu/sai: ${bad.join(', ') || '—'}).`);
+  return v;
+}
+
+export async function rehearse({ dump, snapshot = null, supplement = null, name = 'eos_restore_rehearsal', keep = false, log = console.log } = {}) {
   if (!/^eos_[a-z0-9_]{1,40}$/.test(name)) throw new Error(`Từ chối: "${name}" không phải database dùng-một-lần dạng eos_*.`);
   if (!dump || !fs.existsSync(dump)) throw new Error('Thiếu --dump <file> (bản dump dữ liệu schema eos).');
   if ((await q('postgres', `select 1 from pg_database where datname = '${name}'`)).length) {
@@ -103,6 +124,12 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
       log('⚠ Không có --snapshot: chưa so được với remote (chỉ chứng minh dump nạp được).');
     }
     const supBefore = (await q(name, SUPP_SQL))[0].g1_supplement;
+    if (supplement) {
+      const d = diff(supBefore, supplement);
+      check('16 bảng còn lại của bản khôi phục KHỚP remote trước G1 (OPS-F01)', d.length === 0, d.length ? { lệch: d.slice(0, 20) } : null);
+    } else {
+      log('⚠ Không có --supplement: nội dung 16 bảng còn lại chưa so được với remote.');
+    }
     // Diễn tập G1 trên bản khôi phục.
     // WP1.2: G1 áp 0011 VÀ 0012 (migration tiến ổn định hoá). Số cần áp = mọi migration sau migration đã phát hành thứ 10.
     const pending = db.listMigrations().filter((m) => m.version > LAST_RELEASED);
@@ -126,11 +153,16 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const snapFile = arg('snapshot');
-  rehearse({ dump: arg('dump') && path.resolve(arg('dump')), snapshot: snapFile ? readSnapshot(snapFile) : null,
-             name: arg('db') || 'eos_restore_rehearsal', keep: process.argv.includes('--keep') })
-    .then((o) => { console.log(JSON.stringify({ ok: o.ok, checks: o.checks }, null, 2)); process.exit(o.ok ? 0 : 1); })
-    .catch((e) => { console.error('✖ ' + e.message); process.exit(1); });
+  const suppFile = arg('supplement');
+  const dumpOnly = process.argv.includes('--dump-only');
+  const stop = (e) => { console.error('✖ ' + e.message); process.exit(1); };
+  if (!dumpOnly && !(snapFile && suppFile)) stop(new Error('Thiếu --snapshot hoặc --supplement: không so được bản khôi phục với remote. (Chỉ thử dump nạp được: --dump-only.)'));
+  Promise.resolve().then(() => rehearse({ dump: arg('dump') && path.resolve(arg('dump')),
+             snapshot: snapFile ? readSnapshot(snapFile) : null, supplement: suppFile ? readSupplement(suppFile) : null,
+             name: arg('db') || 'eos_restore_rehearsal', keep: process.argv.includes('--keep') }))
+    .then((o) => { console.log(JSON.stringify({ ok: o.ok, comparedWithRemote: !!(snapFile && suppFile), checks: o.checks }, null, 2)); process.exit(o.ok ? 0 : 1); })
+    .catch(stop);
 }

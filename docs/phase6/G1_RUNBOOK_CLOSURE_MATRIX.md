@@ -15,6 +15,21 @@ Ngày 2026-12-26. Runbook: [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md
 | **RB-07** | Trung bình | PO tự xem Exposed schemas ở **ba** thời điểm: G1-A, điểm xác nhận trước khi ghi, và sau khi áp | A3, bước 4, 6 | — (thao tác tay) | PO làm |
 | **RB-08** | Thấp | Ghi rõ phạm vi. Thêm truy vấn bổ sung băm **toàn bộ** nội dung 16 bảng mà ảnh chụp chính chỉ đếm dòng hoặc bỏ qua | A4, bước 3, 7; `g1-integrity-supplement.sql` | G1R-1: 16 bảng không đổi khi nâng 10 → 17 | Còn 3 bảng không so và 5 cột mới của kho kiến thức; lý do ở A4 |
 
+**Kết quả rà của Antigravity tại `2521829`** (`f3d4939`, `docs/g1-ops-audit/`): RB-01…RB-04 đóng; RB-05…RB-07 đóng trong runbook, còn việc tay của PO; RB-08 đóng một phần (OPS-F01). G1-A **READY** kèm lưu ý thao tác; G1-B **NOT READY YET**.
+
+## Đợt 2 — OPS-F01…F04 (developer đã sửa, chờ rà lại)
+
+| Mã | Mức | Lỗi | Sửa | Đã kiểm | Chưa kiểm |
+|---|---|---|---|---|---|
+| **OPS-F01** | Trung bình | Diễn tập không so 16 bảng với ảnh chụp bổ sung của remote: dump mất biên nhận vẫn báo đạt | Thêm `--supplement`. Thiếu một trong hai ảnh chụp thì CLI từ chối chạy, trừ khi có `--dump-only` (kết quả ghi `comparedWithRemote: false`) | G1R-4: cùng một dump hỏng, chỉ có ảnh chụp chính thì vẫn "đạt" (tái hiện lỗi); có bổ sung thì báo lệch, thoát 1. PK-8 | Dump thật từ dev |
+| **OPS-F02** | Trung bình | Gọi qua symlink, junction hoặc khác hoa-thường trên Windows thì thoát im lặng mã 0 | Ba công cụ so đường dẫn thật; trên Windows không phân biệt hoa-thường. Runbook yêu cầu thấy JSON `"ok": true`, không chỉ xem mã thoát | PK-6, RB9: symlink thật trên Linux. PK-7: đường dẫn Windows **giả lập** | Windows thật |
+| **OPS-F03** | Thấp | Bước 9 sai thư mục và thiếu `npm ci` | `cd ../backend && npm ci && … smoke` | Bản clone sạch: lệnh cũ lỗi đúng như báo cáo; `cd`, `npm ci` và nạp `remote-deploy.mjs` theo lệnh mới chạy được | `smoke` thật: không gọi, vì chưa được truy cập remote |
+| **OPS-F04** | Thấp | Chưa ghim SHA 0001–0010; không đọc UTF-16LE; `icacls` có thể không nhận tên tài khoản | Ghim đủ 17 SHA; đọc được UTF-16LE; dùng `USERDOMAIN\USERNAME`; ghi chú không dùng `>` | PK-5, PK-4 | `icacls` trên Windows |
+
+**Tìm thêm khi sửa:** ảnh chụp bổ sung băm cả cách in ngày giờ. Nếu SQL Editor không ở UTC, phép so mới sẽ báo lệch dù dữ liệu đúng. Đã thêm một dòng kiểm ở A3 và cố định UTC trong công cụ.
+
+**Chưa sửa:** `central-db/scripts/remote.mjs` (dòng 397) có cùng kiểu so đường dẫn với OPS-F02. Giữ nguyên vì A2 yêu cầu file này giống từng byte bản đã nghiệm thu; sửa thì phải nghiệm thu lại. Theo runbook, chỉ Claude chạy file này, trên Linux. Khi chạy, đầu ra trống phải được coi là **không đạt**.
+
 ## Điều mới tìm thấy khi sửa
 
 1. **Ảnh chụp cũ bỏ qua hẳn 9 trong 20 bảng.** Mô tả RB-08 trước đây (của tôi và của Antigravity) chỉ nói các bảng còn lại được đếm dòng. Thực tế `sync_batches`, `sync_receipts`, `knowledge_tags`, `privacy_requests` và 5 bảng khác không được nhìn tới.
@@ -26,7 +41,8 @@ Ngày 2026-12-26. Runbook: [`WP1_G1_MIGRATION_PLAN.md`](WP1_G1_MIGRATION_PLAN.md
 | File | Loại |
 |---|---|
 | `central-db/scripts/g1-verify-package.mjs`, `scripts/sql/g1-integrity-supplement.sql` | Mới, chỉ đọc |
-| `central-db/scripts/g1-restore-rehearsal.mjs` | Thêm kiểm gói, đọc BOM, so 16 bảng |
+| `central-db/scripts/g1-restore-rehearsal.mjs` | Thêm kiểm gói, đọc BOM/UTF-16LE, so 16 bảng trước/sau và với remote |
+| `backend/scripts/remote-deploy.mjs` | Đợt 2: chỉ đổi cách nhận biết chạy trực tiếp |
 | `central-db/tests/node/g1_package.test.js`, `g1_restore_rehearsal.test.js` | Test |
 | `.gitattributes` | Mới |
 

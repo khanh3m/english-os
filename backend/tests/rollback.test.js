@@ -162,3 +162,12 @@ test('RB8: deploy thường không đổi điều kiện — vẫn chặn khi Au
   const stuck = run(t, args, { live: '0.1.0', staleHealth: 999 });
   assert.equal(stuck.code, 1, 'trước đây: bản cũ 0.1.0 còn trả lời vẫn được tính là smoke đạt');
 });
+
+test('RB9 (OPS-F02): gọi qua symlink vẫn chạy thật — lệnh sai báo lỗi, không im lặng với mã 0', (t) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'eos-link-'));
+  t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+  fs.symlinkSync(BACKEND, path.join(d, 'be'));
+  const r = spawnSync(process.execPath, [path.join(d, 'be/scripts/remote-deploy.mjs'), 'lenh-sai'], { encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /Dùng: check/);
+});
