@@ -17,11 +17,11 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ## 1. Bức tranh chung
 
-- Phần phát triển 6B và 6C (trừ WP7, WP8c) đã xong ở máy local. Chưa phần nào của 6B/6C chạy trên Supabase dev.
+- Phần phát triển 6B và 6C (trừ WP7) đã xong ở máy local. Chưa phần nào của 6B/6C chạy trên Supabase dev.
 - Dev vẫn ở DB 0.2.0, `eos-api` 0.1.0, extension 0.3.1 (Báo cáo, lần kiểm cuối 2026-12-17; hôm nay không truy cập remote).
 - Bản `819adc6`: Antigravity nghiệm thu phần database và gói 0011–0017 ở local, **CONDITIONAL GO** (`5da0be1`). Codex nghiệm thu ứng dụng ở local, **PASS** (`c4f5fe3`, 1143/1143). PO chưa chấp nhận dứt điểm.
 - `main` chỉ có baseline và tài liệu Phase 1. Bốn PR xếp chồng (#1–#4) đang mở, chưa merge; từ 5B trở đi chưa có PR.
-- **Master Roadmap "Phase 00–10" không có trong repo.** Tôi đã tìm ở mọi nhánh và lịch sử thêm file. Chỉ có câu nhắc tên trong `PHASE6B_PARALLEL_PLAN.md`. Phase 07 được PO nói gồm WP5; Phase 08 chỉ có tên. Kế hoạch chi tiết hiện hành là `PHASE6_IMPLEMENTATION_PLAN.md`.
+- **Master Roadmap "Phase 00–10" không có trong repo.** Tôi đã tìm ở mọi nhánh và lịch sử thêm file. Chỉ có câu nhắc tên trong `PHASE6B_PARALLEL_PLAN.md`. Phase 07 được PO nói gồm WP5; Phase 08 có mục tiêu theo brief của PO ngày 2026-12-26. Kế hoạch chi tiết hiện hành là `PHASE6_IMPLEMENTATION_PLAN.md`.
 
 ## 2. Bảng tổng hợp
 
@@ -48,12 +48,12 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Phase 6C Final Remediation | Migration 0017, sửa 5 finding | QA ĐẠT Ở LOCAL, CHỜ PO | `819adc6` |
 | G1 | Áp 0011–0017 lên dev | BLOCKED | — |
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
-| 6C · WP8c | Gợi ý theo luật E0 | SPEC COMPLETE, tạm giữ | — |
+| 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
-| Phase 08 | Daily Discovery Automation | NOT VERIFIED | — |
+| Phase 08 | Daily Discovery Automation | DISCOVERY & PRD, chờ PO duyệt; chưa có mã | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
-`PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8 xong ở local; WP7 hoãn; WP8c chưa làm).
+`PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).
 
 ## 3. Chi tiết từng mốc
 
@@ -450,7 +450,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | QA độc lập | Chưa có |
 | Finding còn mở | — |
 | Phụ thuộc | WP3, WP4 (đã có ở local) |
-| Quyết định PO | D7/D19 đã duyệt. Còn D17 (xác nhận vị trí), D23 (người duyệt tiếng Anh) |
+| Quyết định PO | D7/D19 đã duyệt. D17 đã chốt: giữ trong Kho, không thêm tab. Còn D23 (người duyệt tiếng Anh) |
 | Còn lại | QA độc lập, duyệt danh sách, thử trên Chrome thật |
 
 ### 6D · WP9, WP10 — Ghi từ web; AI mô hình
@@ -473,21 +473,21 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### Phase 08 — Daily Discovery Automation
 
-**NOT VERIFIED**
+**DISCOVERY & PRD, chờ PO duyệt**
 
 | | |
 |---|---|
-| Mục tiêu, phạm vi duyệt | Chỉ biết tên từ các brief của PO. |
-| Đã triển khai | Trang mẫu V3.6. |
-| Đang làm / chưa triển khai | Chưa có đặc tả. |
-| Nhánh, commit | — |
+| Mục tiêu, phạm vi duyệt | Brief của PO ngày 2026-12-26. Đặc tả đề xuất: `docs/phase8/PHASE8_PRD.md`; chưa duyệt. |
+| Đã triển khai | Trang mẫu V3.6. Không có mã chức năng mới. |
+| Đang làm / chưa triển khai | Toàn bộ P8-WP0…WP4. |
+| Nhánh, commit | `feature/phase08-daily-discovery-prd` (chỉ tài liệu) |
 | Phiên bản | — |
 | Test tự động | — |
 | QA độc lập | — |
-| Finding còn mở | — |
-| Phụ thuộc | Master Roadmap |
-| Quyết định PO | Chưa cho bắt đầu |
-| Còn lại | Cần PO cung cấp mục tiêu |
+| Finding còn mở | Điều khoản và feed của các nguồn chưa đọc tận trang gốc (P8-WP0) |
+| Phụ thuộc | PO duyệt đặc tả; không phụ thuộc G1/G2/G3 |
+| Quyết định PO | D24–D29 |
+| Còn lại | Duyệt, rồi P8-WP0 |
 
 ### Phase 09, 10 — Không có tài liệu
 

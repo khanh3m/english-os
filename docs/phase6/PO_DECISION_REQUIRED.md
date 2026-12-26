@@ -8,11 +8,13 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 |---|---|---|---|
 | **D20** | Duyệt **G1-A** | Antigravity đã rà: **G1-A READY** (`f3d4939`), 4 finding OPS-F01…F04 developer đã sửa ở `feature/g1-readiness-preparation`. Nên chờ rà lại phần sửa. Không ghi gì vào dev, không cần PAT | Chưa có bản sao lưu đã thử; dự án có thể tiếp tục bị tạm dừng |
 | **D21** | Duyệt **G1-B** | Chưa duyệt lúc này. Đợi G1-A đạt. QA của Codex đã đạt | Dev giữ 0.2.0 |
-| **D4** | Master Roadmap Phase 00–10 | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án và không biết mục tiêu Phase 08 | Phase 08 không chuẩn bị được |
+| **D4** | Master Roadmap Phase 00–10 | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án. Mục tiêu Phase 08 đã có trong brief của PO | Phase 09–10 chưa chuẩn bị được |
 
 **Đã được PO chỉ đạo ngày 2026-12-26, không cần quyết lại:** D1 (tách G1-A và G1-B), D2 (sửa runbook theo RB-01…RB-08), D3 (G3 = dữ liệu WP7; phát hành = R1). Cả ba đã áp vào runbook ở dạng bản chuẩn bị.
 
 **PO duyệt thêm ngày 2026-12-26:** D22 (gói 0.4.0-rc1 đã dựng, xem `release-0.4.0-rc1/README.md`); D7/D19 (WP8c phát triển trên nhánh riêng `feature/phase6c-wp8c-suggestions`, không vào gói 0.4.0). G1-A và G1-B vẫn **chưa** duyệt.
+
+**PO chốt D17 (2026-12-26):** giữ Gợi ý thông minh trong Kho kiến thức, không tạo tab thứ sáu. PO ghi nhận WP8c Development Complete (Local) và mở Phase 08 ở mức Discovery và PRD.
 
 ## 2. Có thể quyết cùng lúc
 
@@ -39,10 +41,13 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D14** | Phục hồi bản sửa bị xoá theo (BL-15) | PO đã chấp nhận hệ quả Q1; chỉ làm nếu muốn thay đổi |
 | **D15** | Đợt đo với người dùng: Lưu nhanh ≤ 10 giây, phím tắt | Cần khoảng 10 lần đo của PO hoặc người thử |
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
-| **D17** | Vị trí màn "Gợi ý" của WP8c | Đã làm theo khuyến nghị: mục con trong Kho. **Chờ PO xác nhận** sau khi xem bản 0.5.0; muốn tab riêng thì sửa giao diện |
 | **D23** | Người duyệt danh sách tiếng Anh của WP8c | 137 luật ở `WP8C_RULE_LIST.md`; nên duyệt 15 lỗi trước |
 | **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
 
-## 5. Không cần quyết lại
+## 5. Phase 08 — chờ duyệt đặc tả
 
-Q1–Q4, ADR-0007, bản 0015 của Codex, hoãn WP8-F04, giữ prototype WP-UX V2, đóng băng V3.6 và V3.7.
+D24–D29, chi tiết và khuyến nghị ở `docs/phase8/PHASE8_PRD.md` §10. Cần sớm nhất: **D24** (duyệt đặc tả và nơi hiển thị). Chưa viết mã chức năng trước khi PO duyệt.
+
+## 6. Không cần quyết lại
+
+Q1–Q4, D17, ADR-0007, bản 0015 của Codex, hoãn WP8-F04, giữ prototype WP-UX V2, đóng băng V3.6 và V3.7.
