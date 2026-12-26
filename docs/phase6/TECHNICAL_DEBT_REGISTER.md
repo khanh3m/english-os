@@ -50,7 +50,7 @@ Ngày 2026-12-26, mã `819adc6`. Chỉ phân tích, không sửa mã. Bằng ch�
 | TDR-28 | Test cập nhật bị bỏ qua nếu chạy ngoài Git | BL-13 | Đóng gói bản cũ vào fixture |
 | TDR-29 | Tên test G1R-1 còn ghi "0011" | BL-10 | Đổi tên |
 | TDR-30 | Ảnh chụp G1 chỉ so nội dung ba nhóm bảng | RB-08 | Mở rộng truy vấn |
-| TDR-31 | Không có đường deploy lại backend 0.1.0 sau G1 | `G2_DEPLOY_PLAN.md` §5 | Thêm lệnh `rollback` vào công cụ, trước G2 |
+| TDR-31 | Đường quay lại backend 0.1.0 chưa thử trên cloud | Lệnh `rollback` đã có, test local RB1–RB8 (`G2_DEPLOY_PLAN.md` §5) | Chạy `--dry-run` trên máy sẽ deploy trước G2 |
 
 ## 4. DEFERRED BY PO
 

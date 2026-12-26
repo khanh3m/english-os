@@ -38,7 +38,7 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D15** | Đợt đo với người dùng: Lưu nhanh ≤ 10 giây, phím tắt | Cần khoảng 10 lần đo của PO hoặc người thử |
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
 | **D17** | Vị trí màn "Gợi ý" của WP8c | Tab riêng như bản đã duyệt, hoặc mục con trong Kho. Khuyến nghị mục con vì panel đã có 5 tab |
-| **D18** | Lệnh quay lại backend 0.1.0 | Cho thêm lệnh `rollback` có test trước G2. Công cụ hiện tại không deploy lại được 0.1.0 sau G1 |
+| **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
 | **D19** | Bắt đầu bước 1 của WP8c | Bộ trích và danh sách tự soạn, không đụng mã Codex đang kiểm |
 
 ## 5. Không cần quyết lại

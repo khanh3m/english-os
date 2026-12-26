@@ -4,11 +4,15 @@
 //   NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs check                       # chỉ đọc: điều kiện trước deploy
 //   NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs deploy --confirm <ref>      # GHI: chỉ sau khi người dùng phê duyệt
 //   NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs smoke                       # chỉ đọc: /health, /health?deep=1, 401
+//   node scripts/remote-deploy.mjs rollback --to 0.1.0 --dry-run                    # cục bộ: dựng + kiểm mã bản cũ, KHÔNG gọi mạng
+//   NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs rollback --to 0.1.0 --confirm <ref>   # GHI: quay lại bản cũ, cần phê duyệt
 //
 // Không đọc/in giá trị secret. Chỉ in TÊN secret. PAT do proxy mạng gắn vào api.supabase.com; CLI nhận một token giữ chỗ
 // đúng định dạng (proxy ghi đè header Authorization). Không đặt secret, không đổi Auth, không chạy migration.
 
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VERSION, MIN_DB_VERSION } from '../supabase/functions/_shared/eos/app.js';
@@ -40,6 +44,11 @@ export function dbStateOkForBackend(r) {
 export const FULL_DB_VERSION = '0.3.6';
 // /health của function đang chạy: chấp nhận các bản đã biết (0.1.0 đang chạy trên dev; 0.2.0 sau khi deploy bản này).
 export const KNOWN_BACKEND_VERSIONS = Object.freeze(['0.1.0', VERSION]);
+// Bản có thể quay lại. Mã lấy từ Git theo commit ĐÃ DEPLOY và mã băm cây ghim sẵn (không tin nhãn VERSION: nhiều commit cùng ghi 0.1.0).
+// dbStates: trạng thái DB được phép. 17/0.3.6 đã kiểm với đúng mã này: docs/phase6/tdr14-evidence/deployed-010-on-036.txt.
+export const ROLLBACK_TARGETS = Object.freeze({
+  '0.1.0': Object.freeze({ commit: 'fa3f4a4077d9a0d0e5a1c1fafb4a43dcdd42294a', tree: '94b3198bff4207facc7dc6ba57f40dfdcad7feb5', dbStates: DB_STATES }),
+});
 if (REF !== EXPECTED.ref) die(`Từ chối: project ref "${REF}" không phải dự án dev đã xác nhận (${EXPECTED.ref}).`);
 
 function die(msg) {
@@ -70,7 +79,44 @@ async function attempt(fn) {
   try { return await fn(); } catch (e) { if (e.status === 401 || e.status === 403) return { ok: null, detail: `không kiểm được (HTTP ${e.status} — token thiếu quyền)` }; throw e; }
 }
 
-async function check() {
+function git(args) {
+  const r = spawnSync('git', args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
+  if (r.error || r.status !== 0) throw new Error(`git ${args[0]} thất bại: ${String(r.error?.message || r.stderr).trim().slice(0, 200)}`);
+  return r.stdout;
+}
+
+/**
+ * Dựng thư mục `supabase/` của bản cũ vào thư mục tạm. Đọc thẳng blob của Git nên không bị đổi xuống dòng (autocrlf) và không đụng
+ * working tree. Người gọi xoá `dir`. Chỉ cục bộ, không gọi mạng.
+ */
+export function prepareRollback(version, targets = ROLLBACK_TARGETS) {
+  if (!version || !Object.prototype.hasOwnProperty.call(targets, version)) throw new Error(`rollback cần --to <phiên bản>, một trong: ${Object.keys(targets).join(', ')}.`);
+  const { commit, tree } = targets[version];
+  let actual;
+  try { actual = git(['rev-parse', '--verify', `${commit}:backend/supabase`]).toString().trim(); } catch (e) {
+    throw new Error(`Không đọc được mã ${version} (commit ${commit.slice(0, 7)}). Bản clone có thể thiếu lịch sử: chạy "git fetch --unshallow". ${e.message}`);
+  }
+  if (actual !== tree) throw new Error(`Mã ${version} không khớp mã băm đã ghim — không rollback.`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eos-api-rollback-'));
+  try {
+    const files = [];
+    // Đọc theo tree đã kiểm, không theo tên commit; `<tree>` lấy đường dẫn tương đối so với backend/supabase.
+    for (const line of git(['ls-tree', '-r', '-z', '--full-tree', tree]).toString().split('\0').filter(Boolean)) {
+      const m = /^100(?:644|755) blob ([0-9a-f]{40})\t(.+)$/.exec(line);
+      if (!m) throw new Error(`Mục không mong đợi trong mã ${version}: ${line}`);
+      const file = path.join(dir, 'supabase', ...m[2].split('/'));
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, git(['cat-file', 'blob', m[1]]));
+      files.push(`supabase/${m[2]}`);
+    }
+    const found = /export const VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(dir, 'supabase/functions/_shared/eos/app.js'), 'utf8'))?.[1];
+    if (found !== version) throw new Error(`Mã đã dựng ghi phiên bản ${found}, không phải ${version}.`);
+    return { dir, files, commit, tree };
+  } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
+}
+
+/** `rollback` = { version, dbStates } khi kiểm để quay lại: cấu hình Auth / Data API vẫn in nhưng KHÔNG chặn (không liên quan tới mã, và không được làm chậm khắc phục sự cố). */
+async function check(rollback = null) {
   const out = [];
   const add = (name, r, blocking = true) => out.push({ name, blocking, ...r });
 
@@ -98,6 +144,7 @@ async function check() {
     const [r] = await ro(`select (select value from eos.db_meta where key = 'db_version') as v,
         (select value from eos.db_meta where key = 'srs_algorithm_version') as algo,
         (select count(*)::int from supabase_migrations.eos_migration_checksums) as n`);
+    if (rollback) return { ok: !!r && Object.prototype.hasOwnProperty.call(rollback.dbStates, r.n) && rollback.dbStates[r.n] === r.v, detail: `db_version=${r?.v} · checksum=${r?.n} (cho eos-api ${rollback.version})` };
     out.push({ name: `DB đủ cho eos-api ${VERSION} (≥ ${MIN_DB_VERSION})`, blocking: true, ok: dbStateOkForBackend(r),
       detail: `db_version=${r.v}` + (dbStateOkForBackend(r) && semverCmp(r.v, FULL_DB_VERSION) < 0
         ? ` — chưa đủ G1 ${FULL_DB_VERSION} (SRS v2 từ 0.3.3, ổn định xoá từ 0.3.4, khoá xoá ↔ nạp thống nhất từ 0.3.5, hết deadlock nạp ↔ nạp từ 0.3.6)` : '') });
@@ -108,25 +155,25 @@ async function check() {
   if (auth.cfg) {
     const a = auth.cfg;
     const tok = (k) => String(a[k] || '').includes('{{ .Token }}');
-    add('Auth: Email bật, anonymous tắt', { ok: a.external_email_enabled === true && a.external_anonymous_users_enabled === false, detail: `email=${a.external_email_enabled} anonymous=${a.external_anonymous_users_enabled}` });
-    add('Auth: Email OTP Length = 6', { ok: a.mailer_otp_length === 6, detail: `mailer_otp_length=${a.mailer_otp_length}` });
-    add('Auth: template Magic link + Confirm sign up có {{ .Token }}', { ok: tok('mailer_templates_magic_link_content') && tok('mailer_templates_confirmation_content'), detail: `magic_link=${tok('mailer_templates_magic_link_content')} confirmation=${tok('mailer_templates_confirmation_content')}` });
+    add('Auth: Email bật, anonymous tắt', { ok: a.external_email_enabled === true && a.external_anonymous_users_enabled === false, detail: `email=${a.external_email_enabled} anonymous=${a.external_anonymous_users_enabled}` }, !rollback);
+    add('Auth: Email OTP Length = 6', { ok: a.mailer_otp_length === 6, detail: `mailer_otp_length=${a.mailer_otp_length}` }, !rollback);
+    add('Auth: template Magic link + Confirm sign up có {{ .Token }}', { ok: tok('mailer_templates_magic_link_content') && tok('mailer_templates_confirmation_content'), detail: `magic_link=${tok('mailer_templates_magic_link_content')} confirmation=${tok('mailer_templates_confirmation_content')}` }, !rollback);
     add('Auth: SMTP riêng đã cấu hình (chỉ kiểm có/không)', { ok: Boolean(a.smtp_host), detail: a.smtp_host ? `có · giới hạn email/giờ=${a.rate_limit_email_sent}` : 'dùng SMTP mặc định (2 email/giờ)' }, false);
     add('Auth: đăng ký mới (tắt SAU khi tài khoản thử nghiệm đã tạo)', { ok: true, detail: `disable_signup=${a.disable_signup}` }, false);
   } else {
-    add('Auth config', auth);
+    add('Auth config', auth, !rollback);
   }
 
   add('Data API không mở schema eos', await attempt(async () => {
     const pg = await api('GET', `/v1/projects/${REF}/postgrest`);
     return { ok: !String(pg.db_schema || '').split(',').map((s) => s.trim()).includes('eos'), detail: pg.db_schema };
-  }));
+  }), !rollback);
 
   add('Function eos-api hiện tại', await attempt(async () => {
     const fns = await api('GET', `/v1/projects/${REF}/functions`);
     const f = fns.find((x) => x.slug === SLUG);
-    return { ok: true, detail: f ? `đã có · version ${f.version} · ${f.status} · verify_jwt=${f.verify_jwt}` : 'chưa có (sẽ tạo mới)' };
-  }), false);
+    return { ok: rollback ? !!f : true, detail: f ? `đã có · version ${f.version} · ${f.status} · verify_jwt=${f.verify_jwt}` : rollback ? 'chưa có — không có gì để quay lại' : 'chưa có (sẽ tạo mới)' };
+  }), !!rollback);
 
   let blockingFail = 0;
   for (const c of out) {
@@ -137,11 +184,11 @@ async function check() {
   return blockingFail;
 }
 
-async function smoke() {
+async function smoke(versions = KNOWN_BACKEND_VERSIONS) {
   const results = [];
   const h = await fetch(`${FN_URL}/health`);
   const hb = await h.json().catch(() => ({}));
-  results.push([`GET /health → 200 ok, version ∈ {${KNOWN_BACKEND_VERSIONS.join(', ')}}`, h.status === 200 && hb.status === 'ok' && KNOWN_BACKEND_VERSIONS.includes(hb.version), `${h.status} ${JSON.stringify(hb).slice(0, 120)}`]);
+  results.push([`GET /health → 200 ok, version ∈ {${versions.join(', ')}}`, h.status === 200 && hb.status === 'ok' && versions.includes(hb.version), `${h.status} ${JSON.stringify(hb).slice(0, 120)}`]);
   const d = await fetch(`${FN_URL}/health?deep=1`);
   const db = await d.json().catch(() => ({}));
   results.push(['GET /health?deep=1 → database ok (eos_api qua pooler + TLS ghim CA)', d.status === 200 && db.database === 'ok', `${d.status} ${JSON.stringify(db).slice(0, 160)}`]);
@@ -160,22 +207,49 @@ async function deploy(confirm) {
   if (confirm !== EXPECTED.ref) die(`deploy cần --confirm ${EXPECTED.ref} (phê duyệt rõ ràng của người dùng).`);
   const blocking = await check();
   if (blocking) die(`${blocking} điều kiện trước deploy chưa đạt — không deploy.`);
+  await release(ROOT, [VERSION]);
+  console.log('✔ Deploy và smoke đạt.');
+}
+
+/** Gửi mã trong `workdir` lên function rồi kiểm: verify_jwt, chờ đúng phiên bản mới (bản cũ còn trả 200 một lúc sau deploy), smoke. */
+async function release(workdir, versions) {
   const cli = process.env.SUPABASE_CLI || 'supabase';
-  const args = ['functions', 'deploy', SLUG, `--remote=${EXPECTED.ref}`, '--use-api', '--no-verify-jwt', '--yes', '--workdir', ROOT];
+  const args = ['functions', 'deploy', SLUG, `--remote=${EXPECTED.ref}`, '--use-api', '--no-verify-jwt', '--yes', '--workdir', workdir];
   console.log(`→ ${path.basename(cli)} ${args.join(' ')}`);
   const r = spawnSync(cli, args, { stdio: 'inherit', env: { ...process.env, SUPABASE_ACCESS_TOKEN: PLACEHOLDER_TOKEN } });
-  if (r.status !== 0) die(`CLI deploy thất bại (exit ${r.status}).`);
+  if (r.status !== 0) throw new Error(`CLI deploy thất bại (${r.error ? r.error.message : `exit ${r.status}`}).`);
   const f = await api('GET', `/v1/projects/${REF}/functions/${SLUG}`);
   console.log(`Function: ${f.slug} · version ${f.version} · ${f.status} · verify_jwt=${f.verify_jwt}`);
-  if (f.verify_jwt !== false) die('verify_jwt phải là false (JWT được xác minh trong hàm).');
+  if (f.verify_jwt !== false) throw new Error('verify_jwt phải là false (JWT được xác minh trong hàm).');
   for (let i = 0; i < 20; i++) {
-    const h = await fetch(`${FN_URL}/health`).catch(() => null);
-    if (h && h.status === 200) break;
+    if (versions.includes(await liveVersion())) break;
     await new Promise((res) => setTimeout(res, 3000));
   }
-  const fail = await smoke();
-  if (fail) die(`${fail} kiểm tra sau deploy thất bại.`);
-  console.log('✔ Deploy và smoke đạt.');
+  const fail = await smoke(versions);
+  if (fail) throw new Error(`${fail} kiểm tra sau deploy thất bại.`);
+}
+
+async function liveVersion() {
+  try { return (await (await fetch(`${FN_URL}/health`)).json()).version ?? null; } catch { return null; }
+}
+
+async function rollback(version, { confirm, dryRun }) {
+  if (!dryRun && confirm !== EXPECTED.ref) throw new Error(`rollback cần --confirm ${EXPECTED.ref} (phê duyệt rõ ràng của người dùng), hoặc --dry-run.`);
+  const p = prepareRollback(version);
+  try {
+    console.log(`Mã eos-api ${version}: commit ${p.commit.slice(0, 7)}, ${p.files.length} file, khớp mã băm đã ghim.`);
+    if (dryRun) {
+      console.log('✔ Dry-run đạt: đã dựng được mã bản cũ. Chưa gọi mạng, chưa kiểm điều kiện trên dự án, chưa deploy.');
+      return;
+    }
+    const blocking = await check({ version, dbStates: ROLLBACK_TARGETS[version].dbStates });
+    if (blocking) throw new Error(`${blocking} điều kiện chặn chưa đạt — không rollback.`);
+    const live = await liveVersion();
+    if (live === version) throw new Error(`Function đang chạy đã là ${version} — không có gì để quay lại.`);
+    console.log(`Quay lại: ${live ?? 'không đọc được phiên bản'} → ${version}. Chỉ đổi mã function; không đổi database, secret hay dữ liệu.`);
+    await release(p.dir, [version]);
+    console.log(`✔ Đã quay lại ${version}, smoke đạt.`);
+  } finally { fs.rmSync(p.dir, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
@@ -187,7 +261,8 @@ const run = {
   check: async () => { const n = await check(); if (n) die(`${n} điều kiện chặn chưa đạt.`); console.log('✔ Đủ điều kiện deploy.'); },
   smoke: async () => { const n = await smoke(); if (n) die(`${n} kiểm tra thất bại.`); console.log('✔ Smoke đạt.'); },
   deploy: () => deploy(arg('--confirm')),
+  rollback: () => rollback(arg('--to'), { confirm: arg('--confirm'), dryRun: rest.includes('--dry-run') }),
 }[cmd];
-if (!run) die('Dùng: check | smoke | deploy --confirm <ref>');
+if (!run) die('Dùng: check | smoke | deploy --confirm <ref> | rollback --to <phiên bản> (--dry-run | --confirm <ref>)');
 run().catch((e) => die(e.message));
 }

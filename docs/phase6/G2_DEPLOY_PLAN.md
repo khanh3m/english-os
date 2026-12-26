@@ -21,7 +21,7 @@ Extension 0.3.1 và V3.7 dùng tiếp được: các route cũ giữ nguyên (th
 | 1 | G1 đạt, DB 17/0.3.6 | Nhật ký G1 |
 | 2 | Codex đạt phần backend trên đúng commit sẽ deploy | Báo cáo Codex |
 | 3 | Regression backend và edge smoke chạy lại trên commit đó | Log |
-| 4 | **Đường quay lại đã chuẩn bị** (§5) | Kết quả thử ở local |
+| 4 | **Đường quay lại đã chuẩn bị** (§5) | `rollback --dry-run` đạt trên máy sẽ deploy |
 | 5 | PO duyệt bằng câu: "Duyệt G2: deploy eos-api 0.2.0 lên english-os-dev tại commit `<sha>`" | Tin nhắn của PO |
 | 6 | PAT mới cho G2 | §3 |
 
@@ -49,13 +49,13 @@ Bảng này cũng trả lời **RB-01** của G1: để bước 9 `check` chạy
 
 | # | Loại | Việc | Đạt khi |
 |---|---|---|---|
-| 0 | Local | Checkout commit được duyệt; `cd backend && npm ci && npm test`; `npm run edge:smoke` | 105/105, 7/7 |
+| 0 | Local | Checkout commit được duyệt; `cd backend && npm ci && npm test`; `npm run edge:smoke`; `rollback --to 0.1.0 --dry-run` | 113/113, 7/7, dry-run đạt |
 | 1 | Chỉ đọc | `node scripts/remote-deploy.mjs check` | Mọi mục chặn đạt; DB 17/0.3.6 |
 | 2 | Chỉ đọc | `node scripts/remote-deploy.mjs smoke` | 5/5, phiên bản **0.1.0**. Ghi làm mốc |
 | 3 | Chỉ đọc | Đếm dòng các bảng (truy vấn ảnh chụp của G1) | Có số trước deploy |
 | 4 | **Điểm xác nhận** | Báo PO kết quả 0–3 | PO trả lời "tiếp tục" |
 | 5 | **Ghi** | `SUPABASE_CLI=<đường dẫn> node scripts/remote-deploy.mjs deploy --confirm jtcpsngwjogwugbesmiu` | CLI thành công; `verify_jwt = false`; smoke 5/5 |
-| 6 | Chỉ đọc | `GET /health` | Phiên bản **0.2.0**. Smoke chấp nhận cả 0.1.0 và 0.2.0 nên phải đọc số |
+| 6 | Chỉ đọc | `GET /health` | Phiên bản **0.2.0** (lệnh `deploy` cũng tự kiểm) |
 | 7 | Chỉ đọc | Gọi không token 4 route mới (§6) | Đều 401, không phải 404 |
 | 8 | Chỉ đọc | Lặp lại bước 3 | Số dòng không đổi |
 | 9 | PO | Extension 0.3.1: trạng thái đồng bộ. V3.7: đăng nhập, xem lịch sử | Không lỗi |
@@ -65,37 +65,36 @@ Bảng này cũng trả lời **RB-01** của G1: để bước 9 `check` chạy
 
 Chạy trong `backend/` với `NODE_USE_ENV_PROXY=1`. Phase 5B dùng Supabase CLI 3.6.0, cài ngoài repo; dùng lại đúng bản đó.
 
-## 5. Quay lại 0.1.0 — cần chuẩn bị trước
+## 5. Quay lại 0.1.0
 
-**Phát hiện (đã thử ở local 2026-12-26):** sau G1, công cụ trong repo **không deploy lại được 0.1.0**.
+Công cụ deploy có lệnh `rollback` từ 2026-12-26 (PO duyệt D18). **Mới kiểm ở local với Management API và Supabase CLI giả; chưa chạy trên cloud.**
 
-| Cách thử | Kết quả |
-|---|---|
-| Công cụ hiện tại với mã 0.1.0 | Lỗi ngay khi nạp: mã 0.1.0 không có `MIN_DB_VERSION` |
-| Công cụ ở commit `f145047` | Chỉ nhận DB 0.2.0/10 migration, nên sẽ chặn ở 0.3.6 (đọc mã; không gọi remote) |
-
-Ba hướng:
-
-| Hướng | Ưu | Nhược |
-|---|---|---|
-| **A. Sửa tiến:** sửa lỗi trong 0.2.x rồi deploy lại | Không cần đường riêng | Chậm hơn khi sự cố nặng |
-| **B. Gọi Supabase CLI trực tiếp** từ thư mục checkout mã 0.1.0 | Không sửa mã; nhanh | Bỏ qua kiểm tra của công cụ; phải tự kiểm đúng dự án |
-| C. Thêm lệnh `rollback` vào công cụ, có test | An toàn nhất | Sửa mã công cụ, cần PO duyệt và QA |
-
-**Khuyến nghị:** duyệt C trước G2; nếu không kịp thì dùng B với lệnh dưới đây, PO xác nhận từng lần.
+**Thử trước, không gọi mạng.** Làm ở bước 0 của G2, trên chính máy sẽ deploy:
 
 ```bash
-git worktree add ../eos-api-010 f145047
-```
-```bash
-supabase functions deploy eos-api --remote=jtcpsngwjogwugbesmiu --use-api --no-verify-jwt --yes --workdir ../eos-api-010/backend
+node scripts/remote-deploy.mjs rollback --to 0.1.0 --dry-run
 ```
 
-Lệnh thứ hai là lệnh công cụ đã dùng ở 5B, chỉ đổi thư mục. Mã trong `f145047` là mã đã deploy; commit cuối chạm vào function là `339b94b`.
+**Quay lại thật.** Cần PO phê duyệt riêng, cùng PAT của G2:
+
+```bash
+NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs rollback --to 0.1.0 --confirm jtcpsngwjogwugbesmiu
+```
+
+Lệnh này làm gì:
+
+1. Lấy mã từ Git ở đúng commit đã deploy (`fa3f4a4`) và so với mã băm ghim sẵn. Sai hoặc thiếu lịch sử Git thì dừng.
+2. Kiểm dự án, secret, vai trò `eos_api`, trạng thái DB, function đang có. Không đạt thì dừng. Cấu hình Auth và Data API vẫn được in ra nhưng **không chặn**, để không làm chậm việc khắc phục.
+3. Dừng nếu function đang chạy đã là 0.1.0. Vẫn chạy tiếp nếu `/health` đang lỗi.
+4. Deploy, chờ đúng phiên bản 0.1.0 trả lời, rồi chạy smoke 5 kiểm.
+
+Lệnh không đổi database, secret hay dữ liệu.
 
 Mã 0.1.0 chạy với DB 0.3.6 ra sao: xem §8. Quay lại 0.1.0 sẽ mất các bản sửa ở §1 và extension 0.4.0 chỉ đẩy lên, không kéo kiến thức về. Dữ liệu không mất.
 
 **Quay lại khi:** `/health?deep=1` không đạt sau 5 phút; lỗi 5xx lặp lại trên route cũ; extension 0.3.1 không đồng bộ được; số dòng thay đổi ngoài dự kiến. Không quay lại vì một route mới lỗi, do chưa client nào dùng.
+
+**Thay đổi kèm theo ở lệnh `deploy`:** sau khi deploy, công cụ chờ và chỉ chấp nhận đúng phiên bản vừa gửi. Trước đây, bản 0.1.0 còn trả lời vẫn được tính là đạt.
 
 ## 6. Bốn route mới cần kiểm
 
