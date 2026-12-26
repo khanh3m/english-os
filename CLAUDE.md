@@ -8,12 +8,13 @@ Deep Audit). Sửa 5 finding tái nghiệm thu: migration tiến **0017** `20261
 lưu (CX-FS-01/02); runbook G1 thống nhất (F03). Trạng thái **Developer Verified — Independent QA Pending**. Tài liệu:
 `docs/phase6/FINAL_REMEDIATION_{REPORT,TEST_REPORT,CLOSURE_MATRIX,ACCEPTANCE_HANDOFF}.md`.
 **Gói G1 hiện hành = 0011 … 0017 / 0.3.6** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`); mọi chỗ khác trong file này ghi gói G1 nhỏ hơn là lịch sử.
-Kết quả nghiệm thu 0011–0016 **không** áp dụng cho 0017. Không sửa 0001–0017. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
+Antigravity đã nghiệm thu 0017 và gói 0011–0017 ở local tại `819adc6` (`5da0be1`, CONDITIONAL GO); Codex chưa có báo cáo. Không sửa 0001–0017.
+Cổng: G1 (tách G1-A chuẩn bị / G1-B ghi) · G2 deploy backend · **G3 = dữ liệu tổng hợp WP7** · **R1 = phát hành extension 0.4.0**. Chưa cổng nào được duyệt thực thi. Dừng chờ PO.
 
-**Gói tài liệu PO (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`, tài liệu, hai script đo và lệnh `rollback` của công cụ deploy; không đổi mã sản phẩm):** bắt đầu từ
-`docs/phase6/PO_EXECUTIVE_SUMMARY.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; kế hoạch `WP7_TEST_PLAN.md`, `G2_DEPLOY_PLAN.md`, đặc tả `WP8C_SPEC.md` (chưa duyệt chạy hay viết mã), số đo `TDR14_PERFORMANCE_REPORT.md`; điểm lệch của runbook G1 (RB-01…RB-09) ở
-`G1_PO_DECISION_PACKAGE.md` §4 — **chưa sửa runbook**, chờ Antigravity đọc và PO duyệt. Master Roadmap Phase 00–10 không có trong repo:
-không suy đoán mục tiêu Phase 08–10. "G3" đang có hai nghĩa, hỏi PO trước khi dùng.
+**Gói chuẩn bị vận hành (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`; tài liệu, công cụ vận hành và test, không đổi mã sản phẩm):** bắt đầu từ
+`docs/phase6/G1_OPERATIONAL_READINESS_REPORT.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; `G2_DEPLOY_PLAN.md`, `WP7_TEST_PLAN.md`, `RELEASE_0_4_0_PLAN.md`, `MERGE_PLAN.md` chưa duyệt chạy;
+`WP8C_SPEC.md` = SPEC COMPLETE, **không viết mã** cho tới khi Codex xong QA bản nền và PO duyệt phạm vi. Runbook G1 đã sửa RB-01…RB-08, chờ Antigravity rà lại. Master Roadmap Phase 00–10 không có trong repo:
+không suy đoán mục tiêu Phase 08–10.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.
 
@@ -112,7 +113,7 @@ Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo 
 
 ## Kiểm thử
 - Extension: `cd lac-copilot && env -u AXE_CORE npm test` (nhánh final-remediation: 480 = 358 unit + 32 DOM + 90 E2E; nhánh final-stabilization: 472 = 358 unit + 32 DOM + 82 E2E Playwright; nhánh tích hợp WP8 + G1: 464 = 358 + 29 + 77; axe-core là devDependency, thiếu → E2E thất bại, không skip; E2E sinh lại ảnh trong `docs/screenshots` — khôi phục bằng `git checkout` nếu không chủ ý cập nhật; ảnh WP5 ghi vào `docs/phase6/wp5/`, WP6 vào `docs/phase6/wp6/`).
-- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh final-remediation, 17 migration: 433 pgTAP + 118 Node; chạy một file Node riêng thì phải `node scripts/db.mjs reset` trước; nhánh final-stabilization, 16 migration: 427 pgTAP + 108 Node — cần cluster sạch và `eos_api` NOLOGIN; nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
+- Database: cần container `supabase/postgres:17.12.0.006` ở 127.0.0.1:54322 → `cd central-db && npm ci && npm test` (nhánh g1-readiness-preparation: 433 pgTAP + 122 Node = 555, gồm `g1_package` 4; nếu vừa chạy `backend/scripts/stack.mjs up` trên cùng container thì 5 test báo lỗi giả vì `eos_api` đang LOGIN → `alter role eos_api nologin` rồi chạy lại; nhánh final-remediation, 17 migration: 433 pgTAP + 118 Node; chạy một file Node riêng thì phải `node scripts/db.mjs reset` trước; nhánh final-stabilization, 16 migration: 427 pgTAP + 108 Node — cần cluster sạch và `eos_api` NOLOGIN; nhánh tích hợp WP8 + G1, 15 migration: 405 pgTAP + 89 Node; nhánh WP6 sau SRS v2, 14 migration: 405 pgTAP + 86 Node; test Node tự tạo DB `eos_*` riêng; có thể chạy container riêng qua `EOS_DOCKER_CONTAINER`, `EOS_DB_ADMIN_URL`, `EOS_DB_URL`).
 - Backend: `cd backend && npm ci && node scripts/stack.mjs up && npm test` (nhánh g1-readiness-preparation: 113 = 105 + `rollback` 8; nhánh final-remediation: 105; nhánh final-stabilization: 101; nhánh WP8: 97 = 83 + `wp8` 7 + `frontend-v38` 7; nhánh WP6: 83, gồm EXT/FE chạy mã extension thật + Chromium và TLS1–3 cần image `postgres:17-alpine`) và `npm run edge:smoke` (7).
 - Trang V3.7: sửa `frontend/src/*` rồi `node frontend/build-v37.mjs`; FE1 kiểm V3.7 khớp bản dựng và đảo ngược đúng từng byte V3.6.
 - Trang V3.8: sửa `frontend/src/v38*.{js,css}` rồi `node frontend/build-v38.mjs && node frontend/build-v38.mjs --demo`; FE8-1 kiểm V3.8 + demo khớp bản dựng, đảo ngược đúng từng byte V3.6, V3.7 không đổi. FE8 sinh lại ảnh `docs/phase6/wp8/`.

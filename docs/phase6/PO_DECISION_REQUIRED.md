@@ -4,20 +4,22 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 
 ## 1. Cần sớm
 
-| # | Quyết định | Lựa chọn | Khuyến nghị và lý do | Nếu chưa quyết |
-|---|---|---|---|---|
-| **D1** | Cách duyệt G1 | (a) Một lần cho cả runbook. (b) Hai lần: G1-A chuẩn bị và sao lưu, G1-B ghi | **(b)**, chỉ sau khi Antigravity đạt 0017. Không duyệt ghi khi chưa thử khôi phục | G1 chờ |
-| **D2** | Sửa runbook theo RB-01…RB-08 | (a) Sửa sau khi Antigravity đọc. (b) Giữ nguyên | **(a)**. RB-01 làm bước 9 báo lỗi giả nếu PAT hẹp | Có thể dừng giữa phiên G1 |
-| **D3** | G3 nghĩa là gì | (a) Dữ liệu tổng hợp cho WP7, theo roadmap. (b) Phát hành 0.4.0, theo runbook | **(a)** giữ G3 đúng roadmap; đặt tên riêng cho việc phát hành, ví dụ "R1" | Hai Agent có thể hiểu khác nhau khi PO nói "duyệt G3" |
-| **D4** | Master Roadmap Phase 00–10 | PO gửi bản gốc, hoặc yêu cầu soạn bản nháp để PO sửa | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án và không biết mục tiêu Phase 08 | Phase 08 không chuẩn bị được |
+| # | Quyết định | Khuyến nghị và lý do | Nếu chưa quyết |
+|---|---|---|---|
+| **D20** | Duyệt **G1-A** | Duyệt sau khi Antigravity rà runbook mới. Không ghi gì vào dev và không cần PAT. Không cần đợi Codex | Chưa có bản sao lưu đã thử; dự án có thể tiếp tục bị tạm dừng |
+| **D21** | Duyệt **G1-B** | Chưa duyệt lúc này. Đợi G1-A đạt và báo cáo Codex | Dev giữ 0.2.0 |
+| **D4** | Master Roadmap Phase 00–10 | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án và không biết mục tiêu Phase 08 | Phase 08 không chuẩn bị được |
+
+**Đã được PO chỉ đạo ngày 2026-12-26, không cần quyết lại:** D1 (tách G1-A và G1-B), D2 (sửa runbook theo RB-01…RB-08), D3 (G3 = dữ liệu WP7; phát hành = R1). Cả ba đã áp vào runbook ở dạng bản chuẩn bị.
 
 ## 2. Có thể quyết cùng lúc
 
 | # | Quyết định | Lựa chọn | Khuyến nghị và lý do | Nếu chưa quyết |
 |---|---|---|---|---|
-| **D5** | Đưa sản phẩm vào `main` | (a) Merge PR xếp chồng từ dưới lên. (b) Một PR từ nhánh cuối. (c) Để sau G1 | **(c)** rồi **(b)** bằng merge commit: nhánh cuối đã chứa toàn bộ lịch sử, ít bước hơn | `main` tiếp tục chỉ có baseline |
+| **D5** | Đưa sản phẩm vào `main` (`MERGE_PLAN.md`) | (a) Merge PR xếp chồng từ dưới lên. (b) Một PR từ nhánh cuối. (c) Để sau G1 | **(c)** rồi **(b)** bằng merge commit: nhánh cuối đã chứa toàn bộ lịch sử, ít bước hơn | `main` tiếp tục chỉ có baseline |
 | **D6** | Việc trong lúc chờ | **PO đã duyệt #2, #3, #4 (chỉ đặc tả), #5 ngày 2026-12-26; đã xong** | Kết quả: `WP7_TEST_PLAN.md`, `G2_DEPLOY_PLAN.md`, `WP8C_SPEC.md`, `TDR14_PERFORMANCE_REPORT.md` | — |
-| **D7** | WP8c | (a) Viết đặc tả ngay, viết mã sau báo cáo Codex. (b) Chờ G1 | **(a)**. Không phụ thuộc cloud | R9 chưa có |
+| **D7** | WP8c | **SPEC COMPLETE, tạm giữ** theo PO 2026-12-26 | Viết mã khi Codex xong QA bản nền **và** PO duyệt phạm vi | R9 chưa có |
+| **D22** | Commit đóng gói cho R1 | Duyệt hoặc không | Duyệt sau báo cáo Codex, trước WP7, để WP7 chạy trên đúng gói sẽ phát hành (`RELEASE_0_4_0_PLAN.md` §2) | WP7 phải chạy lại một phần |
 
 ## 3. Vận hành dev, mỗi mục duyệt riêng
 
@@ -39,7 +41,7 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
 | **D17** | Vị trí màn "Gợi ý" của WP8c | Tab riêng như bản đã duyệt, hoặc mục con trong Kho. Khuyến nghị mục con vì panel đã có 5 tab |
 | **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
-| **D19** | Bắt đầu bước 1 của WP8c | Bộ trích và danh sách tự soạn, không đụng mã Codex đang kiểm |
+| **D19** | Bắt đầu bước 1 của WP8c | **Tạm giữ** theo PO 2026-12-26 |
 
 ## 5. Không cần quyết lại
 

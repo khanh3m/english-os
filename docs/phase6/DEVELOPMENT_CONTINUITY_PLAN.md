@@ -2,6 +2,8 @@
 
 Ngày 2026-12-26. Đây là đề xuất. **Không việc nào được bắt đầu khi PO chưa duyệt.** PO đã duyệt #2, #3, #4 (chỉ đặc tả), #5 ngày 2026-12-26 và bốn việc này đã xong; các việc khác vẫn chờ.
 
+> **Cập nhật 2026-12-26:** B1 (runbook), B2 (WP7), hồ sơ G2, B5 (kế hoạch 0.4.0) và kế hoạch merge đã viết xong. Trạng thái mới nhất: [`G1_OPERATIONAL_READINESS_REPORT.md`](G1_OPERATIONAL_READINESS_REPORT.md). WP8c tạm giữ ở đặc tả. Phần dưới là kế hoạch ban đầu.
+
 **Nguyên tắc.** Không sửa mã sản phẩm trên bản đang nghiệm thu. Việc ở nhóm A làm trên nhánh riêng tách từ `819adc6` và chỉ thêm test, công cụ đo hoặc tài liệu. Nếu QA yêu cầu sửa, bản sửa được ưu tiên trước mọi việc dưới đây.
 
 Độ phức tạp: S dưới 1 ngày công, M 1–3, L trên 3 (ước lượng cho người, sai số lớn).

@@ -12,7 +12,7 @@ Ngày 2026-12-26, mã `819adc6`. Chỉ phân tích, không sửa mã. Bằng ch�
 |---|---|---|---|---|---|---|
 | TDR-01 | Không có CI | Repo không có `.github/` | 1143 test chỉ chạy khi có Agent nhớ chạy | Workflow chạy unit, DOM, DB, backend trên nhánh `feature/*` | Sau QA | Có |
 | TDR-02 | Sản phẩm nằm ngoài `main` | `main` = `70e9cb8`; PR #1–#4 mở; 5B trở đi chưa có PR | Khó biết bản nào là chuẩn; merge càng lâu càng khó | Kế hoạch merge một lần sau QA (D5) | Sau QA | Có |
-| TDR-03 | Runbook lệch với công cụ và máy Windows | RB-01…RB-08 trong `G1_PO_DECISION_PACKAGE.md` | G1 có thể dừng vì lỗi giả | Sửa runbook sau khi QA đọc | Trước G1 | Có |
+| TDR-03 | Runbook lệch với công cụ và máy Windows | RB-01…RB-08 trong `G1_PO_DECISION_PACKAGE.md` | G1 có thể dừng vì lỗi giả | **Đã sửa 2026-12-26**; chờ Antigravity rà | Trước G1 | Có, tới khi rà xong |
 | TDR-04 | Dev chạy backend cũ có lỗi đã biết | TD-02: đếm cả dữ liệu thử, xuất dữ liệu trả 400 khi generation 0, cách lấy IP | Lỗi còn trên dev tới khi deploy | G2 | G2 | Có |
 | TDR-05 | Cách lấy IP qua proxy thật chưa quan sát | TD-04, `EOS_CLIENT_IP_SOURCE` | Giới hạn theo IP có thể bị né | Quan sát header sau deploy | G2 | Có |
 | TDR-06 | Chưa thử trên Chrome thật | TD-05: service worker bị tắt, nâng cấp 0.3.1 → 0.4.0, nhiều cửa sổ | Lỗi chỉ xuất hiện ở máy người dùng | Bộ kiểm CU-01…CU-06 của Antigravity | Trước phát hành 0.4.0 | Có |
@@ -28,12 +28,12 @@ Ngày 2026-12-26, mã `819adc6`. Chỉ phân tích, không sửa mã. Bằng ch�
 | TDR-11 | Hằng số lặp | 20.000 mục, 10.000 lượt, 3.650 ngày ở `constants.js`, trong thân hàm SQL và `db_meta` | Lệch giới hạn giữa máy và máy chủ | Test so ba nơi | Lần sửa DB kế tiếp | Không |
 | TDR-12 | Mẫu địa chỉ máy chủ lặp | `ORIGIN_RE` ở `authClient.js:12` và `connected.js:13` | Đổi tên miền phải sửa hai nơi; V3.7 đóng băng | Sinh từ một nguồn khi có V3.9 | Khi đổi tên miền | Có |
 | TDR-13 | Mã dự án dev ghi cứng ở hai công cụ | `remote.mjs`, `remote-deploy.mjs` | Có chủ đích để tránh nhầm dự án; khi có production phải thiết kế lại | Cấu hình theo môi trường có danh sách cho phép | Trước production | Có |
-| TDR-14 | Lô event của một người xếp hàng, giữ kết nối trong pool 3 | Đã đo local: `TDR14_PERFORMANCE_REPORT.md` | 3 thiết bị: 60 → 181 ms mỗi lô; người dùng khác cũng chậm theo | Đo lại trên cloud ở WP7 | WP7 | Không |
+| TDR-14 | Lô event của một người xếp hàng, giữ kết nối trong pool 3 | Đã đo local: `TDR14_PERFORMANCE_REPORT.md` | 3 thiết bị: 60 → 181 ms mỗi lô; người dùng khác cũng chậm theo | Antigravity chấp nhận ở local; đo lại trên cloud ở WP7 | WP7 | Không |
 | TDR-15 | Không có giám sát, dọn dẹp chưa bật | `eos.run_maintenance` chưa có lịch (C7) | Bảng đếm và biên nhận tăng dần tới 500 MB của gói Free | Duyệt O3, O4 | Sau G1 | Có |
 | TDR-16 | Extension ID phụ thuộc đường dẫn cài | Manifest không có `key` | Đổi thư mục thì ID đổi, dữ liệu nằm lại ở ID cũ | `WP0_EXTENSION_ID_PLAN.md`, phương án B | Trước máy thứ hai | Có |
 | TDR-17 | Token web ở `sessionStorage`, CSP `unsafe-inline` | `docs/phase5/KNOWN_LIMITATIONS.md` §2 | Lỗi XSS sẽ đọc được token | Tách script khỏi HTML ở phiên bản web mới | Trước production | Có |
 | TDR-18 | Chỉnh đồng hồ khi offline | TD-03 | Phân loại sai bản ghi quanh mốc xoá | Ghi thế hệ dữ liệu vào từng bản ghi (đổi schema) | Schema 1.4 | Có |
-| TDR-19 | Không có `.gitattributes` | RB-04 | SHA migration lệch khi lấy mã trên Windows | Thêm quy tắc LF cho `*.sql` | Sau QA | Không |
+| TDR-19 | Không có `.gitattributes` | RB-04 | SHA migration lệch khi lấy mã trên Windows | **Đã thêm** trên nhánh readiness; có test PK-3 | — | Không |
 | TDR-20 | Tài liệu lỗi thời | `README.md` ghi extension 0.2.0, DB 0.1.0, "chưa có backend"; `OPENAPI.json` ghi "CHƯA deploy" dù 0.1.0 đã deploy; mô tả trong `central-db/package.json` ghi 0.1.0 | Người mới hiểu sai trạng thái | Cập nhật khi QA xong | Nhóm A | Không |
 
 ## 3. P3
@@ -49,7 +49,7 @@ Ngày 2026-12-26, mã `819adc6`. Chỉ phân tích, không sửa mã. Bằng ch�
 | TDR-27 | V3.7 còn lỗi kế thừa (`performance`, số tuần cũ) | WP8-F01, WP8-QA-F02 | Thay bằng V3.8 khi có G2 |
 | TDR-28 | Test cập nhật bị bỏ qua nếu chạy ngoài Git | BL-13 | Đóng gói bản cũ vào fixture |
 | TDR-29 | Tên test G1R-1 còn ghi "0011" | BL-10 | Đổi tên |
-| TDR-30 | Ảnh chụp G1 chỉ so nội dung ba nhóm bảng | RB-08 | Mở rộng truy vấn |
+| TDR-30 | Ảnh chụp G1 chỉ so nội dung ba nhóm bảng | RB-08 | **Đã thêm** `g1-integrity-supplement.sql` (16 bảng) |
 | TDR-31 | Đường quay lại backend 0.1.0 chưa thử trên cloud | Lệnh `rollback` đã có, test local RB1–RB8 (`G2_DEPLOY_PLAN.md` §5) | Chạy `--dry-run` trên máy sẽ deploy trước G2 |
 
 ## 4. DEFERRED BY PO

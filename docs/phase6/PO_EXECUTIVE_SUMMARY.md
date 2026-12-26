@@ -4,7 +4,7 @@ Ngày 2026-12-26 · mã nguồn `819adc6` · tài liệu trên `feature/g1-readi
 
 ## Dự án đang ở đâu
 
-Phần phát triển của Phase 6B và 6C gần xong ở máy local, còn WP7 (bạn đã hoãn) và WP8c (chưa làm). **Chưa phần nào chạy trên Supabase dev và chưa ai nghiệm thu độc lập bản hiện tại.** G1 vẫn NO-GO.
+Phần phát triển của Phase 6B và 6C gần xong ở máy local, còn WP7 (bạn đã hoãn) và WP8c (chưa làm). **Chưa phần nào chạy trên Supabase dev.** Antigravity đã nghiệm thu phần database ở local (CONDITIONAL GO); Codex chưa có báo cáo. G1 chưa được duyệt thực thi.
 
 | Đếm được | Kết quả |
 |---|---|
@@ -23,25 +23,23 @@ Không có phần trăm toàn dự án: Master Roadmap Phase 00–10 không có 
 
 ## Đang bị chặn
 
-1. Codex và Antigravity chưa có báo cáo cho `819adc6`.
-2. G1 cần thêm: bản sao lưu đã thử khôi phục, quyết định của bạn, PAT mới.
+1. Codex chưa có báo cáo cho `819adc6`.
+2. Runbook mới cần Antigravity rà lại.
+3. G1 cần: dự án dev hoạt động, bản sao lưu đã thử khôi phục, hai lần duyệt của bạn, PAT mới.
 
-## Tôi tìm thấy gì mới
+## Điều cần biết
 
-- **PAT quá hẹp sẽ làm một bước kiểm của G1 báo lỗi giả.** Cần quyết quyền trước.
+- **PAT của G1 chỉ cần Project đọc và Database đọc/ghi.** Bước kiểm từng báo lỗi giả đã chuyển sang G2.
 - **Dự án Supabase Free có thể đã bị tạm dừng** vì hơn một tuần không dùng. Bạn xem giúp trên Dashboard.
-- **Runbook viết cho macOS/Linux, máy nghiệm thu là Windows.** Đã soạn lệnh thay thế, chưa chạy thử.
-- **"G3" có hai nghĩa** trong hai tài liệu.
-
-Tôi chưa sửa runbook vì nó đang được nghiệm thu.
+- **Runbook đã có lệnh cho Windows.** Đã chạy thử bằng PowerShell trên Linux, chưa chạy trên máy Windows.
+- **Không có đường quay về extension 0.3.1** sau khi lên 0.4.0. Dữ liệu không mất, nhưng 0.3.1 không mở được kho mới.
 
 ## Cần bạn quyết
 
 | # | Câu hỏi | Khuyến nghị |
 |---|---|---|
-| D1 | Duyệt G1 một hay hai lần | Hai: chuẩn bị và sao lưu trước, ghi sau |
-| D2 | Sửa runbook theo 8 điểm | Có, sau khi Antigravity đọc |
-| D3 | G3 là gì | Dữ liệu thử cho WP7; phát hành 0.4.0 đặt tên riêng |
+| D20 | Duyệt G1-A (kiểm tra, sao lưu, diễn tập) | Có, sau khi Antigravity rà runbook mới |
+| D21 | Duyệt G1-B (áp migration) | Chưa: đợi G1-A đạt và báo cáo Codex |
 | D4 | Master Roadmap | Gửi bản gốc |
 | D6 | Việc trong lúc chờ | Đã duyệt và xong 2026-12-26: kế hoạch WP7, hồ sơ G2, đặc tả WP8c, đo hiệu năng local |
 
@@ -49,8 +47,10 @@ Danh sách đủ: [`PO_DECISION_REQUIRED.md`](PO_DECISION_REQUIRED.md).
 
 ## Thứ tự đề xuất
 
-QA độc lập → G1-A → G1-B → G2 → WP7 → phát hành extension 0.4.0. Song song: đặc tả WP8c, viết mã sau khi có báo cáo Codex. Phase 08 chờ roadmap.
+Antigravity rà runbook → G1-A → (Codex đạt) G1-B → G2 → G3 (WP7) → R1 (phát hành 0.4.0) → merge theo kế hoạch. WP8c giữ ở đặc tả. Phase 08 chờ roadmap.
 
 ## Tài liệu
+
+**Mới:** [Báo cáo sẵn sàng vận hành](G1_OPERATIONAL_READINESS_REPORT.md) · [Runbook G1](WP1_G1_MIGRATION_PLAN.md) · [Khép RB-01…08](G1_RUNBOOK_CLOSURE_MATRIX.md) · [Việc PO tự làm](PO_WINDOWS_DASHBOARD_ACTIONS.md) · [Phát hành 0.4.0](RELEASE_0_4_0_PLAN.md) · [Kế hoạch merge](MERGE_PLAN.md) · [Phiếu WP7](WP7_COMPUTER_USE_CHECKLIST.md)
 
 [Trạng thái từng Phase](PROJECT_PROGRESS_MASTER_STATUS.md) · [Chức năng](COMPLETE_FEATURE_INVENTORY.md) · [Mức hoàn thành](PROJECT_COMPLETION_ASSESSMENT.md) · [Gói G1](G1_PO_DECISION_PACKAGE.md) · [Checklist G1](G1_READINESS_CHECKLIST.md) · [Rủi ro G1](G1_RISK_REGISTER.md) · [Nợ kỹ thuật](TECHNICAL_DEBT_REGISTER.md) · [Kế hoạch liên tục](DEVELOPMENT_CONTINUITY_PLAN.md) · [Giai đoạn tiếp](NEXT_PHASE_PREPARATION.md) · [Quyết định](PO_DECISION_REQUIRED.md) · [Phối hợp Agent](MULTI_AGENT_COORDINATION_STATUS.md) · [Kế hoạch WP7](WP7_TEST_PLAN.md) · [Hồ sơ G2](G2_DEPLOY_PLAN.md) · [Đặc tả WP8c](WP8C_SPEC.md) · [Số đo hiệu năng](TDR14_PERFORMANCE_REPORT.md)

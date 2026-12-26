@@ -64,9 +64,10 @@ WP0 ─► WP-UX ─► WP1 ─┬─► WP2 ─► WP3 ─┬─► WP6
 - **Song song được:** WP2/WP3 với WP4.
 - **Cửa phê duyệt:**
   - G0: PO duyệt kế hoạch WP-UX và báo cáo WP0 (hiện tại);
-  - G1: áp migration `0011` lên dev (nay là gói 0011 + 0012 + 0013 + 0014 — `WP1_G1_MIGRATION_PLAN.md`);
+  - G1: áp migration `0011` lên dev (nay là gói 0011–0017 — `WP1_G1_MIGRATION_PLAN.md`);
   - G2: deploy `eos-api` 0.2.0;
   - G3: dữ liệu tổng hợp lên dev cho WP7;
+  - R1: phát hành extension 0.4.0 (`RELEASE_0_4_0_PLAN.md`);
   - G4: ghi từ web (WP9);
   - G5: AI mô hình (WP10).
 

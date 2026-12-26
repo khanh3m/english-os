@@ -1,6 +1,8 @@
 # G1 — Checklist sẵn sàng
 
-Ngày 2026-12-26. Gói 0011–0017, DB 0.3.6, mã `d8e0f29`, bàn giao `819adc6`. **Kết luận: chưa sẵn sàng. G1 Remote NO-GO.**
+Ngày 2026-12-26, cập nhật sau báo cáo Antigravity `5da0be1`. Gói 0011–0017, DB 0.3.6, bàn giao `819adc6`.
+
+**Kết luận: database đạt nghiệm thu độc lập ở local. G1 Remote chưa được duyệt thực thi** (Antigravity: CONDITIONAL GO). Còn thiếu báo cáo Codex, rà lại runbook, và toàn bộ việc trên máy PO.
 
 **Cách chấm**
 
@@ -9,53 +11,53 @@ Ngày 2026-12-26. Gói 0011–0017, DB 0.3.6, mã `d8e0f29`, bàn giao `819adc6`
 - **BLOCKED:** chưa thể làm vì thiếu phê duyệt, PAT hoặc điều kiện trước.
 - **NOT VERIFIED:** chưa có bằng chứng.
 
-QA độc lập đã kiểm gói 0011–0016 trên `ac005a5`. Kết quả đó **không** chuyển sang 0017, và trạng thái cuối 17/0.3.6 chưa được ai ngoài developer kiểm.
+**PASS** dưới đây dựa trên bằng chứng của Antigravity ở local với dữ liệu tổng hợp. Tôi đọc báo cáo và log của họ, không chạy lại script của họ. PASS không có nghĩa là đã đúng trên Supabase thật.
 
 ## 1. Nguồn và gói
 
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
-| Source checkpoint | PENDING | Remote khớp `819adc6` (Đã kiểm). QA chưa ký bản này |
-| Migration manifest | PENDING | 17 file, đúng thứ tự; 7 file của gói khớp runbook (Đã kiểm). 0017 chờ QA |
+| Source checkpoint | **PASS** | Antigravity `5da0be1` nghiệm thu đúng `819adc6`. Phần giao diện, backend chờ Codex |
+| Migration manifest | **PASS** | 17 file; Antigravity `5da0be1`, 22/22 checksum |
 | SHA-256 của 0001–0016 | **PASS** | Đã kiểm hôm nay; trùng giá trị Antigravity xác nhận trên `ac005a5` |
-| SHA-256 của 0017 | PENDING | Khớp runbook (Đã kiểm). Nội dung chưa nghiệm thu |
+| SHA-256 của 0017 | **PASS** | Antigravity `5da0be1`; công cụ `g1-verify-package.mjs` 7/7 |
 | Baseline V3.6, V3.7 không đổi | **PASS** | Đã kiểm; Codex và Antigravity xác nhận trước đó |
-| Runbook thống nhất | PENDING | FR-10 đạt (Báo cáo). Còn RB-01…RB-08 cần PO, QA xem |
+| Runbook thống nhất | PENDING | RB-01…RB-08 đã sửa và tự kiểm; chờ Antigravity rà bản mới |
 
 ## 2. Tương thích
 
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
 | Database version trên dev | NOT VERIFIED | Lần kiểm cuối 2026-12-17: 10 migration, 0.2.0. Không truy cập lại |
-| Database capabilities sau G1 | PENDING | FR-9, Q2-2 (Báo cáo, local) |
-| Backend 0.1.0 với DB mới | PENDING | COMPAT đạt ở 0011–0016 (Antigravity); với 0017 do developer chạy |
-| Backend 0.2.0 với DB mới | PENDING | 105/105 local (Báo cáo). Không thuộc G1 |
-| Extension 0.3.1 với DB mới | PENDING | COMPAT-01/02 (như trên) |
-| Extension 0.4.0 với DB mới | PENDING | E2E local; phát hành sau G2 |
+| Database capabilities sau G1 | **PASS** | Antigravity `5da0be1`: G1M-02, REH-02 (local) |
+| Backend 0.1.0 với DB mới | **PASS** | Antigravity `5da0be1`: COMPAT-01 (local). Thêm: đúng mã đã deploy 53/53 (developer) |
+| Backend 0.2.0 với DB mới | PENDING | Developer 113/113. Chờ Codex. Không thuộc G1 |
+| Extension 0.3.1 với DB mới | **PASS** | Antigravity `5da0be1`: COMPAT-02 (local) |
+| Extension 0.4.0 với DB mới | PENDING | E2E local. Chờ Codex; phát hành ở R1 |
 | Authentication | PENDING | G1 không đổi Auth. Trạng thái Auth trên dev chưa kiểm lại |
 
 ## 3. An toàn dữ liệu
 
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
-| RLS trên 21 bảng | PENDING | Antigravity đạt ở 0.3.5; 0017 chỉ thay 2 hàm và số phiên bản (Đã kiểm mã) |
-| Tenant isolation | PENDING | DEEP-09 (0011–0016), FR-7 (0017, developer) |
-| Data integrity | PENDING | Diễn tập 10 → 17: ảnh chụp trước = sau (Báo cáo) |
-| Idempotency | PENDING | FR-1…FR-5 (Báo cáo) |
-| Tombstone, không hồi sinh | PENDING | DEEP-03 đạt ở 0.3.5; FR-8 cho 0017 |
-| Concurrent synchronization | PENDING | FR-1…FR-4, DEEP-04: 0 deadlock (developer chạy). **Trọng tâm QA của 0017** |
-| Lock contention | NOT VERIFIED | 0017 làm các lô cùng loại của một người xếp hàng. Đã đo local: event 3 thiết bị 60 → 181 ms mỗi lô, 0 lỗi (`TDR14_PERFORMANCE_REPORT.md`). Chưa đo trên cloud, chờ Antigravity đánh giá |
-| Retry (40P01, 55P03 → 503) | PENDING | LT1–LT4, `retry.mjs` (developer chạy) |
+| RLS trên 21 bảng | **PASS** | Antigravity `5da0be1`: DEEP-01, G1M-02 |
+| Tenant isolation | **PASS** | Antigravity `5da0be1`: DEEP-09, G1M-05 |
+| Data integrity | **PASS** | Antigravity `5da0be1`: 10 → 17, 16 → 17, khôi phục khớp md5 (local, dữ liệu tổng hợp) |
+| Idempotency | **PASS** | Antigravity `5da0be1`: 551/551, đối chứng event trùng id |
+| Tombstone, không hồi sinh | **PASS** | Antigravity `5da0be1`: DEEP-03, 30 vòng xoá ↔ nạp: 0 sống lại |
+| Concurrent synchronization | **PASS** | Antigravity `5da0be1`: deadlock 35/35, 32/35, 35/35 trên 0016 → 0/35 cả ba trên 0017 |
+| Lock contention | **PASS** (local) | Antigravity `5da0be1`: event 8 thiết bị giảm khoảng 70% thông lượng, chậm nhất 290 ms, 0 timeout; đánh giá chấp nhận được. Chưa đo trên cloud |
+| Retry (40P01, 55P03 → 503) | PENDING | Antigravity ghi nhận DEEP-05 đạt; Codex là bên đóng chính thức |
 
 ## 4. Sao lưu và phục hồi
 
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
-| Backup prerequisites | PENDING | Quy trình có. Máy PO chưa xác nhận Docker, Node, `eosdb` (RB-06) |
+| Backup prerequisites | PENDING | Runbook A1 có đủ bảng kiểm. Máy PO chưa xác nhận |
 | Bản dump dữ liệu dev hiện tại | NOT VERIFIED | Chưa làm |
-| Restore prerequisites | PENDING | Công cụ đạt với dữ liệu tổng hợp (G1R-1…3) |
-| Diễn tập với dump thật | BLOCKED | Chờ PO làm bước 3b |
-| Rollback strategy | PENDING | Quay lui theo từng file được thử ở mọi bước 11…17 (Báo cáo). Không có quay lui sau khi áp xong |
+| Restore prerequisites | PENDING | Antigravity diễn tập đạt với công cụ cũ. Công cụ vừa thêm kiểm gói và ảnh chụp bổ sung: developer kiểm G1R-1…3, PK-1…4 |
+| Diễn tập với dump thật | BLOCKED | Chờ PO làm G1-A |
+| Rollback strategy | **PASS** | Antigravity `5da0be1`: lỗi giả lập ở 0013, 0015–0017 đều quay lui nguyên vẹn. Không có quay lui sau khi áp xong |
 | Recovery strategy | PENDING | Chỉ tiến, migration 0018. Khôi phục phá huỷ cần phê duyệt riêng |
 
 ## 5. Vận hành
@@ -63,28 +65,27 @@ QA độc lập đã kiểm gói 0011–0016 trên `ac005a5`. Kết quả đó *
 | Mục | Trạng thái | Bằng chứng |
 |---|---|---|
 | Dự án dev đang hoạt động | NOT VERIFIED | Có thể đã bị tạm dừng (RB-05) |
-| PAT mới, quyền tối thiểu | BLOCKED | Chỉ cấp sau khi PO duyệt; cần giải RB-01 |
-| Collation và mức cô lập trên dev | BLOCKED | Bước 4, chưa chạy |
+| PAT mới, quyền tối thiểu | BLOCKED | Chỉ cấp sau khi PO duyệt G1-B. RB-01 đã giải: Project đọc, Database đọc/ghi |
+| Collation và mức cô lập trên dev | BLOCKED | Runbook A3, chưa chạy |
 | Post-migration verification | PENDING | Bước 6–10 có tiêu chí; chưa chạy với dev |
 | Monitoring | PENDING | Chỉ có truy vấn tay hằng tuần (O4) và log của function. Không có cảnh báo |
-| Stop conditions | PENDING | Có trong runbook §3; Antigravity cần đọc lại bản mới |
-| PO phê duyệt G1 | BLOCKED | Quyết định của PO |
+| Stop conditions | PENDING | Runbook §3; Antigravity cần đọc lại bản mới |
+| PO phê duyệt G1 | BLOCKED | Hai câu duyệt riêng: G1-A, G1-B |
 
 ## 6. Tổng
 
 | PASS | PENDING | BLOCKED | NOT VERIFIED | FAIL |
 |---|---|---|---|---|
-| 2 | 25 | 4 | 4 | 0 |
+| 16 | 11 | 4 | 3 | 0 |
 
-Không có FAIL đã biết ở gói hiện tại. Ba FAIL của Codex trên `ac005a5` đã sửa trong mã nhưng chỉ Codex mới đóng được.
+Tổng 34 mục. Không có FAIL đã biết ở gói hiện tại. Ba FAIL của Codex trên `ac005a5` đã sửa trong mã nhưng chỉ Codex mới đóng được.
 
-## 7. Điều kiện chuyển sang GO
+## 7. Điều kiện còn lại
 
-1. Antigravity nghiệm thu 0017 và gói 0011–0017 trên đúng commit sẽ dùng để áp.
-2. Không còn finding Critical, High chưa xử lý.
-3. PO quyết RB-01…RB-08.
-4. Dự án dev hoạt động; bước 0, 3, 4 đạt.
-5. Dump thật và diễn tập khôi phục đạt.
-6. PO duyệt bằng văn bản kèm SHA; sau đó mới cấp PAT.
+**Để chạy G1-A:** Antigravity rà runbook mới; PO nhắn câu duyệt G1-A.
 
-Báo cáo Codex (UI, backend) không chặn việc áp database về kỹ thuật, nhưng chặn G2 và phát hành 0.4.0.
+**Để chạy G1-B:**
+
+1. G1-A đạt đủ: dự án hoạt động, dump thật, diễn tập khôi phục mã thoát 0.
+2. Codex có báo cáo cho `819adc6` và không còn finding chặn. Đây là điều kiện 1 của Antigravity.
+3. PO nhắn câu duyệt G1-B kèm SHA; sau đó mới cấp PAT.

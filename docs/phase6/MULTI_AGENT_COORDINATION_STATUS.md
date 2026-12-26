@@ -6,20 +6,32 @@ Kiểm remote lần cuối 2026-12-26. Các nhánh QA chỉ được đọc.
 
 | Bên | Vai trò | Trạng thái |
 |---|---|---|
-| PO | Phê duyệt cuối | Đã nhận bàn giao `819adc6`; giữ G1 NO-GO |
-| Claude Code | Lead Developer, kiến trúc | Xong tài liệu này, sau đó STANDBY |
+| PO | Phê duyệt cuối | Đã giao chuẩn bị vận hành G1; chưa duyệt thực thi |
+| Claude Code | Lead Developer, kiến trúc | Xong chuẩn bị G1, chờ rà độc lập |
 | Codex | QA độc lập ứng dụng | **PENDING** |
-| Antigravity | Audit database, G1 | **PENDING** |
+| Antigravity | Audit database, G1 | **Đã báo cáo** 0017 và gói 0011–0017: CONDITIONAL GO. Cần rà runbook mới |
 | ChatGPT | Hỗ trợ PO | Không có dữ liệu trong repo |
 
-## 2. Hai báo cáo đang chờ
+## 2. Báo cáo cho `819adc6`
 
 | Nhánh | Trên remote | Kết luận |
 |---|---|---|
 | `codex/qa-phase6c-final-remediation` | **Chưa có** | PENDING |
-| `antigravity/g1-final-remediation-reaudit` | **Chưa có** | PENDING |
+| `antigravity/g1-final-remediation-reaudit` @ `5da0be1` | Có | 0017: PASS. Gói 0011–0017: PASS local. Runbook: CONDITIONAL. Tổng: **CONDITIONAL GO** |
 
-Không có commit mới trên remote sau 2026-12-22, trừ nhánh tài liệu này. Vì vậy không có finding mới để tái hiện.
+**Đối chiếu báo cáo Antigravity với hồ sơ của tôi**
+
+| Điểm | Antigravity | Của tôi | Nhận xét |
+|---|---|---|---|
+| Test database | 551/551 | 551/551 tại `819adc6` | Trùng |
+| Deadlock trên 0016 → 0017 | 35, 32, 35 trên 35 → 0 | 30/30 → 0/30 | Trùng xu hướng |
+| Event, 8 thiết bị | Thông lượng giảm khoảng 70% | Giảm 74% | Trùng |
+| Lượt ôn, 8 thiết bị | 0017 nhanh hơn 49% | Nhanh hơn 9%, tôi coi là nhiễu | Cùng chiều, khác độ lớn; lô 10 so với lô 50 |
+| Khoá khác bộ test cũ | Thêm 4 loại đồng thời và xoá ↔ nạp: 0 lỗi | Chưa có | Bằng chứng mới của họ |
+| RB-08 | 8 bảng còn lại chỉ so số dòng | Giống vậy | **Cả hai chưa đủ**: 9 bảng khác không được xem. Đã bổ sung |
+| `/progress` chậm, người dùng khác bị ảnh hưởng | Không đánh giá | Có trong TDR14 | Còn mở, không chặn G1 |
+
+Tôi đọc báo cáo và log, không chạy lại script của họ. Báo cáo không có finding mới cho migration, nên **chưa cần 0018**.
 
 ## 3. Lịch sử nghiệm thu
 
@@ -35,18 +47,20 @@ Không có commit mới trên remote sau 2026-12-22, trừ nhánh tài liệu n�
 | `antigravity/qa-wp8-dashboard-v38` @ `9750a12` | WP8 `c1c7654` | CONDITIONAL PASS |
 | `antigravity/g1-final-requa` @ `645f6ae` | 0011–0016, `ac005a5` | **G1 Local GO**; 1115/1115 |
 | `codex/qa-phase06-07-final` @ `6796d70` | `ac005a5` | **FAIL**, 3 finding; 1115/1115 |
+| `antigravity/g1-final-remediation-reaudit` @ `5da0be1` | 0011–0017, `819adc6` | **CONDITIONAL GO**; DB 551/551 |
 
-Hai kết luận cuối không mâu thuẫn: Antigravity xét database, Codex xét giao diện.
+Hai kết luận trên `ac005a5` không mâu thuẫn: Antigravity xét database, Codex xét giao diện.
 
-## 4. Finding chờ QA đóng
+## 4. Trạng thái finding
 
 | Finding | Mức | Người mở | Bản sửa | Test giữ lại | Người đóng |
 |---|---|---|---|---|---|
 | CX-FS-01 | Cao | Codex | Giữ lựa chọn xuất trong trạng thái panel | VD-1, 2, 7 | Codex |
 | CX-FS-02 | Trung bình | Codex | Giữ nội dung chưa lưu | VD-3…8 | Codex |
-| CX-FS-03 = G1-FINAL-F02 | Thấp | Codex, Antigravity | `55P03` → 503 | LT1–4 | Cả hai |
-| G1-FINAL-F01 | Trung bình | Antigravity | Migration 0017 | FR-1…9 | Antigravity |
-| G1-FINAL-F03 | Thấp | Antigravity | Runbook thống nhất | FR-10 | Antigravity |
+| CX-FS-03 = G1-FINAL-F02 | Thấp | Codex, Antigravity | `55P03` → 503 | LT1–4 | **Codex**. Antigravity ghi nhận DEEP-05 đạt nhưng nhường Codex đóng |
+| G1-FINAL-F01 | Trung bình | Antigravity | Migration 0017 | FR-1…9 | **Đã đóng** bởi Antigravity |
+| G1-FINAL-F03 | Thấp | Antigravity | Runbook thống nhất | FR-10 | **Đã đóng** bởi Antigravity; RB-01…08 mở riêng |
+| RB-01…RB-08 | Cao đến Thấp | Claude, Antigravity xác nhận | Runbook 2026-12-26 | PK-1…4, G1R-1 | Antigravity (chờ rà lại) |
 
 Developer không tự đóng mục nào.
 
@@ -56,8 +70,8 @@ Mở nhưng không chờ QA: IDA-05-004, IDA-06-004 (cần cloud); WP6-F04 theo 
 
 | Gửi | Nội dung |
 |---|---|
-| Antigravity | RB-01…RB-08 trong `G1_PO_DECISION_PACKAGE.md` §4, nhất là RB-01 (quyền PAT) và RB-04 (xuống dòng trên Windows). Đánh giá số đo xếp hàng của 0017 trong `TDR14_PERFORMANCE_REPORT.md` và RB-09 |
-| Codex | Ô nhập mới sau này có thể mất nội dung nếu không theo quy tắc `sticky()` (TDR-09) |
+| Antigravity | Rà runbook mới theo `G1_RUNBOOK_CLOSURE_MATRIX.md`; ba file công cụ G1 vừa đổi; lệnh `rollback` của `remote-deploy.mjs` (mới, chưa ai rà) |
+| Codex | Test `downgradeSafety.e2e.test.js` (mới). Ô nhập mới sau này có thể mất nội dung nếu không theo quy tắc `sticky()` (TDR-09) |
 
 Tôi không gửi trực tiếp; PO chuyển nếu đồng ý.
 
@@ -74,5 +88,5 @@ Tôi không gửi trực tiếp; PO chuyển nếu đồng ý.
 |---|---|---|
 | `feature/phase6c-final-remediation` | Đóng băng cho QA | Không ai đẩy |
 | `codex/*`, `antigravity/*` | Chủ nhánh | Claude chỉ đọc |
-| `feature/g1-readiness-preparation` | Claude, chỉ tài liệu | — |
+| `feature/g1-readiness-preparation` | Claude: tài liệu, công cụ vận hành, test. Không mã sản phẩm | — |
 | Supabase dev, secret, PAT | PO | Không ai trước G1 |

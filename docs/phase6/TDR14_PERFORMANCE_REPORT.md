@@ -11,7 +11,7 @@ Không sửa mã sản phẩm. WP8-F04 vẫn hoãn theo quyết định PO.
 3. **`/progress` và `/due` phụ thuộc số lượt ôn nhiều hơn số mục.** Với 6 lượt mỗi mục, 5.000 mục mất 2,7 giây và 20.000 mục mất 10,8 giây. Số cũ "khoảng 1,2 giây ở 5.000 mục" chỉ khớp khi có khoảng 2 lượt mỗi mục.
 4. **Một người có thể làm chậm người khác:** backend chỉ có 3 kết nối cho mỗi tiến trình. Khi người A mở dashboard với kho 5.000 mục, 5% yêu cầu chậm nhất của người B lên 2,7 giây.
 
-**Ý nghĩa cho G1:** không thấy lý do hiệu năng để dừng 0017 với một người dùng, 1–2 thiết bị. Antigravity vẫn cần đánh giá.
+**Ý nghĩa cho G1:** không thấy lý do hiệu năng để dừng 0017 với một người dùng, 1–2 thiết bị. Antigravity đo độc lập và kết luận đánh đổi này an toàn cho dùng cá nhân (`5da0be1`).
 
 ## 2. Cách đo
 
@@ -74,7 +74,20 @@ Các lô chờ khoá vẫn giữ kết nối nên người khác phải chờ. K
 | WP7 | Đo lại E3 trên cloud |
 | Trước khi có người dùng thứ hai, hoặc khi một kho vượt khoảng 10.000 lượt ôn | Xem lại WP8-F04: lưu sẵn trạng thái lịch ôn thay vì phát lại mỗi lần đọc. Cần migration mới và PO duyệt |
 
-## 7. Chạy lại
+## 7. Đối chiếu với số đo của Antigravity
+
+Họ dùng máy khác, lô 10 bản ghi; tôi dùng lô 50. Chỉ so được xu hướng, không so mili giây.
+
+| Trường hợp | Antigravity | Bản này |
+|---|---|---|
+| Event, 2–3 thiết bị | −41% thông lượng (2 máy) | −66% (3 máy) |
+| Event, 8 thiết bị | −70%; chậm nhất 290 ms | −74%; p95 603 ms |
+| Lượt ôn, 8 thiết bị | +49% | +9% (coi là nhiễu) |
+| 8 tài khoản độc lập, thẳng vào database | −2,6%, trong sai số | Không đo |
+
+Hai bên thống nhất: chỉ đường event của **cùng một người** chậm đi, không có timeout. Phép đo nhiều tài khoản của họ nối thẳng database, mỗi người một kết nối, nên **không** kiểm tình huống ở §5: người khác bị chậm vì chung pool 3 kết nối của backend. §4 và §5 vẫn chỉ có số của tôi.
+
+## 8. Chạy lại
 
 Cần container `eosdb`; lệnh thứ hai cần thêm `cd backend && node scripts/stack.mjs up`.
 

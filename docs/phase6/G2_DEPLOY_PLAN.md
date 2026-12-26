@@ -43,7 +43,7 @@ Theo bộ quyền đã dùng thật ở Phase 5B §10.1:
 
 Chỉ cho `english-os-dev`, hạn 1–3 ngày. PAT nhập qua biểu mẫu bảo mật, thu hồi khi xong.
 
-Bảng này cũng trả lời **RB-01** của G1: để bước 9 `check` chạy được, PAT của G1 cần thêm bốn quyền **đọc**: Edge Functions, secrets, Auth config, Data API.
+**RB-01:** lệnh `check` cần bốn quyền đọc mà PAT của G1 không có, nên `check` chỉ chạy ở G2. Đây là lần đầu `check` chạy với DB 17/0.3.6 trên cloud: nếu mục không liên quan DB lỗi (secret, Auth, Data API), xử lý trước khi deploy.
 
 ## 4. Các bước
 
@@ -92,7 +92,21 @@ Lệnh không đổi database, secret hay dữ liệu.
 
 Mã 0.1.0 chạy với DB 0.3.6 ra sao: xem §8. Quay lại 0.1.0 sẽ mất các bản sửa ở §1 và extension 0.4.0 chỉ đẩy lên, không kéo kiến thức về. Dữ liệu không mất.
 
-**Quay lại khi:** `/health?deep=1` không đạt sau 5 phút; lỗi 5xx lặp lại trên route cũ; extension 0.3.1 không đồng bộ được; số dòng thay đổi ngoài dự kiến. Không quay lại vì một route mới lỗi, do chưa client nào dùng.
+**Điều kiện quay lại**
+
+| Dấu hiệu | Quyết định |
+|---|---|
+| `/health?deep=1` không đạt sau 5 phút | Quay lại |
+| Hai lần gọi liên tiếp, cách nhau 1 phút, có 5xx trên route cũ | Quay lại |
+| Extension 0.3.1 hoặc V3.7 không đăng nhập, không đồng bộ được, và 0.1.0 trước đó làm được | Quay lại |
+| Đọc được dữ liệu của tài khoản khác | Quay lại **ngay**, rồi tạm dừng đồng bộ và báo PO |
+| Số dòng giảm ngoài dự kiến | Tạm dừng đồng bộ trước, giữ hiện trạng, rồi mới quay lại |
+| Chỉ route mới lỗi | **Không** quay lại: trước R1 chưa client nào dùng. Sửa tiến |
+| `/health` ổn nhưng DB lỗi | Quay lại không giúp được. Xem DB trước |
+
+**Khi nào không còn nên quay lại.** Sau **R1**, extension 0.4.0 phụ thuộc 0.2.0. Quay về 0.1.0 lúc đó không làm mất dữ liệu, nhưng thiết bị không còn kéo kiến thức và lượt ôn của nhau. Từ R1, ưu tiên sửa tiến bằng 0.2.1; chỉ quay lại khi 0.2.0 không chạy hoặc lộ dữ liệu.
+
+Quay lại 0.1.0 **không** đòi hạ database: 0.1.0 chạy được với 17/0.3.6 (§8). Không bao giờ hạ database để cứu backend.
 
 **Thay đổi kèm theo ở lệnh `deploy`:** sau khi deploy, công cụ chờ và chỉ chấp nhận đúng phiên bản vừa gửi. Trước đây, bản 0.1.0 còn trả lời vẫn được tính là đạt.
 
@@ -130,4 +144,4 @@ Chưa có cảnh báo tự động.
 
 ## 10. Sau G2
 
-Mở khoá: V3.8 với dữ liệu dev, WP7. **Chưa** phát hành extension 0.4.0. Đồng ý đồng bộ vẫn do PO bật lại (D12).
+Mở khoá: V3.8 với dữ liệu dev; WP7 khi PO duyệt G3. **Chưa** phát hành extension 0.4.0 (cổng **R1**, `RELEASE_0_4_0_PLAN.md`). Đồng ý đồng bộ vẫn do PO bật lại (D12).

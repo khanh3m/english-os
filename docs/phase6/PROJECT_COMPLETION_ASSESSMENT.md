@@ -38,7 +38,7 @@ Ngày 2026-12-26, mã nguồn `819adc6`.
 | Security | INDEPENDENT QA PENDING | RLS, SECURITY DEFINER, TLS ghim; Antigravity đạt trên `ac005a5` | Đăng ký mới còn mở; giới hạn theo IP phụ thuộc proxy; `npm audit` không chạy lại |
 | Privacy | PARTIALLY COMPLETED | Hai đồng ý, xoá, bia mộ, không thu nội dung STUDY4 | Dữ liệu E7 còn trên dev; xoá theo nhóm chưa có trên dev |
 | Testing | DEVELOPER VERIFIED | 1143/1143, E2E 450/450 | Không có CI; chưa ai chạy lại độc lập |
-| Deployment readiness | **BLOCKED** | G1 NO-GO | QA, PAT, sao lưu, phê duyệt; chưa có production |
+| Deployment readiness | **BLOCKED** | G1 chưa duyệt; Antigravity CONDITIONAL GO | Codex, sao lưu, phê duyệt, PAT; chưa có production |
 | Documentation | PARTIALLY COMPLETED | Runbook, ADR, báo cáo từng WP | Thiếu Master Roadmap; `README.md` và mô tả OpenAPI lỗi thời |
 
 Số test trong bảng là Báo cáo của developer tại `819adc6`.

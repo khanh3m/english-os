@@ -19,7 +19,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 - Phần phát triển 6B và 6C (trừ WP7, WP8c) đã xong ở máy local. Chưa phần nào của 6B/6C chạy trên Supabase dev.
 - Dev vẫn ở DB 0.2.0, `eos-api` 0.1.0, extension 0.3.1 (Báo cáo, lần kiểm cuối 2026-12-17; hôm nay không truy cập remote).
-- Bản `819adc6` chưa có QA độc lập nào.
+- Bản `819adc6`: Antigravity nghiệm thu phần database và gói 0011–0017 ở local, **CONDITIONAL GO** (`5da0be1`). Codex **chưa** có báo cáo cho giao diện và backend.
 - `main` chỉ có baseline và tài liệu Phase 1. Bốn PR xếp chồng (#1–#4) đang mở, chưa merge; từ 5B trở đi chưa có PR.
 - **Master Roadmap "Phase 00–10" không có trong repo.** Tôi đã tìm ở mọi nhánh và lịch sử thêm file. Chỉ có câu nhắc tên trong `PHASE6B_PARALLEL_PLAN.md`. Phase 07 được PO nói gồm WP5; Phase 08 chỉ có tên. Kế hoạch chi tiết hiện hành là `PHASE6_IMPLEMENTATION_PLAN.md`.
 
@@ -45,10 +45,10 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | 6C · WP8 | Dashboard V3.8 | INDEPENDENT QA PENDING | `c1c7654` |
 | G1 Stabilization + tích hợp WP8 | Migration 0015 bản Codex | DEVELOPER VERIFIED | `b433212` |
 | Phase 6C Final Stabilization | Migration 0016, sửa UI | DEVELOPER VERIFIED | `ac005a5` |
-| Phase 6C Final Remediation | Migration 0017, sửa 5 finding | INDEPENDENT QA PENDING | `819adc6` |
+| Phase 6C Final Remediation | Migration 0017, sửa 5 finding | DB: QA đạt local · UI, backend: INDEPENDENT QA PENDING | `819adc6` |
 | G1 | Áp 0011–0017 lên dev | BLOCKED | — |
-| G2 · G3 | Deploy backend 0.2; dữ liệu WP7 / phát hành 0.4.0 | BLOCKED | — |
-| 6C · WP8c | Gợi ý theo luật E0 | PLANNED | — |
+| G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
+| 6C · WP8c | Gợi ý theo luật E0 | SPEC COMPLETE, tạm giữ | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
 | Phase 08 | Daily Discovery Automation | NOT VERIFIED | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
@@ -393,11 +393,11 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | Nhánh, commit | `feature/phase6c-final-remediation` @ `819adc6` (mã `d8e0f29`) |
 | Phiên bản | DB 0.3.6, backend 0.2.0, ext 0.4.0 |
 | Test tự động | 1143/1143; E2E 450/450 |
-| QA độc lập | **Chưa có báo cáo Codex hay Antigravity** |
-| Finding còn mở | 5 finding chờ QA xác nhận |
+| QA độc lập | **Antigravity: 0017 PASS, gói 0011–0017 PASS local** (`5da0be1`; 551/551 DB). **Codex: chưa có báo cáo** |
+| Finding còn mở | G1-FINAL-F01, F03 đã được Antigravity đóng. CX-FS-01, 02, 03 (= G1-FINAL-F02) chờ Codex |
 | Phụ thuộc | Final Stabilization |
 | Quyết định PO | Đã nhận bàn giao; chưa nghiệm thu |
-| Còn lại | QA độc lập |
+| Còn lại | QA của Codex |
 
 ### G1 — Áp 0011–0017 lên dev
 
@@ -406,52 +406,52 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | | |
 |---|---|
 | Mục tiêu, phạm vi duyệt | DB dev 0.2.0 → 0.3.6. |
-| Đã triển khai | Runbook, công cụ, diễn tập local. |
+| Đã triển khai | Runbook G1-A/G1-B đã sửa RB-01…RB-08, công cụ kiểm gói, diễn tập local bằng PowerShell. |
 | Đang làm / chưa triển khai | Toàn bộ thao tác remote. |
 | Nhánh, commit | Runbook `WP1_G1_MIGRATION_PLAN.md` |
 | Phiên bản | — |
 | Test tự động | Diễn tập local đạt |
-| QA độc lập | 0017 chưa có |
+| QA độc lập | Migration: Antigravity PASS local. Runbook mới: chưa rà |
 | Finding còn mở | Xem `G1_READINESS_CHECKLIST.md` |
-| Phụ thuộc | QA độc lập, PO, PAT, sao lưu |
-| Quyết định PO | **NO-GO** |
-| Còn lại | Xem `G1_PO_DECISION_PACKAGE.md` |
+| Phụ thuộc | Codex, Antigravity rà runbook, PO, sao lưu, PAT |
+| Quyết định PO | Cho chuẩn bị; **chưa duyệt thực thi** |
+| Còn lại | Xem `G1_OPERATIONAL_READINESS_REPORT.md` |
 
-### G2 · G3 — Deploy backend 0.2; dữ liệu WP7 / phát hành 0.4.0
+### G2 · G3 · R1 — Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0
 
 **BLOCKED**
 
 | | |
 |---|---|
 | Mục tiêu, phạm vi duyệt | Đưa backend mới lên dev; dùng extension 0.4.0. |
-| Đã triển khai | `remote-deploy.mjs` có kiểm điều kiện DB. |
+| Đã triển khai | Kế hoạch G2, WP7, R1; `remote-deploy.mjs` có kiểm điều kiện DB và lệnh `rollback` (local). |
 | Đang làm / chưa triển khai | Toàn bộ. |
 | Nhánh, commit | — |
 | Phiên bản | — |
 | Test tự động | — |
 | QA độc lập | — |
-| Finding còn mở | **G3 có hai định nghĩa** (quyết định D3) |
+| Finding còn mở | — (D3 đã chốt: G3 = WP7, R1 = phát hành) |
 | Phụ thuộc | G1 |
 | Quyết định PO | Chưa duyệt |
 | Còn lại | — |
 
 ### 6C · WP8c — Gợi ý theo luật E0
 
-**PLANNED**
+**SPEC COMPLETE, tạm giữ**
 
 | | |
 |---|---|
 | Mục tiêu, phạm vi duyệt | R9. |
 | Đã triển khai | Kho bản nháp, kho gợi ý bị từ chối và kiểm provenance đã có từ WP1. |
-| Đang làm / chưa triển khai | Bộ luật, hàng chờ, màn duyệt. |
+| Đang làm / chưa triển khai | Đặc tả xong (`WP8C_SPEC.md`). Chưa viết mã: bộ luật, hàng chờ, màn duyệt. |
 | Nhánh, commit | — |
 | Phiên bản | — |
 | Test tự động | — |
 | QA độc lập | — |
 | Finding còn mở | — |
 | Phụ thuộc | WP3, WP4 (đã có ở local) |
-| Quyết định PO | Chưa cho bắt đầu |
-| Còn lại | Toàn bộ |
+| Quyết định PO | Chưa viết mã cho tới khi Codex xong QA bản nền và PO duyệt phạm vi |
+| Còn lại | Viết mã, QA |
 
 ### 6D · WP9, WP10 — Ghi từ web; AI mô hình
 
@@ -518,8 +518,8 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | WP5 → WP6 → SRS v2 | 990 → 1023 → 1045 |
 | WP8 → tích hợp 0015 | 1059 → 1062 |
 | Final Stabilization | 1115 (Codex và Antigravity cùng chạy lại đạt) |
-| Final Remediation | 1143 (**chưa ai chạy lại độc lập**) |
+| Final Remediation | 1143 (Antigravity chạy lại phần database: 551/551; phần còn lại chưa ai chạy lại) |
 
 ## 5. Quyết định PO đang có hiệu lực
 
-Q1 web chỉ đọc và xoá lan theo bia mộ · Q2 nhập thủ công · Q3 gợi ý theo luật, miễn phí · Q4 không nhập dữ liệu prototype · ADR-0007 phương án A · bản 0015 của Codex · hoãn WP7 · hoãn WP8-F04 tới Phase 10 · giữ prototype WP-UX V2 · giữ tên tab "Hiện tại" · G1 Remote NO-GO.
+Q1 web chỉ đọc và xoá lan theo bia mộ · Q2 nhập thủ công · Q3 gợi ý theo luật, miễn phí · Q4 không nhập dữ liệu prototype · ADR-0007 phương án A · bản 0015 của Codex · hoãn WP7 · hoãn WP8-F04 tới Phase 10 · giữ prototype WP-UX V2 · giữ tên tab "Hiện tại" · tách G1-A/G1-B · G3 = dữ liệu WP7, R1 = phát hành 0.4.0 · WP8c tạm giữ ở đặc tả · G1, G2, G3, R1 chưa duyệt thực thi.

@@ -1,6 +1,6 @@
 # WP7 — Kế hoạch nghiệm thu nhiều thiết bị trên dev
 
-Ngày 2026-12-26. **Chỉ là kế hoạch. Chưa chạy gì trên cloud.** WP7 đang được PO hoãn; tài liệu này để chạy ngay khi mở lại.
+Ngày 2026-12-26. **Chỉ là kế hoạch. Chưa chạy gì trên cloud.** WP7 đang được PO hoãn; tài liệu này để chạy ngay khi mở lại. Phiếu thao tác từng bước: [`WP7_COMPUTER_USE_CHECKLIST.md`](WP7_COMPUTER_USE_CHECKLIST.md).
 
 Tiêu chí phải đóng: C5, C6 (checklist 5B); K10, L2, L4, L5. WP9 (ghi từ web) chỉ được xét sau khi L4, L5, K10 đạt.
 
@@ -16,9 +16,9 @@ Chứng minh trên `english-os-dev`, với **dữ liệu tổng hợp**: số b�
 |---|---|---|
 | 1 | G1 và G2 đạt: DB 0.3.6, `eos-api` 0.2.0, smoke đạt | PO, Claude |
 | 2 | QA độc lập không còn finding chặn ở đồng bộ | Codex, Antigravity |
-| 3 | PO duyệt đưa dữ liệu tổng hợp lên dev (G3 theo roadmap; xem D3) | PO |
+| 3 | PO duyệt **G3**: đưa dữ liệu tổng hợp lên dev | PO |
 | 4 | **Tài khoản thử riêng**, email khác tài khoản đang có bài E7. Tạo trước khi tắt đăng ký mới (C11) | PO |
-| 5 | Gói extension 0.4.0 dạng ứng viên thử, **chưa phát hành** | Claude |
+| 5 | Gói extension 0.4.0 dạng ứng viên thử, **chưa phát hành**. Nên dùng gói sau commit đóng gói R1 (`RELEASE_0_4_0_PLAN.md` §2) để khỏi chạy lại | Claude |
 | 6 | PAT chỉ đọc, hạn ngắn, để đếm dòng. Hoặc PO tự chạy truy vấn ở §6 trong SQL Editor, khi đó không cần PAT | PO |
 
 **Vì sao dùng tài khoản riêng:** cuối đợt phải xoá sạch dữ liệu thử bằng "Xoá toàn bộ dữ liệu trên máy chủ". Dùng chung tài khoản sẽ xoá luôn bài E7.
@@ -38,7 +38,7 @@ Lưu ý: dữ liệu có cờ `testData` không được tính vào tiến độ
 
 ## 4. Kịch bản
 
-"Đồng bộ" = bấm **Đồng bộ ngay** và chờ xong. Ngắt mạng bằng DevTools của service worker, hoặc tắt Wi-Fi.
+"Đồng bộ" = bấm **Đồng bộ ngay** và chờ xong. Ngắt mạng **một** máy bằng DevTools của service worker. Tắt Wi-Fi ngắt cả hai profile vì cùng một máy tính.
 
 | Mã | Tiêu chí | Các bước | Phải thấy | Test local tương ứng |
 |---|---|---|---|---|
@@ -50,8 +50,8 @@ Lưu ý: dữ liệu có cờ `testData` không được tính vào tiến độ
 | **M6** Xoá một mục | K10 | A xoá mục M1; B đang ngắt mạng và **có sửa chưa gửi** trên mục đó; B nối lại | Mục và bản sửa chưa gửi biến mất ở B (hệ quả PO đã chấp nhận, BL-15); B báo có mục bị xoá từ thiết bị khác; không sống lại sau 2 lần đồng bộ | EXT10, EXT12 |
 | **M7** Xoá theo nhóm | K10 | A xoá theo loại; đồng bộ B | B mất đúng nhóm đó, nhóm khác còn | EXT11 |
 | **M8** Xoá toàn bộ | K10 | A "Xoá toàn bộ dữ liệu trên máy chủ"; B có mục chưa gửi rồi đồng bộ | Dữ liệu cũ không quay lại; máy chủ về 0 | EXT4 |
-| **M9** Client cũ và mới | L4 | B dùng 0.3.1 ở profile thứ ba; sửa tên một mục 1.2 mà A đã thêm ngữ cảnh | Trường mới của A không mất; loại chỉ có ở 1.3 không hiện ở B | EXT3b, MD6 |
-| **M10** Đồng hồ lệch | L1 | Máy B chỉnh nhanh 2 giờ, ôn một mục, đồng bộ | Lượt ôn được nhận, có cờ lệch; lịch hai máy giống nhau | EXT13 |
+| **M9** Client cũ và mới | L4 | Profile thứ ba dùng 0.3.1 ở **thư mục riêng** (ID khác, cần thêm origin); sửa tên một mục 1.2 mà A đã thêm ngữ cảnh | Trường mới của A không mất; loại chỉ có ở 1.3 không hiện ở profile 0.3.1 | EXT3b, MD6 |
+| **M10** Đồng hồ lệch | L1 | Hai profile chung đồng hồ nên làm tuần tự: đóng A, chỉnh giờ Windows nhanh 2 giờ, B ôn một mục và đồng bộ, trả giờ về, mở A và đồng bộ | Lượt ôn được nhận, có cờ lệch; lịch hai máy giống nhau | EXT13 |
 | **M11** Dashboard | L2 | Mở V3.8 cục bộ, so số mục, đến hạn, lượt ôn với panel A | Số bằng nhau; không có nút ghi | FE8, wp8 |
 | **E1** Gửi lại cùng lô | L5, C6 | Script §5: gửi một lô event hai lần, cùng `batchId`, rồi khác `batchId` | Lần 2: phát lại biên nhận. Lần 3: `duplicate`. Số dòng không tăng | FR-5 |
 | **E2** Cùng id, khác nội dung | L5, C6 | Script gửi `eventId` cũ với nội dung khác | `event_conflict`; dòng cũ giữ nguyên | FR-5 |
@@ -119,4 +119,5 @@ Roadmap ước lượng 2 ngày công. Phần thao tác trên trình duyệt ch�
 
 - Hai profile trên một máy không thay được hai máy khác mạng.
 - Không kiểm trên STUDY4 thật; việc đó thuộc phiếu phát hành 0.4.0.
+- M10 cần quyền chỉnh giờ Windows; không có thì ghi "chưa chạy".
 - 0.4.0 trên Chrome thật là lần chạy đầu; lỗi cài đặt có thể xuất hiện trước lỗi đồng bộ.
