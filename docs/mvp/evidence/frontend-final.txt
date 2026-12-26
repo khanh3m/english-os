@@ -1,0 +1,33 @@
+ok 1 - FE9-1 bản dựng: khớp nguồn; đảo ngược ra đúng V3.8 rồi V3.6 từng byte; nguồn thật TẮT; V3.6 và V3.7 không đổi
+ok 2 - FE9-2 lần đầu: LAC hỏi chủ đề; chọn yêu thích; thẻ có nguồn, ngày đăng, link gốc; không gọi mạng; không áp lực; không "AI chọn"
+ok 3 - FE9-3 đã đọc, lưu, đổi bài, ẩn: giữ sau khi tải lại; LAC phản ứng; hết bài thì nói rõ; xem lại từ đầu
+ok 4 - FE9-4 ngày mới: bài khác, không lặp bài đã đọc; mở trước 21:30 vẫn là danh sách tối hôm trước; quá 7 ngày → bài bền lâu, không gọi là "hôm nay"
+ok 5 - FE9-5 sở thích: phút, độ khó, chủ đề chưa có nguồn, tắt tải, xoá dữ liệu có hỏi lại; bàn phím giữ đúng chỗ
+ok 6 - FE9-6 bản demo (file://): đủ trạng thái đang tải, chưa có bài mới, mất mạng, lỗi, bền lâu, sang ngày mới; không gọi mạng
+ok 7 - FE9-7 responsive 280–1280 sáng/tối: không tràn ngang; giảm chuyển động; axe WCAG AA ở Daily và Hôm nay
+ok 8 - FE9-8 Hôm nay hiện đúng bài của Daily; các trang V3.8 khác vẫn mở được; bộ nhớ đầy không vỡ
+ok 9 - FE9-9 bộ nối nguồn thật (bản dựng riêng cho test, mạng giả lập): tải một lần mỗi ngày, không gửi sở thích, lọc mục độc; tắt thì không còn yêu cầu nào
+ok 10 - FE9-10 bộ nối nguồn thật khi hỏng: mất mạng, HTTP 500, JSON hỏng → vẫn có bài, thử lại được; có mạng lại thì tự tải
+ok 11 - FE9-11 máy chủ tĩnh: /v3.9 và /v3.9-demo; CSP chưa cho phép nguồn Daily; "/" vẫn là V3.7
+ok 12 - FE10-1 bản dựng khớp nguồn; đảo ngược ra đúng V3.9; nguồn Daily thật vẫn TẮT; chỉ V4.0 được xin micro
+ok 13 - FE10-2 nghe → chép → so từ → câu tiếp; chữ ẩn lúc đầu; mỗi câu đếm một lần; vị trí còn sau khi tải lại; câu gõ không bị lưu
+ok 14 - FE10-3 chỉ dùng giọng trên máy: giọng trực tuyến không bao giờ được chọn; không có giọng → hướng dẫn, chữ vẫn hiện
+ok 15 - FE10-4 ghi âm: phát lại được, chỉ trong tab, micro tắt khi dừng, khi sang câu và khi rời trang
+ok 16 - FE10-5 micro bị từ chối: nói rõ, phần nghe và chép vẫn dùng được
+ok 17 - FE10-6 câu trong Kho: lấy từ câu ví dụ; đổi tài khoản thì xoá; Kho không có câu → trạng thái trống; tiêu đề độc hiện thành chữ
+ok 18 - FE10-7 coach: gợi ý có số khớp API; hỏi đáp; đạt mức phút → nghỉ; máy chủ lỗi → báo lỗi, vẫn có gợi ý từ trình duyệt
+ok 19 - FE10-8 bản connected chưa đăng nhập: coach và nghe vẫn dùng được, mời đăng nhập, không có số giả; Daily đã đọc thì coach biết
+ok 20 - FE10-9 responsive 280–1280, sáng/tối: không tràn ngang, axe sạch, bàn phím giữ chỗ
+ok 21 - FE10-10 bản demo mở bằng file:// — chạy được, không cần máy chủ
+ok 22 - FE10-11 gói MVP: đủ file, mã băm khớp, không có khoá; máy chủ trong gói chạy được và không sập khi hỏi bản demo không kèm
+ok 23 - MC-1 so câu chép: không phân biệt hoa thường, dấu câu, kiểu nháy; chỉ đúng từ thiếu/thừa; thứ tự có nghĩa
+ok 24 - MC-2 câu có sẵn: đủ 3 mức, id không trùng, có nghĩa, đúng khi chép y nguyên
+ok 25 - MC-3 câu từ Kho: chỉ câu ví dụ tiếng Anh dùng được; bỏ dữ liệu thử, mục đã cất, câu trùng, tiếng Việt, quá dài
+ok 26 - MC-4 trạng thái hỏng hoặc lạ → an toàn; đếm theo ngày; làm sạch hai lần như một lần
+ok 27 - MC-5 coach: tối đa 3 gợi ý, thẻ đến hạn đứng trước; con số trong lý do đúng dữ liệu
+ok 28 - MC-6 coach: đạt mức phút đã đặt → nghỉ đứng đầu, không giao thêm việc; chưa biết phút thì không đoán
+ok 29 - MC-7 coach trả lời: chỉ dùng số có thật, thiếu thì nói thiếu; không chấm năng lực
+# tests 29
+# pass 29
+# fail 0
+# skipped 0

@@ -1,0 +1,11 @@
+ok 1 - FE8-2 Connected: Kho/Ôn tập/Tiến độ/Lịch sử/Hôm nay từ dữ liệu thật; khớp API; chỉ GET; không dữ liệu minh hoạ; không XSS; bàn phím; axe sáng/tối; ảnh
+ok 2 - FE8-3 responsive 390/768 + giảm chuyển động: không tràn ngang, spinner tắt; tài khoản trống → "—"/trống, không số giả
+ok 3 - FE8-4 trạng thái lỗi: hết phiên → đăng nhập lại; API không phản hồi; ngoại tuyến; DB chưa nâng cấp; chưa đăng nhập
+ok 4 - FE8-5 IDA-07: 001 liên kết Daily Discovery đúng; 002 LAC bấm lần hai không kẹt; 004 localStorage đầy không vỡ; 003 phím tắt bỏ qua contentEditable
+ok 5 - FE8-8 WP8-F01 thực tế: window.performance gốc còn nguyên trên V3.8 (không workaround); V3.7 vẫn bị che (kế thừa, không sửa); trang Tiến độ mẫu vẫn chạy
+ok 6 - FE8-9 WP8-QA-F01: đổi tài khoản A → B cùng tab — xoá tên, tìm kiếm, bộ lọc, bản mẫu, bộ nhớ đệm; yêu cầu muộn của A không ghi vào B
+ok 7 - FE8-10 WP8-QA-F02/F03/F05: tuần/tháng đúng kỳ hiện tại ("—" khi chỉ có kỳ cũ); ngày theo múi giờ hồ sơ; số liệu lạ không chèn được vào thuộc tính
+# tests 7
+# pass 7
+# fail 0
+# skipped 0

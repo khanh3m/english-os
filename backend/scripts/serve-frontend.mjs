@@ -22,7 +22,13 @@ const FILES = {
   '/v3.9': 'english-os-v3.9-connected-lac.html',
   '/english-os-v3.9-connected-lac.html': 'english-os-v3.9-connected-lac.html',
   '/v3.9-demo': 'docs/phase8/wp2-demo/english-os-v3.9-demo-lac.html',
+  // MVP: V4.0 = V3.9 + Nghe & nhắc lại + LAC Coach theo luật.
+  '/v4.0': 'english-os-v4.0-mvp-lac.html',
+  '/english-os-v4.0-mvp-lac.html': 'english-os-v4.0-mvp-lac.html',
+  '/v4.0-demo': 'docs/mvp/demo/english-os-v4.0-demo-lac.html',
 };
+// Chỉ V4.0 được xin micro (bản ghi ở trong tab) và phát lại blob: của chính nó. Các trang cũ giữ nguyên header.
+const MIC = new Set(['/v4.0', '/english-os-v4.0-mvp-lac.html', '/v4.0-demo']);
 // Trang dùng script/style nội tuyến (giữ nguyên cấu trúc V3.6) → 'unsafe-inline'; kết nối mạng chỉ tới Supabase / stack cục bộ.
 export const CSP = [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
@@ -38,12 +44,12 @@ export function startFrontend({ port = Number(process.env.PORT) || 8787, host = 
     // CODEX-QA-05: trình duyệt luôn tự xin /favicon.ico → 404 thành console error (FE2). Trả 204 không nội dung cho riêng đường dẫn
     // này (trang không khai báo icon; không phục vụ thêm file nào). Mọi đường dẫn khác ngoài danh sách vẫn 404.
     if (u.pathname === '/favicon.ico') { res.writeHead(204, { 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' }); return res.end(); }
-    if (!f) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
+    if (!f || !fs.existsSync(path.join(ROOT, f))) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Không tìm thấy'); }
     const body = fs.readFileSync(path.join(ROOT, f));
     res.writeHead(200, {
-      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP,
+      'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': MIC.has(u.pathname) ? `${CSP}; media-src 'self' blob:` : CSP,
       'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY',
-      'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+      'permissions-policy': `camera=(), microphone=(${MIC.has(u.pathname) ? 'self' : ''}), geolocation=()`,
     });
     res.end(req.method === 'HEAD' ? undefined : body);
   });
@@ -65,5 +71,5 @@ export function isMain(selfPath = SELF, argv1 = process.argv[1], platform = proc
 
 if (isMain()) {
   const s = await startFrontend();
-  console.log(`ENGLISH OS V3.7: ${s.url}  · V3.8 Connected: ${s.url}/v3.8  · V3.8 demo: ${s.url}/v3.8-demo  · V3.9 Daily: ${s.url}/v3.9  · V3.9 demo: ${s.url}/v3.9-demo  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
+  console.log(`ENGLISH OS V3.7: ${s.url}  · V3.8 Connected: ${s.url}/v3.8  · V3.8 demo: ${s.url}/v3.8-demo  · V3.9 Daily: ${s.url}/v3.9  · V3.9 demo: ${s.url}/v3.9-demo  · V4.0 MVP: ${s.url}/v4.0  · V4.0 demo: ${s.url}/v4.0-demo  (V3.6 gốc: ${s.url}/v3.6) — Ctrl+C để dừng`);
 }
