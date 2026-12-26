@@ -1,5 +1,7 @@
 # english-os-daily
 
+> Bản lưu của WP1a. Mã đang dùng nằm ở kho [english-os-daily](https://github.com/khanh3m/english-os-daily); không sửa ở đây.
+
 Mỗi tối tạo một danh sách link bài đọc và bài nghe tiếng Anh cho người học. Chạy bằng luật cố định, không dùng AI, không cần khoá hay tài khoản nào.
 
 Chỉ lưu **tiêu đề, link gốc, nguồn, ngày, giấy phép và số đo** (số từ, cấp lớp, thời lượng). Không lưu toàn văn, tóm tắt, ảnh, âm thanh hay video. Người học luôn đọc và nghe ở trang gốc.

@@ -1,6 +1,6 @@
 # P8-WP1b — Kế hoạch tạo kho và bật lịch
 
-Ngày 2026-12-26 · **Chờ PO duyệt.** Chưa tạo gì trên GitHub.
+Ngày 2026-12-26 · **Đã duyệt và đã xong bước 1–5** ([báo cáo](PHASE8_WP1B_REPORT.md)). Bước 6 (bật lịch) chờ PO.
 
 ## 1. Mục tiêu
 

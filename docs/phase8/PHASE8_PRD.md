@@ -116,4 +116,4 @@ Phase 08 không phụ thuộc G1/G2/G3 vì không dùng Supabase. WP2 nên đợ
 | **D28** | Ưu tiên nguồn hợp với khả năng thương mại hoá sau này |
 | **D29** | Ưu tiên video chọn lọc; không tích hợp API trả phí |
 
-PO đã duyệt D30 (nhóm A, B), hoãn D31, chốt D32 (`english-os-daily`, chỉ công cụ và danh sách công khai). Còn chờ PO: D33 (bắt đầu WP1b) — xem [Kế hoạch WP1b](PHASE8_WP1B_PLAN.md).
+PO đã duyệt D30 (nhóm A, B), hoãn D31, chốt D32 (`english-os-daily`, chỉ công cụ và danh sách công khai). D33 (WP1b) đã duyệt và xong. Còn chờ PO: D34 (bật lịch, WP1c) — xem [Báo cáo WP1b](PHASE8_WP1B_REPORT.md).

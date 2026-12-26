@@ -50,7 +50,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
 | 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
-| Phase 08 | Daily Discovery Automation | P8-WP0 và WP1a xong ở local (`daily/`, 46 test); WP1b chờ PO duyệt; chưa có kho riêng | — |
+| Phase 08 | Daily Discovery Automation | P8-WP0, WP1a, WP1b xong; kho `english-os-daily` chạy tay được; lịch tắt, WP1c chờ PO | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
 `PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).
@@ -473,21 +473,21 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 
 ### Phase 08 — Daily Discovery Automation
 
-**P8-WP0 và WP1a xong ở local, chờ PO duyệt WP1b**
+**P8-WP0, WP1a, WP1b xong; chờ PO duyệt bật lịch (WP1c)**
 
 | | |
 |---|---|
 | Mục tiêu, phạm vi duyệt | Brief của PO ngày 2026-12-26. Đặc tả `docs/phase8/PHASE8_PRD.md`, PO duyệt D24. |
 | Đã triển khai | Bộ lấy bài `daily/` 0.1.0 (WP1a, local). Chưa có giao diện. |
-| Đang làm / chưa triển khai | WP1b, WP1c, WP2…WP4. |
+| Đang làm / chưa triển khai | WP1c, WP2…WP4. |
 | Nhánh, commit | `feature/phase08-daily-discovery-prd` (tài liệu), `feature/phase08-wp1-daily-pipeline` (WP1a) |
 | Phiên bản | `daily` 0.1.0 |
-| Test tự động | 46/46 (dữ liệu tổng hợp); 3 lượt chạy với feed thật |
+| Test tự động | 46/46 (dữ liệu tổng hợp); 3 lượt với feed thật ở local, 3 lượt trên GitHub |
 | QA độc lập | — |
 | Finding còn mở | Tài chính và thiết kế thiếu nguồn tự động; bài mới phần lớn ở mức khó; bộ bền vững chưa có người đọc duyệt hết |
 | Phụ thuộc | Kho riêng (D32) cho WP1b; không phụ thuộc G1/G2/G3 |
-| Quyết định PO | D24–D30, D32 đã chốt; D31 hoãn; còn D33 |
-| Còn lại | WP1b, rồi WP1c |
+| Quyết định PO | D24–D30, D32 đã chốt; D31 hoãn; D33 đã duyệt; còn D34 |
+| Còn lại | WP1c, rồi WP2 |
 
 ### Phase 09, 10 — Không có tài liệu
 
