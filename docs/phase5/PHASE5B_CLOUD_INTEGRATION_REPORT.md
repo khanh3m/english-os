@@ -3,7 +3,7 @@
 > Tài liệu sống, cập nhật sau mỗi mốc. Mỗi dòng ghi rõ **đã chạy thật / chỉ kiểm tra tĩnh / chưa làm / chờ phê duyệt**.
 > Không có giá trị bí mật nào trong tài liệu này. Đồng bộ từ xa **chưa** được nghiệm thu cho sử dụng thật hay production: kết quả bên dưới chỉ là kiểm thử trên dự án **dev** với dữ liệu tổng hợp và 1 bài luyện do Computer Use thao tác.
 
-## 0. Trạng thái nhanh (cuối Phase 5B, cập nhật khi đóng 2026-12-18)
+## 0. Trạng thái nhanh (cuối Phase 5B, cập nhật khi đóng 2026-12-18; bổ sung E5/E10 ngày 2026-12-26, §19)
 
 **Kết luận:** Product Owner **chấp nhận Phase 5B trong phạm vi Development** tại checkpoint `f145047`. Không phải production. Việc tồn được chuyển sang `docs/phase6/PHASE5B_CLOSEOUT_CHECKLIST.md` trên nhánh `feature/phase6a-discovery` (§18).
 
@@ -17,7 +17,7 @@
 | 7 | eos_api + Edge Function secrets | ✅ Người dùng đã làm trên Dashboard; Claude kiểm độc lập: 4 secret (chỉ tên), eos_api `login=true inherit=false`, `/health?deep=1` → `database: ok`. `EOS_ALLOWED_ORIGINS` đã được người dùng sửa (digest khớp 3 origin, §14.1); ma trận CORS 8/8 đúng |
 | 8 | Auth Email OTP | ✅ Kiểm độc lập bằng `check` (đã chạy thật): OTP 6 số, 2 template có `{{ .Token }}`, SMTP riêng có (30 email/giờ), anonymous tắt. ✅ Đăng nhập bằng OTP thật qua Gmail SMTP: S3 (extension) và S8 (V3.7, phiên Auth 15:29:32 UTC) — người dùng thao tác, Claude kiểm phía máy chủ (§15.1, §16.3) |
 | 9 | Deploy eos-api | ✅ **Đã deploy thật** (đã phê duyệt) 2026-12-17 ~13:19 UTC — version 1, ACTIVE, `verify_jwt=false` (§12). Smoke **5/5** sau khi sửa CORS (§14.1, ~13:43 UTC) và lại 5/5 lúc 16:07 UTC (kiểm độc lập khi đóng 5B) |
-| 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ✅ E10 PAT đã thu hồi, Management API trả 401 (§17.4) |
+| 10 | Kiểm thử đầu-cuối thật | ✅ Dữ liệu tổng hợp S1–S9 đạt (§15–16). ✅ E7–E9 trên **STUDY4 thật, 1 bài luyện do Computer Use thao tác** đạt (§17). ✅ E10 PAT đã thu hồi, Management API trả 401 (§17.4). ✅ E5 đã tắt đăng ký mới 2026-12-26 — theo Dashboard, Claude chưa kiểm độc lập (§19.1) |
 | 11 | Đối chiếu 566 test | ✅ Đã sửa ở commit `4a4cade`: 238 + 238 + 45 = **521** (528 kể cả 7 edge smoke). Phase 5B thêm 6 test nhóm R → central-db 208 pgTAP + 36 Node |
 | 12 | Cập nhật GitHub | ✅ Nhánh `feature/phase5b-supabase-cloud` (xếp chồng trên `feature/phase5-backend-sync`), checkpoint `f145047`. **Chưa có PR** cho nhánh này (nội dung Draft PR đã chuẩn bị ở `docs/phase6/WP0_PHASE5B_DRAFT_PR.md` (nhánh `feature/phase6a-discovery`)); PR #1–#4 vẫn mở, chưa merge |
 | 13 | Thu hồi quyền quản trị | ✅ PAT deploy đã thu hồi; Management API trả 401; `eos-api` vẫn chạy (§17.4). Phiên Claude không còn quyền Management API |
@@ -200,7 +200,7 @@ Có 13 kiểm tra, tất cả phải đạt:
 | **Template Magic link** | không có `{{ .Token }}` (chỉ có link) | có `{{ .Token }}` | ⚠ **Sửa** |
 | **Template Confirm sign up** | không có `{{ .Token }}` | có `{{ .Token }}` | ⚠ **Sửa** |
 | SMTP | mặc định của Supabase (giới hạn 2 email/giờ) | mặc định | — |
-| Cho phép đăng ký mới | bật | tắt **sau khi** tài khoản người dùng đã được tạo | Làm ở bước kiểm thử đầu-cuối |
+| Cho phép đăng ký mới | bật | tắt **sau khi** tài khoản người dùng đã được tạo | Làm ở bước kiểm thử đầu-cuối → **đã tắt 2026-12-26** (§19.1) |
 | JWT signing key | ES256 `in_use`; HS256 `previously_used` | khoá bất đối xứng | — đã đúng |
 | OTP hết hạn | 3600 giây | không quy định | Giữ nguyên |
 | API key kiểu cũ (anon/service_role JWT) | đang bật | extension dùng publishable key | Giữ nguyên; tắt là quyết định riêng sau này |
@@ -217,7 +217,8 @@ Có 13 kiểm tra, tất cả phải đạt:
 | 2026-12-17 ~13:1x | Kiểm phạm vi PAT (§12.1); `remote-deploy.mjs check` | đọc | 12/12 đạt (gồm 3 mục không chặn) |
 | 2026-12-17 ~13:19 | `remote-deploy.mjs deploy --confirm jtcpsngwjogwugbesmiu` (Supabase CLI 3.6.0, `--use-api`) | ghi — **đã phê duyệt** | function `eos-api` v1 ACTIVE |
 | 2026-12-17 ~13:19 | smoke + thử thêm `/v1/me`, CORS, đếm mốc | đọc | 4/5 smoke đạt; CORS `127.0.0.1` ✖ (§12.3) |
-| — | Secret, auth config, cron, migration | ghi | **không thực hiện** (ngoài phạm vi; secret do người dùng đặt trên Dashboard) |
+| 2026-12-26 ~17:32 | Dashboard: tắt "Allow new users to sign up" (E5) — không do Claude thao tác | ghi — **đã phê duyệt** | Dashboard báo thành công, tải lại vẫn TẮT (§19.1) |
+| — | Secret, auth config, cron, migration (qua API, do Claude) | ghi | **không thực hiện** (ngoài phạm vi; secret do người dùng đặt trên Dashboard) |
 
 ## 7. Thao tác trên Dashboard do người dùng thực hiện (người dùng báo, 2026-12-17)
 
@@ -374,6 +375,7 @@ Người dùng thao tác trên máy và Chrome của mình (có thể dùng phi�
 
 Lưu ý:
 - E7 là lần đầu dữ liệu học tập thật lên máy chủ. Báo cáo sẽ ghi "đã kiểm thử trên STUDY4 thật" **chỉ khi** E7 thật sự chạy trên STUDY4.
+- Kết quả từng bước E1–E10: bảng ở §19.3.
 - Đồng bộ từ xa chỉ được ghi nhận là "đã kiểm thử đầu-cuối trên dev" sau khi E3–E9 đạt; vẫn **không** phải production.
 
 ## 12. Kết quả deploy `eos-api` (đã chạy thật, 2026-12-17)
@@ -792,7 +794,7 @@ Kết quả cho thấy chuỗi thu thập → đồng bộ → đọc V3.7 → t
 
 **Chưa làm, chờ người dùng quyết:**
 - xoá dữ liệu bài E7;
-- tắt "Allow new users to sign up";
+- tắt "Allow new users to sign up" → *đã tắt 2026-12-26 (§19.1)*;
 - ghi `extension_version` khi ingest (để sau Phase 5B).
 
 Nếu người dùng xoá dữ liệu E7 bằng V3.7 hoặc extension, Claude **không** xác minh được phía máy chủ khi chưa có PAT mới.
@@ -813,3 +815,59 @@ Phạm vi WP0 do PO cho phép: chỉ tài liệu và đóng gói. **Không** tha
 
 ### 18.3 Việc tồn
 Toàn bộ chuyển sang `docs/phase6/PHASE5B_CLOSEOUT_CHECKLIST.md` (nhánh `feature/phase6a-discovery`), có phân loại: đã làm trong WP0 / trì hoãn có chủ đích / chờ phê duyệt của PO.
+
+## 19. Bổ sung sau khi đóng: E5, và bằng chứng E8–E10 (2026-12-26)
+
+Nguồn: báo cáo thao tác Dashboard do người dùng gửi vào phiên. Phần Claude tự kiểm được ghi riêng.
+
+### 19.1 E5 — tắt đăng ký mới
+
+| Hạng mục | Nội dung | Mức bằng chứng |
+|---|---|---|
+| Thao tác | Tắt "Allow new users to sign up" trên `english-os-dev`, khoảng 17:32 UTC 2026-12-26 (00:32 ngày 27/12 giờ VN), theo phê duyệt của người dùng | Dashboard, người dùng báo |
+| Kết quả | Dashboard báo "Successfully updated settings"; tải lại trang vẫn TẮT | Dashboard, người dùng báo |
+| Cài đặt Auth khác | Không đổi | Người dùng báo |
+| `check` → `disable_signup=true` (tiêu chí ở §11) | **Chưa kiểm** — Management API trả 401 vì không còn PAT | — |
+| Email lạ bị từ chối | **Chưa kiểm** | — |
+| Tài khoản hiện có đăng nhập lại bằng OTP | **Chưa kiểm** | — |
+
+→ E5 **đã thực hiện, xác nhận ở mức Dashboard**; Claude chưa kiểm độc lập.
+
+Extension (`authClient.js`) và V3.7 (`connected.js`) đều gửi `create_user: true` khi xin OTP (kiểm tĩnh). Dự kiến tài khoản đã có vẫn nhận OTP,
+còn email mới bị từ chối; cần một lần đăng nhập thật để xác nhận. Nếu tài khoản hiện có không đăng nhập được thì bật lại cài đặt này.
+
+### 19.2 E10 — 401 là do thu hồi hay do hết hạn?
+
+Hai PAT có hạn đến 2026-12-18 (người dùng báo), nên 401 nhận được **sau** hạn đó không phân biệt được thu hồi với hết hạn.
+`check` đã chạy ngay trong tối 17/12, **trước** hạn:
+
+| Thời điểm (UTC) | Sự kiện | Nguồn |
+|---|---|---|
+| 2026-12-17 15:57:52 | PAT deploy còn dùng được: truy vấn chỉ đọc thành công | Claude chạy thật (§17.2) |
+| 2026-12-17 16:04:14 | Thu hồi PAT deploy | Dashboard |
+| 2026-12-17 16:04:31 | Thu hồi PAT trùng tên, chưa từng dùng; Access Tokens còn 0 token | Dashboard |
+| 2026-12-17 16:04:55 | `remote-deploy.mjs check` → 401 `JWT could not be decoded` | Claude chạy thật (§17.4) |
+| 2026-12-26 17:28:53 | `check` → 401 `Invalid access token`; `/health?deep=1` → 200 `database: ok` | Claude chạy thật; **không** dùng làm bằng chứng thu hồi (đã quá hạn PAT) |
+
+→ E10 **đạt**: quyền truy cập mất trong khoảng 7 phút có thao tác thu hồi, khi PAT chưa hết hạn, và khớp với danh sách 0 token trên Dashboard.
+
+**Giới hạn:**
+- 401 chỉ nói về PAT lưu trong môi trường cloud. PAT thứ hai chỉ có bằng chứng Dashboard.
+- Hai lần 401 có thông báo khác nhau; chưa xác định nguyên nhân. Bằng chứng trực tiếp cho việc thu hồi là Dashboard, 401 là bằng chứng hỗ trợ.
+
+### 19.3 Kết quả E1–E10
+
+| Bước | Kết quả | Bằng chứng |
+|---|---|---|
+| E1–E4 | ✅ Đạt | Thực hiện qua S1–S4 (§15–16) |
+| E5 | ✅ Đã tắt 2026-12-26; ⏸ chưa kiểm độc lập, chưa thử đăng nhập lại | §19.1 |
+| E6 | ✅ Đạt | Sổ đồng ý phía máy chủ (§15–17) |
+| E7 | ✅ Đạt — 1 bài luyện STUDY4 thật do Computer Use thao tác | §17.1, §17.3 |
+| E8 | ✅ Đạt — V3.7 hiển thị 2 phiên, 1 kết quả; máy chủ `read` = 7, `write` = 0 | §17.2, §17.3 |
+| E9 | ✅ Đạt — sau khi thu hồi hai đồng ý lúc 15:51:50: 0 `sync`, 0 `write`, không có lô mới | §17.2, §17.3 |
+| E10 | ✅ Đạt — thu hồi và nhận 401 trước khi PAT hết hạn | §17.4, §19.2 |
+
+E8 và E9 không có dữ liệu mới so với 2026-12-17; bảng trên chỉ tổng hợp lại kết quả đã ghi.
+
+**Còn mở:** thử đăng nhập lại sau E5; xoá dữ liệu bài E7; ghi `extension_version` khi ingest. Mục C11 trong `PHASE5B_CLOSEOUT_CHECKLIST.md`
+(nhánh Phase 6) vẫn ghi "chưa đổi", cần cập nhật theo §19.1.
