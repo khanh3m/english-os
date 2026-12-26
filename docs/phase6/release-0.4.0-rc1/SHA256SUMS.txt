@@ -1,0 +1,1 @@
+b7cd654038babda8b87523821b2de8630ebe309e2856ed9a977094b2b13db6c3  lac-copilot-v0.4.0-rc1-install.zip

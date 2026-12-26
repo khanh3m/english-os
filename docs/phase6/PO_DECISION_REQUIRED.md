@@ -12,14 +12,14 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 
 **Đã được PO chỉ đạo ngày 2026-12-26, không cần quyết lại:** D1 (tách G1-A và G1-B), D2 (sửa runbook theo RB-01…RB-08), D3 (G3 = dữ liệu WP7; phát hành = R1). Cả ba đã áp vào runbook ở dạng bản chuẩn bị.
 
+**PO duyệt thêm ngày 2026-12-26:** D22 (gói 0.4.0-rc1 đã dựng, xem `release-0.4.0-rc1/README.md`); D7/D19 (WP8c phát triển trên nhánh riêng `feature/phase6c-wp8c-suggestions`, không vào gói 0.4.0). G1-A và G1-B vẫn **chưa** duyệt.
+
 ## 2. Có thể quyết cùng lúc
 
 | # | Quyết định | Lựa chọn | Khuyến nghị và lý do | Nếu chưa quyết |
 |---|---|---|---|---|
 | **D5** | Đưa sản phẩm vào `main` (`MERGE_PLAN.md`) | (a) Merge PR xếp chồng từ dưới lên. (b) Một PR từ nhánh cuối. (c) Để sau G1 | **(c)** rồi **(b)** bằng merge commit: nhánh cuối đã chứa toàn bộ lịch sử, ít bước hơn | `main` tiếp tục chỉ có baseline |
 | **D6** | Việc trong lúc chờ | **PO đã duyệt #2, #3, #4 (chỉ đặc tả), #5 ngày 2026-12-26; đã xong** | Kết quả: `WP7_TEST_PLAN.md`, `G2_DEPLOY_PLAN.md`, `WP8C_SPEC.md`, `TDR14_PERFORMANCE_REPORT.md` | — |
-| **D7** | WP8c | **SPEC COMPLETE.** Điều kiện Codex đã đạt; chỉ còn PO duyệt phạm vi | Duyệt được từ bây giờ nếu muốn tận dụng thời gian chờ G1. Làm trên nhánh mới, không vào gói 0.4.0 | R9 chưa có |
-| **D22** | Commit đóng gói cho R1 | Duyệt hoặc không | Duyệt được từ bây giờ, làm trước WP7, để WP7 chạy trên đúng gói sẽ phát hành (`RELEASE_0_4_0_PLAN.md` §2) | WP7 phải chạy lại một phần |
 
 ## 3. Vận hành dev, mỗi mục duyệt riêng
 
@@ -41,7 +41,6 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
 | **D17** | Vị trí màn "Gợi ý" của WP8c | Tab riêng như bản đã duyệt, hoặc mục con trong Kho. Khuyến nghị mục con vì panel đã có 5 tab |
 | **D18** | Lệnh quay lại backend 0.1.0 | **PO đã duyệt 2026-12-26; đã làm và test ở local.** Dùng trên cloud vẫn cần duyệt riêng |
-| **D19** | Bắt đầu bước 1 của WP8c | Theo D7 |
 
 ## 5. Không cần quyết lại
 

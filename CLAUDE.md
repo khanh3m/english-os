@@ -13,7 +13,7 @@ Cổng: G1 (tách G1-A chuẩn bị / G1-B ghi) · G2 deploy backend · **G3 = d
 
 **Gói chuẩn bị vận hành (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`; tài liệu, công cụ vận hành và test, không đổi mã sản phẩm):** bắt đầu từ
 `docs/phase6/G1_OPERATIONAL_READINESS_REPORT.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; `G2_DEPLOY_PLAN.md`, `WP7_TEST_PLAN.md`, `RELEASE_0_4_0_PLAN.md`, `MERGE_PLAN.md` chưa duyệt chạy;
-`WP8C_SPEC.md` = SPEC COMPLETE, **không viết mã** cho tới khi PO duyệt phạm vi (QA bản nền của Codex đã đạt). Runbook G1 đã sửa RB-01…RB-08, chờ Antigravity rà lại. Master Roadmap Phase 00–10 không có trong repo:
+PO duyệt D22: gói `docs/phase6/release-0.4.0-rc1/` (nhánh `feature/release-0.4.0-rc`, dựng bằng `node lac-copilot/tools/release.js --rc N`), dùng cho WP7, **chưa phát hành**. PO duyệt D7/D19: WP8c làm trên nhánh `feature/phase6c-wp8c-suggestions`, **không** đưa vào gói 0.4.0. Runbook G1 đã sửa RB-01…RB-08, chờ Antigravity rà lại. Master Roadmap Phase 00–10 không có trong repo:
 không suy đoán mục tiêu Phase 08–10.
 
 Hướng dẫn cho tác tử lập trình (và người) làm việc trong repo này. Giao tiếp và báo cáo bằng **tiếng Việt**.

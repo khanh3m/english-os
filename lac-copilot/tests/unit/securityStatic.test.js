@@ -38,7 +38,9 @@ test('manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chỉ cho
   assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'sidePanel', 'storage']);
   // Không có quyền host bắt buộc: máy chủ đồng bộ là quyền TUỲ CHỌN, người dùng cấp khi tự bật đồng bộ.
   assert.equal(manifest.host_permissions, undefined);
-  assert.deepEqual([...manifest.optional_host_permissions].sort(), ['http://127.0.0.1:54321/*', 'http://localhost:54321/*', 'https://*.supabase.co/*']);
+  // Gói phát hành (LAC_EXT_DIR) không có hai địa chỉ của stack thử.
+  const devHosts = process.env.LAC_EXT_DIR ? [] : ['http://127.0.0.1:54321', 'http://localhost:54321'];
+  assert.deepEqual([...manifest.optional_host_permissions].sort(), [...devHosts.map((h) => h + '/*'), 'https://*.supabase.co/*']);
   assert.equal(manifest.optional_permissions, undefined);
   assert.equal(manifest.web_accessible_resources, undefined);
   assert.equal(manifest.externally_connectable, undefined);
@@ -48,7 +50,7 @@ test('manifest: quyền tối thiểu, phạm vi URL giới hạn, CSP chỉ cho
   }
   const csp = manifest.content_security_policy.extension_pages;
   const connect = /connect-src ([^;]+)/.exec(csp)[1].trim().split(/\s+/).sort();
-  assert.deepEqual(connect, ["'self'", 'http://127.0.0.1:54321', 'http://localhost:54321', 'https://*.supabase.co']);
+  assert.deepEqual(connect, ["'self'", ...devHosts, 'https://*.supabase.co']);
   assert.ok(!/study4/i.test(csp), 'không bao giờ kết nối tới STUDY4');
   assert.match(csp, /script-src 'self'/);
 });

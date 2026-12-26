@@ -13,6 +13,7 @@
     "test": "npm run test:unit && npm run test:dom && npm run test:e2e",
     "schema": "node tools/build-schema.js",
     "fixtures": "node tests/fixtures/generate.js && node tests/fixtures/generate-sample-import.js",
+    "release:rc": "node tools/release.js --rc",
     "package": "node tools/build-schema.js && node tools/package.js",
     "test:fast": "npm run test:unit && npm run test:dom"
   },

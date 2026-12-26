@@ -4,7 +4,8 @@ const path = require('path');
 const { IDBFactory } = require('fake-indexeddb');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const EXT = path.join(ROOT, 'extension');
+// LAC_EXT_DIR: chạy cùng bộ test trên gói phát hành đã giải nén (R1) thay cho mã nguồn.
+const EXT = process.env.LAC_EXT_DIR ? path.resolve(process.env.LAC_EXT_DIR) : path.join(ROOT, 'extension');
 const SRC = path.join(EXT, 'src');
 
 const SHARED = ['constants', 'util', 'selectorConfig', 'selectorRegistry', 'pageDetector', 'compatibility', 'knowledgeModel', 'reviewLog', 'reviewEngine', 'sessionSummary', 'resultParser', 'reviewDetector', 'timeAccumulator', 'lacArt', 'lacAnimationController', 'dataSchema', 'schemaValidator'];

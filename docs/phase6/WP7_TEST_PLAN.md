@@ -18,7 +18,7 @@ Chứng minh trên `english-os-dev`, với **dữ liệu tổng hợp**: số b�
 | 2 | QA độc lập không còn finding chặn ở đồng bộ | Codex, Antigravity |
 | 3 | PO duyệt **G3**: đưa dữ liệu tổng hợp lên dev | PO |
 | 4 | **Tài khoản thử riêng**, email khác tài khoản đang có bài E7. Tạo trước khi tắt đăng ký mới (C11) | PO |
-| 5 | Gói extension 0.4.0 dạng ứng viên thử, **chưa phát hành**. Nên dùng gói sau commit đóng gói R1 (`RELEASE_0_4_0_PLAN.md` §2) để khỏi chạy lại | Claude |
+| 5 | Gói extension 0.4.0 dạng ứng viên thử, **chưa phát hành**. Dùng `release-0.4.0-rc1/lac-copilot-v0.4.0-rc1-install.zip`, SHA-256 `b7cd6540…db6c3` | Claude |
 | 6 | PAT chỉ đọc, hạn ngắn, để đếm dòng. Hoặc PO tự chạy truy vấn ở §6 trong SQL Editor, khi đó không cần PAT | PO |
 
 **Vì sao dùng tài khoản riêng:** cuối đợt phải xoá sạch dữ liệu thử bằng "Xoá toàn bộ dữ liệu trên máy chủ". Dùng chung tài khoản sẽ xoá luôn bài E7.

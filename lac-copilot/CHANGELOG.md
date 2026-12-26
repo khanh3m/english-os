@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-rc1 · Gói ứng viên phát hành (2026-12-26) — CHƯA phát hành, chờ WP7 và R1
+
+- `tools/release.js`: dựng gói từ mã nguồn; mọi file extension giữ nguyên từng byte, trừ `manifest.json` (bỏ nhãn "chưa phát hành", bỏ quyền
+  tuỳ chọn và CSP tới `127.0.0.1:54321`, `localhost:54321`). Mã extension không đổi so với `819adc6`.
+- `LAC_EXT_DIR=<thư mục>`: chạy bộ test trên gói đã giải nén. Test mới `releasePackage` (RP-1…3).
+- `INSTALL_GUIDE.md` viết lại cho 0.4.0.
+
 ## Chưa phát hành · Phase 6C Final Remediation (2026-12-22) — vẫn 0.4.0, chưa phát hành
 
 - **CX-FS-01**: "Kèm dữ liệu thử nghiệm" tự bật lại sau mỗi lần làm mới nền → file JSON/CSV có dữ liệu thử dù đã bỏ chọn. Lựa chọn nay

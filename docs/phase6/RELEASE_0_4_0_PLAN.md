@@ -14,6 +14,8 @@ Ngày 2026-12-26. **Chuẩn bị, chờ PO duyệt. Chưa phát hành.** R1 là 
 
 ## 2. Gói phát hành
 
+**D22 đã duyệt và đã làm (2026-12-26).** Gói: `release-0.4.0-rc1/lac-copilot-v0.4.0-rc1-install.zip`, SHA-256 `b7cd654038babda8b87523821b2de8630ebe309e2856ed9a977094b2b13db6c3`; bằng chứng ở `release-0.4.0-rc1/README.md`. WP7 dùng đúng gói này. Phần dưới là lý do ban đầu.
+
 **Không dùng gói preview để phát hành.** `fr-demo/lac-copilot-v0.4.0-final-remediation-preview-install.zip` giống mã hiện tại (Đã kiểm) và dùng được cho WP7, nhưng tên hiển thị còn ghi "chưa phát hành".
 
 Cần một commit đóng gói nhỏ, trên nhánh mới, khi PO duyệt (D22):
