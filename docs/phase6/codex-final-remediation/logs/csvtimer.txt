@@ -1,0 +1,9 @@
+✔ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (39784.56913ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40538.01519

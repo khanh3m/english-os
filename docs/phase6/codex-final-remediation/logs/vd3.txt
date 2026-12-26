@@ -1,0 +1,16 @@
+✔ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (8680.876765ms)
+✔ VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ (2986.218379ms)
+✔ VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ (3827.529152ms)
+✔ VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô (2628.545892ms)
+✔ VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ (4424.943868ms)
+✔ VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung (3085.82178ms)
+✔ VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới (6867.753302ms)
+✔ VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng (4971.085156ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38279.877489

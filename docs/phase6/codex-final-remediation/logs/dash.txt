@@ -1,0 +1,13 @@
+{"id":"performance","ok":true}
+{"id":"period 2027-01-01","ok":true}
+{"id":"period 2028-02-29","ok":true}
+{"id":"period 2028-12-31","ok":true}
+{"id":"local day Pacific/Kiritimati","ok":true,"detail":["01/01/2027","01:45"]}
+{"id":"local day Asia/Ho_Chi_Minh","ok":true,"detail":["31/12/2026","18:45"]}
+{"id":"local day Asia/Kathmandu","ok":true,"detail":["31/12/2026","17:30"]}
+{"id":"nonfinite chart","ok":true}
+{"id":"A-B-A 0","ok":true,"detail":[true,true,true]}
+{"id":"A-B-A 1","ok":true,"detail":[true,true,true]}
+{"id":"A-B-A 2","ok":true,"detail":[true,true,true]}
+{"id":"A-B-A 3","ok":true,"detail":[true,true,true]}
+{"id":"A-B-A 4","ok":true,"detail":[true,true,true]}

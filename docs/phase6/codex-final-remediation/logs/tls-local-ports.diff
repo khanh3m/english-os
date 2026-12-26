@@ -1,0 +1,16 @@
+diff --git abackend/tests/tls.test.js bbackend/tests/qa-local-tls.mjs
+index 97481f6..546bd15 100644
+--- abackend/tests/tls.test.js
++++ bbackend/tests/qa-local-tls.mjs
+@@ -18 +18 @@ const PORT = 54398;
+-const EDGE_PORT = 9011;
++const EDGE_PORT = 9131;
+@@ -101 +101 @@ test('TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB
+-    args.push(EDGE, 'start', '--main-service', '/home/deno/functions/eos-api', '-p', String(EDGE_PORT), '-i', '127.0.0.1');
++    args.push(EDGE, 'start', '--main-service', '/home/deno/functions/eos-api', '-p', String(extraEnv.EOS_DB_CA_CERT ? EDGE_PORT : EDGE_PORT + 1), '-i', '127.0.0.1');
+@@ -105 +105 @@ test('TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB
+-        const h = await fetch(`http://127.0.0.1:${EDGE_PORT}/health`);
++        const h = await fetch(`http://127.0.0.1:${extraEnv.EOS_DB_CA_CERT ? EDGE_PORT : EDGE_PORT + 1}/health`);
+@@ -107 +107 @@ test('TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB
+-          const d = await fetch(`http://127.0.0.1:${EDGE_PORT}/health?deep=1`);
++          const d = await fetch(`http://127.0.0.1:${extraEnv.EOS_DB_CA_CERT ? EDGE_PORT : EDGE_PORT + 1}/health?deep=1`);

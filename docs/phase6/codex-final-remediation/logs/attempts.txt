@@ -1,0 +1,154 @@
+vd
+✖ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (15993.444667ms)
+✖ VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ (12.669179ms)
+✖ VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ (0.243728ms)
+✖ VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô (0.059419ms)
+✖ VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ (0.058929ms)
+✖ VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung (0.032079ms)
+✖ VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới (0.044738ms)
+✖ VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng (0.040922ms)
+ℹ tests 8
+ℹ pass 0
+ℹ fail 8
+ℹ skipped 0
+✖ failing tests:
+✖ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (15993.444667ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ (12.669179ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ (0.243728ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô (0.059419ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ (0.058929ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung (0.032079ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới (0.044738ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng (0.040922ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+vd2
+✖ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (15533.707931ms)
+✖ VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ (0.510651ms)
+✖ VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ (0.164689ms)
+✖ VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô (0.049795ms)
+✖ VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ (0.04604ms)
+✖ VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung (0.030166ms)
+✖ VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới (0.049986ms)
+✖ VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng (0.029505ms)
+ℹ tests 8
+ℹ pass 0
+ℹ fail 8
+ℹ skipped 0
+✖ failing tests:
+✖ VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có (15533.707931ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ (0.510651ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ (0.164689ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô (0.049795ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ (0.04604ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung (0.030166ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới (0.049986ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+✖ VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng (0.029505ms)
+  browserContext.waitForEvent: Timeout 15000ms exceeded while waiting for event "serviceworker"
+lock
+✖ LT3: qua HTTP — lô event chờ khoá của thiết bị khác quá hạn → 503 + Retry-After, không ghi dở, không lộ chi tiết; gửi lại CÙNG batchId → 200 (81.66049ms)
+✖ LT4: 55P03 THẬT từ Postgres, thay thông báo bằng từng ngôn ngữ → cùng một ánh xạ (8.449659ms)
+ℹ tests 4
+ℹ pass 2
+ℹ fail 2
+ℹ skipped 0
+✖ failing tests:
+✖ LT3: qua HTTP — lô event chờ khoá của thiết bị khác quá hạn → 503 + Retry-After, không ghi dở, không lộ chi tiết; gửi lại CÙNG batchId → 200 (81.66049ms)
+✖ LT4: 55P03 THẬT từ Postgres, thay thông báo bằng từng ngôn ngữ → cùng một ánh xạ (8.449659ms)
+  error: role "supabase_admin" does not exist
+tls
+✖ TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503 (127767.807457ms)
+ℹ tests 4
+ℹ pass 3
+ℹ fail 1
+ℹ skipped 0
+✖ failing tests:
+✖ TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503 (127767.807457ms)
+      0: error sending request for url (https://registry.npmjs.org/jose): client error (Connect): invalid peer certificate: UnknownIssuer: client error (Connect): invalid peer certificate: UnknownIssuer
+             0: error sending request for url (https://registry.npmjs.org/jose): client error (Connect): invalid peer certificate: UnknownIssuer: client error (Connect): invalid peer certificate: UnknownIssuer
+tls2
+
+smoke
+  "error": "edge-runtime không phản hồi:\nworker boot error: failed to bootstrap runtime: failed to create the graph: Failed loading https://registry.npmjs.org/jose for package \"jose\"\n    0: error sending request for url (
+db
+✖ G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt (8.33991ms)
+✖ G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm) (0.094853ms)
+✖ G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp (1.776511ms)
+✖ /tmp/fr/p/central-db/tests/node/g1_restore_rehearsal.test.js (20.016014ms)
+✖ M1: nâng cấp DB có dữ liệu 0.2 → 0.3.6 (0011 … 0017) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới (17.243087ms)
+✖ M3: client 1.3 × DB 0.2 — trường 1.3 bị bỏ qua (không lưu) và sync_status không có capabilities → client phải giữ lại (4.444994ms)
+✖ H1: áp mới trên database trống → đủ 9 migration, ghi lịch sử kèm checksum (12.737393ms)
+✖ H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không thay đổi (3.22836ms)
+✖ H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ (5.912492ms)
+✖ H4: migration lỗi giữa chừng → rollback toàn bộ migration đó, không ghi lịch sử, dữ liệu cũ nguyên vẹn; sửa bằng migration tiến (4.703734ms)
+✖ H5: migration ĐÃ áp dụng bị sửa nội dung → runner từ chối (không bao giờ sửa migration đã áp dụng) (0.622902ms)
+✖ H6: sao lưu logic → khôi phục vào database MỚI → số dòng, checksum, RLS, policy, quyền hàm khớp; DB khôi phục hoạt động (5.627326ms)
+✖ H7: rào chắn khôi phục — từ chối khôi phục đè lên database đã tồn tại hoặc tên không phải eos_* (9.5998ms)
+✖ Q2-1: checksum đã ghim của 0011 … 0016 = file trong repo (không sửa); repo có đúng 17 migration, 7 migration sau migration thứ 10 (14.580103ms)
+✖ Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13 (1.853898ms)
+✖ Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối (0.288156ms)
+✖ Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn (0.07272ms)
+✖ R1: một request nhiều câu lệnh là một giao dịch — lỗi ở câu sau rollback cả câu trước (12.028961ms)
+✖ R2: áp đủ migration bằng request từ xa → lịch sử + checksum + statements khớp file (0.655801ms)
+✖ R3: kết quả giống thiết kế — db_version 0.3.6, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT (0.121042ms)
+✖ R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì (0.050837ms)
+✖ R5: migration lỗi giữa chừng → không còn bảng nào của nó, không có dòng lịch sử (0.054612ms)
+✖ R6: thẻ dollar-quote của statements không trùng nội dung SQL (kể cả khi SQL chứa $eosmig_) (0.076926ms)
+✖ V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguyên từng byte; SRS chuyển sang v2 = JS trên nhật ký đã lưu; quyền & checksum 0011–0013 không đổi; API backend 0.1/0.2 chạy (7.78754ms)
+✖ W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp; srsOnTime đúng hạn) — kẹp 3650, không tràn số, SRS v2 (107.421052ms)
+✖ PROBE-A: nâng cấp DB có dữ liệu 10 → 17 migration (0011 … 0017) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0 (25.168763ms)
+ℹ tests 119
+ℹ pass 93
+ℹ fail 26
+ℹ skipped 0
+✖ failing tests:
+✖ G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) KHỚP ảnh chụp nguồn; diễn tập 0011 trên bản khôi phục đạt (8.33991ms)
+  Error: ENOSPC: no space left on device, mkdtemp '/tmp/eos-g1-XXXXXX'
+    code: 'ENOSPC',
+✖ G1R-2: ảnh chụp remote KHÁC bản khôi phục → diễn tập báo lệch (không báo đạt nhầm) (0.094853ms)
+  Error: ENOSPC: no space left on device, mkdtemp '/tmp/eos-g1-XXXXXX'
+    code: 'ENOSPC',
+✖ G1R-3: rào chắn — từ chối DB không phải eos_*, DB đã tồn tại, thiếu file dump; dump hỏng → báo lỗi nạp (1.776511ms)
+  Error: ENOSPC: no space left on device, mkdtemp '/tmp/eos-g1-XXXXXX'
+    code: 'ENOSPC',
+✖ /tmp/fr/p/central-db/tests/node/g1_restore_rehearsal.test.js (20.016014ms)
+✖ M1: nâng cấp DB có dữ liệu 0.2 → 0.3.6 (0011 … 0017) — checksum 10 migration cũ không đổi; mọi dòng giữ nguyên; điền mặc định; RLS bảng mới (17.243087ms)
+✖ M3: client 1.3 × DB 0.2 — trường 1.3 bị bỏ qua (không lưu) và sync_status không có capabilities → client phải giữ lại (4.444994ms)
+✖ H1: áp mới trên database trống → đủ 9 migration, ghi lịch sử kèm checksum (12.737393ms)
+✖ H2: chạy migrate lặp lại → 0 migration mới, không lỗi, không thay đổi (3.22836ms)
+  error: database "eos_mig_fresh" does not exist
+✖ H3: nâng cấp từng phần (0100–0500 → có dữ liệu → các migration còn lại) giữ nguyên dữ liệu, áp RLS và cấp change_seq cho dòng cũ (5.912492ms)
+✖ H4: migration lỗi giữa chừng → rollback toàn bộ migration đó, không ghi lịch sử, dữ liệu cũ nguyên vẹn; sửa bằng migration tiến (4.703734ms)
+✖ H5: migration ĐÃ áp dụng bị sửa nội dung → runner từ chối (không bao giờ sửa migration đã áp dụng) (0.622902ms)
+  Error: ENOSPC: no space left on device, mkdtemp '/tmp/eos-mig-XXXXXX'
+    code: 'ENOSPC',
+✖ H6: sao lưu logic → khôi phục vào database MỚI → số dòng, checksum, RLS, policy, quyền hàm khớp; DB khôi phục hoạt động (5.627326ms)
+✖ H7: rào chắn khôi phục — từ chối khôi phục đè lên database đã tồn tại hoặc tên không phải eos_* (9.5998ms)
+✖ Q2-1: checksum đã ghim của 0011 … 0016 = file trong repo (không sửa); repo có đúng 17 migration, 7 migration sau migration thứ 10 (14.580103ms)
+✖ Q2-2/Q2-3: nâng cấp có dữ liệu 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17; ở MỖI bước: verify đạt, dữ liệu không đổi, parity 0, API backend 0.1/0.2 chạy, hàm 0013 chỉ có từ 13 (1.853898ms)
+✖ Q2-4: ba hàm của 0013 — SECURITY DEFINER, search_path rỗng, chỉ authenticated EXECUTE; anon/public bị từ chối (0.288156ms)
+✖ Q2-4b: cách ly tài khoản qua ba hàm 0013 — A chỉ thấy/xoá dữ liệu của A; dữ liệu B nguyên vẹn (0.07272ms)
+✖ R1: một request nhiều câu lệnh là một giao dịch — lỗi ở câu sau rollback cả câu trước (12.028961ms)
+✖ R2: áp đủ migration bằng request từ xa → lịch sử + checksum + statements khớp file (0.655801ms)
+✖ R3: kết quả giống thiết kế — db_version 0.3.6, 21 bảng, 0 bảng thiếu RLS, anon không có USAGE, eos_api NOINHERIT (0.121042ms)
+✖ R4: gửi lại một migration đã áp → bị khoá chặn EOS_ALREADY_APPLIED, không đổi gì (0.050837ms)
+✖ R5: migration lỗi giữa chừng → không còn bảng nào của nó, không có dòng lịch sử (0.054612ms)
+✖ R6: thẻ dollar-quote của statements không trùng nội dung SQL (kể cả khi SQL chứa $eosmig_) (0.076926ms)
+✖ V3/V5: nâng cấp CÓ DỮ LIỆU 13 → 14 — nhật ký ôn giữ nguyên từng byte; SRS chuyển sang v2 = JS trên nhật ký đã lưu; quyền & checksum 0011–0013 không đổi; API backend 0.1/0.2 chạy (7.78754ms)
+✖ W4 (F-02): parity SQL ↔ JS (srsLong: 19/20/25/100/10 000 lượt, good/hard/again hỗn hợp; srsOnTime đúng hạn) — kẹp 3650, không tràn số, SRS v2 (107.421052ms)
+✖ PROBE-A: nâng cấp DB có dữ liệu 10 → 17 migration (0011 … 0017) (1.1/1.2, trùng lịch sử, bia mộ) — snapshot toàn vẹn trước = sau; parity = 0 (25.168763ms)
+privacy-diag
+worker.evaluate: Error: IO error: .../LOCK: File not found. (ChromeMethodBFE: 15::LockFile::4)

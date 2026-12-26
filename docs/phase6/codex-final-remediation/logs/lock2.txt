@@ -1,0 +1,12 @@
+✔ LT1: 55P03 với mọi ngôn ngữ thông báo (kể cả rỗng/thiếu) → 503 service_unavailable, backoff, Retry-After 30 (1.656723ms)
+✔ LT2: các SQLSTATE tạm thời khác cũng không phụ thuộc thông báo; lỗi dữ liệu / quyền / mã lạ KHÔNG bị coi là tạm thời (0.393935ms)
+✔ LT3: qua HTTP — lô event chờ khoá của thiết bị khác quá hạn → 503 + Retry-After, không ghi dở, không lộ chi tiết; gửi lại CÙNG batchId → 200 (1751.972893ms)
+✔ LT4: 55P03 THẬT từ Postgres, thay thông báo bằng từng ngôn ngữ → cùng một ánh xạ (590.539657ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2907.173203

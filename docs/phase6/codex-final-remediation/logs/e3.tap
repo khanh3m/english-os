@@ -1,0 +1,555 @@
+TAP version 13
+# Subtest: cài đặt: service worker khởi động, manifest đúng, không có quyền thừa
+ok 1 - cài đặt: service worker khởi động, manifest đúng, không có quyền thừa
+  ---
+  duration_ms: 990.823284
+  type: 'test'
+  ...
+# Subtest: side panel: thẻ đồng ý hiển thị; bấm "Bắt đầu đồng hành" → bật theo dõi
+ok 2 - side panel: thẻ đồng ý hiển thị; bấm "Bắt đầu đồng hành" → bật theo dõi
+  ---
+  duration_ms: 886.47485
+  type: 'test'
+  ...
+# \# mascot 1366x820: visible=true hard=0 softHits=0
+# \# mascot 1024x768: visible=true hard=0 softHits=0
+# \# mascot 760x900: visible=true hard=0 softHits=0
+# Subtest: trang làm bài (mock): content script chạy, mascot không che vùng được bảo vệ ở nhiều kích thước
+ok 3 - trang làm bài (mock): content script chạy, mascot không che vùng được bảo vệ ở nhiều kích thước
+  ---
+  duration_ms: 9127.39205
+  type: 'test'
+  ...
+# Subtest: mascot: dialog xác nhận nộp bài mở → mascot tự ẩn; kéo vào vùng câu hỏi → tự né
+ok 4 - mascot: dialog xác nhận nộp bài mở → mascot tự ẩn; kéo vào vùng câu hỏi → tự né
+  ---
+  duration_ms: 5112.577371
+  type: 'test'
+  ...
+# Subtest: luồng làm bài → hủy nộp → nộp thật → trang kết quả: EXAM_SUBMITTED chỉ sau kết quả hợp lệ
+ok 5 - luồng làm bài → hủy nộp → nộp thật → trang kết quả: EXAM_SUBMITTED chỉ sau kết quả hợp lệ
+  ---
+  duration_ms: 9198.063615
+  type: 'test'
+  ...
+# Subtest: reload trang làm bài → cùng phiên; tab thứ hai → phiên song song
+ok 6 - reload trang làm bài → cùng phiên; tab thứ hai → phiên song song
+  ---
+  duration_ms: 4474.345256
+  type: 'test'
+  ...
+# Subtest: service worker bị Chrome dừng giữa chừng → event vẫn được lưu đủ, không trùng
+ok 7 - service worker bị Chrome dừng giữa chừng → event vẫn được lưu đủ, không trùng
+  ---
+  duration_ms: 3990.060633
+  type: 'test'
+  ...
+# Subtest: toeic-v2 / login / 404: không tạo phiên làm bài
+ok 8 - toeic-v2 / login / 404: không tạo phiên làm bài
+  ---
+  duration_ms: 1831.695961
+  type: 'test'
+  ...
+# Subtest: tạm dừng theo dõi từ side panel → không ghi thêm
+ok 9 - tạm dừng theo dõi từ side panel → không ghi thêm
+  ---
+  duration_ms: 2356.441462
+  type: 'test'
+  ...
+# Subtest: JSON Export từ side panel + xóa dữ liệu + không có request ra ngoài
+ok 10 - JSON Export từ side panel + xóa dữ liệu + không có request ra ngoài
+  ---
+  duration_ms: 1437.433841
+  type: 'test'
+  ...
+# Subtest: v0.3.0 Cài đặt › Đồng bộ đám mây: mặc định tắt; từ chối khoá bí mật; thiếu quyền host → không có request nào
+ok 11 - v0.3.0 Cài đặt › Đồng bộ đám mây: mặc định tắt; từ chối khoá bí mật; thiếu quyền host → không có request nào
+  ---
+  duration_ms: 926.372973
+  type: 'test'
+  ...
+# Subtest: P1: hủy nộp rồi mở kết quả CŨ cùng tab → KHÔNG tự COMPLETED; người dùng xác nhận trong side panel → COMPLETED
+ok 12 - P1: hủy nộp rồi mở kết quả CŨ cùng tab → KHÔNG tự COMPLETED; người dùng xác nhận trong side panel → COMPLETED
+  ---
+  duration_ms: 6574.035648
+  type: 'test'
+  ...
+# Subtest: P1: nhập JSON từ side panel — file hợp lệ được nhập; file sai lược đồ / JSON hỏng bị từ chối, DB không đổi
+ok 13 - P1: nhập JSON từ side panel — file hợp lệ được nhập; file sai lược đồ / JSON hỏng bị từ chối, DB không đổi
+  ---
+  duration_ms: 1151.561318
+  type: 'test'
+  ...
+# Subtest: P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
+ok 14 - P2: xoá dữ liệu khi trang làm bài đang mở (Chrome thật) → dữ liệu cũ không quay lại, theo dõi tiếp từ thời điểm xoá
+  ---
+  duration_ms: 6089.011022
+  type: 'test'
+  ...
+# \# today {"dateKey":"2026-12-26","sessions":2,"examSessions":2,"completed":0,"concurrentSessions":2,"sessionSumVisibleMs":13399,"sessionSumFocusedMs":13399,"sessionSumAudioMs":0,"uniqueFocusedMs":6972,"uniqueVisibleMs":6972,"overlapFocusedMs":6427,"overlapVisibleMs":6427,"intervalSessions":2,"intervalsApproximate":false,"unverifiedLegacyFocusedMs":0,"unverifiedLegacyVisibleMs":0}
+# Subtest: P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật)
+ok 15 - P2: thời gian học hôm nay không cộng trùng khi mở hai tab cùng lúc (Chrome thật)
+  ---
+  duration_ms: 9023.490503
+  type: 'test'
+  ...
+# Subtest: mascot: từng nút điều khiển mờ 0.15, chỉ sáng khi hover/focus-visible CHÍNH nút đó; hover thân mascot không làm nút sáng
+ok 16 - mascot: từng nút điều khiển mờ 0.15, chỉ sáng khi hover/focus-visible CHÍNH nút đó; hover thân mascot không làm nút sáng
+  ---
+  duration_ms: 7308.140994
+  type: 'test'
+  ...
+# Subtest: mascot: chức năng nút thu gọn/mở rộng và nút ẩn giữ nguyên (trang ngoài Exam Mode)
+ok 17 - mascot: chức năng nút thu gọn/mở rộng và nút ẩn giữ nguyên (trang ngoài Exam Mode)
+  ---
+  duration_ms: 6066.345012
+  type: 'test'
+  ...
+# \# placement practice@1366:mini/collapsed practice@966:dock-mini practice@800:dock-mini practice@600:dock-mini practice@420:dock-mini practice@360:dock-mini full@1366:mini/collapsed full@966:mini/collapsed full@800:mini/collapsed full@600:dock-mini full@420:dock-mini full@360:dock-mini result@1366:normal result@966:normal result@800:normal result@600:normal result@420:normal result@360:normal review@1366:normal review@966:dock review@800:dock review@600:dock review@420:dock review@360:dock
+# Subtest: mascot KHÔNG BAO GIỜ đè vùng hard hoặc câu hỏi (soft) ở 4 loại trang × 6 độ rộng; thiếu chỗ → thu nhỏ/nép mép/tạm ẩn
+ok 18 - mascot KHÔNG BAO GIỜ đè vùng hard hoặc câu hỏi (soft) ở 4 loại trang × 6 độ rộng; thiếu chỗ → thu nhỏ/nép mép/tạm ẩn
+  ---
+  duration_ms: 56964.146792
+  type: 'test'
+  ...
+# Subtest: mascot tránh menu thả xuống (dropdown Bootstrap) đang mở
+ok 19 - mascot tránh menu thả xuống (dropdown Bootstrap) đang mở
+  ---
+  duration_ms: 4265.669302
+  type: 'test'
+  ...
+# Subtest: prefers-reduced-motion: reduce → nút điều khiển đổi opacity tức thì (transition 0s); bình thường 0.2s
+ok 20 - prefers-reduced-motion: reduce → nút điều khiển đổi opacity tức thì (transition 0s); bình thường 0.2s
+  ---
+  duration_ms: 2570.098137
+  type: 'test'
+  ...
+# Subtest: bấm mascot (chuột thật) → chrome.sidePanel.open thành công trong Chromium (Playwright); lỗi mở → bong bóng hướng dẫn
+ok 21 - bấm mascot (chuột thật) → chrome.sidePanel.open thành công trong Chromium (Playwright); lỗi mở → bong bóng hướng dẫn
+  ---
+  duration_ms: 6753.229676
+  type: 'test'
+  ...
+# Subtest: FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+ok 22 - FS-B1 (CX-G1-01): gõ → sang tab khác → lưu xong nhưng trạng thái còn cũ → về "Hiện tại": bản nháp còn nguyên; gõ tiếp cập nhật CÙNG ghi chú
+  ---
+  duration_ms: 7156.501328
+  type: 'test'
+  ...
+# Subtest: FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+ok 23 - FS-B2: gõ liên tục trong khi trang gửi STATE_CHANGED dồn dập (10 lần) → mọi ký tự vào đúng ô, một ghi chú
+  ---
+  duration_ms: 6738.690865
+  type: 'test'
+  ...
+# Subtest: FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+ok 24 - FS-B3: ghi chú đã lưu được thay đổi từ nơi khác (không đang soạn) → ô cập nhật theo trạng thái mới; đang soạn thì giữ bản nháp
+  ---
+  duration_ms: 4608.375962
+  type: 'test'
+  ...
+# Subtest: INT-E1: đồng bộ kiến thức TẮT — xoá một mục ở trang chi tiết: hộp thoại chỉ nói "trên máy này", không nhắc máy chủ/thiết bị khác; huỷ → không xoá
+ok 25 - INT-E1: đồng bộ kiến thức TẮT — xoá một mục ở trang chi tiết: hộp thoại chỉ nói "trên máy này", không nhắc máy chủ/thiết bị khác; huỷ → không xoá
+  ---
+  duration_ms: 3228.305085
+  type: 'test'
+  ...
+# Subtest: INT-E2: đồng bộ kiến thức BẬT (giả lập ở UI) — chi tiết, gộp (WP2) và xoá theo nhóm (WP4) đều nêu máy chủ + thiết bị khác tự xoá; "Chỉ trên máy chủ" nói rõ máy này giữ bản
+ok 26 - INT-E2: đồng bộ kiến thức BẬT (giả lập ở UI) — chi tiết, gộp (WP2) và xoá theo nhóm (WP4) đều nêu máy chủ + thiết bị khác tự xoá; "Chỉ trên máy chủ" nói rõ máy này giữ bản
+  ---
+  duration_ms: 31084.035109
+  type: 'test'
+  ...
+# Subtest: chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+ok 27 - chuẩn bị dữ liệu: một mục kiến thức + phiên Exam Mode
+  ---
+  duration_ms: 3881.218445
+  type: 'test'
+  ...
+# Subtest: Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 28 - Side Panel light 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3285.361858
+  type: 'test'
+  ...
+# Subtest: Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 29 - Side Panel light 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3248.032859
+  type: 'test'
+  ...
+# Subtest: Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 30 - Side Panel light 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3413.671196
+  type: 'test'
+  ...
+# Subtest: Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 31 - Side Panel light 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3544.565576
+  type: 'test'
+  ...
+# Subtest: Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 32 - Side Panel light 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3473.404396
+  type: 'test'
+  ...
+# Subtest: Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 33 - Side Panel light 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3392.54643
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 34 - Side Panel dark 280px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3182.552183
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 35 - Side Panel dark 320px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3412.189458
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 36 - Side Panel dark 360px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3219.124606
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 37 - Side Panel dark 400px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3335.972509
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 38 - Side Panel dark 480px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3339.853378
+  type: 'test'
+  ...
+# Subtest: Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+ok 39 - Side Panel dark 600px: mỗi lúc chỉ đúng MỘT tab hiển thị (computed display/visibility + nội dung render)
+  ---
+  duration_ms: 3521.614217
+  type: 'test'
+  ...
+# Subtest: làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+ok 40 - làm mới nền (STATE_CHANGED từ trang làm bài) không làm hiện lại tab đã ẩn; dữ liệu đang nhập không mất khi chuyển tab
+  ---
+  duration_ms: 837.616812
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.1.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 41 - cập nhật v0.1.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5467.852954
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 42 - cập nhật v0.1.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5441.076758
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 43 - cập nhật v0.2.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5169.842035
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 44 - cập nhật v0.3.0 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5367.168494
+  type: 'test'
+  ...
+# Subtest: cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+ok 45 - cập nhật v0.3.1 → v0.4.0 không gỡ cài đặt: giữ nguyên dữ liệu, chạy migration, dữ liệu hợp lệ
+  ---
+  duration_ms: 5543.880788
+  type: 'test'
+  ...
+# Subtest: VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có
+ok 46 - VD-1 (CX-FS-01): "Kèm dữ liệu thử nghiệm" bỏ chọn giữ nguyên qua nhiều load() nền, blur, chuyển tab; file JSON và CSV thật không có dữ liệu thử; chọn lại thì có
+  ---
+  duration_ms: 7641.664097
+  type: 'test'
+  ...
+# Subtest: VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ
+ok 47 - VD-2 (CX-FS-01): đổi tài khoản → lựa chọn, bộ lọc xoá, bản xem dữ liệu của tài khoản cũ không còn; phiên hết hạn (reauth) cùng tài khoản thì giữ
+  ---
+  duration_ms: 2912.623447
+  type: 'test'
+  ...
+# Subtest: VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ
+ok 48 - VD-3 (CX-FS-02): địa chỉ máy chủ + khoá chưa lưu giữ nguyên qua blur, load() nền liên tiếp, chuyển tab; không ghi vào storage/log; Huỷ thì bỏ
+  ---
+  duration_ms: 3672.284214
+  type: 'test'
+  ...
+# Subtest: VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô
+ok 49 - VD-4 (CX-FS-02): Lưu ghi đúng giá trị, bản nháp hết; "Đổi máy chủ" → Huỷ trở về cấu hình cũ; lưu lỗi thì giữ địa chỉ, khoá bí mật bị từ chối thì xoá khỏi ô
+  ---
+  duration_ms: 2374.339097
+  type: 'test'
+  ...
+# Subtest: VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ
+ok 50 - VD-5 (CX-FS-02): email, mã OTP, tên thiết bị, ô xác nhận điều khoản, chẩn đoán, khung đang mở giữ qua load() nền; đổi tài khoản thì bỏ
+  ---
+  duration_ms: 4119.332007
+  type: 'test'
+  ...
+# Subtest: VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung
+ok 51 - VD-6: Kho — form "Thêm kiến thức" và "Lưu nhanh" giữ nội dung đang soạn qua load() nền, blur, chuyển tab; lưu đúng nội dung
+  ---
+  duration_ms: 2874.798368
+  type: 'test'
+  ...
+# Subtest: VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới
+ok 52 - VD-7: nút trong Dữ liệu / Cài đặt / Kho không bị gỡ khi load() nền không đổi gì; dữ liệu đổi thì danh sách vẫn được làm mới
+  ---
+  duration_ms: 6021.180786
+  type: 'test'
+  ...
+# Subtest: VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng
+ok 53 - VD-8: tab "Hiện tại" (Review Mode) — số tự nhập, ghi chú câu cần ôn, số câu sắp thêm giữ qua load() nền; lưu đúng
+  ---
+  duration_ms: 3941.644922
+  type: 'test'
+  ...
+# Subtest: WP2-E1: trùng mục bị chặn kèm "Mở để bổ sung"; cùng thuật ngữ chưa ghi nghĩa → hỏi, chọn "nghĩa mới" thì lưu
+ok 54 - WP2-E1: trùng mục bị chặn kèm "Mở để bổ sung"; cùng thuật ngữ chưa ghi nghĩa → hỏi, chọn "nghĩa mới" thì lưu
+  ---
+  duration_ms: 2885.739595
+  type: 'test'
+  ...
+# Subtest: WP2-E2: gộp thủ công — xem trước (nói rõ phạm vi xoá), xác nhận → còn một mục, thẻ và ví dụ được hợp nhất; 280 px không tràn ngang
+ok 55 - WP2-E2: gộp thủ công — xem trước (nói rõ phạm vi xoá), xác nhận → còn một mục, thẻ và ví dụ được hợp nhất; 280 px không tràn ngang
+  ---
+  duration_ms: 378.283092
+  type: 'test'
+  ...
+# Subtest: WP3-E1 (K1): Quick Capture ≤ 3 thao tác — bấm "＋ Lưu nhanh", gõ, Enter; đoán loại từ chữ gõ; ví dụ của bạn + gắn phiên
+ok 56 - WP3-E1 (K1): Quick Capture ≤ 3 thao tác — bấm "＋ Lưu nhanh", gõ, Enter; đoán loại từ chữ gõ; ví dụ của bạn + gắn phiên
+  ---
+  duration_ms: 2801.240131
+  type: 'test'
+  ...
+# Subtest: WP3-E2 (K2): tìm không dấu theo tiền tố, chip nhóm có số đếm, lọc nhanh, lọc nâng cao; bộ lọc được nhớ (không nhớ từ khoá)
+ok 57 - WP3-E2 (K2): tìm không dấu theo tiền tố, chip nhóm có số đếm, lọc nhanh, lọc nâng cao; bộ lọc được nhớ (không nhớ từ khoá)
+  ---
+  duration_ms: 1921.932914
+  type: 'test'
+  ...
+# Subtest: WP3-E3: trang chi tiết — các nghĩa khác, ví dụ của bạn, nguồn gốc (không %), học tập; Đánh dấu đã thuộc / Lưu trữ / Bỏ lưu trữ; Xoá nêu phạm vi
+ok 58 - WP3-E3: trang chi tiết — các nghĩa khác, ví dụ của bạn, nguồn gốc (không %), học tập; Đánh dấu đã thuộc / Lưu trữ / Bỏ lưu trữ; Xoá nêu phạm vi
+  ---
+  duration_ms: 764.81504
+  type: 'test'
+  ...
+# Subtest: WP3-E4 (K13): "Ẩn mọi tính năng AI và gợi ý" — không đoán loại, ẩn "có thể liên quan"; nhãn 🔧 nguồn gốc vẫn hiện
+ok 59 - WP3-E4 (K13): "Ẩn mọi tính năng AI và gợi ý" — không đoán loại, ẩn "có thể liên quan"; nhãn 🔧 nguồn gốc vẫn hiện
+  ---
+  duration_ms: 660.052912
+  type: 'test'
+  ...
+# Subtest: WP3-E5: bố cục 280 / 400 / 600 px không tràn ngang (Lưu nhanh + chi tiết + lọc nâng cao mở)
+ok 60 - WP3-E5: bố cục 280 / 400 / 600 px không tràn ngang (Lưu nhanh + chi tiết + lọc nâng cao mở)
+  ---
+  duration_ms: 1373.989922
+  type: 'test'
+  ...
+# Subtest: WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối
+ok 61 - WP3-E6: axe-core — 0 vi phạm WCAG 2.1 A/AA ở tab Kho (Lưu nhanh, chi tiết, lọc nâng cao mở), sáng và tối
+  ---
+  duration_ms: 1717.071235
+  type: 'test'
+  ...
+# Subtest: WP4-E1: 280px — xuất CSV (BOM, chặn công thức), xem trước + xoá theo loại trên máy này (hỏi xác nhận nêu phạm vi), không tràn ngang
+ok 62 - WP4-E1: 280px — xuất CSV (BOM, chặn công thức), xem trước + xoá theo loại trên máy này (hỏi xác nhận nêu phạm vi), không tràn ngang
+  ---
+  duration_ms: 2587.685602
+  type: 'test'
+  ...
+# Subtest: WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+ok 63 - WP5-E0: kho trống → không tạo nhiệm vụ giả; chỉ gợi ý lưu mục mới
+  ---
+  duration_ms: 2720.8196
+  type: 'test'
+  ...
+# Subtest: WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+ok 64 - WP5-E1: trang tổng quan — nhóm ôn, 5 chế độ dùng được + "Nghe và đoán từ" là concept (vô hiệu)
+  ---
+  duration_ms: 359.648574
+  type: 'test'
+  ...
+# Subtest: WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+ok 65 - WP5-E2: Flashcard bằng bàn phím — Space lật, 1/2/3 chấm; bấm liên tục không ghi trùng; xong → câu nhắc nghỉ nguyên văn
+  ---
+  duration_ms: 2915.349435
+  type: 'test'
+  ...
+# Subtest: WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+ok 66 - WP5-E3: tạm dừng → tải lại side panel → tiếp tục; lượt chưa xác nhận được gửi lại ĐÚNG reviewId (không trùng, không mất)
+  ---
+  duration_ms: 2057.324939
+  type: 'test'
+  ...
+# Subtest: WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+ok 67 - WP5-E4: Điền từ — chỉ dùng câu của người dùng; sai → hiện đáp án, ghi "Chưa nhớ"; Enter để kiểm và đi tiếp
+  ---
+  duration_ms: 1240.263358
+  type: 'test'
+  ...
+# Subtest: WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+ok 68 - WP5-E5: Sửa lỗi — chọn sai → giải thích từ nội dung đã lưu; "Thử lại" không ghi thêm; dạng nhớ lại tự kiểm
+  ---
+  duration_ms: 881.786436
+  type: 'test'
+  ...
+# Subtest: WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+ok 69 - WP5-E6: Ghép từ — ghép sai rồi đúng → "Chưa nhớ"; ghép đúng ngay → "Nhớ rồi"; mỗi mục đúng một lượt
+  ---
+  duration_ms: 551.845935
+  type: 'test'
+  ...
+# Subtest: WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+ok 70 - WP5-E7: xoá mục trong lúc đang ôn → thẻ được bỏ qua an toàn, không hồi sinh, không ghi lượt mồ côi
+  ---
+  duration_ms: 1089.814913
+  type: 'test'
+  ...
+# Subtest: WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+ok 71 - WP5-E8: ngoại tuyến vẫn ôn được; ghi rõ lượt ôn lưu trên máy
+  ---
+  duration_ms: 935.488403
+  type: 'test'
+  ...
+# Subtest: WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+ok 72 - WP5-E9: sáng/tối × 280/400/600 px — không tràn ngang, nút không bị che; ảnh giao diện thật
+  ---
+  duration_ms: 5918.772086
+  type: 'test'
+  ...
+# Subtest: WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+ok 73 - WP5-E10: axe-core — 0 vi phạm WCAG 2.1 A/AA (tổng quan + bộ lọc, flashcard đã lật, điền từ, sửa lỗi, ghép từ), sáng và tối
+  ---
+  duration_ms: 4326.128541
+  type: 'test'
+  ...
+# Subtest: WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+ok 74 - WP5-E11: prefers-reduced-motion — phiên ôn chạy bình thường, không lỗi console
+  ---
+  duration_ms: 307.377532
+  type: 'test'
+  ...
+# Subtest: WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+ok 75 - WP5-E12: phiên lưu trong chrome.storage bị sửa tay / hỏng → bỏ phiên an toàn, tab Ôn vẫn mở, không ghi lượt nào
+  ---
+  duration_ms: 278.135517
+  type: 'test'
+  ...
+# Subtest: WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+ok 76 - WP5-E13 (WP6-F04 cùng lớp, Phase 6C Final Stabilization): load() nền (STATE_CHANGED) giữa phiên flashcard KHÔNG gỡ thẻ/nút chấm; thẻ vẫn lật; chấm vẫn sang thẻ mới
+  ---
+  duration_ms: 1494.863315
+  type: 'test'
+  ...
+# Subtest: WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+ok 77 - WP6-E0: chưa có phiên kết thúc → không chấm, không dòng thông báo; mở lần đầu không báo lịch sử
+  ---
+  duration_ms: 1373.942144
+  type: 'test'
+  ...
+# Subtest: WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+ok 78 - WP6-E1: kết thúc phiên có lưu kiến thức → CHỈ chấm nhỏ trên tab "Hiện tại" + một dòng; không tự mở, không popup trên STUDY4
+  ---
+  duration_ms: 2516.727556
+  type: 'test'
+  ...
+# Subtest: WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+ok 79 - WP6-E2: bấm "Xem" (bàn phím) → tổng kết mô tả: thời lượng, 6 mục theo nhóm, nhiều nghĩa, lỗi sai, chờ bổ sung; chấm tắt; không cụm cấm
+  ---
+  duration_ms: 315.667575
+  type: 'test'
+  ...
+# Subtest: WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+ok 80 - WP6-E3: tải lại / khởi động lại service worker → không báo lại; lịch sử mở lại được bằng bàn phím
+  ---
+  duration_ms: 626.211748
+  type: 'test'
+  ...
+# Subtest: WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+ok 81 - WP6-E4: "Ôn ngay" (người dùng bấm) → tab Ôn tập chỉ với mục của phiên; lượt ôn chỉ cho mục thuộc phiên
+  ---
+  duration_ms: 526.635372
+  type: 'test'
+  ...
+# Subtest: WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+ok 82 - WP6-E5: xoá một mục trước khi mở tổng kết → mục biến mất, số đếm giảm; tải lại không hồi sinh
+  ---
+  duration_ms: 835.644537
+  type: 'test'
+  ...
+# Subtest: WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+ok 83 - WP6-E6: "Nghỉ thôi" → đóng tổng kết, câu nhắc nghỉ NGUYÊN VĂN V3.6; không cần làm thêm nhiệm vụ
+  ---
+  duration_ms: 333.413419
+  type: 'test'
+  ...
+# Subtest: WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+ok 84 - WP6-E7: phiên ngắn không lưu gì → không báo vụn; mở từ lịch sử: LAC hỏi nhẹ + Lưu nhanh (không bịa mục)
+  ---
+  duration_ms: 1049.794474
+  type: 'test'
+  ...
+# Subtest: WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+ok 85 - WP6-E8: tắt "Báo khi có tổng kết phiên" ở Cài đặt → phiên mới không chấm; bật lại → chấm; tổng kết vẫn xem lại được
+  ---
+  duration_ms: 1810.903657
+  type: 'test'
+  ...
+# Subtest: WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+ok 86 - WP6-E9: ngoại tuyến → tổng kết vẫn mở (tính trên máy), có ghi chú; không gọi mạng ngoài
+  ---
+  duration_ms: 318.43408
+  type: 'test'
+  ...
+# Subtest: WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+ok 87 - WP6-E10: sáng/tối × 280/400/600 px — không tràn ngang; ảnh giao diện thật
+  ---
+  duration_ms: 2148.006433
+  type: 'test'
+  ...
+# Subtest: WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+ok 88 - WP6-E10b (WP6-F04, INT-G1-R06): load() nền (STATE_CHANGED) sau khi mở tổng kết KHÔNG gỡ nút đang hiển thị; thẻ đổi vẫn được vẽ lại
+  ---
+  duration_ms: 667.913538
+  type: 'test'
+  ...
+# Subtest: WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+ok 89 - WP6-E11: axe-core — 0 vi phạm WCAG 2.1 A/AA (thông báo, tổng kết, lịch sử, phiên rỗng), sáng và tối
+  ---
+  duration_ms: 1959.108579
+  type: 'test'
+  ...
+# Subtest: WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+ok 90 - WP6-E12: prefers-reduced-motion — mở tổng kết, Nghỉ thôi: không lỗi console, chấm không animation
+  ---
+  duration_ms: 281.184327
+  type: 'test'
+  ...
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 367444.499097

@@ -1,0 +1,12 @@
+✔ TLS1: connectionConfig/normalizePem — bỏ tham số TLS trong URL khi ghim CA; PEM một dòng "\n" và CRLF; từ chối không phải PEM (1600.486681ms)
+✔ TLS2: Node — sslmode=require (pg 8) bị từ chối với CA riêng; ghim đúng CA → TLS; ghim sai CA → từ chối (77.975243ms)
+✔ TLS3: Deno edge-runtime chạy mã eos-api — /health?deep=1 với EOS_DB_CA_CERT → database ok; không ghim CA → 503 (3095.881411ms)
+✔ TLS4: fail-closed — máy chủ từ xa không có CA ghim/verify-full → không kết nối (không lộ mật khẩu qua kênh rõ); /health nông vẫn chạy (1.665988ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8838.725102
