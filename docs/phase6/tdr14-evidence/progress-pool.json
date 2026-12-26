@@ -1,0 +1,142 @@
+{
+ "env": {
+  "measuredAt": "2026-12-26T10:46:58.098Z",
+  "dbVersion": "0.3.6",
+  "node": "v22.23.5",
+  "cpus": 4,
+  "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memGiB": 16,
+  "poolMax": 3,
+  "note": "Cục bộ: một gateway Node, một pool; trên cloud mỗi isolate có pool riêng và có thêm độ trễ mạng."
+ },
+ "knowledge": [
+  {
+   "items": 1000,
+   "reviews": 6000,
+   "progress": {
+    "n": 10,
+    "p50": 557.7,
+    "p95": 607.5,
+    "max": 607.5,
+    "status": 200,
+    "bytes": 2939
+   },
+   "due50": {
+    "n": 10,
+    "p50": 525.8,
+    "p95": 566.3,
+    "max": 566.3,
+    "status": 200,
+    "bytes": 16958
+   }
+  },
+  {
+   "items": 5000,
+   "reviews": 30000,
+   "progress": {
+    "n": 10,
+    "p50": 2699.8,
+    "p95": 4295.8,
+    "max": 4295.8,
+    "status": 200,
+    "bytes": 2946
+   },
+   "due50": {
+    "n": 10,
+    "p50": 2710.9,
+    "p95": 4042.6,
+    "max": 4042.6,
+    "status": 200,
+    "bytes": 16959
+   }
+  },
+  {
+   "items": 20000,
+   "reviews": 120000,
+   "progress": {
+    "n": 5,
+    "p50": 10786.2,
+    "p95": 11302.9,
+    "max": 11302.9,
+    "status": 200,
+    "bytes": 2963
+   },
+   "due50": {
+    "n": 5,
+    "p50": 10588.7,
+    "p95": 10905.1,
+    "max": 10905.1,
+    "status": 200,
+    "bytes": 16960
+   }
+  }
+ ],
+ "crossUser": [
+  {
+   "load": "không có tải",
+   "b": {
+    "n": 40,
+    "p50": 4.7,
+    "p95": 8.1,
+    "max": 99.4
+   }
+  },
+  {
+   "load": "A: 1 thiết bị gửi event liên tục",
+   "b": {
+    "n": 225,
+    "p50": 6.4,
+    "p95": 8,
+    "max": 15.2
+   },
+   "a": {
+    "n": 96,
+    "p50": 61.4,
+    "p95": 70,
+    "max": 90,
+    "errors": {}
+   }
+  },
+  {
+   "load": "A: 3 thiết bị gửi event liên tục",
+   "b": {
+    "n": 96,
+    "p50": 39,
+    "p95": 70.7,
+    "max": 89.7
+   },
+   "a": {
+    "n": 98,
+    "p50": 179.8,
+    "p95": 237.9,
+    "max": 250.9,
+    "errors": {}
+   }
+  },
+  {
+   "load": "A: 8 thiết bị gửi event liên tục",
+   "b": {
+    "n": 17,
+    "p50": 374.3,
+    "p95": 415.6,
+    "max": 415.6
+   },
+   "a": {
+    "n": 104,
+    "p50": 522.3,
+    "p95": 576.3,
+    "max": 616.6,
+    "errors": {}
+   }
+  },
+  {
+   "load": "A: V3.8 với 5.000 mục, 3 yêu cầu song song lặp lại",
+   "b": {
+    "n": 21,
+    "p50": 6.4,
+    "p95": 2739.6,
+    "max": 2742
+   }
+  }
+ ]
+}

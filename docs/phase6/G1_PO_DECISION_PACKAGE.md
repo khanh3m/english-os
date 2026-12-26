@@ -59,8 +59,9 @@ Nếu dữ liệu trên dev thay đổi giữa hai lần duyệt thì làm lại
 | **RB-07** | Nếu PAT không đọc được cấu hình Data API, `verify` chỉ cảnh báo và yêu cầu xác nhận tay | `remote.mjs`, hàm `verify` | Thêm bước PO xác nhận `eos` không nằm trong Exposed schemas |
 
 | **RB-08** | Ảnh chụp trước/sau chỉ so **nội dung** của kiến thức, event và đồng ý. Phiên, kết quả, ghi chú, câu cần ôn, bia mộ chỉ so **số dòng** | `g1-integrity-snapshot.sql` | Rủi ro thấp vì 0011–0017 không sửa nội dung các bảng đó. PO biết giới hạn; có thể mở rộng truy vấn sau |
+| **RB-09** | Test tương thích backend 0.1.0 dùng commit `4c8db4c`, chú thích là bản trên dev; bản đã deploy khác 4 file | `backend/tests/helpers.js:26`; so với `f145047` | **Đã kiểm bù ở local:** đúng mã đã deploy đạt 53/53 trên DB 0.3.6 (`tdr14-evidence/deployed-010-on-036.txt`). Sửa chú thích khi được phép sửa mã |
 
-Suy luận: RB-01 rút ra từ đọc mã, chưa chạy với PAT thật.
+Suy luận: RB-01 rút ra từ đọc mã, chưa chạy với PAT thật. Bảng quyền đề xuất để giải RB-01: [`G2_DEPLOY_PLAN.md`](G2_DEPLOY_PLAN.md) §3.
 
 ## 5. Quay lui được đến đâu
 

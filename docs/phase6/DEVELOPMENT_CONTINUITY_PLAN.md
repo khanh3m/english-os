@@ -1,6 +1,6 @@
 # Kế hoạch phát triển liên tục trong lúc chờ G1
 
-Ngày 2026-12-26. Đây là đề xuất. **Không việc nào được bắt đầu khi PO chưa duyệt.**
+Ngày 2026-12-26. Đây là đề xuất. **Không việc nào được bắt đầu khi PO chưa duyệt.** PO đã duyệt #2, #3, #4 (chỉ đặc tả), #5 ngày 2026-12-26 và bốn việc này đã xong; các việc khác vẫn chờ.
 
 **Nguyên tắc.** Không sửa mã sản phẩm trên bản đang nghiệm thu. Việc ở nhóm A làm trên nhánh riêng tách từ `819adc6` và chỉ thêm test, công cụ đo hoặc tài liệu. Nếu QA yêu cầu sửa, bản sửa được ưu tiên trước mọi việc dưới đây.
 

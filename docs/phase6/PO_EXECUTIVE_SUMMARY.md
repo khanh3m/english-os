@@ -43,7 +43,7 @@ Tôi chưa sửa runbook vì nó đang được nghiệm thu.
 | D2 | Sửa runbook theo 8 điểm | Có, sau khi Antigravity đọc |
 | D3 | G3 là gì | Dữ liệu thử cho WP7; phát hành 0.4.0 đặt tên riêng |
 | D4 | Master Roadmap | Gửi bản gốc |
-| D6 | Việc trong lúc chờ | Kế hoạch WP7, hồ sơ G2, đặc tả WP8c, đo hiệu năng local |
+| D6 | Việc trong lúc chờ | Đã duyệt và xong 2026-12-26: kế hoạch WP7, hồ sơ G2, đặc tả WP8c, đo hiệu năng local |
 
 Danh sách đủ: [`PO_DECISION_REQUIRED.md`](PO_DECISION_REQUIRED.md).
 
@@ -53,4 +53,4 @@ QA độc lập → G1-A → G1-B → G2 → WP7 → phát hành extension 0.4.0
 
 ## Tài liệu
 
-[Trạng thái từng Phase](PROJECT_PROGRESS_MASTER_STATUS.md) · [Chức năng](COMPLETE_FEATURE_INVENTORY.md) · [Mức hoàn thành](PROJECT_COMPLETION_ASSESSMENT.md) · [Gói G1](G1_PO_DECISION_PACKAGE.md) · [Checklist G1](G1_READINESS_CHECKLIST.md) · [Rủi ro G1](G1_RISK_REGISTER.md) · [Nợ kỹ thuật](TECHNICAL_DEBT_REGISTER.md) · [Kế hoạch liên tục](DEVELOPMENT_CONTINUITY_PLAN.md) · [Giai đoạn tiếp](NEXT_PHASE_PREPARATION.md) · [Quyết định](PO_DECISION_REQUIRED.md) · [Phối hợp Agent](MULTI_AGENT_COORDINATION_STATUS.md)
+[Trạng thái từng Phase](PROJECT_PROGRESS_MASTER_STATUS.md) · [Chức năng](COMPLETE_FEATURE_INVENTORY.md) · [Mức hoàn thành](PROJECT_COMPLETION_ASSESSMENT.md) · [Gói G1](G1_PO_DECISION_PACKAGE.md) · [Checklist G1](G1_READINESS_CHECKLIST.md) · [Rủi ro G1](G1_RISK_REGISTER.md) · [Nợ kỹ thuật](TECHNICAL_DEBT_REGISTER.md) · [Kế hoạch liên tục](DEVELOPMENT_CONTINUITY_PLAN.md) · [Giai đoạn tiếp](NEXT_PHASE_PREPARATION.md) · [Quyết định](PO_DECISION_REQUIRED.md) · [Phối hợp Agent](MULTI_AGENT_COORDINATION_STATUS.md) · [Kế hoạch WP7](WP7_TEST_PLAN.md) · [Hồ sơ G2](G2_DEPLOY_PLAN.md) · [Đặc tả WP8c](WP8C_SPEC.md) · [Số đo hiệu năng](TDR14_PERFORMANCE_REPORT.md)

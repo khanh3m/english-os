@@ -44,7 +44,7 @@ QA độc lập đã kiểm gói 0011–0016 trên `ac005a5`. Kết quả đó *
 | Idempotency | PENDING | FR-1…FR-5 (Báo cáo) |
 | Tombstone, không hồi sinh | PENDING | DEEP-03 đạt ở 0.3.5; FR-8 cho 0017 |
 | Concurrent synchronization | PENDING | FR-1…FR-4, DEEP-04: 0 deadlock (developer chạy). **Trọng tâm QA của 0017** |
-| Lock contention | NOT VERIFIED | 0017 làm các lô cùng loại của một người xếp hàng. Độ trễ dưới tải chưa đo |
+| Lock contention | NOT VERIFIED | 0017 làm các lô cùng loại của một người xếp hàng. Đã đo local: event 3 thiết bị 60 → 181 ms mỗi lô, 0 lỗi (`TDR14_PERFORMANCE_REPORT.md`). Chưa đo trên cloud, chờ Antigravity đánh giá |
 | Retry (40P01, 55P03 → 503) | PENDING | LT1–LT4, `retry.mjs` (developer chạy) |
 
 ## 4. Sao lưu và phục hồi

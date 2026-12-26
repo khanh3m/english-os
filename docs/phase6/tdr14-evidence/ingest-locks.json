@@ -1,0 +1,212 @@
+{
+ "measuredAt": "2026-12-26T10:37:53.726Z",
+ "postgres": "PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+ "node": "v22.23.5",
+ "cpus": 4,
+ "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "memGiB": 16,
+ "rounds": 3,
+ "batchesPerDevice": 10,
+ "batchSize": 50,
+ "note": "Cục bộ, loopback, client và Postgres chung máy.",
+ "rows": [
+  {
+   "kind": "event",
+   "devices": 1,
+   "version": "0016",
+   "n": 30,
+   "p50": 55,
+   "p95": 68.9,
+   "max": 92.3,
+   "recordsPerSec": 863,
+   "errors": {}
+  },
+  {
+   "kind": "event",
+   "devices": 1,
+   "version": "0017",
+   "n": 30,
+   "p50": 56.9,
+   "p95": 71.5,
+   "max": 80.6,
+   "recordsPerSec": 846,
+   "errors": {}
+  },
+  {
+   "kind": "event",
+   "devices": 3,
+   "version": "0016",
+   "n": 90,
+   "p50": 59.5,
+   "p95": 94.1,
+   "max": 104.3,
+   "recordsPerSec": 2263,
+   "errors": {}
+  },
+  {
+   "kind": "event",
+   "devices": 3,
+   "version": "0017",
+   "n": 90,
+   "p50": 180.6,
+   "p95": 260.9,
+   "max": 285.2,
+   "recordsPerSec": 772,
+   "errors": {}
+  },
+  {
+   "kind": "event",
+   "devices": 8,
+   "version": "0016",
+   "n": 240,
+   "p50": 116.3,
+   "p95": 185.7,
+   "max": 281.6,
+   "recordsPerSec": 3160,
+   "errors": {}
+  },
+  {
+   "kind": "event",
+   "devices": 8,
+   "version": "0017",
+   "n": 240,
+   "p50": 453.4,
+   "p95": 603,
+   "max": 658.7,
+   "recordsPerSec": 829,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 1,
+   "version": "0016",
+   "n": 30,
+   "p50": 97.7,
+   "p95": 150.7,
+   "max": 152.6,
+   "recordsPerSec": 487,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 1,
+   "version": "0017",
+   "n": 30,
+   "p50": 93.5,
+   "p95": 105.5,
+   "max": 146.7,
+   "recordsPerSec": 523,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 3,
+   "version": "0016",
+   "n": 90,
+   "p50": 373.8,
+   "p95": 475.6,
+   "max": 519.7,
+   "recordsPerSec": 391,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 3,
+   "version": "0017",
+   "n": 90,
+   "p50": 345.7,
+   "p95": 494.9,
+   "max": 528.5,
+   "recordsPerSec": 415,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 8,
+   "version": "0016",
+   "n": 240,
+   "p50": 1212.2,
+   "p95": 1545.3,
+   "max": 1688.8,
+   "recordsPerSec": 318,
+   "errors": {}
+  },
+  {
+   "kind": "knowledge",
+   "devices": 8,
+   "version": "0017",
+   "n": 240,
+   "p50": 1307.4,
+   "p95": 1706.7,
+   "max": 1818.9,
+   "recordsPerSec": 301,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 1,
+   "version": "0016",
+   "n": 30,
+   "p50": 44.5,
+   "p95": 58,
+   "max": 69.8,
+   "recordsPerSec": 1084,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 1,
+   "version": "0017",
+   "n": 30,
+   "p50": 46.5,
+   "p95": 77.1,
+   "max": 92.1,
+   "recordsPerSec": 945,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 3,
+   "version": "0016",
+   "n": 90,
+   "p50": 184,
+   "p95": 277.1,
+   "max": 290,
+   "recordsPerSec": 774,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 3,
+   "version": "0017",
+   "n": 90,
+   "p50": 138,
+   "p95": 189.3,
+   "max": 199.2,
+   "recordsPerSec": 1018,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 8,
+   "version": "0016",
+   "n": 240,
+   "p50": 594.8,
+   "p95": 708.6,
+   "max": 793.8,
+   "recordsPerSec": 678,
+   "errors": {}
+  },
+  {
+   "kind": "review",
+   "devices": 8,
+   "version": "0017",
+   "n": 240,
+   "p50": 532.6,
+   "p95": 648.5,
+   "max": 675,
+   "recordsPerSec": 742,
+   "errors": {}
+  }
+ ]
+}

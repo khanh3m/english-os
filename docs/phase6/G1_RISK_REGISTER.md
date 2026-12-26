@@ -7,7 +7,7 @@ Ngày 2026-12-26. Mức độ và khả năng là **đánh giá của tôi** (Su
 | ID | Rủi ro | Mức độ | Khả năng | Còn lại |
 |---|---|---|---|---|
 | R01 | Deadlock khi nạp đồng thời | Trung bình | Thấp | Chờ QA 0017 |
-| R02 | Chờ khoá lâu | Thấp | Chưa rõ | Chưa đo |
+| R02 | Chờ khoá lâu | Thấp | Thấp với 1–2 thiết bị | Đã đo local, chưa đo cloud |
 | R03 | Mất dữ liệu | Cao | Thấp | Thấp nếu sao lưu đạt |
 | R04 | Event trùng | Trung bình | Thấp | Thấp |
 | R05 | Lượt ôn trùng | Trung bình | Thấp | Thấp |

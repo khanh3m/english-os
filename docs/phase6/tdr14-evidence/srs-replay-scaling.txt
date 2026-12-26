@@ -1,0 +1,4 @@
+eos.knowledge_srs_replay cho 5.000 mục, psql \timing, trong giao dịch rồi rollback (2026-12-26, cùng máy)
+6 lượt ôn/mục (30.000 lượt): 2613,9 ms; 2496,3 ms
+2 lượt ôn/mục (10.000 lượt): 1204,1 ms
+0 lượt ôn/mục:                229,6 ms

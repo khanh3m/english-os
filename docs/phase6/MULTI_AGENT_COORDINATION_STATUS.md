@@ -56,7 +56,7 @@ Mở nhưng không chờ QA: IDA-05-004, IDA-06-004 (cần cloud); WP6-F04 theo 
 
 | Gửi | Nội dung |
 |---|---|
-| Antigravity | RB-01…RB-08 trong `G1_PO_DECISION_PACKAGE.md` §4, nhất là RB-01 (quyền PAT) và RB-04 (xuống dòng trên Windows). Đo độ trễ xếp hàng của 0017 |
+| Antigravity | RB-01…RB-08 trong `G1_PO_DECISION_PACKAGE.md` §4, nhất là RB-01 (quyền PAT) và RB-04 (xuống dòng trên Windows). Đánh giá số đo xếp hàng của 0017 trong `TDR14_PERFORMANCE_REPORT.md` và RB-09 |
 | Codex | Ô nhập mới sau này có thể mất nội dung nếu không theo quy tắc `sticky()` (TDR-09) |
 
 Tôi không gửi trực tiếp; PO chuyển nếu đồng ý.

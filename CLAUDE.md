@@ -10,8 +10,8 @@ lưu (CX-FS-01/02); runbook G1 thống nhất (F03). Trạng thái **Developer V
 **Gói G1 hiện hành = 0011 … 0017 / 0.3.6** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`); mọi chỗ khác trong file này ghi gói G1 nhỏ hơn là lịch sử.
 Kết quả nghiệm thu 0011–0016 **không** áp dụng cho 0017. Không sửa 0001–0017. G1/G2/G3 chưa phê duyệt. Dừng chờ PO.
 
-**Gói tài liệu PO (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`, chỉ tài liệu, không đổi mã):** bắt đầu từ
-`docs/phase6/PO_EXECUTIVE_SUMMARY.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; điểm lệch của runbook G1 (RB-01…RB-08) ở
+**Gói tài liệu PO (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`, tài liệu và hai script đo, không đổi mã sản phẩm):** bắt đầu từ
+`docs/phase6/PO_EXECUTIVE_SUMMARY.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; kế hoạch `WP7_TEST_PLAN.md`, `G2_DEPLOY_PLAN.md`, đặc tả `WP8C_SPEC.md` (chưa duyệt chạy hay viết mã), số đo `TDR14_PERFORMANCE_REPORT.md`; điểm lệch của runbook G1 (RB-01…RB-09) ở
 `G1_PO_DECISION_PACKAGE.md` §4 — **chưa sửa runbook**, chờ Antigravity đọc và PO duyệt. Master Roadmap Phase 00–10 không có trong repo:
 không suy đoán mục tiêu Phase 08–10. "G3" đang có hai nghĩa, hỏi PO trước khi dùng.
 

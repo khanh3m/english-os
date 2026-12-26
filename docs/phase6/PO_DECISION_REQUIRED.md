@@ -16,7 +16,7 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | # | Quyết định | Lựa chọn | Khuyến nghị và lý do | Nếu chưa quyết |
 |---|---|---|---|---|
 | **D5** | Đưa sản phẩm vào `main` | (a) Merge PR xếp chồng từ dưới lên. (b) Một PR từ nhánh cuối. (c) Để sau G1 | **(c)** rồi **(b)** bằng merge commit: nhánh cuối đã chứa toàn bộ lịch sử, ít bước hơn | `main` tiếp tục chỉ có baseline |
-| **D6** | Việc trong lúc chờ | Duyệt một phần hoặc toàn bộ top 10 | Duyệt **#2, #3, #4 (chỉ đặc tả), #5** | Claude Code STANDBY |
+| **D6** | Việc trong lúc chờ | **PO đã duyệt #2, #3, #4 (chỉ đặc tả), #5 ngày 2026-12-26; đã xong** | Kết quả: `WP7_TEST_PLAN.md`, `G2_DEPLOY_PLAN.md`, `WP8C_SPEC.md`, `TDR14_PERFORMANCE_REPORT.md` | — |
 | **D7** | WP8c | (a) Viết đặc tả ngay, viết mã sau báo cáo Codex. (b) Chờ G1 | **(a)**. Không phụ thuộc cloud | R9 chưa có |
 
 ## 3. Vận hành dev, mỗi mục duyệt riêng
@@ -37,6 +37,9 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 | **D14** | Phục hồi bản sửa bị xoá theo (BL-15) | PO đã chấp nhận hệ quả Q1; chỉ làm nếu muốn thay đổi |
 | **D15** | Đợt đo với người dùng: Lưu nhanh ≤ 10 giây, phím tắt | Cần khoảng 10 lần đo của PO hoặc người thử |
 | **D16** | Extension ID cố định | Cần trước khi cài máy thứ hai |
+| **D17** | Vị trí màn "Gợi ý" của WP8c | Tab riêng như bản đã duyệt, hoặc mục con trong Kho. Khuyến nghị mục con vì panel đã có 5 tab |
+| **D18** | Lệnh quay lại backend 0.1.0 | Cho thêm lệnh `rollback` có test trước G2. Công cụ hiện tại không deploy lại được 0.1.0 sau G1 |
+| **D19** | Bắt đầu bước 1 của WP8c | Bộ trích và danh sách tự soạn, không đụng mã Codex đang kiểm |
 
 ## 5. Không cần quyết lại
 
