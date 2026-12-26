@@ -58,6 +58,9 @@ test('G1R-1: dump dữ liệu eos → khôi phục vào DB mới (10 migration) 
   assert.deepEqual(out.checks.filter((c) => !c.ok), [], JSON.stringify(out.checks));
   assert.equal(out.ok, true);
   assert.deepEqual(out.restoredSnapshot, snapshot);
+  // RB-08: 16 bảng ngoài ảnh chụp chính cũng được so nội dung; dữ liệu nguồn phải có thật ở các bảng đồng bộ để phép so có nghĩa.
+  assert.ok(out.checks.some((c) => /16 bảng còn lại/.test(c.name) && c.ok));
+  for (const t of ['sync_batches', 'sync_receipts', 'devices', 'data_tombstones', 'knowledge_tags', 'learning_events']) assert.ok(out.supplement[t].n > 0, t);
   assert.equal((await L.connect(urlFor('postgres')).then(async (c) => {
     try { return (await c.query(`select count(*)::int n from pg_database where datname = 'eos_rehearsal_t1'`)).rows[0].n; } finally { await c.end(); }
   })), 0, 'DB diễn tập được xoá sau khi chạy (mặc định)');

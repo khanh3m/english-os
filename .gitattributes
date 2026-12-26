@@ -1,0 +1,3 @@
+# RB-04: SHA-256 của migration và của các file HTML đóng băng được ghim theo BYTE. Không để Git đổi xuống dòng (Windows: core.autocrlf=true).
+*.sql -text
+english-os-*.html -text

@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import * as db from './db.mjs';
+import { verifyG1Package } from './g1-verify-package.mjs';
 
 const require = createRequire(import.meta.url);
 const { Client } = require('pg');
@@ -33,6 +34,7 @@ const CONTAINER = process.env.EOS_DOCKER_CONTAINER || 'eosdb';
 const LAST_RELEASED = '20261217000100';   // migration thứ 10 (đang có trên english-os-dev)
 const LATEST_DB_VERSION = '0.3.6';        // sau mọi migration của nhánh: 0011 (0.3.0) + 0012 (0.3.1, WP1.2) + 0013 (0.3.2, WP4) + 0014 (0.3.3, SRS v2) + 0015 (0.3.4) + 0016 (0.3.5) + 0017 (0.3.6)
 const SNAP_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-snapshot.sql'), 'utf8');
+const SUPP_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-supplement.sql'), 'utf8');
 const PARITY_SQL = fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-parity-check.sql'), 'utf8');
 
 function urlFor(name) {
@@ -56,12 +58,25 @@ function diff(a, b, p = '') {
   return [p || '(gốc)'];
 }
 
+/** Đọc ảnh chụp PO lưu từ SQL Editor: chấp nhận BOM (Windows) và dạng xuất [{ "g1_snapshot": {…} }]; sai dạng → báo rõ. */
+export function readSnapshot(file) {
+  let v = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  if (Array.isArray(v) && v.length === 1) [v] = v;
+  if (v && v.g1_snapshot) v = v.g1_snapshot;
+  if (typeof v === 'string') v = JSON.parse(v);
+  if (!v || typeof v !== 'object' || !v.tables || !v.events_md5) throw new Error('File ảnh chụp không đúng dạng g1_snapshot (thiếu tables / events_md5).');
+  return v;
+}
+
 export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehearsal', keep = false, log = console.log } = {}) {
   if (!/^eos_[a-z0-9_]{1,40}$/.test(name)) throw new Error(`Từ chối: "${name}" không phải database dùng-một-lần dạng eos_*.`);
   if (!dump || !fs.existsSync(dump)) throw new Error('Thiếu --dump <file> (bản dump dữ liệu schema eos).');
   if ((await q('postgres', `select 1 from pg_database where datname = '${name}'`)).length) {
     throw new Error(`Từ chối: database "${name}" đã tồn tại. Không khôi phục đè lên database có sẵn (xoá tay nếu chắc chắn).`);
   }
+  // RB-04: diễn tập trên file khác bản sẽ áp là vô nghĩa → kiểm SHA-256 trước khi tạo bất kỳ database nào.
+  const pkg = verifyG1Package();
+  if (!pkg.ok) throw new Error(`Từ chối: gói migration trên máy này không đúng.\n  ${pkg.problems.join('\n  ')}`);
   const quiet = { log: () => {} };
   const out = { database: name, checks: [] };
   const check = (n, ok, detail) => { out.checks.push({ name: n, ok: !!ok, ...(detail ? { detail } : {}) }); log(`${ok ? '✔' : '✖'} ${n}${detail ? '  ' + JSON.stringify(detail) : ''}`); };
@@ -87,6 +102,7 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
     } else {
       log('⚠ Không có --snapshot: chưa so được với remote (chỉ chứng minh dump nạp được).');
     }
+    const supBefore = (await q(name, SUPP_SQL))[0].g1_supplement;
     // Diễn tập G1 trên bản khôi phục.
     // WP1.2: G1 áp 0011 VÀ 0012 (migration tiến ổn định hoá). Số cần áp = mọi migration sau migration đã phát hành thứ 10.
     const pending = db.listMigrations().filter((m) => m.version > LAST_RELEASED);
@@ -97,6 +113,10 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
     const after = (await q(name, SNAP_SQL))[0].g1_snapshot;
     const d2 = diff(after, restored);
     check('diễn tập: ảnh chụp sau G1 = trước G1 (dữ liệu không đổi)', d2.length === 0, d2.length ? { lệch: d2.slice(0, 20) } : null);
+    const supAfter = (await q(name, SUPP_SQL))[0].g1_supplement;
+    const d3 = diff(supAfter, supBefore);
+    out.supplement = supBefore;
+    check('diễn tập: nội dung 16 bảng còn lại không đổi (RB-08)', Object.keys(supBefore).length === 16 && d3.length === 0, d3.length ? { lệch: d3.slice(0, 20) } : null);
     const parity = (await q(name, PARITY_SQL))[0];
     check('diễn tập: parity khoá JS ↔ SQL = 0 lệch', Number(parity.mismatches) === 0, { mismatches: Number(parity.mismatches) });
     return out;
@@ -109,7 +129,7 @@ export async function rehearse({ dump, snapshot = null, name = 'eos_restore_rehe
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const snapFile = arg('snapshot');
-  rehearse({ dump: arg('dump') && path.resolve(arg('dump')), snapshot: snapFile ? JSON.parse(fs.readFileSync(snapFile, 'utf8')) : null,
+  rehearse({ dump: arg('dump') && path.resolve(arg('dump')), snapshot: snapFile ? readSnapshot(snapFile) : null,
              name: arg('db') || 'eos_restore_rehearsal', keep: process.argv.includes('--keep') })
     .then((o) => { console.log(JSON.stringify({ ok: o.ok, checks: o.checks }, null, 2)); process.exit(o.ok ? 0 : 1); })
     .catch((e) => { console.error('✖ ' + e.message); process.exit(1); });
