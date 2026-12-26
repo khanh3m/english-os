@@ -4,7 +4,8 @@
 > Không bước nào dưới đây đã chạy trên Supabase; không có PAT; không deploy.
 >
 > Nghiệm thu: Antigravity đã nghiệm thu độc lập **ở local** migration 0017 và cả gói 0011–0017 tại `819adc6` (báo cáo `5da0be1`, kết luận
-> **CONDITIONAL GO**). Codex đã nghiệm thu ứng dụng tại `819adc6`: **PASS local** (`c4f5fe3`). Các sửa RB-01…RB-08 ở bản này **chưa** được rà độc lập.
+> **CONDITIONAL GO**). Codex đã nghiệm thu ứng dụng tại `819adc6`: **PASS local** (`c4f5fe3`). Runbook tại `2521829`: Antigravity rà lại (`f3d4939`),
+> **G1-A READY, G1-B NOT READY YET**, kèm 4 finding OPS-F01…F04. Developer đã sửa cả bốn ở bản này; phần sửa **chưa** được rà độc lập.
 >
 > Đây là runbook **duy nhất** đang hiệu lực. Bản trước: `819adc6`. Số liệu trong các báo cáo WP cũ là ảnh chụp tại thời điểm đó, không phải
 > hướng dẫn vận hành.
@@ -137,6 +138,7 @@ Get-ChildItem supabase\migrations\*.sql | Sort-Object Name | Select-Object -Last
 | Lịch sử | `select version from supabase_migrations.schema_migrations order by version;` | Đúng 10 dòng, dòng cuối `20261217000100` |
 | Collation | `select datcollate, datctype, datlocprovider from pg_database where datname = current_database();` | Ghi lại |
 | Tiếng Việt | `select lower('ĐỊA CHỈ') = 'địa chỉ';` | `true` |
+| Cách in ngày giờ | `select current_setting('TimeZone'), current_setting('DateStyle');` | `UTC`, `ISO, MDY`. Khác → **DỪNG** và báo Claude: ảnh chụp bổ sung sẽ lệch dù dữ liệu đúng |
 | Mức cô lập | `select current_setting('default_transaction_isolation');` | `read committed` |
 | Mốc lô **trước** | `select count(*), max(received_at) from eos.sync_batches;` | Ghi lại |
 
@@ -154,7 +156,7 @@ New-Item -ItemType Directory -Force backups
 Chỉ tài khoản Windows hiện tại đọc được thư mục này:
 
 ```powershell
-icacls backups /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F"
+icacls backups /inheritance:r /grant:r "${env:USERDOMAIN}\${env:USERNAME}:(OI)(CI)F"
 ```
 ```powershell
 docker exec -it eosdb pg_dump "postgresql://postgres.jtcpsngwjogwugbesmiu@<host-session-pooler>:5432/postgres?sslmode=require" -W --data-only --schema=eos --no-owner -f /tmp/eos_data_truoc_g1.sql
@@ -166,7 +168,7 @@ docker cp eosdb:/tmp/eos_data_truoc_g1.sql backups\eos_data_truoc_g1.sql
 docker exec eosdb rm /tmp/eos_data_truoc_g1.sql
 ```
 
-Tiếp theo, trong SQL Editor:
+Tiếp theo, trong SQL Editor (giữ nguyên `Set-Content -Encoding UTF8`, không thay bằng `>`):
 
 1. Chạy nội dung `central-db\scripts\sql\g1-integrity-snapshot.sql`, sao chép ô `g1_snapshot`, rồi:
    ```powershell
@@ -193,14 +195,16 @@ Tiếp theo, trong SQL Editor:
 ### A5. Diễn tập khôi phục
 
 ```powershell
-node scripts\g1-restore-rehearsal.mjs --dump backups\eos_data_truoc_g1.sql --snapshot backups\snapshot_truoc_g1.json
+node scripts\g1-restore-rehearsal.mjs --dump backups\eos_data_truoc_g1.sql --snapshot backups\snapshot_truoc_g1.json --supplement backups\supplement_truoc_g1.json
 ```
 ```powershell
 $LASTEXITCODE
 ```
 
-Phải là `0`. Công cụ kiểm 7 SHA-256, tạo DB dùng-một-lần `eos_restore_rehearsal` (từ chối nếu đã tồn tại), áp 10 migration đã phát hành, nạp dump, so với ảnh chụp
-remote, áp **chính 0011 … 0017**, rồi kiểm 17 migration, `db_version` 0.3.6, ảnh chụp trước = sau, 16 bảng còn lại không đổi, parity = 0. Xong thì xoá DB.
+Phải là `0` **và** màn hình in JSON có `"ok": true`, `"comparedWithRemote": true`. Màn hình trống mà mã là 0 thì coi như **chưa đạt** (OPS-F02).
+
+Thiếu một trong hai ảnh chụp thì công cụ từ chối chạy (OPS-F01). Công cụ kiểm SHA-256 cả 17 file, tạo DB dùng-một-lần `eos_restore_rehearsal` (từ chối nếu đã tồn tại), áp 10 migration đã phát hành, nạp dump, so với ảnh chụp
+remote (ảnh chụp chính và nội dung 16 bảng còn lại), áp **chính 0011 … 0017**, rồi kiểm 17 migration, `db_version` 0.3.6, ảnh chụp trước = sau, 16 bảng còn lại không đổi, parity = 0. Xong thì xoá DB.
 
 ### A6. Kết quả G1-A
 
@@ -249,7 +253,7 @@ hoạch riêng. Nạp dump trở lại remote là thao tác ghi phá huỷ → *
 | 6 | **[RO]** Verify sau | `node scripts/remote.mjs verify --stage post-5b`, rồi SQL Editor (truy vấn A, B bên dưới). **PO mở lại Exposed schemas** (RB-07): `verify` thoát 0 không thay được bước này | 17/17; 0.3.6; `srs_algorithm_version` = 2; 21 bảng; vai trò như bước 2; A: 5 dòng `anon=false, auth=true, definer=true`; B: `true, true`; `eos` không có trong Exposed schemas |
 | 7 | **[RO]** Ảnh chụp toàn vẹn SAU | Hai truy vấn ảnh chụp như bước 3 | Cả hai giống hệt bước 3; `select count(*) from eos.knowledge_review_log` = 0 |
 | 8 | **[RO]** Parity khoá | `central-db/scripts/sql/g1-parity-check.sql` | `mismatches = 0` |
-| 9 | **[RO]** Smoke backend hiện tại (RB-01) | `cd backend && NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs smoke` | 5/5 với `eos-api` 0.1.0 trên DB 17/0.3.6. Lệnh này không dùng PAT. **Không** chạy `check` ở G1: nó cần thêm quyền đọc secret, Auth, Data API và thuộc G2 |
+| 9 | **[RO]** Smoke backend hiện tại (RB-01) | Từ `central-db/`: `cd ../backend && npm ci && NODE_USE_ENV_PROXY=1 node scripts/remote-deploy.mjs smoke` | 5/5 với `eos-api` 0.1.0 trên DB 17/0.3.6. Lệnh này không dùng PAT. **Không** chạy `check` ở G1: nó cần thêm quyền đọc secret, Auth, Data API và thuộc G2 |
 | 10 | **[RO]** Không đề xuất nâng cấp | `select value from eos.db_meta where key = 'extension_recommended_version';` | `''` |
 | 11 | **Thu hồi PAT** | PO thu hồi trên Dashboard, xoá network secret `api.supabase.com`; chạy lại `preflight` | Management API trả **401** |
 | 12 | Ghi nhật ký | `docs/phase6/WP1_G1_EXECUTION_LOG.md` (đầu ra bước 0–11, không secret, không dữ liệu học tập) | Commit + push lên nhánh PO chỉ định |

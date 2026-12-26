@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { VERSION, MIN_DB_VERSION } from '../supabase/functions/_shared/eos/app.js';
 import { semverCmp } from '../supabase/functions/_shared/eos/validate.js';
 
@@ -252,7 +252,13 @@ async function rollback(version, { confirm, dryRun }) {
   } finally { fs.rmSync(p.dir, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();
+/** Chạy trực tiếp? So đường dẫn THẬT (OPS-F02): qua symlink/junction hay khác hoa-thường trên Windows trước đây thoát im lặng mã 0. */
+export function isMain(argv1 = process.argv[1]) {
+  if (!argv1) return false;
+  const real = (p) => { try { p = fs.realpathSync.native(p); } catch { /* giữ nguyên */ } return process.platform === 'win32' ? p.toLowerCase() : p; };
+  return real(fileURLToPath(import.meta.url)) === real(path.resolve(argv1));
+}
+if (isMain()) main();
 
 function main() {
 const [cmd, ...rest] = process.argv.slice(2);

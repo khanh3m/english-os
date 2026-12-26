@@ -21,6 +21,69 @@ test('PK-1: repo đúng gói; SHA ghim trong công cụ = bảng §0 của runbo
   assert.deepEqual(table, { ...G1_PACKAGE });
 });
 
+test('PK-5 (OPS-F04): sửa một byte (giữ LF) hoặc đổi tên một trong 10 migration đã phát hành → bị phát hiện', async (t) => {
+  const { verifyG1Package, RELEASED_PACKAGE } = await load();
+  assert.equal(Object.keys(RELEASED_PACKAGE).length, 10);
+  for (const f of Object.keys(RELEASED_PACKAGE)) {
+    const d = tmpdir(t);
+    fs.cpSync(MIG, d, { recursive: true });
+    fs.appendFileSync(path.join(d, f), '\n');
+    assert.deepEqual(verifyG1Package(d).problems.map((p) => p.split(':')[0]), [f]);
+  }
+  const d = tmpdir(t);
+  fs.cpSync(MIG, d, { recursive: true });
+  fs.renameSync(path.join(d, '20261216000100_eos_foundation.sql'), path.join(d, '20261216000100_la.sql'));
+  assert.match(verifyG1Package(d).problems.join('\n'), /lạ: 20261216000100_la[\s\S]*thiếu 20261216000100_eos/);
+});
+
+test('PK-6 (OPS-F02): gọi qua symlink file/thư mục vẫn chạy thật; không bao giờ im lặng với mã 0', async (t) => {
+  const d = tmpdir(t);
+  fs.symlinkSync(ROOT, path.join(d, 'cdb'));
+  const link = path.join(d, 'v.mjs');
+  fs.symlinkSync(path.join(ROOT, 'scripts/g1-verify-package.mjs'), link);
+  for (const f of [link, path.join(d, 'cdb/scripts/g1-verify-package.mjs')]) {
+    const r = spawnSync(process.execPath, [f], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Đúng gói G1: 7\/7/);
+  }
+  const r = spawnSync(process.execPath, [path.join(d, 'cdb/scripts/g1-restore-rehearsal.mjs'), '--dump', path.join(d, 'khong-co.sql'), '--dump-only'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Thiếu --dump/);
+});
+
+test('PK-7 (OPS-F02): đường dẫn Windows khác hoa-thường / ổ đĩa viết thường = chạy trực tiếp; file khác hoặc import = không', async () => {
+  const { isMain } = await load();
+  const url = 'file:///C:/Users/PO/english-os-g1/central-db/scripts/g1-verify-package.mjs';
+  const win = { platform: 'win32', realpath: (p) => p };
+  assert.equal(isMain(url, 'c:\\users\\po\\english-os-g1\\central-db\\scripts\\G1-Verify-Package.mjs', win), true);
+  assert.equal(isMain(url, 'C:\\Users\\PO\\english-os-g1\\central-db\\scripts\\db.mjs', win), false);
+  const junction = { platform: 'win32', realpath: (p) => p.replace(/^D:\\g1/i, 'C:\\Users\\PO\\english-os-g1') };
+  assert.equal(isMain(url, 'D:\\g1\\central-db\\scripts\\g1-verify-package.mjs', junction), true);
+  assert.equal(isMain(url, undefined, win), false);
+});
+
+test('PK-8 (OPS-F01): CLI diễn tập từ chối khi thiếu --snapshot hoặc --supplement; file bổ sung thiếu bảng bị từ chối', async (t) => {
+  const { readSupplement } = await import(path.join(ROOT, 'scripts/g1-restore-rehearsal.mjs'));
+  const d = tmpdir(t);
+  const f = path.join(d, 's.json');
+  fs.writeFileSync(f, '{}');
+  for (const args of [['--dump', f], ['--dump', f, '--snapshot', f], ['--dump', f, '--supplement', f]]) {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/g1-restore-rehearsal.mjs'), ...args], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /Thiếu --snapshot hoặc --supplement/);
+  }
+  const names = [...fs.readFileSync(path.join(ROOT, 'scripts/sql/g1-integrity-supplement.sql'), 'utf8').matchAll(/from eos\.([a-z_]+) x/g)].map((m) => m[1]);
+  assert.equal(names.length, 16);
+  const full = Object.fromEntries(names.map((n) => [n, { n: 0, md5: 'd41d8cd98f00b204e9800998ecf8427e' }]));
+  fs.writeFileSync(f, JSON.stringify([{ g1_supplement: full }]));
+  assert.deepEqual(readSupplement(f), full);
+  for (const n of names) {
+    const { [n]: _, ...rest } = full;
+    fs.writeFileSync(f, JSON.stringify(rest));
+    assert.throws(() => readSupplement(f), new RegExp(n));
+  }
+});
+
 test('PK-2: CRLF, sửa một byte, thiếu file, thừa file → đều bị phát hiện', async (t) => {
   const { verifyG1Package } = await load();
   const f = '20261222000300_final_remediation.sql';
@@ -70,6 +133,8 @@ test('PK-4: ảnh chụp lưu trên Windows — BOM và dạng xuất của SQL 
     fs.writeFileSync(f, body);
     assert.deepEqual(readSnapshot(f), snap);
   }
+  fs.writeFileSync(f, Buffer.from('\uFEFF' + JSON.stringify(snap), 'utf16le')); // PowerShell 5.1 dùng ">" (OPS-F04)
+  assert.deepEqual(readSnapshot(f), snap);
   fs.writeFileSync(f, '[]');
   assert.throws(() => readSnapshot(f), /không đúng dạng/);
 });
