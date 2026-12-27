@@ -33,11 +33,13 @@ Cloud là đường găng. Phần này phụ thuộc PO, không rút ngắn đư
 | 30/12 | **Duyệt G3**, thử 2 profile Chrome | Sửa lỗi; quyết bật nguồn Daily | Kiểm WP7 | Rà bảo mật gói MVP |
 | 31/12 | **Duyệt R1**, cài 0.4.0 | Phát hành MVP | Kiểm gói cuối | — |
 
+**Cập nhật 27/12:** PO báo G1-A và G1-B xong sớm hơn lịch. Trong repo chưa có bằng chứng, nên cổng kế tiếp (bật lại đồng bộ, G2) chờ kết quả [`G1B_HAU_KIEM.md`](G1B_HAU_KIEM.md) và Antigravity rà lại.
+
 Trễ G1-A một ngày thì đồng bộ cloud trễ một ngày. **Phương án lùi:** nếu tới hết 29/12 chưa qua G2, phát hành MVP local: extension 0.4.0 lưu trên máy, web chưa có số liệu học thật, cloud bổ sung sau. Không bỏ cổng nào để kịp hạn.
 
 ## Sau đường găng: thông báo qua email
 
-PO chọn email làm kênh thông báo duy nhất (2026-12-27). Thiết kế, backlog EN-0…EN-7 và tiêu chí N1–N14: [`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md).
+PO chọn email làm kênh thông báo duy nhất (2026-12-27). **EN-1…EN-4 xong ở local**, chờ QA độc lập. Thiết kế, backlog EN-0…EN-7 và tiêu chí N1–N14: [`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md).
 
 Thứ tự bắt buộc: G1-A → G1-B → kiểm sau triển khai → G2 → EM1 (chạy thử, không gửi) → EM2 (gửi thật). Phần local làm khi không có lỗi QA hay việc G1/G2 đang chờ, trên nhánh riêng. Migration 0018 không vào nhánh chạy G1.
 

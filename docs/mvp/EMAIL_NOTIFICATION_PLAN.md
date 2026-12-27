@@ -1,6 +1,6 @@
 # Email Notification — thiết kế, backlog, tiêu chí nghiệm thu
 
-Ngày 2026-12-27 · Thay cho thông báo Telegram theo quyết định của PO · **Trạng thái: mới là thiết kế. Chưa có mã, chưa gửi email nào.**
+Ngày 2026-12-27 · Thay cho thông báo Telegram theo quyết định của PO · **Trạng thái: MVP 3 loại thư xong ở local (Developer Verified), chờ QA độc lập. Chưa lên cloud, chưa gửi email thật nào.**
 
 ## 1. Kết luận
 
@@ -50,15 +50,15 @@ Mã gửi nằm sau một giao diện `transport`, nên sau này có tên miền
 
 ## 4. Các loại thông báo
 
-Mỗi loại có công tắc riêng. Không có gì đáng nói thì không gửi.
+MVP gồm nhắc học, nhắc ôn và báo cáo tuần. Mỗi loại có công tắc riêng. Không có gì đáng nói thì không gửi.
 
 | Loại | Khi nào gửi | Nguồn số liệu | Mặc định sau khi bật email |
 |---|---|---|---|
 | Nhắc lịch học `study` | Đến giờ đã chọn, hôm đó chưa có phiên học | Phiên đã đồng bộ | Bật |
 | Ôn từ vựng `review` | Đến giờ đã chọn, có thẻ đến hạn | Lịch ôn | Bật |
-| Mục tiêu TOEIC `goal` | Mỗi tuần một lần, khi đã đặt mục tiêu và ngày thi | Mục tiêu người dùng nhập, phút học | Tắt |
+| Mục tiêu TOEIC `goal` — **hoãn** | Mỗi tuần một lần, khi đã đặt mục tiêu và ngày thi | Mục tiêu người dùng nhập, phút học | — |
 | Báo cáo tuần `weekly` | Ngày và giờ đã chọn | Phút học, số lượt ôn, số bài | Bật |
-| Lỗi đồng bộ `sync` | Có lô bị từ chối, hoặc thiết bị từng đồng bộ đều im 3 ngày | Biên nhận lô, lần cuối thấy thiết bị | Bật |
+| Lỗi đồng bộ `sync` — **hoãn** | Có lô bị từ chối, hoặc thiết bị từng đồng bộ đều im 3 ngày | Biên nhận lô, lần cuối thấy thiết bị | — |
 | Gợi ý của LAC `coach` | Ghép vào email nhắc học hoặc ôn, không gửi thư riêng | Bộ luật của LAC Coach | Bật |
 
 Các điểm phải nói đúng:
@@ -85,10 +85,10 @@ Trang Cài đặt → eos-api: đọc và lưu tuỳ chọn
 
 | Bảng | Giữ gì | Không giữ gì |
 |---|---|---|
-| `notification_prefs` | Công tắc, giờ, ngày trong tuần, giờ yên lặng, mục tiêu, ngày thi | Địa chỉ email |
+| `notification_prefs` | Công tắc, giờ, ngày trong tuần, giờ yên lặng | Địa chỉ email |
 | `notification_outbox` | Loại, kỳ, trạng thái, số lần thử, giờ thử lại, hạn, mã lỗi | Nội dung thư, email |
 
-Hàng đợi cũng là nhật ký gửi, xoá sau 90 ngày. Log của Edge Function chỉ có mã việc, loại, kết quả, thời gian.
+Hàng đợi cũng là nhật ký gửi, dự kiến giữ 90 ngày. Log của Edge Function chỉ có mã việc, loại, kết quả, thời gian.
 
 **Migration:** từ **0018** trở đi, trên nhánh riêng `feature/email-notifications`. Công cụ G1 áp mọi migration có trong checkout, nên 0018 **không được** vào nhánh chạy G1-B (`66c2f82`).
 
@@ -96,12 +96,12 @@ Hàng đợi cũng là nhật ký gửi, xoá sau 90 ngày. Log của Edge Funct
 
 | Việc | Quy tắc |
 |---|---|
-| Địa chỉ | Chỉ `auth.users.email` có `email_confirmed_at`. API từ chối mọi trường email từ client. Trang Cài đặt chỉ hiện địa chỉ dạng che bớt, lấy từ phiên đăng nhập |
-| Chống trùng | Khoá duy nhất `(user_id, kind, period_key)`, với kỳ tính theo ngày hoặc tuần ở múi giờ người dùng. Mã việc dùng làm khoá idempotency của Resend |
+| Địa chỉ | Chỉ `auth.users.email` có `email_confirmed_at`. API từ chối mọi trường email từ client. Trang Thông báo không hiện địa chỉ |
+| Chống trùng | Khoá duy nhất `(user_id, kind, period_key)`, với kỳ tính theo ngày hoặc tuần ở múi giờ người dùng. |
 | Thử lại | Lỗi mạng, 429, 5xx: sau 5, 15, 60 phút, tối đa 4 lần gửi và không quá hạn thư. Lỗi 4xx khác: dừng |
-| Không rõ đã gửi chưa | Resend: thử lại cùng khoá. SMTP: ghi `unknown`, **không gửi lại**. Thà mất một lời nhắc còn hơn gửi trùng |
+| Không rõ đã gửi chưa | Ghi `unknown`, **không gửi lại**. Thà mất một lời nhắc còn hơn gửi trùng |
 | Hết hạn | Nhắc học và ôn: 2 giờ. Báo cáo tuần: 24 giờ. Quá hạn thì bỏ, không gửi bù |
-| Tần suất | Tối đa 2 thư nhắc mỗi ngày và 3 thư tổng cộng cho một người. Nhắc học và ôn cùng giờ gộp một thư. Lỗi đồng bộ: 1 thư mỗi 24 giờ, tối đa 3 thư cho một sự cố |
+| Tần suất | Tối đa 2 thư nhắc mỗi ngày và 3 thư tổng cộng cho một người. Nhắc học và ôn cùng giờ gộp một thư. |
 | Ngắt khẩn | Trần 20 thư/ngày toàn hệ thống, và biến `EOS_NOTIFY_MODE` = `off`, `dry-run`, `live`. Mặc định `off` |
 | Giờ yên lặng | Mặc định 22:00–07:00 theo múi giờ người dùng |
 | Tắt nhận | Công tắc trong Cài đặt, và header huỷ đăng ký một chạm (POST, mã ký, chỉ có quyền tắt). Mở link bằng GET không đổi gì, vì bộ quét thư tự mở link |
@@ -119,8 +119,8 @@ Hàng đợi cũng là nhật ký gửi, xoá sau 90 ngày. Log của Edge Funct
 
 Đặt trong trang cài đặt của web **V4.1**. V4.0 giữ nguyên để QA.
 
-- Công tắc chung, kèm câu nói rõ thư đi qua nhà cung cấp nào và chứa gì.
-- "Gửi tới `k•••@gmail.com`, email bạn đang đăng nhập." Không có ô nhập email.
+- Công tắc chung, kèm câu nói rõ thư chứa gì. Khi bật, người dùng cấp đồng ý riêng `email_notifications`.
+- Nói rõ thư gửi tới email dùng để đăng nhập. Không có ô nhập email.
 - Từng loại: bật/tắt, giờ gửi, ngày gửi với báo cáo tuần.
 - Múi giờ: lấy từ hồ sơ, đổi được. Giờ yên lặng.
 - 10 lần gửi gần nhất: loại, giờ, kết quả. Nút gửi thử, tối đa 3 lần/ngày.
@@ -136,39 +136,71 @@ Hàng đợi cũng là nhật ký gửi, xoá sau 90 ngày. Log của Edge Funct
 
 ## 8. Backlog
 
-| Mã | Việc | Phụ thuộc | Cổng | Trạng thái |
-|---|---|---|---|---|
-| EN-0 | Rà hạ tầng, thiết kế, bỏ Telegram | — | — | Xong, chờ PO xem |
-| EN-1 | Migration 0018, API tuỳ chọn, đồng ý `email_notifications`, test pgTAP | — | Local | Chưa làm |
-| EN-2 | `eos-notify`: kế hoạch, hàng đợi, thử lại, hạn mức, `transport`; chạy với SMTP giả | EN-1 | Local | Chưa làm |
-| EN-3 | Mẫu email 6 loại, HTML xem trước, LAC theo luật ở máy chủ | EN-2 | Local | Chưa làm |
-| EN-4 | Trang Cài đặt thông báo trong V4.1 | EN-1, QA xong V4.0 | Local | Chưa làm |
-| EN-5 | QA độc lập: Codex chức năng, Antigravity DB và bảo mật | EN-1…EN-4 | — | Chưa làm |
-| EN-6 | **EM1**: áp 0018, deploy với `dry-run`, bật lịch | G1-B, kiểm sau triển khai, G2, EN-5, D36 | **PO duyệt** | Chặn |
-| EN-7 | **EM2**: gửi thư thật tới đúng một địa chỉ là tài khoản PO, theo dõi 7 ngày | EN-6 chạy `dry-run` ổn 48 giờ | **PO duyệt** | Chặn |
+| Mã | Việc | Cổng | Trạng thái |
+|---|---|---|---|
+| EN-0 | Rà hạ tầng, thiết kế, bỏ Telegram | — | Xong |
+| EN-1 | Migration 0018, API tuỳ chọn, đồng ý `email_notifications` | Local | Xong ở local |
+| EN-2 | `eos-notify`: kế hoạch, hàng đợi, thử lại, hạn mức, Gmail SMTP; chạy với SMTP giả | Local | Xong ở local |
+| EN-3 | Mẫu email nhắc học, nhắc ôn, báo cáo tuần, thư thử | Local | Xong ở local |
+| EN-4 | Trang Thông báo trong V4.1 | Local | Xong ở local |
+| EN-5 | QA độc lập: Codex chức năng, Antigravity DB và bảo mật | — | Chờ QA |
+| EN-6 | **EM1**: áp 0018, deploy ở `dry-run`, bật lịch, thử cổng 465 | **PO duyệt** | Chặn: chờ bằng chứng G1-B, G2, EN-5 |
+| EN-7 | **EM2**: gửi thư thật tới đúng tài khoản PO, theo dõi 7 ngày | **PO duyệt** | Chặn: chờ EN-6 chạy ổn 48 giờ |
+| EN-8 | Email mục tiêu TOEIC, email lỗi đồng bộ | Local | Hoãn, ngoài MVP theo brief 2026-12-27 |
 
 Dự án chỉ có một Supabase là `english-os-dev`. Vì vậy "staging" là stack local cộng `dry-run` trên dev, và "production" là gửi thật ở EN-7.
 
 Rủi ro cần nhớ: gói Free tự dừng sau 1 tuần không hoạt động, khi đó lịch gửi cũng dừng.
 
+### Mã nằm ở đâu
+
+| Phần | Đường dẫn |
+|---|---|
+| Migration 0018 (DB 0.4.0) | `central-db/supabase/migrations-next/`. Công cụ G1 không đọc thư mục này |
+| Hàm gửi | `backend/supabase/functions/eos-notify/`, `_shared/notify/` |
+| API tuỳ chọn (eos-api 0.3.0) | `_shared/eos/notifications.js` |
+| Web V4.1 | `english-os-v4.1-notify-lac.html`, dựng bằng `node frontend/build-v41.mjs` |
+| Xem trước email | [`email/preview.html`](email/preview.html), dựng lại bằng `node backend/scripts/notify-preview.mjs` |
+| Test | `backend/tests/notify.test.js`, `notify-api.test.js`; `npm run notify:smoke` chạy hàm thật trong Deno |
+
+### Các bước EM1 (chưa được duyệt, chưa chạy)
+
+1. Chuyển 0018 sang `migrations/`, cập nhật các chỗ ghim 17 migration, chạy lại hồi quy, sao lưu rồi mới áp.
+2. Tạo tài khoản DB riêng cho `eos-notify`, chỉ thuộc vai trò `eos_notifier`.
+3. PO tự đặt secret: App Password riêng, khoá lịch, khoá ký link huỷ, danh sách người nhận chỉ gồm tài khoản PO.
+4. Deploy eos-api 0.3.0 và `eos-notify` ở `dry-run`.
+5. Bật lịch bằng `central-db/scripts/sql/em1-schedule.sql`.
+6. Thử kết nối cổng 465 từ Edge Function, không gửi thư. **Không thông thì dừng**, báo PO.
+
 ## 9. Tiêu chí nghiệm thu
 
-| ID | Tiêu chí | Bằng chứng |
+Cột kết quả là developer tự kiểm ở local với dữ liệu tổng hợp và SMTP giả. QA độc lập chưa làm.
+
+| ID | Tiêu chí | Kết quả |
 |---|---|---|
-| N1 | Chỉ gửi tới email đã xác minh của chính tài khoản. Payload có trường email bị từ chối. Tài khoản chưa xác minh không nhận thư | Tự động |
-| N2 | Chưa đồng ý thì không có thư nào. Thu hồi khi thư đang chờ thì thư đó không được gửi | Tự động |
-| N3 | 10 lượt chạy lịch song song và một lần sập giữa chừng: mỗi (người, loại, kỳ) không quá một thư trong SMTP giả | Tự động |
-| N4 | Lỗi tạm thời được thử lại đúng lịch; lỗi vĩnh viễn dừng; kết quả SMTP không rõ thì không gửi lại | Tự động |
-| N5 | Hạn mức theo người, trần toàn hệ thống và giờ yên lặng đều chặn được | Tự động |
-| N6 | Đúng giờ theo múi giờ đã chọn, kể cả đổi múi giờ, qua nửa đêm và ngày đổi giờ mùa hè | Tự động |
-| N7 | Gửi thông báo không dùng cấu hình, khoá hay hạn mức OTP. Làm hỏng transport thông báo thì đăng nhập OTP vẫn chạy | Tự động |
-| N8 | Quét HTML, extension, gói, repo và log: không có khoá, không có địa chỉ email. Thư không chứa từ vựng, ghi chú hay nội dung STUDY4 | Tự động + Antigravity |
-| N9 | Bật/tắt từng loại, giờ, múi giờ lưu đúng; người dùng A không đọc hay sửa được của B; axe 0 vi phạm | Tự động |
-| N10 | Không có gì để nói thì không gửi. Số trong thư khớp số trên web tại cùng thời điểm | Tự động |
-| N11 | GET vào link huỷ không đổi gì; POST tắt đúng loại; mã sai bị từ chối | Tự động |
-| N12 | Thư đọc được trên Gmail web và Gmail điện thoại, sáng và tối, khi tắt ảnh | Người dùng, ở EN-7 |
-| N13 | Test không gửi thư nào ra ngoài. Thiếu biến `EOS_NOTIFY_MODE` thì không gửi | Tự động |
-| N14 | 7 ngày gửi thật: 0 thư trùng, 0 thư sai giờ yên lặng, OTP vẫn hoạt động | Cloud |
+| N1 | Chỉ gửi tới email đã xác minh của chính tài khoản. Payload có trường email bị từ chối | Đạt local (NM-1, NM-10, NA-1) |
+| N2 | Chưa đồng ý thì không có thư. Thu hồi khi thư đang chờ thì thư đó không được gửi | Đạt local (NM-10, NA-1) |
+| N3 | 10 lượt chạy song song và sập giữa chừng: mỗi (người, loại, kỳ) không quá một thư | Đạt local (NM-1, 2, 5) |
+| N4 | Lỗi tạm thời thử lại đúng lịch; lỗi vĩnh viễn dừng; không rõ thì không gửi lại | Đạt local (NM-3, 4) |
+| N5 | Hạn mức theo người, trần toàn hệ thống và giờ yên lặng đều chặn được | Đạt local (NM-8, 9) |
+| N6 | Đúng giờ theo múi giờ, kể cả qua nửa đêm và ngày đổi giờ mùa hè | Đạt local (NM-8, 16) |
+| N7 | Không dùng cấu hình, khoá hay hạn mức OTP. Hỏng thông báo thì đăng nhập OTP vẫn chạy | Một phần: hàm, khoá và cấu hình tách riêng. Hai bên vẫn chung tài khoản Gmail; kiểm trên cloud ở EM1 |
+| N8 | Không có khoá hay địa chỉ email trong HTML, gói, repo, log. Thư không có từ vựng, ghi chú, nội dung STUDY4 | Đạt local (NM-6, smoke); Antigravity chưa rà |
+| N9 | Bật/tắt, giờ, múi giờ lưu đúng; A không đọc hay sửa được của B; axe 0 vi phạm | Đạt local (NM-11, NA-1, 4, 6) |
+| N10 | Không có gì để nói thì không gửi. Số trong thư khớp dữ liệu | Đạt local (NM-7, 16) |
+| N11 | GET vào link huỷ không đổi gì; POST tắt đúng loại; mã sai bị từ chối | Đạt local (NM-13) |
+| N12 | Đọc được trên Gmail web và điện thoại, sáng và tối, khi tắt ảnh | Chưa: chỉ kiểm ở EM2 |
+| N13 | Test không gửi thư ra ngoài. Thiếu `EOS_NOTIFY_MODE` thì không gửi | Đạt local (NM-12) |
+| N14 | 7 ngày gửi thật: 0 thư trùng, 0 thư sai giờ yên lặng, OTP vẫn hoạt động | Chưa: EM2 |
+
+Lịch pg_cron → pg_net → Vault đã chạy thử một lần trong Postgres local: gọi đúng đường dẫn, đúng khoá. Sau đó đã gỡ sạch.
+
+### Giới hạn còn lại
+
+- Cổng 465 của Gmail **chưa thử** từ Edge Function trên cloud.
+- "Đã gửi" nghĩa là máy chủ thư đã nhận, không phải thư đã vào hộp thư đến.
+- Ưu tiên không gửi trùng, nên khi mất phản hồi giữa chừng thì có thể mất một lời nhắc.
+- Nhật ký gửi chưa có việc dọn tự động sau 90 ngày; cần cron bảo trì (C7) đang chờ duyệt.
 
 ## 10. Việc PO cần quyết
 

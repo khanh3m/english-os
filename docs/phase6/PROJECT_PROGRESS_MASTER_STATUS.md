@@ -46,12 +46,12 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | G1 Stabilization + tích hợp WP8 | Migration 0015 bản Codex | DEVELOPER VERIFIED | `b433212` |
 | Phase 6C Final Stabilization | Migration 0016, sửa UI | DEVELOPER VERIFIED | `ac005a5` |
 | Phase 6C Final Remediation | Migration 0017, sửa 5 finding | QA ĐẠT Ở LOCAL, CHỜ PO | `819adc6` |
-| G1 | Áp 0011–0017 lên dev | BLOCKED | — |
+| G1 | Áp 0011–0017 lên dev | PO báo xong 2026-12-27; **NOT VERIFIED**: chưa có bằng chứng trong repo (`docs/mvp/G1B_HAU_KIEM.md`) | — |
 | G2 · G3 · R1 | Deploy backend 0.2; dữ liệu tổng hợp WP7; phát hành 0.4.0 | BLOCKED | — |
 | 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
 | Phase 08 | Daily Discovery Automation | P8-WP0, WP1a, WP1b xong; kho `english-os-daily` chạy tay được; lịch đã bật, WP1c chạy đến 2027-01-09 | — |
-| Email Notification | Nhắc học, ôn tập, mục tiêu, báo cáo tuần, lỗi đồng bộ | PLANNED: có thiết kế và backlog EN-0…EN-7 (`docs/mvp/EMAIL_NOTIFICATION_PLAN.md`), lên cloud sau G1-B và G2 | — |
+| Email Notification | Nhắc học, nhắc ôn, báo cáo tuần. Hoãn: mục tiêu TOEIC, lỗi đồng bộ | DEVELOPER VERIFIED (LOCAL), chờ QA độc lập; chưa lên cloud, chưa gửi thư thật (`docs/mvp/EMAIL_NOTIFICATION_PLAN.md`) | `feature/email-notifications` |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
 `PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).

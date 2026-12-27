@@ -217,7 +217,7 @@ test('EXT3c ma trận (WP4): client 0.4.0 × backend 0.2 × DB 0013 — capabili
   const acc = await A.authStore.account(A.uid);
   const caps = (await api(g.url, token, 'GET', `/v1/sync/status?deviceId=${acc.deviceId}`)).body.capabilities;
   assert.equal(caps.knowledgePull, 'client_schema');
-  assert.equal(caps.apiVersion, '0.2.0');
+  assert.equal(caps.apiVersion, '0.3.0');
   const B = extension();
   await signIn(B, email);
   await sleep(5);

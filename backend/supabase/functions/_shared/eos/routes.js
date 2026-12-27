@@ -3,6 +3,7 @@
 // Không handler nào nhận user_id từ client: danh tính = claims.sub (JWT đã xác minh) → auth.uid() trong DB.
 import { ApiError } from './errors.js';
 import * as v from './validate.js';
+import { getNotifications, patchNotifications, PREF_FIELDS } from './notifications.js';
 import { PROGRESS_SQL, DUE_SQL, DUE_GROUPS, GROUP_SETS, shapeProgress, shapeDue } from './knowledgeProgress.js';
 
 const one = async (q, sql, params) => (await q(sql, params)).rows[0];
@@ -167,11 +168,12 @@ export const ROUTES = [
   },
   {
     method: 'POST', path: '/v1/consent', scope: 'write', maxBody: 8 * KIB, status: 201, tag: 'consent',
-    summary: 'Ghi một quyết định đồng ý/thu hồi (remote_sync_activity, remote_sync_knowledge). Mặc định là chưa đồng ý.',
-    body: { type: 'remote_sync_activity | remote_sync_knowledge', granted: 'boolean', policyVersion: 'string', scope: 'object (tuỳ chọn)', deviceId: 'uuid (tuỳ chọn)' },
-    handler: async ({ q, body }) => {
+    summary: 'Ghi một quyết định đồng ý/thu hồi (remote_sync_activity, remote_sync_knowledge, email_notifications). Mặc định là chưa đồng ý.',
+    body: { type: 'remote_sync_activity | remote_sync_knowledge | email_notifications', granted: 'boolean', policyVersion: 'string', scope: 'object (tuỳ chọn)', deviceId: 'uuid (tuỳ chọn)' },
+    handler: async ({ q, body, dbVersion }) => {
       v.obj(body, 'body');
       const type = v.oneOf(body.type, v.CONSENT_TYPES, 'type');
+      if (type === 'email_notifications' && v.semverCmp(dbVersion, '0.4.0') < 0) throw v.bad('type', 'enum');
       const granted = v.bool(body.granted, 'granted');
       const pv = v.text(body.policyVersion, 'policyVersion', { max: 32, required: true, pattern: /^[0-9A-Za-z._-]+$/ });
       const scope = body.scope == null ? {} : v.obj(body.scope, 'scope');
@@ -180,6 +182,22 @@ export const ROUTES = [
       const r = await one(q, 'select eos.record_consent($1, $2, $3, $4::jsonb, $5) as id', [type, granted, pv, JSON.stringify(scope), deviceId]);
       return { consentId: r.id, type, status: granted ? 'granted' : 'revoked' };
     },
+  },
+  {
+    method: 'GET', path: '/v1/notifications', scope: 'read', tag: 'notifications', minDb: '0.4.0',
+    summary: 'Email thông báo: tuỳ chọn, múi giờ và 20 lần gửi gần nhất. Không trả địa chỉ email.',
+    handler: ({ q }) => getNotifications(q),
+  },
+  {
+    method: 'PATCH', path: '/v1/notifications', scope: 'write', maxBody: 4 * KIB, tag: 'notifications', minDb: '0.4.0',
+    summary: 'Đổi tuỳ chọn email thông báo (gửi phần cần đổi). Người nhận luôn là email đăng nhập; trường lạ bị từ chối.',
+    body: { ...PREF_FIELDS, timezone: 'IANA, vd Asia/Ho_Chi_Minh (dùng chung với hồ sơ)' },
+    handler: ({ q, body }) => patchNotifications(q, body),
+  },
+  {
+    method: 'POST', path: '/v1/notifications/test', scope: 'write', maxBody: 1 * KIB, status: 202, tag: 'notifications', minDb: '0.4.0',
+    summary: 'Xếp hàng một thư thử tới email đăng nhập, tối đa 3 lần trong 24 giờ. Thư đi ở lượt chạy kế tiếp.',
+    handler: async ({ q }) => { await q('select eos.request_my_test_email()'); return { queued: true }; },
   },
   {
     method: 'POST', path: '/v1/sync/events', scope: 'sync', maxBody: SYNC_BODY_MAX, tag: 'sync',

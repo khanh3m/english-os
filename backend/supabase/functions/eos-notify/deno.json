@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "nodemailer/lib/mail-composer": "npm:nodemailer@11.4.1/lib/mail-composer",
+    "nodemailer/lib/smtp-connection": "npm:nodemailer@11.4.1/lib/smtp-connection",
+    "pg": "npm:pg@8.23.1"
+  }
+}

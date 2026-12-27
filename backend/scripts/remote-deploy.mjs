@@ -43,7 +43,7 @@ export function dbStateOkForBackend(r) {
 }
 export const FULL_DB_VERSION = '0.3.6';
 // /health của function đang chạy: chấp nhận các bản đã biết (0.1.0 đang chạy trên dev; 0.2.0 sau khi deploy bản này).
-export const KNOWN_BACKEND_VERSIONS = Object.freeze(['0.1.0', VERSION]);
+export const KNOWN_BACKEND_VERSIONS = Object.freeze(['0.1.0', '0.2.0', VERSION]);
 // Bản có thể quay lại. Mã lấy từ Git theo commit ĐÃ DEPLOY và mã băm cây ghim sẵn (không tin nhãn VERSION: nhiều commit cùng ghi 0.1.0).
 // dbStates: trạng thái DB được phép. 17/0.3.6 đã kiểm với đúng mã này: docs/phase6/tdr14-evidence/deployed-010-on-036.txt.
 export const ROLLBACK_TARGETS = Object.freeze({

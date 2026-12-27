@@ -50,9 +50,25 @@ Log: [`evidence/`](evidence/). Giọng đọc trong test là giả lập, micro 
 3. LAC không chấm phát âm. So từ chỉ so chữ: "it's" và "it is" bị tính là khác.
 4. Daily dùng danh sách mẫu cho tới khi PO bật nguồn thật.
 5. Web cần Node.js. Dữ liệu Daily và số câu đã luyện chỉ ở trình duyệt, chưa sao lưu được.
-6. Thông báo qua email: mới có thiết kế ([`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md)), chưa có mã.
+6. Thông báo qua email xong ở local, chưa lên cloud, chưa gửi thư thật ([`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md)). Chưa có trong rc1.
+
+## Hậu triển khai G1 và Email — 2026-12-27
+
+**Cổng ổn định: CHƯA ĐẠT, vì thiếu bằng chứng.** PO báo G1-A và G1-B đã xong, nhưng GitHub không có nhật ký hay kết quả nào, và phiên cloud không đọc được dev (token cũ trả 401). Chưa bật lại đồng bộ.
+
+| Việc | Kết quả |
+|---|---|
+| Hồi quy `feature/mvp-release`, dữ liệu tổng hợp | pgTAP 433/433, Node DB 131/131, backend 158/158, extension 514/514, Edge smoke 7/7 |
+| Mất, trùng, hồi sinh dữ liệu; đồng bộ nhiều thiết bị | Đạt ở local. **Trên dev chưa kiểm được** |
+| Đăng nhập OTP khi đã tắt đăng ký mới | Local: tài khoản cũ vẫn vào được, email mới bị từ chối 422. Trên dev chưa ai thử lại |
+| Rà độc lập của Antigravity | Bản mới nhất `f3d4939` có trước `66c2f82`. **Chưa có** báo cáo sau G1-B |
+| Nhánh `feature/email-notifications` | Backend 180/180 (gồm 22 test thông báo), notify smoke 8/8, Edge smoke 7/7, pgTAP 433/433, Node DB 131/131 |
+| Bản thử | [`english-os-v4.1-notify-lac.html`](../../english-os-v4.1-notify-lac.html); gói [`english-os-mvp-rc2.zip`](package/) thêm V4.1, mở mặc định vẫn là V4.0 |
+
+Để mở cổng: PO làm theo [`G1B_HAU_KIEM.md`](G1B_HAU_KIEM.md), và Antigravity rà `66c2f82` cùng kết quả đó.
 
 ## QA cần kiểm
 
 - **Codex:** V3.9 theo `docs/phase8/P8_WP2_ACCEPTANCE_HANDOFF.md`, rồi trang Nghe & nhắc lại, Coach, mở gói trên Windows.
-- **Antigravity:** OPS-F01…F04 tại `66c2f82`; header và quyền micro của `/v4.0`; nội dung gói; đường đi của bản ghi âm.
+- **Codex:** trang Thông báo V4.1, N1–N13 trong `EMAIL_NOTIFICATION_PLAN.md`.
+- **Antigravity:** kết quả G1-B; migration 0018, quyền `eos_notifier`, `eos-notify`, link huỷ đăng ký; OPS-F01…F04 tại `66c2f82`; header và quyền micro của `/v4.0`; nội dung gói; đường đi của bản ghi âm.

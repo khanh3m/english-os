@@ -236,9 +236,9 @@ test('FE10-11 gói MVP: đủ file, mã băm khớp, không có khoá; máy ch�
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fe10 gói ')); let srv;
   try {
     const line = execFileSync(process.execPath, [path.join(REPO, 'tools', 'package-mvp.mjs'), '--out', tmp], { encoding: 'utf8' });
-    const zip = fs.readFileSync(path.join(REPO, 'docs', 'mvp', 'package', 'english-os-mvp-rc1.zip'));
+    const zip = fs.readFileSync(path.join(REPO, 'docs', 'mvp', 'package', 'english-os-mvp-rc2.zip'));
     assert.equal(line.split(' ')[0], sha(zip), 'gói đã commit đúng với mã nguồn');
-    execFileSync('unzip', ['-q', path.join(tmp, 'english-os-mvp-rc1.zip'), '-d', tmp]);
+    execFileSync('unzip', ['-q', path.join(tmp, 'english-os-mvp-rc2.zip'), '-d', tmp]);
     const dir = path.join(tmp, 'ENGLISH_OS_MVP');
     for (const l of fs.readFileSync(path.join(dir, 'SHA256SUMS.txt'), 'utf8').trim().split('\n')) { const [h, f] = l.split('  '); const b = fs.readFileSync(path.join(dir, f)); assert.equal(sha(b), h, f); assert.doesNotMatch(b.toString('latin1'), /sbp_[a-f0-9]{20}|sb_secret_[A-Za-z0-9]{8}|eyJ[A-Za-z0-9_-]{20}\.eyJ/, f); }
     const port = (Number(process.env.FE10_PORT) || 8793) + 20;

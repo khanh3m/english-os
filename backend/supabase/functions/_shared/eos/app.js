@@ -6,7 +6,7 @@ import { compileRoutes, ROUTES } from './routes.js';
 import { dbRateLimit, createIpLimiter, DEFAULT_LIMITS } from './ratelimit.js';
 import { semverCmp } from './validate.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 // WP4 (C-05/C-10): backend 0.2.0 cần DB ≥ 0.3.0 (hàm 0011: pull/get theo clientSchema, ingest_review_log). Route dùng hàm của 0013
 // khai báo `minDb: '0.3.2'`. DB thấp hơn → 503 db_version_unsupported (client giữ dữ liệu, thử lại sau) — không bao giờ 500 mơ hồ.
 export const MIN_DB_VERSION = '0.3.0';

@@ -47,6 +47,7 @@ const EOS_MAP = {
   'eos:batch_id_conflict': [409, 'batch_id_conflict', 'diagnose'],
   'eos:too_many_devices': [409, 'too_many_devices', 'user_action'],
   'eos:export_generation_changed': [409, 'export_restart_required', 'restart_export'],
+  'eos:test_email_limit': [429, 'test_email_limit', 'never'],
   'eos:batch_too_large': [413, 'payload_too_large', 'split'],
 };
 
@@ -76,3 +77,5 @@ export function toApiError(err) {
 }
 
 MESSAGES.forbidden_operation = 'Không có quyền thực hiện thao tác này.';
+MESSAGES.test_email_limit = 'Bạn đã gửi thử 3 lần trong 24 giờ. Mai thử lại nhé.';
+MESSAGES.time_in_quiet = 'Có giờ gửi rơi vào giờ yên lặng. Hãy đổi một trong hai rồi lưu lại.';

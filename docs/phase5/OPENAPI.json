@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ENGLISH OS API (eos-api)",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Supabase Edge Function eos-api. Sinh tự động từ backend/supabase/functions/_shared/eos/routes.js — không sửa tay. Trạng thái: kiểm thử cục bộ; CHƯA deploy. Base URL cloud: https://<ref>.supabase.co/functions/v1/eos-api"
   },
   "servers": [
@@ -718,7 +718,7 @@
       },
       "post": {
         "operationId": "postV1Consent",
-        "summary": "Ghi một quyết định đồng ý/thu hồi (remote_sync_activity, remote_sync_knowledge). Mặc định là chưa đồng ý.",
+        "summary": "Ghi một quyết định đồng ý/thu hồi (remote_sync_activity, remote_sync_knowledge, email_notifications). Mặc định là chưa đồng ý.",
         "tags": [
           "consent"
         ],
@@ -802,7 +802,7 @@
                 "type": "object",
                 "properties": {
                   "type": {
-                    "description": "remote_sync_activity | remote_sync_knowledge"
+                    "description": "remote_sync_activity | remote_sync_knowledge | email_notifications"
                   },
                   "granted": {
                     "description": "boolean"
@@ -822,6 +822,276 @@
           }
         },
         "x-eos-max-body-bytes": 8192,
+        "x-eos-rate-scope": "write"
+      }
+    },
+    "/v1/notifications": {
+      "get": {
+        "operationId": "getV1Notifications",
+        "summary": "Email thông báo: tuỳ chọn, múi giờ và 20 lần gửi gần nhất. Không trả địa chỉ email.",
+        "tags": [
+          "notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-eos-rate-scope": "read"
+      },
+      "patch": {
+        "operationId": "patchV1Notifications",
+        "summary": "Đổi tuỳ chọn email thông báo (gửi phần cần đổi). Người nhận luôn là email đăng nhập; trường lạ bị từ chối.",
+        "tags": [
+          "notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body vượt 4096 byte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "studyOn": {
+                    "description": "boolean"
+                  },
+                  "studyTime": {
+                    "description": "HH:MM"
+                  },
+                  "reviewOn": {
+                    "description": "boolean"
+                  },
+                  "reviewTime": {
+                    "description": "HH:MM"
+                  },
+                  "weeklyOn": {
+                    "description": "boolean"
+                  },
+                  "weeklyDow": {
+                    "description": "0 (Chủ nhật) … 6"
+                  },
+                  "weeklyTime": {
+                    "description": "HH:MM"
+                  },
+                  "coachOn": {
+                    "description": "boolean"
+                  },
+                  "quietStart": {
+                    "description": "HH:MM"
+                  },
+                  "quietEnd": {
+                    "description": "HH:MM"
+                  },
+                  "timezone": {
+                    "description": "IANA, vd Asia/Ho_Chi_Minh (dùng chung với hồ sơ)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-eos-max-body-bytes": 4096,
+        "x-eos-rate-scope": "write"
+      }
+    },
+    "/v1/notifications/test": {
+      "post": {
+        "operationId": "postV1NotificationsTest",
+        "summary": "Xếp hàng một thư thử tới email đăng nhập, tối đa 3 lần trong 24 giờ. Thư đi ở lượt chạy kế tiếp.",
+        "tags": [
+          "notifications"
+        ],
+        "responses": {
+          "202": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu/sai/hết hạn JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu đồng ý / thiết bị bị thu hồi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá giới hạn (có Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tạm thời không phục vụ (retry với backoff)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
         "x-eos-rate-scope": "write"
       }
     },
@@ -3267,6 +3537,8 @@
                   "rate_limited",
                   "resync_required",
                   "service_unavailable",
+                  "test_email_limit",
+                  "time_in_quiet",
                   "too_many_devices",
                   "unsupported_media_type"
                 ]

@@ -9,7 +9,8 @@ lưu (CX-FS-01/02); runbook G1 thống nhất (F03). Trạng thái **Developer V
 `docs/phase6/FINAL_REMEDIATION_{REPORT,TEST_REPORT,CLOSURE_MATRIX,ACCEPTANCE_HANDOFF}.md`.
 **Gói G1 hiện hành = 0011 … 0017 / 0.3.6** (`docs/phase6/WP1_G1_MIGRATION_PLAN.md`); mọi chỗ khác trong file này ghi gói G1 nhỏ hơn là lịch sử.
 Antigravity đã nghiệm thu 0017 và gói 0011–0017 ở local tại `819adc6` (`5da0be1`, CONDITIONAL GO); Codex nghiệm thu ứng dụng ở local (`c4f5fe3`, PASS, đóng CX-FS-01/02/03). Không sửa 0001–0017.
-Cổng: G1 (tách G1-A chuẩn bị / G1-B ghi) · G2 deploy backend · **G3 = dữ liệu tổng hợp WP7** · **R1 = phát hành extension 0.4.0**. Chưa cổng nào được duyệt thực thi. Dừng chờ PO.
+Cổng: G1 (tách G1-A chuẩn bị / G1-B ghi) · G2 deploy backend · **G3 = dữ liệu tổng hợp WP7** · **R1 = phát hành extension 0.4.0**. PO duyệt G1-A (2026-12-26) và báo G1-A/G1-B đã xong (2026-12-27) nhưng **chưa có bằng chứng trong repo**: không coi dev là 0.3.6, không bật lại đồng bộ cho tới khi có kết quả `docs/mvp/G1B_HAU_KIEM.md`. G2, G3, R1, EM1, EM2 chưa duyệt.
+**Email Notification** (nhánh `feature/email-notifications`, thay Telegram): 3 loại thư, `eos-notify`, eos-api 0.3.0, V4.1 xong ở local; migration 0018 nằm ở `central-db/supabase/migrations-next/`, **không** đưa vào gói G1; chỉ SMTP giả, **không gửi email thật** trước EM2 (`docs/mvp/EMAIL_NOTIFICATION_PLAN.md`; `cd backend && npm run notify:smoke`).
 
 **Gói chuẩn bị vận hành (2026-12-26, nhánh `feature/g1-readiness-preparation` từ `819adc6`; tài liệu, công cụ vận hành và test, không đổi mã sản phẩm):** bắt đầu từ
 `docs/phase6/G1_OPERATIONAL_READINESS_REPORT.md`; quyết định chờ PO ở `PO_DECISION_REQUIRED.md`; `G2_DEPLOY_PLAN.md`, `WP7_TEST_PLAN.md`, `RELEASE_0_4_0_PLAN.md`, `MERGE_PLAN.md` chưa duyệt chạy;

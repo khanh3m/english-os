@@ -1,0 +1,18 @@
+/* V4.1 — trang Thông báo. Dùng lại lớp và biến màu có sẵn. */
+.v41-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.v41-row label{max-width:100%;color:var(--ink);display:inline-flex;align-items:center;gap:8px}
+.v41-row .v41-sw{flex:1 1 260px;min-width:0;gap:12px;min-height:44px;cursor:pointer}
+.v41-sw input{width:22px;height:22px;flex:none;margin:0}
+.v41-sw small,.v41-log small{display:block;color:var(--sub);font-size:14px;margin-top:2px}
+.v41-row input[type=time],.v41-row select{min-height:44px;margin:0;width:auto;max-width:100%}
+.v41-row select{min-width:0;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--panel);color:var(--ink);font:inherit}
+#v41-timezone{flex:1 1 130px;width:130px;min-width:0}
+@media(min-width:480px){#v41-timezone{flex:none;width:260px}}
+form[data-v41-form] h3{font-size:16px;margin:22px 0 10px}
+form[data-v41-form] button{min-height:44px}
+[data-v41]{min-height:44px}
+.v41-msg{border-radius:12px;padding:12px 16px;background:var(--soft);color:var(--ink)}
+.v41-err{background:#fde7e4;color:#8a1c14}
+.v41-log{list-style:none;margin:0;padding:0}
+.v41-log li{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.v41-log li:first-child{border-top:0}

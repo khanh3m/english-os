@@ -6,13 +6,13 @@ Ngày 2026-12-26. Xếp theo mức ảnh hưởng tới tiến độ. Khuyến n
 
 | # | Quyết định | Khuyến nghị và lý do | Nếu chưa quyết |
 |---|---|---|---|
-| **D20** | Duyệt **G1-A** | Antigravity đã rà: **G1-A READY** (`f3d4939`), 4 finding OPS-F01…F04 developer đã sửa ở `feature/g1-readiness-preparation`. Nên chờ rà lại phần sửa. Không ghi gì vào dev, không cần PAT | Chưa có bản sao lưu đã thử; dự án có thể tiếp tục bị tạm dừng |
-| **D21** | Duyệt **G1-B** | Chưa duyệt lúc này. Đợi G1-A đạt. QA của Codex đã đạt | Dev giữ 0.2.0 |
+| **D20** | **G1-A** | Đã duyệt 2026-12-26. PO báo xong 2026-12-27, chưa có bằng chứng trong repo | — |
+| **D21** | **G1-B** | PO báo xong 2026-12-27. **Cần PO gửi kết quả** theo `docs/mvp/G1B_HAU_KIEM.md` | Không bật lại đồng bộ, không mở G2 |
 | **D4** | Master Roadmap Phase 00–10 | **Gửi bản gốc**. Thiếu nó không tính được tiến độ toàn dự án. Mục tiêu Phase 08 đã có trong brief của PO | Phase 09–10 chưa chuẩn bị được |
 
 **Đã được PO chỉ đạo ngày 2026-12-26, không cần quyết lại:** D1 (tách G1-A và G1-B), D2 (sửa runbook theo RB-01…RB-08), D3 (G3 = dữ liệu WP7; phát hành = R1). Cả ba đã áp vào runbook ở dạng bản chuẩn bị.
 
-**PO duyệt thêm ngày 2026-12-26:** D22 (gói 0.4.0-rc1 đã dựng, xem `release-0.4.0-rc1/README.md`); D7/D19 (WP8c phát triển trên nhánh riêng `feature/phase6c-wp8c-suggestions`, không vào gói 0.4.0). G1-A và G1-B vẫn **chưa** duyệt.
+**PO duyệt thêm ngày 2026-12-26:** D22 (gói 0.4.0-rc1 đã dựng, xem `release-0.4.0-rc1/README.md`); D7/D19 (WP8c phát triển trên nhánh riêng `feature/phase6c-wp8c-suggestions`, không vào gói 0.4.0).
 
 **PO chốt D17 (2026-12-26):** giữ Gợi ý thông minh trong Kho kiến thức, không tạo tab thứ sáu. PO ghi nhận WP8c Development Complete (Local) và mở Phase 08 ở mức Discovery và PRD.
 

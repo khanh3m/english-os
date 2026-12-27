@@ -14,11 +14,13 @@
     "openapi": "node scripts/gen-openapi.mjs",
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
     "edge:smoke": "node scripts/edge-smoke.mjs",
+    "notify:smoke": "node scripts/notify-smoke.mjs",
     "gateway": "node scripts/gateway.mjs",
     "bench": "node scripts/bench.mjs"
   },
   "dependencies": {
     "jose": "6.3.1",
+    "nodemailer": "11.4.1",
     "pg": "8.23.1"
   }
 }

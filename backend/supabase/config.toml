@@ -5,3 +5,7 @@ project_id = "english-os-backend"
 [functions.eos-api]
 # Cố ý tắt cổng JWT của nền tảng: /health phải công khai; mọi route /v1/* tự xác minh JWT (jose + JWKS) — ADR-0002 §2.
 verify_jwt = false
+
+[functions.eos-notify]
+# Lịch chạy gọi bằng khoá riêng (x-eos-notify-key), huỷ đăng ký bằng mã ký; hàm tự kiểm cả hai.
+verify_jwt = false

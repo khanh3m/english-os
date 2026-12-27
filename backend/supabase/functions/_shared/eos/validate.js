@@ -5,7 +5,7 @@ export const KEY_RE = /^[0-9A-Za-z:-]{1,80}$/;
 export const SYNC_ENTITY_TYPES = ['session', 'result', 'note', 'review_item', 'knowledge'];
 export const PULL_ENTITY_TYPES = ['note', 'review_item', 'knowledge'];
 export const DELETE_ENTITY_TYPES = ['session', 'result', 'note', 'review_item', 'knowledge'];
-export const CONSENT_TYPES = ['remote_sync_activity', 'remote_sync_knowledge'];
+export const CONSENT_TYPES = ['remote_sync_activity', 'remote_sync_knowledge', 'email_notifications'];
 
 export function bad(field, reason) {
   return new ApiError(400, 'invalid_request', { field, extra: reason ? { reason } : undefined });

@@ -26,9 +26,13 @@ const FILES = {
   '/v4.0': 'english-os-v4.0-mvp-lac.html',
   '/english-os-v4.0-mvp-lac.html': 'english-os-v4.0-mvp-lac.html',
   '/v4.0-demo': 'docs/mvp/demo/english-os-v4.0-demo-lac.html',
+  // V4.1 = V4.0 + trang Thông báo (email).
+  '/v4.1': 'english-os-v4.1-notify-lac.html',
+  '/english-os-v4.1-notify-lac.html': 'english-os-v4.1-notify-lac.html',
+  '/v4.1-demo': 'docs/mvp/demo/english-os-v4.1-demo-lac.html',
 };
-// Chỉ V4.0 được xin micro (bản ghi ở trong tab) và phát lại blob: của chính nó. Các trang cũ giữ nguyên header.
-const MIC = new Set(['/v4.0', '/english-os-v4.0-mvp-lac.html', '/v4.0-demo']);
+// Chỉ V4.0 trở lên được xin micro (bản ghi ở trong tab) và phát lại blob: của chính nó. Các trang cũ giữ nguyên header.
+const MIC = new Set(['/v4.0', '/english-os-v4.0-mvp-lac.html', '/v4.0-demo', '/v4.1', '/english-os-v4.1-notify-lac.html', '/v4.1-demo']);
 // Trang dùng script/style nội tuyến (giữ nguyên cấu trúc V3.6) → 'unsafe-inline'; kết nối mạng chỉ tới Supabase / stack cục bộ.
 export const CSP = [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",

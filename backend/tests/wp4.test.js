@@ -46,7 +46,7 @@ async function withDbVersion(v, fn) {
 }
 
 test('W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy chặn 0.2.0 trên DB 10/0.2.0, nhận 11–13; smoke nhận 0.1.0 (dev hiện tại) và 0.2.0', () => {
-  assert.equal(VERSION, '0.2.0');
+  assert.equal(VERSION, '0.3.0');
   assert.equal(MIN_DB_VERSION, '0.3.0');
   assert.equal(semverCmp('0.3.10', '0.3.2'), 1, 'so theo số, không theo chuỗi');
   assert.equal(semverCmp('0.3.2', '0.3.2'), 0);
@@ -59,18 +59,18 @@ test('W0: phiên bản — backend 0.2.0, DB tối thiểu 0.3.0; remote-deploy 
   for (const algo of [undefined, '1']) assert.equal(dbStateOkForBackend({ n: 14, v: '0.3.3', algo }), false);
   for (const r of [{ n: 11, v: '0.3.0' }, { n: 12, v: '0.3.1' }, { n: 13, v: '0.3.2' }, { n: 14, v: '0.3.3', algo: '2' }]) assert.equal(dbStateOkForBackend(r), true, JSON.stringify(r));
   assert.equal(dbStateOkForBackend({ n: 13, v: '0.3.1' }), false, 'trạng thái lệch vẫn bị chặn');
-  assert.deepEqual([...KNOWN_BACKEND_VERSIONS], ['0.1.0', '0.2.0']);
+  assert.deepEqual([...KNOWN_BACKEND_VERSIONS], ['0.1.0', '0.2.0', '0.3.0']);
 });
 
 test('W1: /health = 0.2.0; /v1/sync/status ghi đè capabilities (apiVersion, knowledgePull=client_schema, reviewLogSync) và giữ trường của DB', async () => {
   const g = await gateway();
   try {
     const h = await api(g.url, null, 'GET', '/health');
-    assert.equal(h.body.version, '0.2.0');
+    assert.equal(h.body.version, '0.3.0');
     const u = await user13(g.url);
     const st = await api(g.url, u.token, 'GET', `/v1/sync/status?deviceId=${u.deviceId}`);
     assert.equal(st.status, 200, st.text);
-    assert.equal(st.body.capabilities.apiVersion, '0.2.0');
+    assert.equal(st.body.capabilities.apiVersion, '0.3.0');
     assert.equal(st.body.capabilities.knowledgePull, 'client_schema', 'DB báo legacy_1_2; backend 0.2 gọi bản có clientSchema nên ghi đè');
     assert.equal(st.body.capabilities.srsAlgorithmVersion, 2);
     assert.equal(st.body.capabilities.reviewLogSync, true);
