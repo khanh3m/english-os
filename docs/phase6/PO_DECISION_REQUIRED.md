@@ -62,7 +62,7 @@ Chi tiết: `docs/mvp/EMAIL_NOTIFICATION_PLAN.md`. Không mục nào chặn vi�
 
 | # | Quyết định | Khuyến nghị |
 |---|---|---|
-| D36 | Nhà cung cấp gửi thư | Resend với tên miền phụ nếu PO có tên miền; không có thì Gmail SMTP, App Password riêng |
+| D36 | Nhà cung cấp gửi thư | **Đã chốt 2026-12-27: Gmail SMTP**, App Password riêng; thử cổng 465 ở EM1 |
 | D37 | Bật pg_cron và pg_net trên dev | Duyệt cùng cổng EM1, sau G1-B và G2 |
 | D38 | Gửi thư thật đầu tiên | Duyệt riêng ở cổng EM2, sau 48 giờ chạy thử không gửi |
 

@@ -4,8 +4,8 @@ Ngày 2026-12-27 · Thay cho thông báo Telegram theo quyết định của PO 
 
 ## 1. Kết luận
 
-- **Dùng lại** Supabase Auth, Postgres, Edge Functions và SMTP giả ở local. Chỉ chặng gửi cuối cần quyết định (D36).
-- **Khuyến nghị D36:** Resend, gửi từ tên miền phụ của một tên miền PO đang có. Nếu PO không có tên miền thì dùng Gmail SMTP với App Password riêng, sau khi thử được cổng 465 trên dev.
+- **Dùng lại** Supabase Auth, Postgres, Edge Functions và SMTP giả ở local. Chặng gửi cuối dùng Gmail SMTP (D36).
+- **D36, PO chốt 2026-12-27: Gmail SMTP**, vì không có tên miền riêng. Dùng App Password riêng, khác App Password của OTP, qua cổng 465. **Cổng 465 chưa thử từ Edge Function**; phải thử ở EM1 trước khi đi tiếp.
 - **Không nằm trên đường găng 31/12.** Làm và test ở local được ngay. Lên cloud chỉ sau G1-A, G1-B, kiểm sau triển khai, và G2.
 - Email mặc định **tắt**. Người dùng tự bật.
 
@@ -39,7 +39,14 @@ Ngày 2026-12-27 · Thay cho thông báo Telegram theo quyết định của PO 
 
 Nhu cầu của MVP tối đa 3 email/ngày, nên hạn mức không phải yếu tố quyết định. Yếu tố quyết định là không làm hỏng đường đăng nhập và phạm vi thiệt hại nếu lộ khoá.
 
-Mã gửi nằm sau một giao diện `transport` có ba bản: `sink` (local), `resend`, `smtp`. Đổi nhà cung cấp không phải sửa phần còn lại, nên **D36 không chặn việc làm ở local**.
+Mã gửi nằm sau một giao diện `transport`, nên sau này có tên miền thì đổi sang Resend không phải sửa phần còn lại.
+
+**Hệ quả khi dùng Gmail:**
+
+- OTP và thông báo chung tài khoản gửi. Trần 20 thư/ngày toàn hệ thống giữ thông báo cách xa hạn mức Gmail, nhưng nếu Google khoá tài khoản thì cả hai cùng dừng.
+- App Password có thể mở cả hộp thư. Nên dùng một tài khoản Gmail lập riêng để gửi, không dùng hộp thư cá nhân. Không bắt buộc.
+- Gmail không có khoá idempotency, nên kết quả không rõ thì không gửi lại (N4).
+- Nếu cổng 465 không thông, dừng ở EM1 và báo PO; không tự đổi nhà cung cấp.
 
 ## 4. Các loại thông báo
 
@@ -167,7 +174,7 @@ Rủi ro cần nhớ: gói Free tự dừng sau 1 tuần không hoạt động, 
 
 | # | Quyết định | Khuyến nghị |
 |---|---|---|
-| D36 | Nhà cung cấp gửi thư | Resend với tên miền phụ, nếu PO có tên miền. Cần trước EN-6, không chặn local |
+| D36 | Nhà cung cấp gửi thư | **Đã chốt 2026-12-27: Gmail SMTP**, App Password riêng |
 | D37 | Bật pg_cron và pg_net trên dev | Duyệt cùng EM1 |
 | D38 | Gửi thư thật đầu tiên | Duyệt riêng ở EM2 |
 
