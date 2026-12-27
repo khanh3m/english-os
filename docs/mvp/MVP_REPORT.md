@@ -50,7 +50,7 @@ Log: [`evidence/`](evidence/). Giọng đọc trong test là giả lập, micro 
 3. LAC không chấm phát âm. So từ chỉ so chữ: "it's" và "it is" bị tính là khác.
 4. Daily dùng danh sách mẫu cho tới khi PO bật nguồn thật.
 5. Web cần Node.js. Dữ liệu Daily và số câu đã luyện chỉ ở trình duyệt, chưa sao lưu được.
-6. Telegram (P2): chưa làm.
+6. Thông báo qua email: mới có thiết kế ([`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md)), chưa có mã.
 
 ## QA cần kiểm
 

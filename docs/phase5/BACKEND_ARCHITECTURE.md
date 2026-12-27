@@ -161,6 +161,6 @@ người dùng phê duyệt — lệnh ở `SUPABASE_SETUP_GUIDE.md` §9. Cục 
 ## 10. Những gì KHÔNG có trong backend v0.1.0
 
 - Không có thống kê/AI/embedding/lặp lại ngắt quãng; không có thu thập kết quả STUDY4 tự động.
-- Không có webhook, realtime, hàng đợi nền phía máy chủ.
+- Không có webhook, realtime, hàng đợi nền phía máy chủ. (Đang thiết kế: Edge Function `eos-notify` gửi email thông báo, tách khỏi `eos-api` và khỏi email OTP — `docs/mvp/EMAIL_NOTIFICATION_PLAN.md`.)
 - Không có quản trị viên đọc dữ liệu người dùng.
 - Không deploy: `english-os-dev` chưa được chạm tới (chờ phê duyệt — `REMOTE_MIGRATION_PLAN.md`).

@@ -19,7 +19,7 @@ Lập ngày 2026-12-26. Đích: **PO dùng được hằng ngày trên máy củ
 | Đồng bộ cloud lên `english-os-dev` (G1 → G2) | WP9 sửa trên web, WP10 |
 | Web: Hôm nay, Kho, Ôn tập, Tiến độ, Lịch sử, Daily | AI trả phí, chấm phát âm |
 | Listening & Shadowing cơ bản; LAC Coach theo luật | Ứng dụng điện thoại, nhiều người dùng |
-| Gói cài trên Windows, sao lưu, hướng dẫn một trang | Telegram: chỉ làm nếu xong mọi việc trên |
+| Gói cài trên Windows, sao lưu, hướng dẫn một trang | Thông báo qua email: làm sau MVP, xem mục dưới |
 
 ## Đường găng
 
@@ -35,9 +35,16 @@ Cloud là đường găng. Phần này phụ thuộc PO, không rút ngắn đư
 
 Trễ G1-A một ngày thì đồng bộ cloud trễ một ngày. **Phương án lùi:** nếu tới hết 29/12 chưa qua G2, phát hành MVP local: extension 0.4.0 lưu trên máy, web chưa có số liệu học thật, cloud bổ sung sau. Không bỏ cổng nào để kịp hạn.
 
+## Sau đường găng: thông báo qua email
+
+PO chọn email làm kênh thông báo duy nhất (2026-12-27). Thiết kế, backlog EN-0…EN-7 và tiêu chí N1–N14: [`EMAIL_NOTIFICATION_PLAN.md`](EMAIL_NOTIFICATION_PLAN.md).
+
+Thứ tự bắt buộc: G1-A → G1-B → kiểm sau triển khai → G2 → EM1 (chạy thử, không gửi) → EM2 (gửi thật). Phần local làm khi không có lỗi QA hay việc G1/G2 đang chờ, trên nhánh riêng. Migration 0018 không vào nhánh chạy G1.
+
 ## Việc cần PO quyết
 
 | # | Quyết định | Khuyến nghị |
 |---|---|---|
 | D20 | G1-A | **Đã duyệt 2026-12-26**, tại commit `66c2f82`. PO chạy theo `G1A_PHIEU.md` |
 | D35 | Bật nguồn Daily thật trước khi WP1c đủ 14 ngày | Quyết ngày 30/12, khi có 3 đêm chạy (27–29/12). WP1c vẫn đếm đủ 14 ngày. Chưa duyệt thì Daily dùng danh sách mẫu và bài bền lâu |
+| D36 | Nhà cung cấp gửi email thông báo | Resend với tên miền phụ, nếu PO có tên miền. Không gấp, không chặn local |

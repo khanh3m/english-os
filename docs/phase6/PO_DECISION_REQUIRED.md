@@ -56,6 +56,16 @@ PO đã chốt D24–D29 ngày 2026-12-26 (`docs/phase8/PHASE8_PRD.md` §10). P8
 | D33 | P8-WP1b: tạo kho và chạy thử trên GitHub | **Đã duyệt và xong** 2026-12-26 (`docs/phase8/PHASE8_WP1B_REPORT.md`) |
 | D34 | Bật lịch hằng ngày, WP1c | **Đã duyệt** 2026-12-26; chạy ngầm đến 2027-01-09 |
 
+## 5b. Thông báo qua email
+
+Chi tiết: `docs/mvp/EMAIL_NOTIFICATION_PLAN.md`. Không mục nào chặn việc làm ở local.
+
+| # | Quyết định | Khuyến nghị |
+|---|---|---|
+| D36 | Nhà cung cấp gửi thư | Resend với tên miền phụ nếu PO có tên miền; không có thì Gmail SMTP, App Password riêng |
+| D37 | Bật pg_cron và pg_net trên dev | Duyệt cùng cổng EM1, sau G1-B và G2 |
+| D38 | Gửi thư thật đầu tiên | Duyệt riêng ở cổng EM2, sau 48 giờ chạy thử không gửi |
+
 ## 6. Không cần quyết lại
 
 Q1–Q4, D17, ADR-0007, bản 0015 của Codex, hoãn WP8-F04, giữ prototype WP-UX V2, đóng băng V3.6 và V3.7.

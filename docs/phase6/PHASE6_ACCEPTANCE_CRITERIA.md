@@ -76,6 +76,10 @@
 | X2 | Key provider không có trong extension, trình duyệt hay repo | Quét bí mật |
 | X3 | Điểm số mô hình không hiển thị như xác suất khi chưa hiệu chuẩn | Review + test UI |
 
+## Email Notification
+
+N1–N14, một bản duy nhất tại `docs/mvp/EMAIL_NOTIFICATION_PLAN.md` §9.
+
 ## Tiêu chí chung (mọi WP)
 
 - Toàn bộ test hiện có vẫn đạt: extension 252; central-db 208 pgTAP + 36 Node; backend 49 (gồm TLS4); edge smoke 7. Không xoá test có ý nghĩa.

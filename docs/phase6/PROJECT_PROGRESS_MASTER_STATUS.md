@@ -51,6 +51,7 @@ SHA, nhánh, trạng thái PR trong tài liệu này là **Đã kiểm**. Mọi 
 | 6C · WP8c | Gợi ý theo luật E0 | DEVELOPMENT COMPLETE (LOCAL), PO đã ghi nhận, chờ QA độc lập | — |
 | 6D · WP9, WP10 | Ghi từ web; AI mô hình | PLANNED | — |
 | Phase 08 | Daily Discovery Automation | P8-WP0, WP1a, WP1b xong; kho `english-os-daily` chạy tay được; lịch đã bật, WP1c chạy đến 2027-01-09 | — |
+| Email Notification | Nhắc học, ôn tập, mục tiêu, báo cáo tuần, lỗi đồng bộ | PLANNED: có thiết kế và backlog EN-0…EN-7 (`docs/mvp/EMAIL_NOTIFICATION_PLAN.md`), lên cloud sau G1-B và G2 | — |
 | Phase 09, 10 | Không có tài liệu | NOT VERIFIED | — |
 
 `PARTIALLY COMPLETED` áp cho **toàn Phase 6C** (WP5, WP6, WP8, WP8c xong ở local; WP7 hoãn).
